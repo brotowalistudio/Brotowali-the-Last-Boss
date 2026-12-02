@@ -1,0 +1,268 @@
+{
+  "format": "btlb-backup",
+  "version": 1,
+  "state": {
+    "v": 1,
+    "lang": "id",
+    "notes": [
+      {
+        "id": "note_prog_1",
+        "t": 1764665000000,
+        "tag": "refleksi",
+        "text": "Pecah tugas besar menjadi langkah 5–30 menit membuat mulai kerja jauh lebih ringan."
+      }
+    ],
+    "coins": 164,
+    "quests": [
+      {
+        "id": "q_bos_1",
+        "type": "bos",
+        "title": "Rilis Aplikasi LABOS v2",
+        "note": "Migrasi skema, pengujian fixture, dan validasi fitur inti.",
+        "status": "berjalan",
+        "parentId": null,
+        "linkedToLabos": true,
+        "isLocked": true,
+        "divPaid": false,
+        "items": [
+          {
+            "id": "it_bos_1",
+            "text": "Audit skema v1 dan kunci titik awal",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 30,
+            "difficulty": "medium"
+          },
+          {
+            "id": "it_bos_2",
+            "text": "Susun rencana migrasi ke v2",
+            "done": false,
+            "paid": false,
+            "minutes": 45,
+            "difficulty": "hard"
+          }
+        ]
+      },
+      {
+        "id": "q_mini_1",
+        "type": "mini",
+        "title": "Fondasi Data & Backup",
+        "note": "Pastikan seluruh format impor/ekspor aman.",
+        "status": "selesai",
+        "parentId": "q_bos_1",
+        "isLocked": true,
+        "doneAt": 1764660000000,
+        "reflection": "Struktur cadangan v1 sudah terpetakan lengkap.",
+        "bonus": 20,
+        "bonusState": "paid",
+        "items": [
+          {
+            "id": "it_m1_1",
+            "text": "Cek validasi DEF() dan fix()",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 15,
+            "difficulty": "easy"
+          },
+          {
+            "id": "it_m1_2",
+            "text": "Uji legacy durasi singkat 5 menit",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 5,
+            "difficulty": "easy"
+          },
+          {
+            "id": "it_m1_3",
+            "text": "Uji legacy durasi 10 menit tingkat sulit",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 10,
+            "difficulty": "hard"
+          }
+        ]
+      },
+      {
+        "id": "q_mini_2",
+        "type": "mini",
+        "title": "Migrasi Mesin Ekonomi",
+        "note": "Uji variasi tingkat kesulitan dan status belum terbayar.",
+        "status": "berjalan",
+        "parentId": "q_bos_1",
+        "isLocked": true,
+        "items": [
+          {
+            "id": "it_m2_1",
+            "text": "Verifikasi rumus koin item menengah",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 25,
+            "difficulty": "medium"
+          },
+          {
+            "id": "it_m2_2",
+            "text": "Implementasi migrasi state v2",
+            "done": false,
+            "paid": false,
+            "minutes": 30,
+            "difficulty": "hard"
+          },
+          {
+            "id": "it_m2_3",
+            "text": "Rapikan catatan rilis",
+            "done": false,
+            "paid": false,
+            "minutes": 10,
+            "difficulty": "easy"
+          }
+        ]
+      },
+      {
+        "id": "q_daily_1",
+        "type": "daily",
+        "title": "Ritual Harian",
+        "note": "Kebiasaan menjaga ritme kerja.",
+        "status": "berjalan",
+        "parentId": null,
+        "isLocked": false,
+        "items": [
+          {
+            "id": "it_d_1",
+            "text": "Tinjau prioritas pagi 10 menit",
+            "done": true,
+            "paid": true,
+            "coins": 15,
+            "star": true,
+            "pri": true,
+            "sb": false,
+            "got": 15
+          },
+          {
+            "id": "it_d_2",
+            "text": "Commit progres harian ke Git",
+            "done": false,
+            "paid": false,
+            "coins": 10,
+            "star": false,
+            "pri": false,
+            "sb": false
+          }
+        ]
+      }
+    ],
+    "coinLog": [
+      { "t": 1764655000000, "n": 15, "why": "Centang: Tinjau prioritas pagi 10 menit" },
+      { "t": 1764656000000, "n": 45, "why": "Centang: Audit skema v1 dan kunci titik awal" },
+      { "t": 1764657000000, "n": 15, "why": "Centang: Cek validasi DEF() dan fix()" },
+      { "t": 1764658000000, "n": 5, "why": "Centang: Uji legacy durasi singkat 5 menit" },
+      { "t": 1764659000000, "n": 20, "why": "Centang: Uji legacy durasi 10 menit tingkat sulit" },
+      { "t": 1764660000000, "n": 20, "why": "Bonus Mini Bos: Fondasi Data & Backup" },
+      { "t": 1764662000000, "n": 38, "why": "Centang: Verifikasi rumus koin item menengah" },
+      { "t": 1764662100000, "n": 6, "why": "Bonus streak: Tinjau prioritas pagi 10 menit" }
+    ],
+    "buyLog": [],
+    "lastDaily": "2026-12-02",
+    "dayLog": {
+      "2026-12-01": { "t": 2, "d": 2 },
+      "2026-12-02": { "t": 2, "d": 1 }
+    },
+    "lastBackup": 1764675000000,
+    "labos": {
+      "id": "labos_aktif_1",
+      "title": "Membangun Sistem Produktivitas Mandiri",
+      "why": "Agar pekerjaan penting selesai konsisten tanpa kelelahan.",
+      "futureScene": "Produk rilis stabil dan ritme harian berjalan tenang.",
+      "startedAt": 1763500000000
+    },
+    "labosArchive": [
+      {
+        "id": "labos_arsip_1",
+        "title": "Menyelesaikan Prototipe LABOS v1",
+        "why": "Membuktikan alur gamifikasi berbasis waktu dan koin.",
+        "futureScene": "Aplikasi v1 dipakai rutin setiap hari.",
+        "startedAt": 1760000000000,
+        "status": "completed",
+        "completedAt": 1763400000000,
+        "archivedAt": 0
+      }
+    ],
+    "profile": {
+      "name": "Arsitek Sistem",
+      "bio": "Membangun alat bantu fokus langkah demi langkah.",
+      "personality": [
+        { "label": "MBTI", "value": "INTJ", "icon": "mbti_intj" }
+      ],
+      "characteristics": [
+        { "id": "ch_1", "icon": "layers", "title": "Berpikir Sistem", "traits": ["Terstruktur", "Analitis"] }
+      ],
+      "hobbies": [
+        { "name": "Membaca", "icon": "book" }
+      ],
+      "learning": [
+        { "topic": "Arsitektur Local-First", "status": "sedang", "icon": "database" }
+      ],
+      "skills": [
+        { "id": "sk_1", "icon": "code", "name": "JavaScript", "level": "Menengah", "desc": "DOM & IndexedDB" }
+      ]
+    },
+    "theme": {
+      "bg": "#F6F0EA",
+      "pri": "#3F7A5C"
+    },
+    "prefs": {
+      "petMode": "full",
+      "petVariant": "light",
+      "petAcc": true
+    },
+    "pet": {
+      "proudUntil": 0,
+      "focusUntil": 0
+    },
+    "rules": {
+      "perItem": 20,
+      "changedAt": 0
+    },
+    "economy": {
+      "kursGM": 3,
+      "gmLockUntil": 0,
+      "pendingGmConfig": null,
+      "firstUsedAt": 1763500000000,
+      "currentInflationPct": 0,
+      "lastMondayEval": "2026-11-30",
+      "lastRL": 1.2,
+      "rlv": 2,
+      "actDay": "2026-12-02",
+      "dailyBalanceHistory": [
+        {
+          "date": "2026-12-01",
+          "closingBalance": 50,
+          "earnedCoins": 50,
+          "completedMinutes": 45
+        },
+        {
+          "date": "2026-12-02",
+          "closingBalance": 164,
+          "earnedCoins": 164,
+          "completedMinutes": 85
+        }
+      ],
+      "escrowCoins": 0,
+      "escrowLogs": [],
+      "streak": {
+        "last": "2026-12-02",
+        "n": 2
+      }
+    },
+    "shop": [
+      { "id": "s1", "name": "Istirahat 15 menit", "minutes": 15 },
+      { "id": "s2", "name": "Nonton 1 episode", "minutes": 45 },
+      { "id": "s3", "name": "Main game 1 jam", "minutes": 60 }
+    ]
+  },
+  "photos": {}
+}

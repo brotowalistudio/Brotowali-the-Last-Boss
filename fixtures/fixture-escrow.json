@@ -1,0 +1,130 @@
+{
+  "format": "btlb-backup",
+  "version": 1,
+  "state": {
+    "v": 1,
+    "lang": "id",
+    "notes": [],
+    "coins": 620,
+    "quests": [
+      {
+        "id": "q_esc_1",
+        "type": "mini",
+        "title": "Sprint Maraton Dokumen",
+        "note": "Simulasi sesi kerja melewati batas 600 menit harian.",
+        "status": "berjalan",
+        "parentId": null,
+        "isLocked": true,
+        "items": [
+          {
+            "id": "it_esc_1",
+            "text": "Sesi kerja panjang blok pertama (585 mnt terakumulasi)",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 45,
+            "difficulty": "medium"
+          },
+          {
+            "id": "it_esc_2",
+            "text": "Finalisasi draft teknis melewati 10 jam",
+            "done": true,
+            "paid": true,
+            "paidDay": "2026-12-02",
+            "minutes": 45,
+            "difficulty": "hard"
+          },
+          {
+            "id": "it_esc_3",
+            "text": "Tinjauan akhir dokumen",
+            "done": false,
+            "paid": false,
+            "minutes": 15,
+            "difficulty": "easy"
+          }
+        ]
+      }
+    ],
+    "coinLog": [
+      { "t": 1764640000000, "n": 620, "why": "Akumulasi sesi kerja sebelum melewati batas 600 menit" }
+    ],
+    "buyLog": [],
+    "lastDaily": "2026-12-02",
+    "dayLog": {},
+    "lastBackup": 1764675000000,
+    "labos": null,
+    "labosArchive": [],
+    "profile": {
+      "name": "Penguji Escrow",
+      "bio": "",
+      "personality": [],
+      "characteristics": [],
+      "hobbies": [],
+      "learning": [],
+      "skills": []
+    },
+    "theme": {
+      "bg": "#F6F0EA",
+      "pri": "#3F7A5C"
+    },
+    "prefs": {
+      "petMode": "full",
+      "petVariant": "light",
+      "petAcc": true
+    },
+    "pet": {
+      "proudUntil": 0,
+      "focusUntil": 0
+    },
+    "rules": {
+      "perItem": 20,
+      "changedAt": 0
+    },
+    "economy": {
+      "kursGM": 3,
+      "gmLockUntil": 0,
+      "pendingGmConfig": null,
+      "firstUsedAt": 1764500000000,
+      "currentInflationPct": 0,
+      "lastMondayEval": "2026-11-30",
+      "lastRL": 0,
+      "rlv": 2,
+      "actDay": "2026-12-02",
+      "dailyBalanceHistory": [
+        {
+          "date": "2026-12-02",
+          "closingBalance": 620,
+          "earnedCoins": 620,
+          "completedMinutes": 630
+        }
+      ],
+      "escrowCoins": 120,
+      "escrowLogs": [
+        {
+          "id": "esc_log_1",
+          "title": "Centang: Finalisasi draft teknis melewati 10 jam",
+          "minutes": 45,
+          "coins": 90,
+          "date": "2026-12-02"
+        },
+        {
+          "id": "esc_log_2",
+          "title": "Centang: Revisi tambahan sesi malam",
+          "minutes": 15,
+          "coins": 30,
+          "date": "2026-12-02"
+        }
+      ],
+      "streak": {
+        "last": "",
+        "n": 0
+      }
+    },
+    "shop": [
+      { "id": "s1", "name": "Istirahat 15 menit", "minutes": 15 },
+      { "id": "s2", "name": "Nonton 1 episode", "minutes": 45 },
+      { "id": "s3", "name": "Main game 1 jam", "minutes": 60 }
+    ]
+  },
+  "photos": {}
+}

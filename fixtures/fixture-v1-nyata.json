@@ -1,0 +1,225 @@
+{
+  "format": "btlb-backup",
+  "version": 1,
+  "state": {
+    "v": 1,
+    "lang": "id",
+    "notes": [
+      {
+        "id": "fzwk51dcdl",
+        "t": 1795951025769,
+        "tag": "ide",
+        "text": "wd"
+      },
+      {
+        "id": "gbk2khi7rs",
+        "t": 1795951019800,
+        "tag": "",
+        "text": "qsdw"
+      }
+    ],
+    "coins": 65,
+    "quests": [
+      {
+        "id": "cyb3vh7f39",
+        "items": [
+          {
+            "id": "aavcsp4f39",
+            "text": "dtyu",
+            "done": false,
+            "paid": false,
+            "minutes": 45,
+            "difficulty": "hard"
+          }
+        ],
+        "title": "yiut",
+        "note": "",
+        "type": "mini",
+        "status": "belum",
+        "parentId": null,
+        "linkedToLabos": false,
+        "isLocked": false,
+        "bonus": 0,
+        "divPaid": false
+      },
+      {
+        "id": "m1zw2sawvo",
+        "items": [
+          {
+            "id": "hym73j7wvo",
+            "text": "qerrcf",
+            "done": false,
+            "paid": false,
+            "coins": 10,
+            "star": false,
+            "pri": false,
+            "sb": false
+          },
+          {
+            "id": "jdksryg4k3",
+            "text": "wer",
+            "done": false,
+            "paid": false,
+            "coins": 30,
+            "star": false,
+            "pri": false,
+            "sb": false
+          },
+          {
+            "id": "zw97pyoztg",
+            "text": "ouh",
+            "done": false,
+            "paid": false,
+            "coins": 10,
+            "star": false,
+            "pri": false,
+            "sb": false
+          }
+        ],
+        "title": "qwer",
+        "note": "",
+        "type": "daily",
+        "status": "belum",
+        "parentId": null,
+        "linkedToLabos": false,
+        "isLocked": false,
+        "bonus": 0,
+        "divPaid": false
+      }
+    ],
+    "coinLog": [
+      {
+        "t": 1795956190445,
+        "n": 15,
+        "why": "Centang: tuy"
+      },
+      {
+        "t": 1795951692004,
+        "n": 10,
+        "why": "Centang: ouh"
+      },
+      {
+        "t": 1795950606220,
+        "n": 10,
+        "why": "Centang: qerrcf"
+      },
+      {
+        "t": 1795950601876,
+        "n": 30,
+        "why": "Centang: wer"
+      }
+    ],
+    "buyLog": [],
+    "lastDaily": "2026-12-02",
+    "dayLog": {
+      "2026-11-29": {
+        "t": 3,
+        "d": 3
+      },
+      "2026-11-30": {
+        "t": 3,
+        "d": 0
+      },
+      "2026-12-01": {
+        "t": 3,
+        "d": 0
+      }
+    },
+    "lastBackup": 1795950487504,
+    "labos": null,
+    "labosArchive": [],
+    "profile": {
+      "name": "",
+      "bio": "",
+      "personality": [],
+      "characteristics": [],
+      "hobbies": [
+        {
+          "name": "79i",
+          "icon": ""
+        }
+      ],
+      "learning": [],
+      "skills": []
+    },
+    "theme": {
+      "bg": "#F6F0EA",
+      "pri": "#3F7A5C"
+    },
+    "prefs": {
+      "petMode": "full",
+      "petVariant": "light",
+      "petAcc": true
+    },
+    "pet": {
+      "proudUntil": 0,
+      "focusUntil": 0
+    },
+    "rules": {
+      "perItem": 20,
+      "changedAt": 1795950550927
+    },
+    "economy": {
+      "kursGM": 5,
+      "gmLockUntil": 1797160150927,
+      "pendingGmConfig": null,
+      "firstUsedAt": 1795950481741,
+      "currentInflationPct": 0,
+      "lastMondayEval": "2026-11-30",
+      "lastRL": 0.6,
+      "rlv": 2,
+      "actDay": "2026-11-29",
+      "dailyBalanceHistory": [
+        {
+          "date": "2026-11-29",
+          "closingBalance": 65,
+          "earnedCoins": 65,
+          "completedMinutes": 15
+        },
+        {
+          "date": "2026-11-30",
+          "closingBalance": 65,
+          "earnedCoins": 0,
+          "completedMinutes": 0
+        },
+        {
+          "date": "2026-12-01",
+          "closingBalance": 65,
+          "earnedCoins": 0,
+          "completedMinutes": 0
+        },
+        {
+          "date": "2026-12-02",
+          "closingBalance": 65,
+          "earnedCoins": 0,
+          "completedMinutes": 0
+        }
+      ],
+      "escrowCoins": 0,
+      "escrowLogs": [],
+      "streak": {
+        "last": "2026-11-29",
+        "n": 1
+      }
+    },
+    "shop": [
+      {
+        "id": "s1",
+        "name": "Istirahat",
+        "minutes": 20
+      },
+      {
+        "id": "s2",
+        "name": "Nonton 1 episode",
+        "minutes": 45
+      },
+      {
+        "id": "s3",
+        "name": "Main game 1 jam",
+        "minutes": 60
+      }
+    ],
+    "pinnedRewardId": "s1"
+  },
+  "photos": {}
+}
