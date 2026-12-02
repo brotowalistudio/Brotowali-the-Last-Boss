@@ -177,6 +177,43 @@
   eq('koinMonster(15, hard, false) = 23 (overflow ke medium)', Economy.koinMonster(15, 'hard', false), 23);
   eq('koinMonster(30, hard, false) = 45 (overflow ke medium)', Economy.koinMonster(30, 'hard', false), 45);
 
+  // ===== FASE 1 — LANGKAH 1.2: Kuota Sulit per Wadah =====
+  // Uji seluruh angka perbatasan kuotaSulit
+  eq('kuotaSulit(0) = 0', Economy.kuotaSulit(0), 0);
+  eq('kuotaSulit(2) = 0 (batas bawah minimal anak)', Economy.kuotaSulit(2), 0);
+  eq('kuotaSulit(3) = 1 (mulai dapat 1 kuota)', Economy.kuotaSulit(3), 1);
+  eq('kuotaSulit(6) = 1 (batas atas kuota 1)', Economy.kuotaSulit(6), 1);
+  eq('kuotaSulit(7) = 2 (batas bawah kuota 2)', Economy.kuotaSulit(7), 2);
+  eq('kuotaSulit(9) = 2 (batas atas kuota 2)', Economy.kuotaSulit(9), 2);
+  eq('kuotaSulit(10) = 3 (batas bawah kuota 3)', Economy.kuotaSulit(10), 3);
+  eq('kuotaSulit(13) = 3 (batas atas kuota 3)', Economy.kuotaSulit(13), 3);
+  eq('kuotaSulit(14) = 4 (batas bawah kuota 4)', Economy.kuotaSulit(14), 4);
+
+  // Uji tentukanPengali pada wadah berisi 4 Monster (3 hard + 1 easy -> kuota hard = 1)
+  const inputWadah = [
+    { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard' },
+    { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy' },
+    { id: 'm3', judul: 'Tulis Spesifikasi', menit: 30, kesulitan: 'hard' },
+    { id: 'm4', judul: 'Uji Edge Case', menit: 25, kesulitan: 'hard' }
+  ];
+  const salinanPembanding = JSON.parse(JSON.stringify(inputWadah));
+  const hasilPengali = Economy.tentukanPengali(inputWadah);
+
+  eq('tentukanPengali: hard ke-1 dalam kuota (2x), hard ke-2 & ke-3 turun ke 1.5x', hasilPengali, [
+    { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 60 },
+    { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy', dalamKuota: true, pengali: 1, koin: 15 },
+    { id: 'm3', judul: 'Tulis Spesifikasi', menit: 30, kesulitan: 'hard', dalamKuota: false, pengali: 1.5, koin: 45 },
+    { id: 'm4', judul: 'Uji Edge Case', menit: 25, kesulitan: 'hard', dalamKuota: false, pengali: 1.5, koin: 38 }
+  ]);
+
+  eq('tentukanPengali tidak memutasi array maupun objek input asli', {
+    referensiBerbeda: hasilPengali !== inputWadah,
+    inputTetapUtuh: inputWadah
+  }, {
+    referensiBerbeda: true,
+    inputTetapUtuh: salinanPembanding
+  });
+
   render();
 })();
 </script>

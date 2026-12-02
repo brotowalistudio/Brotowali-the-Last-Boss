@@ -104,6 +104,53 @@ const Economy = (() => {
     return roundHalfUp(m * pengali);
   }
 
+  // Menghitung kuota maksimal Monster 'hard' dalam satu wadah (Mini Bos, Bos, atau wadah harian Monster mandiri)
+  function kuotaSulit(jumlahAnak) {
+    const n = Math.max(0, Math.floor(Number(jumlahAnak) || 0));
+    const { ratio, minItems } = V2.monster.hardQuota;
+    if (n < minItems) return 0;
+    return Math.max(1, Math.floor(n * ratio + 1e-9));
+  }
+
+  // Menentukan status kuota, pengali, dan koin tiap Monster dalam satu wadah tanpa memutasi array input.
+  // Catatan domain: Monster mandiri (tanpa induk) nantinya dikelompokkan menjadi satu wadah per hari di Fase 5.
+  function tentukanPengali(daftarMonsterDalamWadah) {
+    const daftar = Array.isArray(daftarMonsterDalamWadah) ? daftarMonsterDalamWadah : [];
+    const batasKuota = kuotaSulit(daftar.length);
+    const multMap = V2.monster.mult;
+    let terpakai = 0;
+
+    return daftar.map(item => {
+      const menit = item && (item.menit !== undefined ? item.menit : item.minutes);
+      const kesulitan = (item && (item.kesulitan !== undefined ? item.kesulitan : item.difficulty)) || 'easy';
+
+      let dalamKuota = true;
+      let pengali = multMap.easy;
+
+      if (kesulitan === 'medium') {
+        pengali = multMap.medium;
+      } else if (kesulitan === 'hard') {
+        if (terpakai < batasKuota) {
+          dalamKuota = true;
+          pengali = multMap.hard;
+          terpakai += 1;
+        } else {
+          dalamKuota = false;
+          pengali = multMap.hardOverflow;
+        }
+      }
+
+      const koin = koinMonster(menit, kesulitan, dalamKuota);
+
+      return {
+        ...item,
+        dalamKuota,
+        pengali,
+        koin
+      };
+    });
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -111,6 +158,8 @@ const Economy = (() => {
   return {
     V2,
     koinMonster,
+    kuotaSulit,
+    tentukanPengali,
     _ping
   };
 })();
