@@ -90,6 +90,22 @@ const Economy = (() => {
     return Math.floor(n + 0.5 + 1e-9);
   }
 
+  // Mengurai string tanggal kalender 'YYYY-MM-DD' menjadi milidetik tengah malam UTC murni
+  function parseTanggalUTC(tglStr) {
+    if (typeof tglStr !== 'string') return NaN;
+    const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tglStr.trim());
+    if (!cocok) return NaN;
+    const tahun = Number(cocok[1]);
+    const bulan = Number(cocok[2]) - 1;
+    const hari = Number(cocok[3]);
+    const utc = Date.UTC(tahun, bulan, hari);
+    const cek = new Date(utc);
+    if (cek.getUTCFullYear() !== tahun || cek.getUTCMonth() !== bulan || cek.getUTCDate() !== hari) {
+      return NaN;
+    }
+    return utc;
+  }
+
   function koinMonster(menit, kesulitan, dalamKuota) {
     const m = Math.max(0, Number(menit) || 0);
     const multMap = V2.monster.mult;
@@ -229,6 +245,58 @@ const Economy = (() => {
     };
   }
 
+  // Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
+  function hariBeruntun(streak, hariIni) {
+    const { missPenalty, minLevel } = V2.streak;
+    const nAwal = streak && typeof streak === 'object' ? Number(streak.n) : NaN;
+
+    if (!streak || typeof streak !== 'object' || !streak.last || !(nAwal >= minLevel)) {
+      return { last: hariIni, n: minLevel };
+    }
+
+    const utcLast = parseTanggalUTC(streak.last);
+    const utcNow = parseTanggalUTC(hariIni);
+    const nSekarang = Math.max(minLevel, Math.floor(nAwal));
+
+    if (Number.isNaN(utcLast) || Number.isNaN(utcNow)) {
+      return { last: hariIni, n: minLevel };
+    }
+
+    const msPerHari = 86400000;
+    const selisihHari = Math.round((utcNow - utcLast) / msPerHari);
+
+    if (selisihHari === 0) {
+      return { last: hariIni, n: nSekarang };
+    }
+
+    if (selisihHari < 0) {
+      return { last: streak.last, n: nSekarang };
+    }
+
+    if (selisihHari === 1) {
+      return { last: hariIni, n: nSekarang + 1 };
+    }
+
+    const hariTerlewat = selisihHari - 1;
+    const nilaiBaru = Math.max(minLevel, nSekarang - (hariTerlewat * missPenalty));
+    return { last: hariIni, n: nilaiBaru };
+  }
+
+  // Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
+  function rasioStreak(hariBeruntunSebelumnya) {
+    const hari = Math.max(0, Number(hariBeruntunSebelumnya) || 0);
+    const { bonusPerDay, maxBonus } = V2.streak;
+    const mentah = Math.round(bonusPerDay * hari * 1e6) / 1e6;
+    return Math.min(maxBonus, mentah);
+  }
+
+  // Menghitung nominal koin bonus streak dari koin Daily Prioritas (hanya cair jika minimal 1 Monster tuntas)
+  function hitungBonusStreak(koinDailyPrioritas, hariBeruntunSebelumnya, adaMonsterTuntas) {
+    if (adaMonsterTuntas !== true) return 0;
+    const koin = Math.max(0, Number(koinDailyPrioritas) || 0);
+    return roundHalfUp(koin * rasioStreak(hariBeruntunSebelumnya));
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -241,6 +309,9 @@ const Economy = (() => {
     bonusMini,
     dividenBos,
     cekBonus,
+    hariBeruntun,
+    rasioStreak,
+    hitungBonusStreak,
     _ping
   };
 })();

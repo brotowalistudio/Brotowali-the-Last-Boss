@@ -153,27 +153,22 @@
   });
 
   // ===== FASE 1 — LANGKAH 1.1: Koin Monster =====
-  // 15 menit
   eq('koinMonster(15, easy, true) = 15', Economy.koinMonster(15, 'easy', true), 15);
   eq('koinMonster(15, medium, true) = 23 (half-up dari 22.5)', Economy.koinMonster(15, 'medium', true), 23);
   eq('koinMonster(15, hard, true) = 30', Economy.koinMonster(15, 'hard', true), 30);
 
-  // 25 menit
   eq('koinMonster(25, easy, true) = 25', Economy.koinMonster(25, 'easy', true), 25);
   eq('koinMonster(25, medium, true) = 38 (half-up dari 37.5)', Economy.koinMonster(25, 'medium', true), 38);
   eq('koinMonster(25, hard, true) = 50', Economy.koinMonster(25, 'hard', true), 50);
 
-  // 30 menit
   eq('koinMonster(30, easy, true) = 30', Economy.koinMonster(30, 'easy', true), 30);
   eq('koinMonster(30, medium, true) = 45', Economy.koinMonster(30, 'medium', true), 45);
   eq('koinMonster(30, hard, true) = 60', Economy.koinMonster(30, 'hard', true), 60);
 
-  // 45 menit
   eq('koinMonster(45, easy, true) = 45', Economy.koinMonster(45, 'easy', true), 45);
   eq('koinMonster(45, medium, true) = 68 (half-up dari 67.5)', Economy.koinMonster(45, 'medium', true), 68);
   eq('koinMonster(45, hard, true) = 90', Economy.koinMonster(45, 'hard', true), 90);
 
-  // Kasus Hard di luar kuota (dalamKuota = false -> turun ke pengali Sedang 1.5)
   eq('koinMonster(15, hard, false) = 23 (overflow ke medium)', Economy.koinMonster(15, 'hard', false), 23);
   eq('koinMonster(30, hard, false) = 45 (overflow ke medium)', Economy.koinMonster(30, 'hard', false), 45);
 
@@ -234,7 +229,6 @@
   eq('dividenBos(-50, 0) = 0', Economy.dividenBos(-50, 0), 0);
 
   // ===== FASE 1 — LANGKAH 1.4: Syarat Kelayakan Bonus =====
-  // 1. Mini Bos di bawah ambang minimal menit (5 < 120) -> tidakBerlaku
   const cekMiniKecil = Economy.cekBonus('mini', {
     menitTerbayar: 5,
     hariKerja: 1,
@@ -243,7 +237,6 @@
   });
   eq('cekBonus mini 5 menit -> tidakBerlaku', cekMiniKecil.status, 'tidakBerlaku');
 
-  // 2. Mini Bos menit cukup (120), baru 2 hari -> menunggu dengan alasan masa kerja
   const cekMiniMasaKerja = Economy.cekBonus('mini', {
     menitTerbayar: 120,
     hariKerja: 2,
@@ -262,7 +255,6 @@
     minHari: 3
   });
 
-  // 3. Mini Bos menit & hari cukup, tetapi refleksi belum ditulis -> menunggu
   const cekMiniTanpaRefleksi = Economy.cekBonus('mini', {
     menitTerbayar: 120,
     hariKerja: 3,
@@ -277,7 +269,6 @@
     alasan: 'refleksi belum ditulis'
   });
 
-  // 4. Mini Bos semua syarat terpenuhi -> cair
   const cekMiniCair = Economy.cekBonus('mini', {
     menitTerbayar: 120,
     hariKerja: 3,
@@ -292,7 +283,6 @@
     alasan: ''
   });
 
-  // 5. Bos di bawah ambang minimal menit (599 < 600) -> tidakBerlaku
   const cekBosKecil = Economy.cekBonus('bos', {
     menitTerbayar: 599,
     hariKerja: 20,
@@ -301,7 +291,6 @@
   });
   eq('cekBonus bos 599 menit -> tidakBerlaku', cekBosKecil.status, 'tidakBerlaku');
 
-  // 6. Bos menit cukup (600), baru 10 hari -> menunggu dengan alasan masa kerja
   const cekBosMasaKerja = Economy.cekBonus('bos', {
     menitTerbayar: 600,
     hariKerja: 10,
@@ -320,7 +309,6 @@
     minHari: 14
   });
 
-  // 7. Bos menit & hari cukup, tetapi Mini Bos di dalamnya belum selesai (prasyaratTuntas: false) -> menunggu
   const cekBosPrasyarat = Economy.cekBonus('bos', {
     menitTerbayar: 600,
     hariKerja: 14,
@@ -335,7 +323,6 @@
     alasan: 'prasyarat belum tuntas'
   });
 
-  // 8. Bos semua syarat terpenuhi -> cair
   const cekBosCair = Economy.cekBonus('bos', {
     menitTerbayar: 600,
     hariKerja: 14,
@@ -349,6 +336,90 @@
     status: 'cair',
     alasan: ''
   });
+
+  // ===== FASE 1 — LANGKAH 1.5: Streak dan Bonus Streak =====
+  // 1. Pengguna baru / streak kosong
+  eq('hariBeruntun pengguna baru (null) -> { last: hariIni, n: 1 }',
+    Economy.hariBeruntun(null, '2026-12-01'),
+    { last: '2026-12-01', n: 1 }
+  );
+
+  // 2. Hari beruntun normal (selisih 1 hari)
+  eq('hariBeruntun normal: n=4 kemarin -> n=5 hari ini',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 4 }, '2026-12-02'),
+    { last: '2026-12-02', n: 5 }
+  );
+
+  // 3. Sudah tercatat hari ini (selisih 0 hari) & jam mundur (selisih < 0)
+  eq('hariBeruntun di hari yang sama tidak menambah ganda (n=5)',
+    Economy.hariBeruntun({ last: '2026-12-02', n: 5 }, '2026-12-02'),
+    { last: '2026-12-02', n: 5 }
+  );
+  eq('hariBeruntun saat jam perangkat mundur mempertahankan streak tanpa penalti',
+    Economy.hariBeruntun({ last: '2026-12-05', n: 5 }, '2026-12-04'),
+    { last: '2026-12-05', n: 5 }
+  );
+
+  // 4. Melewatkan 1 hari (selisih 2 hari -> turun 2 tingkat, batas bawah 1)
+  eq('hariBeruntun bolong 1 hari: n=6 -> turun 2 tingkat jadi n=4',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 6 }, '2026-12-03'),
+    { last: '2026-12-03', n: 4 }
+  );
+  eq('hariBeruntun bolong 1 hari: n=2 -> tertahan di batas bawah n=1',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 2 }, '2026-12-03'),
+    { last: '2026-12-03', n: 1 }
+  );
+
+  // 5. Melewatkan 2 hari (selisih 3 hari -> turun 4 tingkat, batas bawah 1)
+  eq('hariBeruntun bolong 2 hari: n=7 -> turun 4 tingkat jadi n=3',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 7 }, '2026-12-04'),
+    { last: '2026-12-04', n: 3 }
+  );
+  eq('hariBeruntun bolong 2 hari: n=4 -> tertahan di batas bawah n=1',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 4 }, '2026-12-04'),
+    { last: '2026-12-04', n: 1 }
+  );
+
+  // 6. Melewatkan 10 hari (selisih 11 hari -> turun 20 tingkat, batas bawah 1)
+  eq('hariBeruntun bolong 10 hari: n=25 -> turun 20 tingkat jadi n=5',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 25 }, '2026-12-12'),
+    { last: '2026-12-12', n: 5 }
+  );
+  eq('hariBeruntun bolong 10 hari: n=15 -> tertahan di batas bawah n=1',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 15 }, '2026-12-12'),
+    { last: '2026-12-12', n: 1 }
+  );
+
+  // 7. Immutability objek streak input
+  const streakAsli = { last: '2026-12-01', n: 6 };
+  const streakSesudah = Economy.hariBeruntun(streakAsli, '2026-12-02');
+  eq('hariBeruntun tidak memutasi objek streak input asli', {
+    referensiBerbeda: streakSesudah !== streakAsli,
+    asliTetapUtuh: streakAsli
+  }, {
+    referensiBerbeda: true,
+    asliTetapUtuh: { last: '2026-12-01', n: 6 }
+  });
+
+  // 8. rasioStreak
+  eq('rasioStreak(0) = 0 (0%)', Economy.rasioStreak(0), 0);
+  eq('rasioStreak(3) = 0.15 (15%)', Economy.rasioStreak(3), 0.15);
+  eq('rasioStreak(5) = 0.25 (25% batas atas)', Economy.rasioStreak(5), 0.25);
+  eq('rasioStreak(8) = 0.25 (tertahan di batas atas 25%)', Economy.rasioStreak(8), 0.25);
+
+  // 9. hitungBonusStreak
+  eq('hitungBonusStreak: adaMonsterTuntas=false mengembalikan 0',
+    Economy.hitungBonusStreak(60, 5, false),
+    0
+  );
+  eq('hitungBonusStreak: adaMonsterTuntas=true mencairkan 15% dari 60 = 9',
+    Economy.hitungBonusStreak(60, 3, true),
+    9
+  );
+  eq('hitungBonusStreak: pembulatan half-up 5% dari 50 (2.5) = 3',
+    Economy.hitungBonusStreak(50, 1, true),
+    3
+  );
 
   render();
 })();
