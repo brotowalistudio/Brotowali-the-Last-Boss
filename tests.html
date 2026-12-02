@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BTLB — Uji Unit Ekonomi v2</title>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; background: #F6F0EA; color: #3B312C; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 24px auto; padding: 0 16px 40px; background: #F6F0EA; color: #3B312C; }
   h1 { font-size: 1.25rem; margin-bottom: 12px; }
+  h2 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p.ket { font-size: 0.9rem; color: #6B5C54; margin: 0 0 12px; }
   #ringkasan { padding: 12px 16px; border-radius: 10px; font-weight: 700; margin-bottom: 16px; }
   #ringkasan.ok { background: #DFF0E4; color: #225434; border: 1px solid #9FD1B0; }
   #ringkasan.fail { background: #FDE2E1; color: #8A1F1C; border: 1px solid #F2A6A2; }
@@ -14,12 +16,19 @@
   .item.pass { border-left-color: #2E7D4B; }
   .item.fail { border-left-color: #C93B36; background: #FFF8F8; }
   .diff { margin-top: 6px; font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre-wrap; color: #7A1C19; }
+  .sim-wrap { background: #FFFFFF; border-radius: 12px; padding: 16px; border: 1px solid #E5DDD5; margin-top: 12px; overflow-x: auto; }
+  table.sim { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  table.sim th, table.sim td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #EFE9E2; }
+  table.sim th { background: #FAF6F2; font-weight: 700; color: #4A3E38; white-space: nowrap; }
+  table.sim tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #EEF4F0; color: #2B5E42; }
 </style>
 </head>
 <body>
 <h1>Pengujian Unit — BTLB (LABOS) v2</h1>
 <div id="ringkasan">Menjalankan pengujian...</div>
 <div id="hasil"></div>
+<div id="simulasi-rl"></div>
 
 <script src="economy.js"></script>
 <script>
@@ -540,7 +549,6 @@
   );
 
   // ===== FASE 1 — LANGKAH 1.7: Shop, Kuota Mingguan, Hadiah Tersemat, dan Inflasi RL =====
-  // 1. Harga Shop & premi durasi panjang (>= 60m) + inflasi
   eq('hargaItemShop(30, 3, 0) -> { hargaDasar: 90, hargaAkhir: 90 }',
     Economy.hargaItemShop(30, 3, 0),
     { hargaDasar: 90, hargaAkhir: 90 }
@@ -554,7 +562,6 @@
     { hargaDasar: 225, hargaAkhir: 270 }
   );
 
-  // 2. Kuota Mingguan Shop & cekKuotaShop
   eq('kuotaMingguanShop batas perbatasan (44m->14, 45m->3, 479m->3, 480m->1)', {
     m44: Economy.kuotaMingguanShop(44),
     m45: Economy.kuotaMingguanShop(45),
@@ -576,7 +583,6 @@
     { bolehBeli: false, sisaKuota: 0, kuotaMaks: 3 }
   );
 
-  // 3. Hadiah Tersemat & Perhitungan RL
   eq('cekGantiHadiahTersemat tanpa pin aktif -> boleh ganti langsung',
     Economy.cekGantiHadiahTersemat(null, '2026-12-15'),
     { bolehGanti: true, sisaHari: 0 }
@@ -606,7 +612,6 @@
     semuaTertabung: 0
   });
 
-  // 4. Target Inflasi RL & Evaluasi Asimetris
   eq('targetInflasiRL masa tenggang hari ke-13 meski RL 50 -> 0%',
     Economy.targetInflasiRL(50, 13),
     0
@@ -636,7 +641,6 @@
     { inflasiBaru: 0, targetInflasi: 0, berubah: true }
   );
 
-  // 5. Saran Kurs (+1 tingkat setelah 2 evaluasi berturut-turut RL >= 14)
   eq('cekSaranKurs([10, 14], 3) -> false (baru 1x >= 14)',
     Economy.cekSaranKurs([10, 14], 3),
     { tampilkanSaran: false, kursDisarankan: 3 }
@@ -650,7 +654,168 @@
     { tampilkanSaran: false, kursDisarankan: 5 }
   );
 
+  // ===== FASE 1 — LANGKAH 1.8: Simulasi Mingguan & Ambang RL =====
+  const simMinimal = Economy.simulasiMingguan('minimal');
+  const simRingan = Economy.simulasiMingguan('ringan');
+  const simSedang = Economy.simulasiMingguan('sedang');
+  const simIntens = Economy.simulasiMingguan('intens');
+
+  eq('simulasiMingguan("minimal").totalKoinMingguan === 105',
+    simMinimal,
+    {
+      namaProfil: 'minimal',
+      koinDasarMingguan: 105,
+      totalBonusMingguan: 0,
+      totalKoinMingguan: 105,
+      rataKoinHarian: 15
+    }
+  );
+
+  eq('simulasiMingguan("ringan").totalKoinMingguan === 630',
+    simRingan,
+    {
+      namaProfil: 'ringan',
+      koinDasarMingguan: 630,
+      totalBonusMingguan: 0,
+      totalKoinMingguan: 630,
+      rataKoinHarian: 90
+    }
+  );
+
+  eq('simulasiMingguan("sedang").totalKoinMingguan === 2100',
+    simSedang,
+    {
+      namaProfil: 'sedang',
+      koinDasarMingguan: 1820,
+      totalBonusMingguan: 280,
+      totalKoinMingguan: 2100,
+      rataKoinHarian: 300
+    }
+  );
+
+  eq('simulasiMingguan("intens").totalKoinMingguan === 7728',
+    simIntens,
+    {
+      namaProfil: 'intens',
+      koinDasarMingguan: 6720,
+      totalBonusMingguan: 1008,
+      totalKoinMingguan: 7728,
+      rataKoinHarian: 1104
+    }
+  );
+
+  const paramKustom = {
+    namaProfil: 'pekerja-paruh-waktu',
+    daftarMonsterHarian: [
+      { menit: 30, kesulitan: 'hard' },
+      { menit: 30, kesulitan: 'easy' },
+      { menit: 30, kesulitan: 'easy' }
+    ],
+    dailyPrioritasHarian: 20,
+    hariStreak: 3,
+    dapatBonusMini: true,
+    dapatDividenBos: true,
+    hariAktifPerMinggu: 5
+  };
+  const salinanParamKustom = JSON.parse(JSON.stringify(paramKustom));
+  const simKustom = Economy.simulasiMingguan(paramKustom);
+  // Harian: Monster (60 + 30 + 30 = 120) + Daily (20) = 140 dasar; 5 hari = 700 dasar
+  // Bonus/hari: bonusMini(120)=18 + streak 15% dari 20=3 -> 21/hari × 5 = 105; dividenBos(700, 90) = 79 -> total bonus 184
+  eq('simulasiMingguan parameter kustom (termasuk dividenBos & 5 hari aktif) tidak memutasi input',
+    {
+      hasil: simKustom,
+      inputUtuh: paramKustom
+    },
+    {
+      hasil: {
+        namaProfil: 'pekerja-paruh-waktu',
+        koinDasarMingguan: 700,
+        totalBonusMingguan: 184,
+        totalKoinMingguan: 884,
+        rataKoinHarian: 177
+      },
+      inputUtuh: salinanParamKustom
+    }
+  );
+
+  const profilList = ['minimal', 'ringan', 'sedang', 'intens'];
+  const rlTanpaPin = profilList.map(p => Economy.simulasiAmbangRL(p, { rasioTabung: 0.5, nilaiHadiahTersemat: 0, maksHari: 60 }));
+  const rlDenganPin = profilList.map(p => {
+    const harian = Economy.simulasiMingguan(p).rataKoinHarian;
+    const tabunganHarian = harian - Math.floor(harian * 0.5 + 0.5 + 1e-9);
+    return Economy.simulasiAmbangRL(p, {
+      rasioTabung: 0.5,
+      nilaiHadiahTersemat: 14 * tabunganHarian,
+      maksHari: 60
+    });
+  });
+
+  eq('simulasiAmbangRL tanpa Hadiah Tersemat: Saran Kurs aktif lebih awal daripada RL 21 di semua profil',
+    rlTanpaPin.every(r => r.hariSaranKurs !== null && r.hariRL21 !== null && r.hariSaranKurs < r.hariRL21 && r.hariRL21 < r.hariRL28 && r.hariRL28 < r.hariRL35),
+    true
+  );
+
+  eq('simulasiAmbangRL dengan 1 Hadiah Tersemat (2 minggu tabungan) menggeser ambang RL 21/28/35 mundur +14 hari',
+    rlDenganPin.map((d, i) => ({
+      profil: d.namaProfil,
+      geserRL21: d.hariRL21 - rlTanpaPin[i].hariRL21,
+      geserRL28: d.hariRL28 - rlTanpaPin[i].hariRL28,
+      geserRL35: d.hariRL35 - rlTanpaPin[i].hariRL35
+    })),
+    [
+      { profil: 'minimal', geserRL21: 14, geserRL28: 14, geserRL35: 14 },
+      { profil: 'ringan', geserRL21: 14, geserRL28: 14, geserRL35: 14 },
+      { profil: 'sedang', geserRL21: 14, geserRL28: 14, geserRL35: 14 },
+      { profil: 'intens', geserRL21: 14, geserRL28: 14, geserRL35: 14 }
+    ]
+  );
+
   render();
+
+  /* ===== TABEL RINGKASAN SIMULASI AMBANG RL (LANGKAH 1.8) ===== */
+  const elSim = document.getElementById('simulasi-rl');
+  const fmtHari = h => h === null ? '—' : `Hari ke-${h}`;
+  const buatBaris = (r, labelSkenario) => `
+    <tr>
+      <td><strong>${r.namaProfil}</strong></td>
+      <td><span class="badge">${labelSkenario}</span></td>
+      <td>${r.totalKoinMingguan.toLocaleString('id-ID')}</td>
+      <td>${r.rataKoinHarian.toLocaleString('id-ID')}</td>
+      <td>${r.nilaiHadiahTersemat.toLocaleString('id-ID')}</td>
+      <td>${fmtHari(r.hariSaranKurs)}</td>
+      <td>${fmtHari(r.hariRL21)}</td>
+      <td>${fmtHari(r.hariRL28)}</td>
+      <td>${fmtHari(r.hariRL35)}</td>
+      <td>${r.inflasiAkhir}%</td>
+    </tr>
+  `;
+
+  elSim.innerHTML = `
+    <h2>Ringkasan Simulasi Kalibrasi RL (60 Hari, Menabung 50%)</h2>
+    <p class="ket">Perbandingan pencapaian Saran Kurs (2× evaluasi RL ≥ 14) serta ambang inflasi RL 21 / 28 / 35 dengan evaluasi tiap 2 hari aktif setelah masa tenggang 14 hari.</p>
+    <div class="sim-wrap">
+      <table class="sim">
+        <thead>
+          <tr>
+            <th>Profil</th>
+            <th>Skenario</th>
+            <th>Koin/Minggu</th>
+            <th>Koin/Hari</th>
+            <th>Saldo Tersemat</th>
+            <th>Saran Kurs</th>
+            <th>RL 21 (10%)</th>
+            <th>RL 28 (20%)</th>
+            <th>RL 35 (30%)</th>
+            <th>Inflasi H-60</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rlTanpaPin.map(r => buatBaris(r, 'Tanpa Tersemat')).join('')}
+          ${rlDenganPin.map(r => buatBaris(r, '1 Hadiah Tersemat')).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
 })();
 </script>
 </body>

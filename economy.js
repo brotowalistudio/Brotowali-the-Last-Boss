@@ -544,6 +544,232 @@ const Economy = (() => {
     };
   }
 
+  // Preset 4 profil pengguna untuk kalibrasi ekonomi mingguan (Bagian 4.7)
+  function ambilPresetProfil(nama) {
+    const kunci = typeof nama === 'string' ? nama.trim().toLowerCase() : '';
+    if (kunci === 'ringan') {
+      // 2 Monster Sedang 30m/hari (90 koin/hari) × 7 hari = 630 koin/minggu
+      return {
+        namaProfil: 'ringan',
+        daftarMonsterHarian: [
+          { menit: 30, kesulitan: 'medium' },
+          { menit: 30, kesulitan: 'medium' }
+        ],
+        dailyPrioritasHarian: 0,
+        hariStreak: 0,
+        dapatBonusMini: false,
+        dapatDividenBos: false,
+        hariAktifPerMinggu: 7
+      };
+    }
+
+    if (kunci === 'sedang') {
+      // Kerja harian 180 menit (1 Sulit + 2 Sedang + 3 Mudah = 240) + 20 Daily prioritas + bonus Mini (36) + streak 4 hari (4) = 300/hari × 7 = 2.100 koin/minggu
+      return {
+        namaProfil: 'sedang',
+        daftarMonsterHarian: [
+          { menit: 30, kesulitan: 'hard' },
+          { menit: 30, kesulitan: 'medium' },
+          { menit: 30, kesulitan: 'medium' },
+          { menit: 30, kesulitan: 'easy' },
+          { menit: 30, kesulitan: 'easy' },
+          { menit: 30, kesulitan: 'easy' }
+        ],
+        dailyPrioritasHarian: 20,
+        hariStreak: 4,
+        dapatBonusMini: true,
+        dapatDividenBos: false,
+        hariAktifPerMinggu: 7
+      };
+    }
+
+    if (kunci === 'intens') {
+      // Plafon penuh 600 menit/hari: 6×30m Sulit (360) + 12×30m Sedang (540) + 2×30m Mudah (60) = 960 dasar + 15% bonus Mini (144) = 1.104/hari × 7 = 7.728 koin/minggu
+      const daftarMonsterHarian = [];
+      for (let i = 0; i < 6; i++) daftarMonsterHarian.push({ menit: 30, kesulitan: 'hard' });
+      for (let i = 0; i < 12; i++) daftarMonsterHarian.push({ menit: 30, kesulitan: 'medium' });
+      for (let i = 0; i < 2; i++) daftarMonsterHarian.push({ menit: 30, kesulitan: 'easy' });
+      return {
+        namaProfil: 'intens',
+        daftarMonsterHarian,
+        dailyPrioritasHarian: 0,
+        hariStreak: 0,
+        dapatBonusMini: true,
+        dapatDividenBos: false,
+        hariAktifPerMinggu: 7
+      };
+    }
+
+    // Default 'minimal': 1 Monster Mudah 15m/hari (15 koin/hari) × 7 hari = 105 koin/minggu
+    return {
+      namaProfil: 'minimal',
+      daftarMonsterHarian: [
+        { menit: 15, kesulitan: 'easy' }
+      ],
+      dailyPrioritasHarian: 0,
+      hariStreak: 0,
+      dapatBonusMini: false,
+      dapatDividenBos: false,
+      hariAktifPerMinggu: 7
+    };
+  }
+
+  // Menghitung simulasi pendapatan mingguan murni untuk preset ('minimal'|'ringan'|'sedang'|'intens') atau objek kustom
+  function simulasiMingguan(profil) {
+    const cfg = typeof profil === 'string'
+      ? ambilPresetProfil(profil)
+      : (profil && typeof profil === 'object' ? profil : ambilPresetProfil('minimal'));
+
+    const namaProfil = typeof cfg.namaProfil === 'string' && cfg.namaProfil.trim()
+      ? cfg.namaProfil.trim()
+      : 'kustom';
+    const daftarMonsterHarian = Array.isArray(cfg.daftarMonsterHarian) ? cfg.daftarMonsterHarian : [];
+    const hasilMonster = tentukanPengali(daftarMonsterHarian);
+    const koinMonsterHarian = hasilMonster.reduce((acc, item) => acc + item.koin, 0);
+    const adaMonsterTuntas = hasilMonster.length > 0;
+
+    const koinDailyHarian = Math.max(0, roundHalfUp(Number(cfg.dailyPrioritasHarian) || 0));
+    const hariStreak = Math.max(0, Math.floor(Number(cfg.hariStreak) || 0));
+    const dapatBonusMini = cfg.dapatBonusMini === true;
+    const dapatDividenBos = cfg.dapatDividenBos === true;
+    const hariAktif = cfg.hariAktifPerMinggu === undefined
+      ? 7
+      : Math.max(0, Math.min(7, Math.floor(Number(cfg.hariAktifPerMinggu) || 0)));
+
+    const koinDasarHarian = koinMonsterHarian + koinDailyHarian;
+    const koinDasarMingguan = koinDasarHarian * hariAktif;
+
+    const bonusMiniHarian = dapatBonusMini ? bonusMini(koinMonsterHarian) : 0;
+    const bonusStreakHarian = hitungBonusStreak(koinDailyHarian, hariStreak, adaMonsterTuntas);
+    const totalBonusMiniMingguan = bonusMiniHarian * hariAktif;
+    const totalBonusStreakMingguan = bonusStreakHarian * hariAktif;
+    const totalDividenBosMingguan = dapatDividenBos
+      ? dividenBos(koinDasarMingguan, totalBonusMiniMingguan)
+      : 0;
+
+    const totalBonusMingguan = totalBonusMiniMingguan + totalBonusStreakMingguan + totalDividenBosMingguan;
+    const totalKoinMingguan = koinDasarMingguan + totalBonusMingguan;
+    const rataKoinHarian = hariAktif > 0 ? roundHalfUp(totalKoinMingguan / hariAktif) : 0;
+
+    return {
+      namaProfil,
+      koinDasarMingguan,
+      totalBonusMingguan,
+      totalKoinMingguan,
+      rataKoinHarian
+    };
+  }
+
+  // Menyimulasikan perkembangan saldo, RL, Saran Kurs, dan inflasi evaluasi per 2 hari aktif untuk melihat ambang RL 21/28/35
+  function simulasiAmbangRL(profil, opsi = {}) {
+    const ringkasan = simulasiMingguan(profil);
+    const cfgProfil = typeof profil === 'string'
+      ? ambilPresetProfil(profil)
+      : (profil && typeof profil === 'object' ? profil : ambilPresetProfil('minimal'));
+    const opt = opsi && typeof opsi === 'object' ? opsi : {};
+
+    const rasioTabung = opt.rasioTabung === undefined
+      ? 0.5
+      : Math.min(1, Math.max(0, Number(opt.rasioTabung) || 0));
+    const nilaiHadiahTersemat = Math.max(0, Number(opt.nilaiHadiahTersemat) || 0);
+    const maksHari = opt.maksHari === undefined
+      ? 60
+      : Math.max(1, Math.floor(Number(opt.maksHari) || 60));
+    const kursAwal = opt.kursAwal === undefined
+      ? V2.shop.defaultKurs
+      : Math.max(1, Math.round(Number(opt.kursAwal) || V2.shop.defaultKurs));
+    const jendelaPengeluaranHari = opt.jendelaPengeluaranHari === undefined
+      ? 28
+      : Math.max(1, Math.floor(Number(opt.jendelaPengeluaranHari) || 28));
+
+    const hariAktifPerMinggu = cfgProfil.hariAktifPerMinggu === undefined
+      ? 7
+      : Math.max(0, Math.min(7, Math.floor(Number(cfgProfil.hariAktifPerMinggu) || 0)));
+
+    let saldoKoin = Math.max(0, Number(opt.saldoAwal) || 0);
+    let inflasiSaatIni = 0;
+    let activeDaysCount = 0;
+    const riwayatRL = [];
+    const riwayatPengeluaranAktif = [];
+    const riwayatEvaluasi = [];
+
+    let hariSaranKurs = null;
+    let hariRL21 = null;
+    let hariRL28 = null;
+    let hariRL35 = null;
+    let rlTerakhir = 0;
+
+    for (let hari = 1; hari <= maksHari; hari++) {
+      const hariKeDalamMinggu = (hari - 1) % 7;
+      const adalahHariAktif = hariAktifPerMinggu >= 7
+        ? true
+        : (hariAktifPerMinggu > 0 && hariKeDalamMinggu < hariAktifPerMinggu);
+
+      if (!adalahHariAktif) continue;
+
+      activeDaysCount += 1;
+      const pendapatanHariIni = ringkasan.rataKoinHarian;
+      const pengeluaranHariIni = roundHalfUp(pendapatanHariIni * (1 - rasioTabung));
+      const tabunganHariIni = pendapatanHariIni - pengeluaranHariIni;
+
+      saldoKoin += tabunganHariIni;
+      riwayatPengeluaranAktif.push(pengeluaranHariIni);
+      if (riwayatPengeluaranAktif.length > jendelaPengeluaranHari) {
+        riwayatPengeluaranAktif.shift();
+      }
+
+      if (activeDaysCount % V2.inflation.evalActiveDays === 0) {
+        const totalKeluarJendela = riwayatPengeluaranAktif.reduce((acc, v) => acc + v, 0);
+        const rataPengeluaranHarian = riwayatPengeluaranAktif.length > 0
+          ? totalKeluarJendela / riwayatPengeluaranAktif.length
+          : 0;
+
+        const rl = hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian);
+        const rlBulat = Math.round(rl * 100) / 100;
+        rlTerakhir = rlBulat;
+        riwayatRL.push(rlBulat);
+
+        const hasilSaran = cekSaranKurs(riwayatRL, kursAwal);
+        if (hasilSaran.tampilkanSaran && hariSaranKurs === null) {
+          hariSaranKurs = hari;
+        }
+
+        const hasilEval = evaluasiInflasi(inflasiSaatIni, rlBulat, hari);
+        inflasiSaatIni = hasilEval.inflasiBaru;
+
+        if (rlBulat >= 21 && hariRL21 === null) hariRL21 = hari;
+        if (rlBulat >= 28 && hariRL28 === null) hariRL28 = hari;
+        if (rlBulat >= 35 && hariRL35 === null) hariRL35 = hari;
+
+        riwayatEvaluasi.push({
+          hari,
+          activeDaysCount,
+          saldoKoin,
+          rl: rlBulat,
+          inflasi: inflasiSaatIni,
+          saranKurs: hasilSaran.tampilkanSaran
+        });
+      }
+    }
+
+    return {
+      namaProfil: ringkasan.namaProfil,
+      rataKoinHarian: ringkasan.rataKoinHarian,
+      totalKoinMingguan: ringkasan.totalKoinMingguan,
+      rasioTabung,
+      nilaiHadiahTersemat,
+      maksHari,
+      hariSaranKurs,
+      hariRL21,
+      hariRL28,
+      hariRL35,
+      saldoAkhir: saldoKoin,
+      rlAkhir: rlTerakhir,
+      inflasiAkhir: inflasiSaatIni,
+      riwayatEvaluasi
+    };
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -570,6 +796,8 @@ const Economy = (() => {
     targetInflasiRL,
     evaluasiInflasi,
     cekSaranKurs,
+    simulasiMingguan,
+    simulasiAmbangRL,
     _ping
   };
 })();
