@@ -169,6 +169,66 @@ const Economy = (() => {
     return Math.min(max, roundHalfUp(ratio * total));
   }
 
+  // Mengecek kelayakan pencairan bonus Mini Bos atau dividen Bos tanpa efek samping
+  function cekBonus(jenis, syarat) {
+    const cfg = jenis === 'bos' ? V2.bonus.bos : V2.bonus.mini;
+    const s = syarat && typeof syarat === 'object' ? syarat : {};
+
+    const menitTerbayar = Math.max(0, Number(s.menitTerbayar) || 0);
+    const hariKerja = Math.max(0, Math.floor(Number(s.hariKerja) || 0));
+    const prasyaratTuntas = s.prasyaratTuntas !== false;
+    const punyaRefleksi = s.punyaRefleksi !== false;
+
+    const minMenit = cfg.minPaidMinutes;
+    const minHari = cfg.minWorkDays;
+    const detail = {
+      menitTerbayar,
+      minMenit,
+      hariKerja,
+      minHari,
+      prasyaratTuntas,
+      punyaRefleksi
+    };
+
+    if (menitTerbayar < minMenit) {
+      return {
+        status: 'tidakBerlaku',
+        alasan: 'durasi di bawah ambang minimal',
+        detail
+      };
+    }
+
+    if (hariKerja < minHari) {
+      return {
+        status: 'menunggu',
+        alasan: `masa kerja ${hariKerja} dari ${minHari} hari`,
+        detail
+      };
+    }
+
+    if (!prasyaratTuntas) {
+      return {
+        status: 'menunggu',
+        alasan: 'prasyarat belum tuntas',
+        detail
+      };
+    }
+
+    if (!punyaRefleksi) {
+      return {
+        status: 'menunggu',
+        alasan: 'refleksi belum ditulis',
+        detail
+      };
+    }
+
+    return {
+      status: 'cair',
+      alasan: '',
+      detail
+    };
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -180,6 +240,7 @@ const Economy = (() => {
     tentukanPengali,
     bonusMini,
     dividenBos,
+    cekBonus,
     _ping
   };
 })();

@@ -178,7 +178,6 @@
   eq('koinMonster(30, hard, false) = 45 (overflow ke medium)', Economy.koinMonster(30, 'hard', false), 45);
 
   // ===== FASE 1 — LANGKAH 1.2: Kuota Sulit per Wadah =====
-  // Uji seluruh angka perbatasan kuotaSulit
   eq('kuotaSulit(0) = 0', Economy.kuotaSulit(0), 0);
   eq('kuotaSulit(2) = 0 (batas bawah minimal anak)', Economy.kuotaSulit(2), 0);
   eq('kuotaSulit(3) = 1 (mulai dapat 1 kuota)', Economy.kuotaSulit(3), 1);
@@ -189,7 +188,6 @@
   eq('kuotaSulit(13) = 3 (batas atas kuota 3)', Economy.kuotaSulit(13), 3);
   eq('kuotaSulit(14) = 4 (batas bawah kuota 4)', Economy.kuotaSulit(14), 4);
 
-  // Uji tentukanPengali pada wadah berisi 4 Monster (3 hard + 1 easy -> kuota hard = 1)
   const inputWadah = [
     { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard' },
     { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy' },
@@ -215,30 +213,142 @@
   });
 
   // ===== FASE 1 — LANGKAH 1.3: Bonus Mini Bos & Dividen Bos =====
-  // Skenario contoh dokumen:
-  // 1 Mini Bos = 8 Monster Sedang 30 menit (8 * 45 = 360) -> bonusMini = 54
   const koinSatuMini = 8 * Economy.koinMonster(30, 'medium', true);
   const hasilBonusMini = Economy.bonusMini(koinSatuMini);
   eq('bonusMini(360) = 54 (contoh dokumen: 8 Monster Sedang 30m)', hasilBonusMini, 54);
 
-  // 1 Bos = 3 Mini Bos serupa (koinDasar = 1080, bonusMiniCair = 162) -> dividenBos = 124, total bonus = 286
   const koinDasarBos = 3 * koinSatuMini;
   const totalBonusMiniCair = 3 * hasilBonusMini;
   const hasilDividenBos = Economy.dividenBos(koinDasarBos, totalBonusMiniCair);
   eq('dividenBos(1080, 162) = 124 (10% dari 1242 dibulatkan half-up)', hasilDividenBos, 124);
   eq('Total bonus skenario dokumen (162 + 124) = 286', totalBonusMiniCair + hasilDividenBos, 286);
 
-  // Pengujian batas atas (cap)
   eq('bonusMini(3000) tertahan di batas maksimal 300 (15% = 450)', Economy.bonusMini(3000), 300);
   eq('dividenBos(20000, 0) tertahan di batas maksimal 1500 (10% = 2000)', Economy.dividenBos(20000, 0), 1500);
   eq('dividenBos(20000) aman saat bonusMiniCair tidak diisi (default 0) -> 1500', Economy.dividenBos(20000), 1500);
 
-  // Pengujian batas bawah (input 0 & negatif)
   eq('bonusMini(0) = 0', Economy.bonusMini(0), 0);
   eq('bonusMini(-100) = 0', Economy.bonusMini(-100), 0);
   eq('dividenBos(0, 0) = 0', Economy.dividenBos(0, 0), 0);
   eq('dividenBos(0) = 0 (tanpa argumen kedua)', Economy.dividenBos(0), 0);
   eq('dividenBos(-50, 0) = 0', Economy.dividenBos(-50, 0), 0);
+
+  // ===== FASE 1 — LANGKAH 1.4: Syarat Kelayakan Bonus =====
+  // 1. Mini Bos di bawah ambang minimal menit (5 < 120) -> tidakBerlaku
+  const cekMiniKecil = Economy.cekBonus('mini', {
+    menitTerbayar: 5,
+    hariKerja: 1,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini 5 menit -> tidakBerlaku', cekMiniKecil.status, 'tidakBerlaku');
+
+  // 2. Mini Bos menit cukup (120), baru 2 hari -> menunggu dengan alasan masa kerja
+  const cekMiniMasaKerja = Economy.cekBonus('mini', {
+    menitTerbayar: 120,
+    hariKerja: 2,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini 120m, 2 hari -> menunggu ("masa kerja 2 dari 3 hari")', {
+    status: cekMiniMasaKerja.status,
+    alasan: cekMiniMasaKerja.alasan,
+    hariKerja: cekMiniMasaKerja.detail.hariKerja,
+    minHari: cekMiniMasaKerja.detail.minHari
+  }, {
+    status: 'menunggu',
+    alasan: 'masa kerja 2 dari 3 hari',
+    hariKerja: 2,
+    minHari: 3
+  });
+
+  // 3. Mini Bos menit & hari cukup, tetapi refleksi belum ditulis -> menunggu
+  const cekMiniTanpaRefleksi = Economy.cekBonus('mini', {
+    menitTerbayar: 120,
+    hariKerja: 3,
+    punyaRefleksi: false,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini tanpa refleksi -> menunggu ("refleksi belum ditulis")', {
+    status: cekMiniTanpaRefleksi.status,
+    alasan: cekMiniTanpaRefleksi.alasan
+  }, {
+    status: 'menunggu',
+    alasan: 'refleksi belum ditulis'
+  });
+
+  // 4. Mini Bos semua syarat terpenuhi -> cair
+  const cekMiniCair = Economy.cekBonus('mini', {
+    menitTerbayar: 120,
+    hariKerja: 3,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini semua syarat terpenuhi -> cair', {
+    status: cekMiniCair.status,
+    alasan: cekMiniCair.alasan
+  }, {
+    status: 'cair',
+    alasan: ''
+  });
+
+  // 5. Bos di bawah ambang minimal menit (599 < 600) -> tidakBerlaku
+  const cekBosKecil = Economy.cekBonus('bos', {
+    menitTerbayar: 599,
+    hariKerja: 20,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus bos 599 menit -> tidakBerlaku', cekBosKecil.status, 'tidakBerlaku');
+
+  // 6. Bos menit cukup (600), baru 10 hari -> menunggu dengan alasan masa kerja
+  const cekBosMasaKerja = Economy.cekBonus('bos', {
+    menitTerbayar: 600,
+    hariKerja: 10,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus bos 600m, 10 hari -> menunggu ("masa kerja 10 dari 14 hari")', {
+    status: cekBosMasaKerja.status,
+    alasan: cekBosMasaKerja.alasan,
+    hariKerja: cekBosMasaKerja.detail.hariKerja,
+    minHari: cekBosMasaKerja.detail.minHari
+  }, {
+    status: 'menunggu',
+    alasan: 'masa kerja 10 dari 14 hari',
+    hariKerja: 10,
+    minHari: 14
+  });
+
+  // 7. Bos menit & hari cukup, tetapi Mini Bos di dalamnya belum selesai (prasyaratTuntas: false) -> menunggu
+  const cekBosPrasyarat = Economy.cekBonus('bos', {
+    menitTerbayar: 600,
+    hariKerja: 14,
+    punyaRefleksi: true,
+    prasyaratTuntas: false
+  });
+  eq('cekBonus bos prasyarat belum tuntas -> menunggu ("prasyarat belum tuntas")', {
+    status: cekBosPrasyarat.status,
+    alasan: cekBosPrasyarat.alasan
+  }, {
+    status: 'menunggu',
+    alasan: 'prasyarat belum tuntas'
+  });
+
+  // 8. Bos semua syarat terpenuhi -> cair
+  const cekBosCair = Economy.cekBonus('bos', {
+    menitTerbayar: 600,
+    hariKerja: 14,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus bos semua syarat terpenuhi -> cair', {
+    status: cekBosCair.status,
+    alasan: cekBosCair.alasan
+  }, {
+    status: 'cair',
+    alasan: ''
+  });
 
   render();
 })();
