@@ -1115,14 +1115,75 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   };
   return o}
 
-function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi input, tanpa sentuh DOM maupun IndexedDB
+function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
+  if(!isO(v1State)||!isO(v2State)){
+    throw new Error('Migrasi dibatalkan (Invarian Struktur): data v1 atau hasil migrasi v2 tidak berbentuk objek yang valid.');
+  }
+  const num=v=>typeof v==='number'&&Number.isFinite(v);
+
+  // 1. Total Uang Sama: saldo v1 + escrow v1 === saldo v2
+  const saldoV1=num(v1State.coins)&&v1State.coins>0?Math.round(v1State.coins):0;
+  const E1=isO(v1State.economy)?v1State.economy:{};
+  const escEco=num(E1.escrowCoins)&&E1.escrowCoins>0?Math.round(E1.escrowCoins):0;
+  const escTop=num(v1State.escrow)&&v1State.escrow>0?Math.round(v1State.escrow):0;
+  const escAlt=num(E1.escrow)&&E1.escrow>0?Math.round(E1.escrow):0;
+  const escrowV1=escEco||escTop||escAlt;
+  const totalUangV1=Math.min(MAXN,saldoV1+escrowV1);
+  const saldoV2=num(v2State.coins)?v2State.coins:NaN;
+  const sisaEscrowV2=isO(v2State.economy)&&num(v2State.economy.escrowCoins)?v2State.economy.escrowCoins:0;
+
+  if(saldoV2!==totalUangV1){
+    throw new Error(`Migrasi dibatalkan (Invarian Saldo): total uang berubah. Sebelum migrasi (saldo ${saldoV1} + escrow ${escrowV1}) = ${totalUangV1}, sesudah migrasi = ${saldoV2}.`);
+  }
+  if(sisaEscrowV2!==0){
+    throw new Error(`Migrasi dibatalkan (Invarian Escrow): saldo escrow v2 harus 0 setelah dicairkan, ditemukan ${sisaEscrowV2}.`);
+  }
+
+  // 2. Total Tugas Non-Daily Sama: (quest v1 non-daily) + (seluruh item di dalam quest v1 non-daily) === quest v2 non-daily
+  const qListV1=Array.isArray(v1State.quests)?v1State.quests.filter(q=>isO(q)&&typeof q.title==='string'&&q.title.trim()):[];
+  let questNonDailyV1=0;
+  let itemNonDailyV1=0;
+  qListV1.forEach(q=>{
+    if(q.type==='daily')return;
+    questNonDailyV1++;
+    if(Array.isArray(q.items)){
+      itemNonDailyV1+=q.items.filter(it=>isO(it)&&typeof it.text==='string'&&it.text.trim()).length;
+    }
+  });
+  const expectedNonDailyV2=questNonDailyV1+itemNonDailyV1;
+
+  const qListV2=Array.isArray(v2State.quests)?v2State.quests.filter(isO):[];
+  const actualNonDailyV2=qListV2.filter(q=>q.type!=='daily').length;
+
+  if(actualNonDailyV2!==expectedNonDailyV2){
+    throw new Error(`Migrasi dibatalkan (Invarian Tugas): jumlah tugas non-daily tidak cocok. Sebelum migrasi (${questNonDailyV1} quest + ${itemNonDailyV1} item) = ${expectedNonDailyV2}, sesudah migrasi = ${actualNonDailyV2}.`);
+  }
+
+  // 3. Tidak Ada parentId Yatim: setiap quest v2 yang punya parentId harus menunjuk ke ID quest yang ada di v2
+  const questIdsV2=new Set(qListV2.map(q=>q.id));
+  for(const q of qListV2){
+    if(q.parentId!==null&&q.parentId!==undefined){
+      if(typeof q.parentId!=='string'||!q.parentId||q.parentId===q.id||!questIdsV2.has(q.parentId)){
+        throw new Error(`Migrasi dibatalkan (Invarian Induk Quest): quest "${q.title||q.id}" menunjuk ke parentId "${q.parentId}" yang tidak ada di daftar quest v2.`);
+      }
+    }
+  }
+
+  return true;
+}
+
+function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v:2, tanpa mutasi input, dan tervalidasi invarian
+  if(!isO(state)){
+    throw new Error('Migrasi dibatalkan: data sumber tidak valid.');
+  }
   const clone=v=>{
-    if(!isO(v))return{};
     try{return JSON.parse(JSON.stringify(v))}catch(e){return{...v}}
   };
-  const rawCopy=clone(state);
-  if(rawCopy.v===2)return fix(rawCopy);
 
+  // Aturan 1: Idempotensi — data yang sudah v: 2 dikembalikan utuh tanpa mengubah isi, urutan, maupun nilai sedikit pun
+  if(state.v===2)return clone(state);
+
+  const rawCopy=clone(state);
   const R=v2Rules();
   const num=v=>typeof v==='number'&&Number.isFinite(v);
   const dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -1228,7 +1289,6 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
     return id;
   };
 
-  // Hitung nilai koin lama v1 untuk item legacy 5 atau 10 menit
   const hitungKoinV1Item=(itemsList,targetItem)=>{
     if(num(targetItem.koin)&&targetItem.koin>0)return Math.round(targetItem.koin);
     const dif=R.monsterDifficulties.includes(targetItem.difficulty)?targetItem.difficulty:'easy';
@@ -1251,9 +1311,9 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
 
   const migratedQuests=[];
   rawQuests.forEach(q=>{
+    if(typeof q.title!=='string'||!q.title.trim())return;
     const qType=R.questTypes.includes(q.type)?q.type:'mini';
 
-    // Daily quest dibiarkan tetap sama aturan maupun nilainya
     if(qType==='daily'){
       migratedQuests.push({
         ...q,
@@ -1264,7 +1324,6 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
       return;
     }
 
-    // Jika sudah bertipe monster/elite, rapikan properti tanpa memecah ulang
     if(qType==='monster'||qType==='elite'){
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
       const isLegacyMin=R.monsterLegacyMinutes.includes(rawMenit);
@@ -1290,13 +1349,11 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
       return;
     }
 
-    // Quest bertipe 'bos' atau 'mini'
     const qId=idc(q.id)||allocQuestId('');
     const rawItems=Array.isArray(q.items)?q.items.filter(isO):[];
     const qDoneDate=dk(q.selesai)?q.selesai:tsToDate(q.doneAt);
     const qStartDate=dk(q.mulaiKerja)?q.mulaiKerja:qDoneDate;
 
-    // Ubah linkedToLabos pada Bos menjadi tautan: { jenis: 'labos', id } atau null
     let tautan=null;
     if(qType==='bos'){
       if(q.linkedToLabos===true){
@@ -1335,7 +1392,6 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
     delete parentQuest.linkedToLabos;
     migratedQuests.push(parentQuest);
 
-    // Ubah setiap item checklist Bos / Mini Bos menjadi quest bertipe 'monster'
     rawItems.forEach(it=>{
       const text=typeof it.text==='string'?it.text.trim():'';
       if(!text)return;
@@ -1343,8 +1399,8 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
       const isDone=it.done===true;
       const rawMenit=Math.round(Number(it.minutes));
       const kesulitan=R.monsterDifficulties.includes(it.difficulty)?it.difficulty:'easy';
-      const isLegacyDuration=R.monsterLegacyMinutes.includes(rawMenit); // 5 atau 10 menit
-      const isStandardDuration=R.monsterMinutes.includes(rawMenit); // 15, 25, 30, atau 45 menit
+      const isLegacyDuration=R.monsterLegacyMinutes.includes(rawMenit);
+      const isStandardDuration=R.monsterMinutes.includes(rawMenit);
 
       let menit=R.monsterDefaultMinutes;
       let legacy=false;
@@ -1435,9 +1491,11 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi inpu
     rawCopy.ledger.length=Math.min(rawCopy.ledger.length,LOG_MAX);
   }
 
-  // 4. Tandai versi 2 & loloskan ke fix() untuk penjaminan akhir
+  // 4. Tandai versi 2, rapikan dengan fix(), lalu jalankan pemeriksaan invarian ketat sebelum mengembalikan hasil
   rawCopy.v=2;
-  return fix(rawCopy);
+  const hasilV2=fix(rawCopy);
+  cekInvarianState(state,hasilV2);
+  return hasilV2;
 }
 
 const mg=raw=>merge(DEF(),raw);
@@ -1490,13 +1548,30 @@ let S=fix(DEF()), tab='home', nd={text:'',tag:''}, setTab='pref', filter='all', 
 let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
 const photoUrls=new Map(), photoLoads=new Map();
 let photoGeneration=0;
-function readLegacy(){ // sekali, hanya bila store state masih kosong: salin labos.v1 (atau rasagame.v1) lalu jangan tulis lagi ke localStorage
+function readLegacy(){ // sekali, hanya bila store state masih kosong: salin labos.v1 (atau rasagame.v1) dan migrasi aman ke v2
+  let raw=null, fromOld=false;
   try{
-    let raw=localStorage.getItem(KEY),fromOld=false;
+    raw=localStorage.getItem(KEY);
     if(raw===null){raw=localStorage.getItem(OLD_KEY);fromOld=raw!==null}
-    if(raw===null)return fix(DEF());
-    try{return fix(mg(JSON.parse(raw)))}catch(e){corrupt=true;try{if(!fromOld)localStorage.setItem(KEY+'.rusak',raw)}catch(_){}return fix(DEF())}
-  }catch(e){return fix(DEF())}}
+  }catch(e){
+    return fix(DEF());
+  }
+  if(raw===null)return fix(DEF());
+  let parsed;
+  try{
+    parsed=JSON.parse(raw);
+  }catch(e){
+    corrupt=true;
+    try{if(!fromOld)localStorage.setItem(KEY+'.rusak',raw)}catch(_){}
+    return fix(DEF());
+  }
+  if(!isO(parsed)){
+    corrupt=true;
+    return fix(DEF());
+  }
+  // Jika masih v1, migrasiV1keV2 akan menjalankan cekInvarianState dan melempar Error bila cacat (menahan simpan ke DB)
+  return parsed.v===2?fix(mg(parsed)):migrasiV1keV2(parsed);
+}
 function allPhotoIds(s){
   const set=new Set();
   (s.labos?.photoIds||[]).forEach(id=>set.add(id));
@@ -2335,26 +2410,34 @@ window.addEventListener('popstate',()=>{
   if(dlgD>0){dlgD=0;const d=$('#dlg');if(d.open)d.close();return}
   if(fs&&fsDepth>0){fsDepth--;fsPop()}});
 async function imp(raw){try{
-  const o=JSON.parse(raw);if(!isO(o))throw 0;
+  const o=JSON.parse(raw);if(!isO(o))throw new Error(tx('imp_bad'));
   const wrapped=o.format==='btlb-backup';
-  if(wrapped&&(!isO(o.state)||!isO(o.photos)||o.version!==1))throw 0;
+  if(wrapped&&(!isO(o.state)||!isO(o.photos)||o.version!==1))throw new Error(tx('imp_bad'));
   const source=wrapped?o.state:o;
-  if(!Array.isArray(source.quests)||!Array.isArray(source.shop)||!isO(source.profile))throw 0;
-  const f=fix(mg(source)),photos=[],photoIds=allPhotoIds(f);
+  if(!Array.isArray(source.quests)||!Array.isArray(source.shop)||!isO(source.profile))throw new Error(tx('imp_bad'));
+
+  // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
+  const migrated=migrasiV1keV2(source);
+  const f=source.v===2?fix(mg(migrated)):migrated;
+
+  const photos=[],photoIds=allPhotoIds(f);
   if(wrapped){
     for(const [id,p] of Object.entries(o.photos)){
       if(!photoIds.has(id))continue;
-      if(!isO(p))throw 0;
+      if(!isO(p))throw new Error(tx('imp_bad'));
       photos.push([id,base64Blob(p.data,p.type)]);
     }
-    if([...photoIds].some(id=>!photos.some(([photoId])=>photoId===id)))throw 0;
+    if([...photoIds].some(id=>!photos.some(([photoId])=>photoId===id)))throw new Error(tx('imp_bad'));
   }
   const candidate={state:f,photos};
   if(!hasData()){await importCandidate(candidate,false);return}
   const c=$('#cdlg');cbFn=null;
   c.innerHTML=`<h3>${tx('imp_mode_t')}</h3><p class="cm">${esc(tx('imp_mode_m'))}</p><div class="acts"><button type="button" class="b" data-a="no">${tx('cancel')}</button><button type="button" class="b" data-a="impo">${tx('imp_over')}</button><button type="button" class="b p" data-a="impm">${tx('imp_merge')}</button></div>`;
   window._impCand=candidate;showC();
-}catch(e){toast(tx('imp_bad'))}}
+}catch(e){
+  console.error('BTLB import failed',e);
+  toast(e&&typeof e.message==='string'&&e.message.startsWith('Migrasi dibatalkan')?e.message:tx('imp_bad'));
+}}
 async function remapImportedPhotos(candidate){
   const {state,photos}=candidate, blobs=new Map(photos), remapped=[], idMap=new Map(), existing=new Set(await BTLBDB.photoKeys());
   const swap=list=>(list||[]).map(id=>{
@@ -2619,14 +2702,26 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 });
-async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca masuk mode pemulihan tanpa fallback kosong
+async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca atau invarian masuk mode pemulihan tanpa menimpa data lama
   if(booting)return;
   booting=true;storageReady=false;
   try{
     await BTLBDB.open();
     const stored=await BTLBDB.getState();
-    if(stored&&typeof stored==='object')S=fix(mg(stored));
-    else{S=readLegacy();await BTLBDB.putState(JSON.parse(JSON.stringify(S)))}
+    if(stored&&typeof stored==='object'){
+      if(stored.v===2){
+        S=fix(mg(migrasiV1keV2(stored)));
+      }else{
+        // Migrasi v1 -> v2 + cekInvarianState dijalankan dulu; jika gagal langsung throw Error sebelum putState()
+        const migrated=migrasiV1keV2(stored);
+        await BTLBDB.putState(JSON.parse(JSON.stringify(migrated)));
+        S=migrated;
+      }
+    }else{
+      const legacyState=readLegacy();
+      await BTLBDB.putState(JSON.parse(JSON.stringify(legacyState)));
+      S=legacyState;
+    }
     const stale=await BTLBDB.photoKeys()||[];
     storageReady=true;bootFailed=false;
     applyTheme();dailyReset();render();
@@ -2634,7 +2729,7 @@ async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca masu
     if(corrupt)toast(tx('corrupt'));
   }catch(e){
     storageReady=false;bootFailed=true;
-    console.error('BTLB storage initialization failed',e);
+    console.error('BTLB storage/migration initialization failed',e);
     render();
   }finally{
     booting=false;
