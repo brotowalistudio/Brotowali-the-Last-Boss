@@ -152,6 +152,31 @@
     bosMaxUnchanged: 1500
   });
 
+  // ===== FASE 1 — LANGKAH 1.1: Koin Monster =====
+  // 15 menit
+  eq('koinMonster(15, easy, true) = 15', Economy.koinMonster(15, 'easy', true), 15);
+  eq('koinMonster(15, medium, true) = 23 (half-up dari 22.5)', Economy.koinMonster(15, 'medium', true), 23);
+  eq('koinMonster(15, hard, true) = 30', Economy.koinMonster(15, 'hard', true), 30);
+
+  // 25 menit
+  eq('koinMonster(25, easy, true) = 25', Economy.koinMonster(25, 'easy', true), 25);
+  eq('koinMonster(25, medium, true) = 38 (half-up dari 37.5)', Economy.koinMonster(25, 'medium', true), 38);
+  eq('koinMonster(25, hard, true) = 50', Economy.koinMonster(25, 'hard', true), 50);
+
+  // 30 menit
+  eq('koinMonster(30, easy, true) = 30', Economy.koinMonster(30, 'easy', true), 30);
+  eq('koinMonster(30, medium, true) = 45', Economy.koinMonster(30, 'medium', true), 45);
+  eq('koinMonster(30, hard, true) = 60', Economy.koinMonster(30, 'hard', true), 60);
+
+  // 45 menit
+  eq('koinMonster(45, easy, true) = 45', Economy.koinMonster(45, 'easy', true), 45);
+  eq('koinMonster(45, medium, true) = 68 (half-up dari 67.5)', Economy.koinMonster(45, 'medium', true), 68);
+  eq('koinMonster(45, hard, true) = 90', Economy.koinMonster(45, 'hard', true), 90);
+
+  // Kasus Hard di luar kuota (dalamKuota = false -> turun ke pengali Sedang 1.5)
+  eq('koinMonster(15, hard, false) = 23 (overflow ke medium)', Economy.koinMonster(15, 'hard', false), 23);
+  eq('koinMonster(30, hard, false) = 45 (overflow ke medium)', Economy.koinMonster(30, 'hard', false), 45);
+
   render();
 })();
 </script>

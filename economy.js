@@ -85,12 +85,32 @@ const Economy = (() => {
     }
   });
 
+  // Pembulatan setengah ke atas (half-up) yang aman dari galat floating-point JS
+  function roundHalfUp(n) {
+    return Math.floor(n + 0.5 + 1e-9);
+  }
+
+  function koinMonster(menit, kesulitan, dalamKuota) {
+    const m = Math.max(0, Number(menit) || 0);
+    const multMap = V2.monster.mult;
+    let pengali = multMap.easy;
+
+    if (kesulitan === 'medium') {
+      pengali = multMap.medium;
+    } else if (kesulitan === 'hard') {
+      pengali = dalamKuota === true ? multMap.hard : multMap.hardOverflow;
+    }
+
+    return roundHalfUp(m * pengali);
+  }
+
   function _ping() {
     return 'pong';
   }
 
   return {
     V2,
+    koinMonster,
     _ping
   };
 })();
