@@ -214,6 +214,32 @@
     inputTetapUtuh: salinanPembanding
   });
 
+  // ===== FASE 1 — LANGKAH 1.3: Bonus Mini Bos & Dividen Bos =====
+  // Skenario contoh dokumen:
+  // 1 Mini Bos = 8 Monster Sedang 30 menit (8 * 45 = 360) -> bonusMini = 54
+  const koinSatuMini = 8 * Economy.koinMonster(30, 'medium', true);
+  const hasilBonusMini = Economy.bonusMini(koinSatuMini);
+  eq('bonusMini(360) = 54 (contoh dokumen: 8 Monster Sedang 30m)', hasilBonusMini, 54);
+
+  // 1 Bos = 3 Mini Bos serupa (koinDasar = 1080, bonusMiniCair = 162) -> dividenBos = 124, total bonus = 286
+  const koinDasarBos = 3 * koinSatuMini;
+  const totalBonusMiniCair = 3 * hasilBonusMini;
+  const hasilDividenBos = Economy.dividenBos(koinDasarBos, totalBonusMiniCair);
+  eq('dividenBos(1080, 162) = 124 (10% dari 1242 dibulatkan half-up)', hasilDividenBos, 124);
+  eq('Total bonus skenario dokumen (162 + 124) = 286', totalBonusMiniCair + hasilDividenBos, 286);
+
+  // Pengujian batas atas (cap)
+  eq('bonusMini(3000) tertahan di batas maksimal 300 (15% = 450)', Economy.bonusMini(3000), 300);
+  eq('dividenBos(20000, 0) tertahan di batas maksimal 1500 (10% = 2000)', Economy.dividenBos(20000, 0), 1500);
+  eq('dividenBos(20000) aman saat bonusMiniCair tidak diisi (default 0) -> 1500', Economy.dividenBos(20000), 1500);
+
+  // Pengujian batas bawah (input 0 & negatif)
+  eq('bonusMini(0) = 0', Economy.bonusMini(0), 0);
+  eq('bonusMini(-100) = 0', Economy.bonusMini(-100), 0);
+  eq('dividenBos(0, 0) = 0', Economy.dividenBos(0, 0), 0);
+  eq('dividenBos(0) = 0 (tanpa argumen kedua)', Economy.dividenBos(0), 0);
+  eq('dividenBos(-50, 0) = 0', Economy.dividenBos(-50, 0), 0);
+
   render();
 })();
 </script>

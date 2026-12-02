@@ -151,6 +151,24 @@ const Economy = (() => {
     });
   }
 
+  // Menghitung bonus penyelesaian Mini Bos (15% dari koinDasar, batas atas 300)
+  function bonusMini(koinDasar) {
+    const dasar = Number(koinDasar) || 0;
+    if (dasar <= 0) return 0;
+    const { ratio, max } = V2.bonus.mini;
+    return Math.min(max, roundHalfUp(ratio * dasar));
+  }
+
+  // Menghitung dividen penyelesaian Bos (10% dari koinDasar + bonusMiniCair, batas atas 1500)
+  function dividenBos(koinDasar, bonusMiniCair = 0) {
+    const dasar = Number(koinDasar) || 0;
+    const bonusCair = Number(bonusMiniCair) || 0;
+    const total = dasar + bonusCair;
+    if (total <= 0) return 0;
+    const { ratio, max } = V2.bonus.bos;
+    return Math.min(max, roundHalfUp(ratio * total));
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -160,6 +178,8 @@ const Economy = (() => {
     koinMonster,
     kuotaSulit,
     tentukanPengali,
+    bonusMini,
+    dividenBos,
     _ping
   };
 })();
