@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTLB — Uji Unit Ekonomi v2</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; background: #F6F0EA; color: #3B312C; }
+  h1 { font-size: 1.25rem; margin-bottom: 12px; }
+  #ringkasan { padding: 12px 16px; border-radius: 10px; font-weight: 700; margin-bottom: 16px; }
+  #ringkasan.ok { background: #DFF0E4; color: #225434; border: 1px solid #9FD1B0; }
+  #ringkasan.fail { background: #FDE2E1; color: #8A1F1C; border: 1px solid #F2A6A2; }
+  .item { padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; background: #FFFFFF; border-left: 5px solid #CCC; font-size: 0.95rem; }
+  .item.pass { border-left-color: #2E7D4B; }
+  .item.fail { border-left-color: #C93B36; background: #FFF8F8; }
+  .diff { margin-top: 6px; font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre-wrap; color: #7A1C19; }
+</style>
+</head>
+<body>
+<h1>Pengujian Unit — BTLB (LABOS) v2</h1>
+<div id="ringkasan">Menjalankan pengujian...</div>
+<div id="hasil"></div>
+
+<script src="economy.js"></script>
+<script>
+(() => {
+  const daftar = [];
+
+  function sama(a, b) {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!sama(a[i], b[i])) return false;
+      return true;
+    }
+    const kA = Object.keys(a), kB = Object.keys(b);
+    if (kA.length !== kB.length) return false;
+    for (const k of kA) {
+      if (!Object.prototype.hasOwnProperty.call(b, k) || !sama(a[k], b[k])) return false;
+    }
+    return true;
+  }
+
+  function formatNilai(v) {
+    try { return JSON.stringify(v); } catch (_) { return String(v); }
+  }
+
+  function eq(nama, aktual, harapan) {
+    const lulus = sama(aktual, harapan);
+    daftar.push({ nama, lulus, aktual, harapan });
+  }
+
+  function render() {
+    const total = daftar.length;
+    const lulusCount = daftar.filter(x => x.lulus).length;
+    const gagalCount = total - lulusCount;
+
+    const elRingkasan = document.getElementById('ringkasan');
+    elRingkasan.className = gagalCount === 0 ? 'ok' : 'fail';
+    elRingkasan.textContent = gagalCount === 0
+      ? `SEMUA LULUS: ${lulusCount}/${total} tes berhasil`
+      : `GAGAL: ${gagalCount} dari ${total} tes gagal (${lulusCount} lulus)`;
+
+    const elHasil = document.getElementById('hasil');
+    elHasil.innerHTML = '';
+    for (const t of daftar) {
+      const baris = document.createElement('div');
+      baris.className = 'item ' + (t.lulus ? 'pass' : 'fail');
+      baris.textContent = (t.lulus ? '✓ ' : '✕ ') + t.nama;
+      if (!t.lulus) {
+        const detail = document.createElement('div');
+        detail.className = 'diff';
+        detail.textContent = `Harapan: ${formatNilai(t.harapan)}\nAktual : ${formatNilai(t.aktual)}`;
+        baris.appendChild(detail);
+      }
+      elHasil.appendChild(baris);
+    }
+  }
+
+  /* ===== DAFTAR PENGUJIAN ===== */
+  eq('Economy._ping() terhubung dengan benar', Economy._ping(), 'pong');
+
+  render();
+})();
+</script>
+</body>
+</html>
