@@ -410,6 +410,140 @@ const Economy = (() => {
     };
   }
 
+  // Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
+  function hargaItemShop(menit, kurs, persenInflasi = 0) {
+    const m = Math.max(0, Number(menit) || 0);
+    if (m <= 0) return { hargaDasar: 0, hargaAkhir: 0 };
+
+    const k = kurs === undefined || kurs === null ? V2.shop.defaultKurs : Math.max(0, Number(kurs) || 0);
+    const inflasi = Math.max(0, Number(persenInflasi) || 0);
+    const { longThreshold, longMult } = V2.shop;
+
+    const mentahDasar = m >= longThreshold ? (m * k * longMult) : (m * k);
+    const hargaDasar = roundHalfUp(mentahDasar);
+    const hargaAkhir = roundHalfUp(hargaDasar * (1 + inflasi / 100));
+
+    return {
+      hargaDasar,
+      hargaAkhir
+    };
+  }
+
+  // Menentukan batas kuota pembelian mingguan item Shop berdasarkan durasi menitnya
+  function kuotaMingguanShop(menit) {
+    const m = Math.max(0, Number(menit) || 0);
+    const { shortMaxMinutes, shortLimit, mediumMaxMinutes, mediumLimit, longLimit } = V2.shop.weeklyQuota;
+    if (m < shortMaxMinutes) return shortLimit;
+    if (m < mediumMaxMinutes) return mediumLimit;
+    return longLimit;
+  }
+
+  // Mengecek ketersediaan kuota mingguan item Shop
+  function cekKuotaShop(menit, sudahBeliMingguIni = 0) {
+    const kuotaMaks = kuotaMingguanShop(menit);
+    const sudahBeli = Math.max(0, Math.floor(Number(sudahBeliMingguIni) || 0));
+    return {
+      bolehBeli: sudahBeli < kuotaMaks,
+      sisaKuota: Math.max(0, kuotaMaks - sudahBeli),
+      kuotaMaks
+    };
+  }
+
+  // Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
+  function cekGantiHadiahTersemat(tanggalPasang, hariIni) {
+    if (!tanggalPasang) {
+      return { bolehGanti: true, sisaHari: 0 };
+    }
+
+    const utcPasang = parseTanggalUTC(tanggalPasang);
+    const utcNow = parseTanggalUTC(hariIni);
+    if (Number.isNaN(utcPasang) || Number.isNaN(utcNow)) {
+      return { bolehGanti: true, sisaHari: 0 };
+    }
+
+    const msPerHari = 86400000;
+    const selisihHari = Math.max(0, Math.round((utcNow - utcPasang) / msPerHari));
+    const jedaWajib = V2.shop.pinned.swapCooldownDays;
+
+    if (selisihHari >= jedaWajib) {
+      return { bolehGanti: true, sisaHari: 0 };
+    }
+
+    return {
+      bolehGanti: false,
+      sisaHari: jedaWajib - selisihHari
+    };
+  }
+
+  // Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
+  function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian) {
+    const saldo = Math.max(0, Number(saldoKoin) || 0);
+    const tersemat = Math.max(0, Number(nilaiHadiahTersemat) || 0);
+    const saldoMengendap = Math.max(0, saldo - tersemat);
+    const rataKeluar = Number(rataPengeluaranHarian) || 0;
+
+    if (rataKeluar <= 0) {
+      return saldoMengendap <= 0 ? 0 : 999;
+    }
+
+    return saldoMengendap / rataKeluar;
+  }
+
+  // Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
+  function targetInflasiRL(rl, hariSejakMulai) {
+    const hari = Math.max(0, Number(hariSejakMulai) || 0);
+    const nilaiRL = Math.max(0, Number(rl) || 0);
+    const { graceDays, rlFreeLimit, rlStepDays, stepPct, maxPct } = V2.inflation;
+
+    if (hari < graceDays || nilaiRL < rlFreeLimit) {
+      return 0;
+    }
+
+    const blokKelebihan = Math.floor((nilaiRL - rlFreeLimit) / rlStepDays + 1e-9) + 1;
+    return Math.min(maxPct, blokKelebihan * stepPct);
+  }
+
+  // Mengevaluasi perubahan inflasi RL secara asimetris (naik maks +10 poin/evaluasi, turun langsung ke target)
+  function evaluasiInflasi(inflasiSaatIni, rlSaatIni, hariSejakMulai) {
+    const saatIni = Math.max(0, Number(inflasiSaatIni) || 0);
+    const targetInflasi = targetInflasiRL(rlSaatIni, hariSejakMulai);
+    const { maxStepPct } = V2.inflation;
+
+    const inflasiBaru = targetInflasi > saatIni
+      ? Math.min(targetInflasi, saatIni + maxStepPct)
+      : targetInflasi;
+
+    return {
+      inflasiBaru,
+      targetInflasi,
+      berubah: inflasiBaru !== saatIni
+    };
+  }
+
+  // Mengecek apakah Saran Kurs (+1 tingkat) perlu ditampilkan setelah 2 evaluasi berturut-turut dengan RL >= 14
+  function cekSaranKurs(riwayatRL, kursSaatIni) {
+    const riwayat = Array.isArray(riwayatRL) ? riwayatRL : [];
+    const kurs = Number(kursSaatIni) || V2.shop.defaultKurs;
+    const { kursAdviceRlThreshold, kursAdviceConsecutiveEvals } = V2.inflation;
+    const kursMaks = Math.max(...V2.shop.kursOptions);
+
+    if (riwayat.length >= kursAdviceConsecutiveEvals && kurs < kursMaks) {
+      const evaluasiTerakhir = riwayat.slice(-kursAdviceConsecutiveEvals);
+      const semuaTinggi = evaluasiTerakhir.every(nilai => (Number(nilai) || 0) >= kursAdviceRlThreshold);
+      if (semuaTinggi) {
+        return {
+          tampilkanSaran: true,
+          kursDisarankan: kurs + 1
+        };
+      }
+    }
+
+    return {
+      tampilkanSaran: false,
+      kursDisarankan: kurs
+    };
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -428,6 +562,14 @@ const Economy = (() => {
     hitungPlafonHarian,
     jadwalkanKoinMenunggu,
     cairkanKoinMenunggu,
+    hargaItemShop,
+    kuotaMingguanShop,
+    cekKuotaShop,
+    cekGantiHadiahTersemat,
+    hitungRL,
+    targetInflasiRL,
+    evaluasiInflasi,
+    cekSaranKurs,
     _ping
   };
 })();
