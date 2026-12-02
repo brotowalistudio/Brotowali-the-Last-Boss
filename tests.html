@@ -80,7 +80,77 @@
   }
 
   /* ===== DAFTAR PENGUJIAN ===== */
+  const V2 = Economy.V2;
+
   eq('Economy._ping() terhubung dengan benar', Economy._ping(), 'pong');
+
+  // Monster & Pengali
+  eq('V2.monster.minutes & legacyMinutes', { m: V2.monster.minutes, l: V2.monster.legacyMinutes }, { m: [15, 25, 30, 45], l: [5, 10] });
+  eq('V2.monster.mult', V2.monster.mult, { easy: 1, medium: 1.5, hard: 2, hardOverflow: 1.5 });
+  eq('V2.monster.hardQuota', V2.monster.hardQuota, { ratio: 0.3, minItems: 3 });
+
+  // Plafon Harian & Koin Menunggu
+  eq('V2.dailyCap & V2.escrow', { cap: V2.dailyCap.minutes, escrow: V2.escrow }, { cap: 600, escrow: { days: 4, portion: 0.25 } });
+
+  // Bonus Mini Bos & Dividen Bos
+  eq('V2.bonus.mini', V2.bonus.mini, { ratio: 0.15, max: 300, minPaidMinutes: 120, minWorkDays: 3 });
+  eq('V2.bonus.bos', V2.bonus.bos, { ratio: 0.10, max: 1500, minPaidMinutes: 600, minWorkDays: 14 });
+
+  // Daily Quest & Streak
+  eq('V2.daily', V2.daily, { maxPriority: 3, nonPriorityCoin: 1, maxNonPriorityDaily: 10 });
+  eq('V2.streak', V2.streak, { missPenalty: 2, minLevel: 1, bonusPerDay: 0.05, maxBonus: 0.25 });
+
+  // Shop, Kurs GM, Hadiah Tersemat, & Inflasi RL
+  eq('V2.shop dasar & kurs', {
+    kursOptions: V2.shop.kursOptions,
+    defaultKurs: V2.shop.defaultKurs,
+    gmLockDays: V2.shop.gmLockDays,
+    maxMinutes: V2.shop.maxMinutes,
+    longThreshold: V2.shop.longThreshold,
+    longMult: V2.shop.longMult
+  }, {
+    kursOptions: [2, 3, 4, 5],
+    defaultKurs: 3,
+    gmLockDays: 14,
+    maxMinutes: 480,
+    longThreshold: 60,
+    longMult: 1.25
+  });
+  eq('V2.shop.weeklyQuota & pinned', { q: V2.shop.weeklyQuota, p: V2.shop.pinned }, {
+    q: { shortMaxMinutes: 45, shortLimit: 14, mediumMaxMinutes: 480, mediumLimit: 3, longLimit: 1 },
+    p: { maxSlots: 1, swapCooldownDays: 14 }
+  });
+  eq('V2.inflation', V2.inflation, {
+    graceDays: 14,
+    evalActiveDays: 2,
+    rlFreeLimit: 21,
+    rlStepDays: 7,
+    stepPct: 10,
+    maxPct: 100,
+    maxStepPct: 10,
+    kursAdviceRlThreshold: 14,
+    kursAdviceConsecutiveEvals: 2
+  });
+
+  // Verifikasi Deep Freeze (Immutability)
+  try { V2.dailyCap.minutes = 999; } catch (_) {}
+  try { V2.monster.minutes.push(60); } catch (_) {}
+  try { V2.bonus.bos.max = 5000; } catch (_) {}
+  eq('V2 bersifat immutable (deep frozen)', {
+    frozenRoot: Object.isFrozen(V2),
+    frozenNested: Object.isFrozen(V2.bonus.bos),
+    frozenArray: Object.isFrozen(V2.monster.minutes),
+    capUnchanged: V2.dailyCap.minutes,
+    arrLenUnchanged: V2.monster.minutes.length,
+    bosMaxUnchanged: V2.bonus.bos.max
+  }, {
+    frozenRoot: true,
+    frozenNested: true,
+    frozenArray: true,
+    capUnchanged: 600,
+    arrLenUnchanged: 4,
+    bosMaxUnchanged: 1500
+  });
 
   render();
 })();

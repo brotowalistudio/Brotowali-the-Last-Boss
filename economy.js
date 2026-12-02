@@ -1,10 +1,96 @@
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
 const Economy = (() => {
+  function deepFreeze(obj) {
+    if (obj === null || typeof obj !== 'object') return obj;
+    Object.keys(obj).forEach(k => deepFreeze(obj[k]));
+    return Object.freeze(obj);
+  }
+
+  const V2 = deepFreeze({
+    monster: {
+      minutes: [15, 25, 30, 45],
+      legacyMinutes: [5, 10],
+      mult: {
+        easy: 1,
+        medium: 1.5,
+        hard: 2,
+        hardOverflow: 1.5
+      },
+      hardQuota: {
+        ratio: 0.3,
+        minItems: 3
+      }
+    },
+    dailyCap: {
+      minutes: 600
+    },
+    escrow: {
+      days: 4,
+      portion: 0.25
+    },
+    bonus: {
+      mini: {
+        ratio: 0.15,
+        max: 300,
+        minPaidMinutes: 120,
+        minWorkDays: 3
+      },
+      bos: {
+        ratio: 0.10,
+        max: 1500,
+        minPaidMinutes: 600,
+        minWorkDays: 14
+      }
+    },
+    daily: {
+      maxPriority: 3,
+      nonPriorityCoin: 1,
+      maxNonPriorityDaily: 10
+    },
+    streak: {
+      missPenalty: 2,
+      minLevel: 1,
+      bonusPerDay: 0.05,
+      maxBonus: 0.25
+    },
+    shop: {
+      kursOptions: [2, 3, 4, 5],
+      defaultKurs: 3,
+      gmLockDays: 14,
+      maxMinutes: 480,
+      longThreshold: 60,
+      longMult: 1.25,
+      weeklyQuota: {
+        shortMaxMinutes: 45,
+        shortLimit: 14,
+        mediumMaxMinutes: 480,
+        mediumLimit: 3,
+        longLimit: 1
+      },
+      pinned: {
+        maxSlots: 1,
+        swapCooldownDays: 14
+      }
+    },
+    inflation: {
+      graceDays: 14,
+      evalActiveDays: 2,
+      rlFreeLimit: 21,
+      rlStepDays: 7,
+      stepPct: 10,
+      maxPct: 100,
+      maxStepPct: 10,
+      kursAdviceRlThreshold: 14,
+      kursAdviceConsecutiveEvals: 2
+    }
+  });
+
   function _ping() {
     return 'pong';
   }
 
   return {
+    V2,
     _ping
   };
 })();
