@@ -686,21 +686,37 @@ function v2Rules(){ // membaca aturan default v2 langsung dari Economy.V2 (tanpa
   const shop=V2.shop&&typeof V2.shop==='object'?V2.shop:{};
   const daily=V2.daily&&typeof V2.daily==='object'?V2.daily:{};
   const monster=V2.monster&&typeof V2.monster==='object'?V2.monster:{};
-  const validMinutes=[...(Array.isArray(monster.minutes)?monster.minutes:[15,25,30,45]),...(Array.isArray(monster.legacyMinutes)?monster.legacyMinutes:[5,10])];
+  const bonus=V2.bonus&&typeof V2.bonus==='object'?V2.bonus:{};
+  const streak=V2.streak&&typeof V2.streak==='object'?V2.streak:{};
+  const inflation=V2.inflation&&typeof V2.inflation==='object'?V2.inflation:{};
+  const monsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[15,25,30,45];
+  const monsterLegacyMinutes=Array.isArray(monster.legacyMinutes)&&monster.legacyMinutes.length?[...monster.legacyMinutes]:[5,10];
+  const validMinutes=[...monsterMinutes,...monsterLegacyMinutes];
+  const kursOptions=Array.isArray(shop.kursOptions)&&shop.kursOptions.length?[...shop.kursOptions]:[2,3,4,5];
   return{
+    kursOptions,
     defaultKurs:Number.isFinite(shop.defaultKurs)?Math.round(shop.defaultKurs):3,
-    minKurs:Array.isArray(shop.kursOptions)&&shop.kursOptions.length?Math.min(...shop.kursOptions):2,
-    maxKurs:Array.isArray(shop.kursOptions)&&shop.kursOptions.length?Math.max(...shop.kursOptions):5,
+    minKurs:Math.min(...kursOptions),
+    maxKurs:Math.max(...kursOptions),
     gmLockDays:Number.isFinite(shop.gmLockDays)?Math.round(shop.gmLockDays):LOCK_DAYS,
     maxShopMinutes:Number.isFinite(shop.maxMinutes)?Math.round(shop.maxMinutes):480,
     defaultShopMinutes:15,
     maxRelik:3,
-    maxInflationPct:V2.inflation&&Number.isFinite(V2.inflation.maxPct)?Math.round(V2.inflation.maxPct):100,
+    maxInflationPct:Number.isFinite(inflation.maxPct)?Math.round(inflation.maxPct):100,
+    inflationStepPct:Number.isFinite(inflation.stepPct)?Math.round(inflation.stepPct):10,
     dailyMinCoins:10,
     dailyMaxCoins:30,
     dailyDefaultCoins:10,
+    maxDailyPriority:Number.isFinite(daily.maxPriority)?Math.round(daily.maxPriority):3,
+    streakMinLevel:Number.isFinite(streak.minLevel)?Math.round(streak.minLevel):1,
+    monsterMinutes,
+    monsterLegacyMinutes,
+    monsterDefaultMinutes:monsterMinutes[0]||15,
+    monsterDifficulties:['easy','medium','hard'],
     itemMinutes:validMinutes.length?validMinutes:[5,10,15,25,30,45],
-    itemDefaultMinutes:15,
+    itemDefaultMinutes:monsterMinutes[0]||15,
+    maxMiniBonus:bonus.mini&&Number.isFinite(bonus.mini.max)?Math.round(bonus.mini.max):300,
+    maxBosDividend:bonus.bos&&Number.isFinite(bonus.bos.max)?Math.round(bonus.bos.max):1500,
     questTypes:['bos','mini','elite','monster','daily'],
     bonusStatuses:['none','menunggu','cair','tidakBerlaku']
   };
@@ -785,6 +801,7 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
   if(t.type==='daily')t.isLocked=false;
   if(t.type!=='mini'){delete t.bonus;delete t.bonusState}
   if(t.type!=='bos')delete t.divPaid}
+
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
   const R=v2Rules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
@@ -800,24 +817,35 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   P.characteristics=arr(P.characteristics).filter(isO).map(x=>({id:dd(Sc,x.id),icon:hasI(x.icon)?x.icon:'brain',title:sl(x.title,40),traits:arr(x.traits).filter(t=>typeof t==='string').map(t=>t.slice(0,60)).filter(t=>t.trim())})).filter(x=>x.title.trim());
   P.skills=arr(P.skills).filter(isO).map(x=>({id:dd(Sk,x.id),icon:hasI(x.icon)?x.icon:'award',name:sl(x.name,40),level:LV.includes(x.level)?x.level:'Pemula',desc:sl(x.desc,300)})).filter(x=>x.name.trim());
 
-  // Sanitasi Relik v2 (maksimal 3 item)
+  // 1. Sanitasi Relik v2 (maksimal 3 item; nama <= 120, alasan <= 600, yangDijaga <= 600, foto <= 1 item)
   o.relik=arr(o.relik).filter(isO).map(r=>{
-    const rawPh=typeof r.photoId==='string'?r.photoId:(Array.isArray(r.photoIds)&&typeof r.photoIds[0]==='string'?r.photoIds[0]:'');
-    const cleanPh=rawPh.replace(/[^\w.-]/g,'').slice(0,40);
+    const rawNama=r.nama!==undefined?r.nama:r.name;
+    const rawAlasan=r.alasan!==undefined?r.alasan:r.note;
+    let fotoArr=[];
+    if(Array.isArray(r.foto))fotoArr=cleanPhotoIds(r.foto,1);
+    else if(typeof r.foto==='string'&&r.foto.trim())fotoArr=cleanPhotoIds([r.foto],1);
+    else if(Array.isArray(r.photoIds))fotoArr=cleanPhotoIds(r.photoIds,1);
+    else if(typeof r.photoId==='string'&&r.photoId.trim())fotoArr=cleanPhotoIds([r.photoId],1);
     return{
       id:dd(Sr,r.id),
-      name:sl(r.name,120),
-      note:sl(r.note,600),
-      photoId:cleanPh||null,
+      nama:sl(rawNama,120),
+      alasan:sl(rawAlasan,600),
+      yangDijaga:sl(r.yangDijaga,600),
+      foto:fotoArr,
       createdAt:num(r.createdAt)&&r.createdAt>0?Math.min(r.createdAt,Date.now()):Date.now()
     };
-  }).filter(r=>r.name.trim()).slice(0,R.maxRelik);
+  }).filter(r=>r.nama.trim()).slice(0,R.maxRelik);
   const relikIds=new Set(o.relik.map(r=>r.id));
 
-  // Sanitasi Chapters v2 (hasil migrasi labos & labosArchive)
+  // 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
+  let hasActiveChapter=false;
   o.chapters=arr(o.chapters).filter(isO).map(ch=>{
     const t=n=>num(n)&&n>0?n:0;
-    const status=['aktif','completed','archived'].includes(ch.status)?ch.status:'aktif';
+    let status=['aktif','completed','archived'].includes(ch.status)?ch.status:'aktif';
+    if(status==='aktif'){
+      if(hasActiveChapter)status='archived';
+      else hasActiveChapter=true;
+    }
     const ph=cleanPhotoIds(ch.photoIds,3);
     return{
       id:dd(Sch,ch.id),
@@ -826,60 +854,166 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       futureScene:sl(ch.futureScene,600),
       startedAt:t(ch.startedAt)||Date.now(),
       status,
-      archivedAt:t(ch.archivedAt),
-      completedAt:t(ch.completedAt),
+      archivedAt:status==='archived'?(t(ch.archivedAt)||Date.now()):t(ch.archivedAt),
+      completedAt:status==='completed'?(t(ch.completedAt)||Date.now()):t(ch.completedAt),
       ...(ph.length?{photoIds:ph}:{})
     };
   }).filter(ch=>ch.title.trim()).slice(0,200);
-  const chapterIds=new Set(o.chapters.map(ch=>ch.id));
 
-  // Sanitasi Quest v2 (4 tingkat hierarki: bos -> mini -> elite -> monster, plus daily)
-  const Q_RANK={daily:0,bos:1,mini:2,elite:3,monster:4};
+  const lbx=x=>{const n={id:idc(x.id)||uid(),title:sl(x.title,120),why:sl(x.why,600),futureScene:sl(x.futureScene,600),startedAt:num(x.startedAt)&&x.startedAt>0?x.startedAt:Date.now()},ph=cleanPhotoIds(x.photoIds,3);if(ph.length)n.photoIds=ph;return n};
+  o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
+  o.labosArchive=arr(o.labosArchive).filter(a=>isO(a)&&s(a.title).trim()).slice(0,200).map(a=>{const t=n=>num(n)&&n>0?n:0;return{...lbx(a),status:a.status==='completed'?'completed':'archived',archivedAt:t(a.archivedAt),completedAt:t(a.completedAt)}});
+
+  const labosIds=new Set([
+    ...o.chapters.map(ch=>ch.id),
+    ...(o.labos?[o.labos.id]:[]),
+    ...o.labosArchive.map(a=>a.id)
+  ]);
+
+  // 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
+  const isV1Raw=Number.isInteger(raw?.v)&&raw.v===1;
   o.quests=arr(o.quests).filter(isO).map(q=>{
     const type=R.questTypes.includes(q.type)?q.type:'mini';
     const status=['belum','berjalan','selesai'].includes(q.status)?q.status:'belum';
     const rawParent=typeof q.parentId==='string'&&idc(q.parentId)?idc(q.parentId):null;
-    const rawRelik=typeof q.relikId==='string'&&idc(q.relikId)?idc(q.relikId):(typeof q.relicId==='string'&&idc(q.relicId)?idc(q.relicId):null);
-    const rawChapter=typeof q.chapterId==='string'&&idc(q.chapterId)?idc(q.chapterId):null;
-    return{...q,
+    const legacy=q.legacy===true;
+    const grandfatherV1Bonus=q.grandfatherV1Bonus===true;
+    const mulaiKerja=dk(q.mulaiKerja)?q.mulaiKerja:null;
+    const selesai=dk(q.selesai)?q.selesai:null;
+
+    // Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
+    let rawTautan=null;
+    if(isO(q.tautan)&&(q.tautan.jenis==='labos'||q.tautan.jenis==='relik')&&typeof q.tautan.id==='string'&&idc(q.tautan.id)){
+      rawTautan={jenis:q.tautan.jenis,id:idc(q.tautan.id)};
+    }else if(q.linkedToLabos===true){
+      const activeLabosId=(o.labos&&o.labos.id)||(o.chapters.find(c=>c.status==='aktif')?.id)||'';
+      if(activeLabosId)rawTautan={jenis:'labos',id:activeLabosId};
+    }else if(typeof q.chapterId==='string'&&idc(q.chapterId)){
+      rawTautan={jenis:'labos',id:idc(q.chapterId)};
+    }else if(typeof q.relikId==='string'&&idc(q.relikId)){
+      rawTautan={jenis:'relik',id:idc(q.relikId)};
+    }else if(typeof q.relicId==='string'&&idc(q.relicId)){
+      rawTautan={jenis:'relik',id:idc(q.relicId)};
+    }
+
+    // Validasi khusus tipe monster: kesulitan & menit (5/10 hanya lolos jika legacy === true)
+    let monsterFields={};
+    if(type==='monster'){
+      const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
+      const kesulitan=R.monsterDifficulties.includes(rawDif)?rawDif:'easy';
+      const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
+      const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:(legacy&&R.monsterLegacyMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes);
+      monsterFields={kesulitan,menit};
+    }
+
+    const canBonus=type==='mini'||type==='bos';
+    const bonusMax=type==='bos'?R.maxBosDividend:R.maxMiniBonus;
+    const bonusStatus=canBonus&&R.bonusStatuses.includes(q.bonusStatus)?q.bonusStatus:'none';
+    const bonusAmount=canBonus&&num(q.bonusAmount)&&q.bonusAmount>=0?(grandfatherV1Bonus?cap(Math.round(q.bonusAmount)):Math.min(bonusMax,Math.round(q.bonusAmount))):0;
+
+    let starUsed=0;
+    const cleanItems=arr(q.items).filter(isO).map(it=>{
+      const isStar=type==='daily'&&it.star===true&&starUsed<R.maxDailyPriority;
+      if(isStar)starUsed++;
+      return{...it,
+        id:dd(Si,it.id),
+        text:sl(it.text,200),
+        done:!!it.done,
+        paid:!!it.paid,
+        minutes:R.itemMinutes.includes(it.minutes)?it.minutes:R.itemDefaultMinutes,
+        difficulty:R.monsterDifficulties.includes(it.difficulty)?it.difficulty:'easy',
+        coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins),
+        star:isStar,
+        pri:it.pri===true,
+        sb:it.sb===true
+      };
+    }).filter(it=>it.text.trim());
+
+    const cleanQ={...q,
       id:dd(Sq,q.id),
-      linkedToLabos:type==='bos'&&q.linkedToLabos===true,
       title:sl(q.title,120),
       note:sl(q.note,300),
       type,
       status,
       parentId:rawParent,
-      relikId:type!=='daily'&&rawRelik&&relikIds.has(rawRelik)?rawRelik:null,
-      chapterId:type==='bos'&&rawChapter&&chapterIds.has(rawChapter)?rawChapter:null,
-      legacy:q.legacy===true,
-      grandfatherV1Bonus:q.grandfatherV1Bonus===true,
-      mulaiKerja:dk(q.mulaiKerja)?q.mulaiKerja:null,
-      selesai:dk(q.selesai)?q.selesai:null,
-      bonusStatus:type!=='daily'&&R.bonusStatuses.includes(q.bonusStatus)?q.bonusStatus:'none',
-      bonusAmount:type!=='daily'&&num(q.bonusAmount)&&q.bonusAmount>=0?cap(Math.round(q.bonusAmount)):0,
+      tautan:null,
+      _rawTautan:rawTautan,
+      legacy,
+      grandfatherV1Bonus,
+      mulaiKerja,
+      selesai,
+      ...monsterFields,
+      bonusStatus,
+      bonusAmount,
       isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'), // quest lama yang sudah jalan ikut terkunci
-      items:arr(q.items).filter(isO).map(it=>({...it,id:dd(Si,it.id),text:sl(it.text,200),done:!!it.done,paid:!!it.paid,
-        minutes:R.itemMinutes.includes(it.minutes)?it.minutes:R.itemDefaultMinutes,difficulty:['easy','medium','hard'].includes(it.difficulty)?it.difficulty:'easy',
-        coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins),star:type==='daily'&&it.star===true,pri:it.pri===true,sb:it.sb===true})).filter(it=>it.text.trim())
+      items:cleanItems
     };
+
+    delete cleanQ.linkedToLabos;
+    delete cleanQ.chapterId;
+    delete cleanQ.relikId;
+    delete cleanQ.relicId;
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit}
+    delete cleanQ.difficulty;
+    delete cleanQ.minutes;
+
+    return cleanQ;
   }).filter(q=>q.title.trim());
 
-  // Validasi hierarki parentId lintas 4 tingkat (bos=1 < mini=2 < elite=3 < monster=4; daily=0 mandiri)
+  // 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
+  const ALLOWED_PARENTS={
+    bos:[],
+    mini:['bos'],
+    elite:['bos','mini'],
+    monster:['bos','mini','elite'],
+    daily:[]
+  };
   const qById=new Map(o.quests.map(q=>[q.id,q]));
   o.quests.forEach(q=>{
-    const childRank=Q_RANK[q.type]??0;
-    if(childRank<=1||!q.parentId||q.parentId===q.id){q.parentId=null;return}
+    const allowed=ALLOWED_PARENTS[q.type]||[];
+    if(!allowed.length||!q.parentId||q.parentId===q.id){q.parentId=null;return}
     const parent=qById.get(q.parentId);
-    const parentRank=parent?(Q_RANK[parent.type]??0):0;
-    q.parentId=parent&&parentRank>=1&&parentRank<childRank?parent.id:null;
+    if(!parent||!allowed.includes(parent.type)){q.parentId=null;return}
+    const visited=new Set([q.id]);
+    let curr=parent;
+    while(curr){
+      if(visited.has(curr.id)){q.parentId=null;return}
+      visited.add(curr.id);
+      curr=curr.parentId?qById.get(curr.parentId):null;
+    }
+    q.parentId=parent.id;
   });
 
-  o.quests.forEach(q=>{normItems(q);if('reflection' in q)q.reflection=sl(q.reflection,500);
-    if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now()}); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
-  o.quests.forEach(q=>{ // bonus Mini Bos / dividen Bos v1 (dipertahankan agar UI v1 tetap jalan sebelum migrasi)
-    q.bonus=num(q.bonus)&&q.bonus>0?Math.min(300,Math.round(q.bonus)):0;
+  // 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
+  o.quests.forEach(q=>{
+    const t=q._rawTautan;
+    delete q._rawTautan;
+    const bolehBertaut=(q.type==='bos'||q.type==='mini')&&q.parentId===null;
+    if(!bolehBertaut||!t){q.tautan=null;return}
+    if(t.jenis==='labos'&&labosIds.has(t.id))q.tautan={jenis:'labos',id:t.id};
+    else if(t.jenis==='relik'&&relikIds.has(t.id))q.tautan={jenis:'relik',id:t.id};
+    else q.tautan=null;
+  });
+
+  o.quests.forEach(q=>{
+    normItems(q);
+    if('reflection' in q){
+      if(typeof q.reflection==='string'&&q.reflection.trim())q.reflection=sl(q.reflection,500);
+      else delete q.reflection;
+    }
+    if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now(); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
+  });
+
+  // Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
+  o.quests.forEach(q=>{
+    const hasV1BonusFields=isV1Raw||('bonus' in q)||('bonusState' in q)||('divPaid' in q);
+    if(!hasV1BonusFields)return;
+    q.bonus=num(q.bonus)&&q.bonus>0?Math.min(R.maxMiniBonus,Math.round(q.bonus)):0;
     q.bonusState=q.type==='mini'?(q.bonusState==='pending'&&q.bonus>0?'pending':(q.bonusState==='paid'||(q.status==='selesai'&&q.items.length>0)?'paid':undefined)):undefined;
-    q.divPaid=q.type==='bos'&&('divPaid' in q?q.divPaid===true:q.status==='selesai');if(q.bonusState===undefined)delete q.bonusState});
+    q.divPaid=q.type==='bos'&&('divPaid' in q?q.divPaid===true:q.status==='selesai');
+    if(q.bonusState===undefined)delete q.bonusState;
+  });
+
   o.quests.forEach(q=>{const ph=cleanPhotoIds(q.photoIds,q.type==='bos'?2:q.type==='daily'?0:1);if(ph.length)q.photoIds=ph;else delete q.photoIds});
 
   o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
@@ -925,8 +1059,8 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tag:['ide','jurnal','refleksi'].includes(x.tag)?x.tag:'',text:sl(x.text,2000)};const ph=cleanPhotoIds(x.photoIds,1);if(ph.length)n.photoIds=ph;return n}).filter(x=>x.text.trim());
   o.lang=o.lang==='en'?'en':'id';
-  // Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi Langkah 2.2 harus dijalankan
-  o.v=Number.isInteger(raw?.v)&&raw.v===1?1:2;
+  // Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
+  o.v=isV1Raw?1:2;
   if(!isO(o.rules))o.rules={};
   o.rules.perItem=cap(Math.max(1,Math.round(Number(o.rules.perItem))||20));
   o.rules.changedAt=num(o.rules.changedAt)&&o.rules.changedAt>0?Math.min(o.rules.changedAt,Date.now()):0; // tidak boleh di masa depan
@@ -944,12 +1078,9 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   const tsOk=(v,capMs)=>{const n=Number(v);return Number.isFinite(n)&&n>0?Math.min(n,Date.now()+capMs):0};
   if(!isO(o.pet))o.pet={};
   o.pet={proudUntil:tsOk(o.pet.proudUntil,21*60*1000),focusUntil:tsOk(o.pet.focusUntil,6*60*1000)};
-  const lbx=x=>{const n={id:idc(x.id)||uid(),title:sl(x.title,120),why:sl(x.why,600),futureScene:sl(x.futureScene,600),startedAt:num(x.startedAt)&&x.startedAt>0?x.startedAt:Date.now()},ph=cleanPhotoIds(x.photoIds,3);if(ph.length)n.photoIds=ph;return n};
-  o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
-  o.labosArchive=arr(o.labosArchive).filter(a=>isO(a)&&s(a.title).trim()).slice(0,200).map(a=>{const t=n=>num(n)&&n>0?n:0;return{...lbx(a),status:a.status==='completed'?'completed':'archived',archivedAt:t(a.archivedAt),completedAt:t(a.completedAt)}});
 
   const E=isO(o.economy)?o.economy:{}, Sh=new Set(), Se=new Set(), seen=new Set();
-  const kg=v=>{const n=Math.round(Number(v));return Number.isFinite(n)&&n>=R.minKurs&&n<=R.maxKurs?n:R.defaultKurs};
+  const kg=v=>{const n=Math.round(Number(v));return Number.isFinite(n)&&R.kursOptions.includes(n)?n:R.defaultKurs};
   const firstTs=ts(E.firstUsedAt);
   const fallbackStart=firstTs>0&&firstTs<=Date.now()?(()=>{const d=new Date(firstTs);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())})():today();
   o.startedAt=dk(o.startedAt)?o.startedAt:fallbackStart;
@@ -959,13 +1090,14 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
 
   const rawPinId=typeof E.pinId==='string'?idc(E.pinId):'';
   const validPinId=rawPinId&&shopIds.has(rawPinId)?rawPinId:'';
+  const validStreak=isO(E.streak)&&dk(E.streak.last)?{last:E.streak.last,n:Math.max(R.streakMinLevel,ni(E.streak.n,9999))}:{last:'',n:0};
 
   o.economy={
     kursGM:kg(E.kursGM),
     gmLockUntil:ts(E.gmLockUntil)||(o.rules.changedAt>0?o.rules.changedAt+R.gmLockDays*864e5:0),
     pendingGmConfig:pg&&pg.shop.length?pg:null,
     firstUsedAt:Math.min(Date.now(),firstTs||Date.now()),
-    currentInflationPct:Number.isInteger(E.currentInflationPct)&&E.currentInflationPct>=0&&E.currentInflationPct<=R.maxInflationPct&&E.currentInflationPct%10===0?E.currentInflationPct:0,
+    currentInflationPct:Number.isInteger(E.currentInflationPct)&&E.currentInflationPct>=0&&E.currentInflationPct<=R.maxInflationPct&&E.currentInflationPct%R.inflationStepPct===0?E.currentInflationPct:0,
     lastMondayEval:dk(E.lastMondayEval)?E.lastMondayEval:'',
     lastRL:num(E.lastRL)&&E.lastRL>=0?E.lastRL:0,
     rlv:E.rlv===RLV?RLV:0,
@@ -973,7 +1105,7 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
     dailyBalanceHistory:arr(E.dailyBalanceHistory).filter(h=>isO(h)&&dk(h.date)&&!seen.has(h.date)&&seen.add(h.date)).map(h=>({date:h.date,closingBalance:ni(h.closingBalance,MAXN),earnedCoins:ni(h.earnedCoins,MAXN),completedMinutes:ni(h.completedMinutes,99999)})).sort((a,b)=>a.date<b.date?-1:1).slice(-90),
     escrowCoins:ni(E.escrowCoins,MAXN),
     escrowLogs:arr(E.escrowLogs).filter(isO).slice(0,200).map(x=>({id:dd(Se,x.id),title:sl(x.title,200),minutes:ni(x.minutes,99999),coins:ni(x.coins,MAXN),date:dk(x.date)?x.date:today()})),
-    streak:isO(E.streak)&&dk(E.streak.last)?{last:E.streak.last,n:ni(E.streak.n,9999)}:{last:'',n:0},
+    streak:validStreak,
     maxSeen:dk(E.maxSeen)?E.maxSeen:'',
     hariAktif:ni(E.hariAktif,999999),
     siklusEval:ni(E.siklusEval,999999),
@@ -983,157 +1115,329 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   };
   return o}
 
-function cekInvarianState(state, opsi={}){ // pemeriksa keutuhan struktur state v2 (pengaman sebelum & sesudah migrasi Langkah 2.2)
-  const errors=[];
-  if(!isO(state))return{valid:false,errors:['State harus berupa objek']};
+function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: tanpa mutasi input, tanpa sentuh DOM maupun IndexedDB
+  const clone=v=>{
+    if(!isO(v))return{};
+    try{return JSON.parse(JSON.stringify(v))}catch(e){return{...v}}
+  };
+  const rawCopy=clone(state);
+  if(rawCopy.v===2)return fix(rawCopy);
+
   const R=v2Rules();
-  const dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
   const num=v=>typeof v==='number'&&Number.isFinite(v);
-  const Q_RANK={daily:0,bos:1,mini:2,elite:3,monster:4};
+  const dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  const idc=v=>typeof v==='string'?v.replace(/[^\w.-]/g,'_').slice(0,60):'';
+  const tsToDate=ts=>{
+    if(!num(ts)||ts<=0)return null;
+    const d=new Date(ts);
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  };
+  const dateToTs=dStr=>{
+    if(!dk(dStr))return 0;
+    const[y,m,d]=dStr.split('-').map(Number);
+    return new Date(y,m-1,d,12,0,0).getTime();
+  };
+  const nowTs=Date.now(), todayStr=today();
 
-  if(opsi.izinkanV1===true){
-    if(state.v!==1&&state.v!==2)errors.push(`v tidak valid: ${state.v} (harus 1 atau 2)`);
-  }else if(state.v!==2){
-    errors.push(`v tidak valid: ${state.v} (harus 2)`);
-  }
-  if(!dk(state.startedAt))errors.push('startedAt harus format YYYY-MM-DD');
-  if(!num(state.coins)||state.coins<0)errors.push('coins harus angka >= 0');
+  // 1. Pindahkan LABOS aktif & seluruh isi labosArchive ke array chapters v2
+  let activeLabosId='';
+  const nextChapters=[];
+  const seenChapterIds=new Set();
 
-  if(!Array.isArray(state.relik)){
-    errors.push('relik harus array');
-  }else{
-    if(state.relik.length>R.maxRelik)errors.push(`relik melebihi batas maksimal (${state.relik.length}/${R.maxRelik})`);
-    const rIds=new Set();
-    state.relik.forEach((r,idx)=>{
-      if(!isO(r)){errors.push(`relik[${idx}] bukan objek`);return}
-      if(typeof r.id!=='string'||!r.id)errors.push(`relik[${idx}].id tidak valid`);
-      else if(rIds.has(r.id))errors.push(`relik[${idx}].id duplikat: ${r.id}`);
-      else rIds.add(r.id);
-      if(typeof r.name!=='string'||!r.name.trim())errors.push(`relik[${idx}].name tidak boleh kosong`);
-      if(typeof r.note!=='string')errors.push(`relik[${idx}].note harus string`);
-      if(r.photoId!==null&&(typeof r.photoId!=='string'||!r.photoId))errors.push(`relik[${idx}].photoId harus string atau null`);
-      if(!num(r.createdAt)||r.createdAt<=0)errors.push(`relik[${idx}].createdAt tidak valid`);
+  if(isO(rawCopy.labos)&&typeof rawCopy.labos.title==='string'&&rawCopy.labos.title.trim()){
+    const lbId=idc(rawCopy.labos.id)||uid();
+    rawCopy.labos.id=lbId;
+    activeLabosId=lbId;
+    seenChapterIds.add(lbId);
+    nextChapters.push({
+      id:lbId,
+      title:String(rawCopy.labos.title).slice(0,120),
+      why:typeof rawCopy.labos.why==='string'?rawCopy.labos.why.slice(0,600):'',
+      futureScene:typeof rawCopy.labos.futureScene==='string'?rawCopy.labos.futureScene.slice(0,600):'',
+      startedAt:num(rawCopy.labos.startedAt)&&rawCopy.labos.startedAt>0?rawCopy.labos.startedAt:nowTs,
+      status:'aktif',
+      archivedAt:0,
+      completedAt:0,
+      ...(Array.isArray(rawCopy.labos.photoIds)&&rawCopy.labos.photoIds.length?{photoIds:rawCopy.labos.photoIds}:{})
     });
   }
 
-  const chapterIds=new Set();
-  if(!Array.isArray(state.chapters)){
-    errors.push('chapters harus array');
-  }else{
-    state.chapters.forEach((ch,idx)=>{
-      if(!isO(ch)){errors.push(`chapters[${idx}] bukan objek`);return}
-      if(typeof ch.id!=='string'||!ch.id)errors.push(`chapters[${idx}].id tidak valid`);
-      else if(chapterIds.has(ch.id))errors.push(`chapters[${idx}].id duplikat: ${ch.id}`);
-      else chapterIds.add(ch.id);
-      if(typeof ch.title!=='string'||!ch.title.trim())errors.push(`chapters[${idx}].title kosong`);
-    });
-  }
-
-  if(!Array.isArray(state.menunggu)){
-    errors.push('menunggu harus array');
-  }else{
-    state.menunggu.forEach((m,idx)=>{
-      if(!isO(m)){errors.push(`menunggu[${idx}] bukan objek`);return}
-      if(!dk(m.tanggalCair))errors.push(`menunggu[${idx}].tanggalCair tidak valid`);
-      if(!num(m.koin)||m.koin<=0)errors.push(`menunggu[${idx}].koin harus > 0`);
-      if(!Number.isInteger(m.hariKe)||m.hariKe<1)errors.push(`menunggu[${idx}].hariKe harus >= 1`);
-      if(!dk(m.tanggalAsal))errors.push(`menunggu[${idx}].tanggalAsal tidak valid`);
-    });
-  }
-
-  if(!Array.isArray(state.ledger)){
-    errors.push('ledger harus array');
-  }else{
-    const lIds=new Set();
-    state.ledger.forEach((l,idx)=>{
-      if(!isO(l)){errors.push(`ledger[${idx}] bukan objek`);return}
-      if(typeof l.id!=='string'||!l.id)errors.push(`ledger[${idx}].id tidak valid`);
-      else if(lIds.has(l.id))errors.push(`ledger[${idx}].id duplikat: ${l.id}`);
-      else lIds.add(l.id);
-      if(!dk(l.date))errors.push(`ledger[${idx}].date tidak valid`);
-      if(!num(l.koin))errors.push(`ledger[${idx}].koin harus angka`);
-      if(!num(l.saldoSesudah)||l.saldoSesudah<0)errors.push(`ledger[${idx}].saldoSesudah harus >= 0`);
-    });
-  }
-
-  const shopIds=new Set();
-  if(!Array.isArray(state.shop)){
-    errors.push('shop harus array');
-  }else{
-    state.shop.forEach((s,idx)=>{
-      if(!isO(s)){errors.push(`shop[${idx}] bukan objek`);return}
-      if(typeof s.id!=='string'||!s.id)errors.push(`shop[${idx}].id tidak valid`);
-      else if(shopIds.has(s.id))errors.push(`shop[${idx}].id duplikat: ${s.id}`);
-      else shopIds.add(s.id);
-      if(typeof s.name!=='string'||!s.name.trim())errors.push(`shop[${idx}].name kosong`);
-      if(!num(s.minutes)||s.minutes<1||s.minutes>R.maxShopMinutes)errors.push(`shop[${idx}].minutes di luar batas`);
-    });
-  }
-
-  if(!Array.isArray(state.quests)){
-    errors.push('quests harus array');
-  }else{
-    const relikIds=new Set(Array.isArray(state.relik)?state.relik.filter(isO).map(r=>r.id):[]);
-    const qMap=new Map();
-    state.quests.forEach((q,idx)=>{
-      if(!isO(q)){errors.push(`quests[${idx}] bukan objek`);return}
-      if(typeof q.id!=='string'||!q.id)errors.push(`quests[${idx}].id tidak valid`);
-      else if(qMap.has(q.id))errors.push(`quests[${idx}].id duplikat: ${q.id}`);
-      else qMap.set(q.id,q);
-    });
-    const itemIds=new Set();
-    state.quests.forEach((q,idx)=>{
-      if(!isO(q))return;
-      if(!R.questTypes.includes(q.type))errors.push(`quests[${idx}].type tidak valid: ${q.type}`);
-      if(!['belum','berjalan','selesai'].includes(q.status))errors.push(`quests[${idx}].status tidak valid: ${q.status}`);
-      if(q.parentId!==null){
-        if(typeof q.parentId!=='string'||!qMap.has(q.parentId))errors.push(`quests[${idx}].parentId yatim/tidak ditemukan: ${q.parentId}`);
-        else if(q.parentId===q.id)errors.push(`quests[${idx}].parentId menunjuk dirinya sendiri`);
-        else{
-          const cRank=Q_RANK[q.type]??0, pRank=Q_RANK[qMap.get(q.parentId).type]??0;
-          if(cRank<=1||pRank<1||pRank>=cRank)errors.push(`quests[${idx}] hierarki induk tidak valid (${qMap.get(q.parentId).type} -> ${q.type})`);
-        }
-      }
-      if(q.relikId!==null){
-        if(q.type==='daily')errors.push(`quests[${idx}] bertipe daily tidak boleh memiliki relikId`);
-        else if(typeof q.relikId!=='string'||!relikIds.has(q.relikId))errors.push(`quests[${idx}].relikId tidak ditemukan di relik: ${q.relikId}`);
-      }
-      if(q.chapterId!==null){
-        if(q.type!=='bos')errors.push(`quests[${idx}] hanya quest bertipe bos yang boleh memiliki chapterId`);
-        else if(typeof q.chapterId!=='string'||!chapterIds.has(q.chapterId))errors.push(`quests[${idx}].chapterId tidak ditemukan di chapters: ${q.chapterId}`);
-      }
-      if(typeof q.legacy!=='boolean')errors.push(`quests[${idx}].legacy harus boolean`);
-      if(typeof q.grandfatherV1Bonus!=='boolean')errors.push(`quests[${idx}].grandfatherV1Bonus harus boolean`);
-      if(q.mulaiKerja!==null&&!dk(q.mulaiKerja))errors.push(`quests[${idx}].mulaiKerja tidak valid`);
-      if(q.selesai!==null&&!dk(q.selesai))errors.push(`quests[${idx}].selesai tidak valid`);
-      if(!R.bonusStatuses.includes(q.bonusStatus))errors.push(`quests[${idx}].bonusStatus tidak valid: ${q.bonusStatus}`);
-      if(!num(q.bonusAmount)||q.bonusAmount<0)errors.push(`quests[${idx}].bonusAmount tidak valid`);
-      if(!Array.isArray(q.items))errors.push(`quests[${idx}].items harus array`);
-      else q.items.forEach((it,j)=>{
-        if(!isO(it)){errors.push(`quests[${idx}].items[${j}] bukan objek`);return}
-        if(typeof it.id!=='string'||!it.id)errors.push(`quests[${idx}].items[${j}].id tidak valid`);
-        else if(itemIds.has(it.id))errors.push(`quests[${idx}].items[${j}].id duplikat: ${it.id}`);
-        else itemIds.add(it.id);
+  if(Array.isArray(rawCopy.chapters)){
+    rawCopy.chapters.forEach(ch=>{
+      if(!isO(ch))return;
+      const judul=typeof ch.title==='string'&&ch.title.trim()?ch.title:(typeof ch.judul==='string'?ch.judul:'');
+      if(!judul.trim())return;
+      let chId=idc(ch.id)||uid();
+      while(seenChapterIds.has(chId))chId=uid();
+      seenChapterIds.add(chId);
+      const st=['aktif','completed','archived'].includes(ch.status)?ch.status:'archived';
+      if(st==='aktif'&&!activeLabosId)activeLabosId=chId;
+      const startTs=num(ch.startedAt)&&ch.startedAt>0?ch.startedAt:nowTs;
+      const compTs=num(ch.completedAt)&&ch.completedAt>0?ch.completedAt:0;
+      const archTs=num(ch.archivedAt)&&ch.archivedAt>0?ch.archivedAt:0;
+      nextChapters.push({
+        ...ch,
+        id:chId,
+        title:judul.slice(0,120),
+        why:typeof ch.why==='string'?ch.why.slice(0,600):(typeof ch.catatan==='string'?ch.catatan.slice(0,600):''),
+        futureScene:typeof ch.futureScene==='string'?ch.futureScene.slice(0,600):'',
+        startedAt:startTs,
+        status:st,
+        completedAt:st==='completed'?(compTs||archTs||nowTs):compTs,
+        archivedAt:st==='archived'?(archTs||compTs||nowTs):archTs
       });
     });
   }
 
-  if(!isO(state.economy)){
-    errors.push('economy harus objek');
-  }else{
-    const E=state.economy;
-    if(!Number.isInteger(E.kursGM)||E.kursGM<R.minKurs||E.kursGM>R.maxKurs)errors.push(`economy.kursGM di luar rentang (${R.minKurs}-${R.maxKurs})`);
-    if(E.maxSeen!==''&&!dk(E.maxSeen))errors.push('economy.maxSeen harus YYYY-MM-DD atau ""');
-    if(!Number.isInteger(E.hariAktif)||E.hariAktif<0)errors.push('economy.hariAktif harus integer >= 0');
-    if(!Number.isInteger(E.siklusEval)||E.siklusEval<0)errors.push('economy.siklusEval harus integer >= 0');
-    if(typeof E.pinId!=='string'||(E.pinId!==''&&!shopIds.has(E.pinId)))errors.push('economy.pinId tidak ditemukan di shop');
-    if(E.pinGantiAt!==''&&!dk(E.pinGantiAt))errors.push('economy.pinGantiAt harus YYYY-MM-DD atau ""');
-    if(!Number.isInteger(E.saranBeruntun)||E.saranBeruntun<0)errors.push('economy.saranBeruntun harus integer >= 0');
-    if(!num(E.currentInflationPct)||E.currentInflationPct<0||E.currentInflationPct>R.maxInflationPct)errors.push('economy.currentInflationPct di luar batas');
-    if(!num(E.escrowCoins)||E.escrowCoins<0)errors.push('economy.escrowCoins harus >= 0');
+  if(Array.isArray(rawCopy.labosArchive)){
+    rawCopy.labosArchive.forEach(arc=>{
+      if(!isO(arc))return;
+      const judul=typeof arc.title==='string'&&arc.title.trim()?arc.title:(typeof arc.judul==='string'?arc.judul:'');
+      if(!judul.trim())return;
+      let chId=idc(arc.id)||uid();
+      while(seenChapterIds.has(chId))chId=uid();
+      seenChapterIds.add(chId);
+      const st=arc.status==='completed'?'completed':'archived';
+      const startTs=num(arc.startedAt)&&arc.startedAt>0?arc.startedAt:nowTs;
+      const endTs=(num(arc.completedAt)&&arc.completedAt>0?arc.completedAt:0)||(num(arc.archivedAt)&&arc.archivedAt>0?arc.archivedAt:0)||nowTs;
+      nextChapters.push({
+        id:chId,
+        title:judul.slice(0,120),
+        why:typeof arc.why==='string'?arc.why.slice(0,600):(typeof arc.catatan==='string'?arc.catatan.slice(0,600):''),
+        futureScene:typeof arc.futureScene==='string'?arc.futureScene.slice(0,600):'',
+        startedAt:startTs,
+        status:st,
+        completedAt:st==='completed'?endTs:0,
+        archivedAt:st==='archived'?endTs:0,
+        ...(Array.isArray(arc.photoIds)&&arc.photoIds.length?{photoIds:arc.photoIds}:{})
+      });
+    });
   }
 
-  return{valid:errors.length===0,errors};
+  rawCopy.chapters=nextChapters;
+  rawCopy.labosArchive=[];
+
+  // 2. Migrasi Quest v1 -> v2 (pecah checklist Bos/Mini Bos jadi Monster; biarkan Daily tetap utuh)
+  const usedQuestIds=new Set();
+  const rawQuests=Array.isArray(rawCopy.quests)?rawCopy.quests.filter(isO):[];
+  rawQuests.forEach(q=>{const id=idc(q.id);if(id)usedQuestIds.add(id)});
+  const allocQuestId=pref=>{
+    let id=idc(pref);
+    while(!id||usedQuestIds.has(id))id=uid();
+    usedQuestIds.add(id);
+    return id;
+  };
+
+  // Hitung nilai koin lama v1 untuk item legacy 5 atau 10 menit
+  const hitungKoinV1Item=(itemsList,targetItem)=>{
+    if(num(targetItem.koin)&&targetItem.koin>0)return Math.round(targetItem.koin);
+    const dif=R.monsterDifficulties.includes(targetItem.difficulty)?targetItem.difficulty:'easy';
+    const mins=Math.max(1,Math.round(Number(targetItem.minutes)||15));
+    let mult=dif==='medium'?1.5:1;
+    if(dif==='hard'){
+      const total=itemsList.length;
+      const quota=total>=3?Math.max(1,Math.floor(total*0.3)):Math.floor(total*0.3);
+      let hardRank=0;
+      for(const x of itemsList){
+        if(x&&x.difficulty==='hard'){
+          hardRank++;
+          if(x===targetItem)break;
+        }
+      }
+      mult=hardRank<=quota?2:1.5;
+    }
+    return clampN(Math.round(mins*mult),5,90);
+  };
+
+  const migratedQuests=[];
+  rawQuests.forEach(q=>{
+    const qType=R.questTypes.includes(q.type)?q.type:'mini';
+
+    // Daily quest dibiarkan tetap sama aturan maupun nilainya
+    if(qType==='daily'){
+      migratedQuests.push({
+        ...q,
+        type:'daily',
+        parentId:null,
+        tautan:null
+      });
+      return;
+    }
+
+    // Jika sudah bertipe monster/elite, rapikan properti tanpa memecah ulang
+    if(qType==='monster'||qType==='elite'){
+      const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
+      const isLegacyMin=R.monsterLegacyMinutes.includes(rawMenit);
+      const isLegacy=q.legacy===true||isLegacyMin;
+      const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:(isLegacy&&isLegacyMin?rawMenit:R.monsterDefaultMinutes);
+      const kesulitan=R.monsterDifficulties.includes(q.kesulitan||q.difficulty)?(q.kesulitan||q.difficulty):'easy';
+      const legacyKoin=qType==='monster'&&isLegacy&&q.paid!==true
+        ?(num(q.legacyKoin)&&q.legacyKoin>0?Math.round(q.legacyKoin):hitungKoinV1Item([q],{minutes:menit,difficulty:kesulitan}))
+        :undefined;
+      const cleanExisting={
+        ...q,
+        type:qType,
+        legacy:qType==='monster'?isLegacy:(q.legacy===true),
+        paid:q.paid===true,
+        tautan:null
+      };
+      if(qType==='monster'){
+        cleanExisting.menit=menit;
+        cleanExisting.kesulitan=kesulitan;
+        if(legacyKoin!==undefined)cleanExisting.legacyKoin=legacyKoin;
+      }
+      migratedQuests.push(cleanExisting);
+      return;
+    }
+
+    // Quest bertipe 'bos' atau 'mini'
+    const qId=idc(q.id)||allocQuestId('');
+    const rawItems=Array.isArray(q.items)?q.items.filter(isO):[];
+    const qDoneDate=dk(q.selesai)?q.selesai:tsToDate(q.doneAt);
+    const qStartDate=dk(q.mulaiKerja)?q.mulaiKerja:qDoneDate;
+
+    // Ubah linkedToLabos pada Bos menjadi tautan: { jenis: 'labos', id } atau null
+    let tautan=null;
+    if(qType==='bos'){
+      if(q.linkedToLabos===true){
+        tautan=activeLabosId?{jenis:'labos',id:activeLabosId}:null;
+      }else if(isO(q.tautan)&&(q.tautan.jenis==='labos'||q.tautan.jenis==='relik')&&typeof q.tautan.id==='string'&&idc(q.tautan.id)){
+        tautan={jenis:q.tautan.jenis,id:idc(q.tautan.id)};
+      }
+    }else if(qType==='mini'&&!q.parentId&&isO(q.tautan)&&(q.tautan.jenis==='labos'||q.tautan.jenis==='relik')&&typeof q.tautan.id==='string'&&idc(q.tautan.id)){
+      tautan={jenis:q.tautan.jenis,id:idc(q.tautan.id)};
+    }
+
+    let bonusStatus=R.bonusStatuses.includes(q.bonusStatus)?q.bonusStatus:'none';
+    let bonusAmount=num(q.bonusAmount)&&q.bonusAmount>=0?Math.round(q.bonusAmount):0;
+    let grandfatherV1Bonus=q.grandfatherV1Bonus===true;
+    if(qType==='mini'&&num(q.bonus)&&q.bonus>0){
+      if(q.bonusState==='pending'){bonusStatus='menunggu';bonusAmount=Math.round(q.bonus);grandfatherV1Bonus=true}
+      else if(q.bonusState==='paid'){bonusStatus='cair';bonusAmount=Math.round(q.bonus);grandfatherV1Bonus=true}
+    }else if(qType==='bos'&&q.divPaid===true){
+      bonusStatus='cair';
+      grandfatherV1Bonus=true;
+    }
+
+    const parentQuest={
+      ...q,
+      id:qId,
+      type:qType,
+      parentId:qType==='mini'&&typeof q.parentId==='string'&&idc(q.parentId)?idc(q.parentId):null,
+      tautan,
+      mulaiKerja:qStartDate,
+      selesai:q.status==='selesai'?qDoneDate:null,
+      bonusStatus,
+      bonusAmount,
+      grandfatherV1Bonus,
+      items:[]
+    };
+    delete parentQuest.linkedToLabos;
+    migratedQuests.push(parentQuest);
+
+    // Ubah setiap item checklist Bos / Mini Bos menjadi quest bertipe 'monster'
+    rawItems.forEach(it=>{
+      const text=typeof it.text==='string'?it.text.trim():'';
+      if(!text)return;
+      const isPaid=it.paid===true;
+      const isDone=it.done===true;
+      const rawMenit=Math.round(Number(it.minutes));
+      const kesulitan=R.monsterDifficulties.includes(it.difficulty)?it.difficulty:'easy';
+      const isLegacyDuration=R.monsterLegacyMinutes.includes(rawMenit); // 5 atau 10 menit
+      const isStandardDuration=R.monsterMinutes.includes(rawMenit); // 15, 25, 30, atau 45 menit
+
+      let menit=R.monsterDefaultMinutes;
+      let legacy=false;
+      let legacyKoin=undefined;
+
+      if(isStandardDuration){
+        menit=rawMenit;
+        legacy=false;
+      }else if(isLegacyDuration){
+        menit=rawMenit;
+        legacy=true;
+        if(!isPaid){
+          legacyKoin=hitungKoinV1Item(rawItems,it);
+        }
+      }else{
+        menit=R.monsterDefaultMinutes;
+        legacy=false;
+      }
+
+      const paidDay=isPaid&&dk(it.paidDay)?it.paidDay:null;
+      const itemDoneDate=paidDay||(isDone?qDoneDate:null);
+      const itemDoneTs=itemDoneDate?dateToTs(itemDoneDate):(isDone?(num(q.doneAt)&&q.doneAt>0?q.doneAt:nowTs):0);
+
+      migratedQuests.push({
+        id:allocQuestId(it.id),
+        title:text.slice(0,120),
+        note:'',
+        type:'monster',
+        status:isDone?'selesai':'belum',
+        parentId:qId,
+        tautan:null,
+        legacy,
+        grandfatherV1Bonus:false,
+        mulaiKerja:isDone?(qStartDate||itemDoneDate):null,
+        selesai:isDone?itemDoneDate:null,
+        kesulitan,
+        menit,
+        paid:isPaid,
+        ...(paidDay?{paidDay}:{}),
+        ...(legacyKoin!==undefined?{legacyKoin}:{}),
+        ...(isDone&&itemDoneTs>0?{doneAt:itemDoneTs}:{}),
+        bonusStatus:'none',
+        bonusAmount:0,
+        isLocked:isDone||isPaid,
+        items:[]
+      });
+    });
+  });
+
+  rawCopy.quests=migratedQuests;
+
+  // 3. Cairkan seluruh sisa saldo escrow v1 ke saldo utama + 1 bukti di coinLog & ledger
+  if(!isO(rawCopy.economy))rawCopy.economy={};
+  const E=rawCopy.economy;
+  const escrowFromEco=num(E.escrowCoins)&&E.escrowCoins>0?Math.round(E.escrowCoins):0;
+  const escrowFromTop=num(rawCopy.escrow)&&rawCopy.escrow>0?Math.round(rawCopy.escrow):0;
+  const escrowFromEcoAlt=num(E.escrow)&&E.escrow>0?Math.round(E.escrow):0;
+  const escrowTotal=escrowFromEco||escrowFromTop||escrowFromEcoAlt;
+
+  const baseCoins=num(rawCopy.coins)&&rawCopy.coins>0?Math.round(rawCopy.coins):0;
+  rawCopy.coins=Math.min(MAXN,baseCoins+escrowTotal);
+  E.escrowCoins=0;
+  E.escrowLogs=[];
+  delete rawCopy.escrow;
+  delete E.escrow;
+
+  if(escrowTotal>0){
+    const ketEscrow='Pencairan otomatis saldo escrow v1';
+    if(!Array.isArray(rawCopy.coinLog))rawCopy.coinLog=[];
+    rawCopy.coinLog.unshift({
+      t:nowTs,
+      n:escrowTotal,
+      why:ketEscrow
+    });
+    rawCopy.coinLog.length=Math.min(rawCopy.coinLog.length,LOG_MAX);
+
+    if(!Array.isArray(rawCopy.ledger))rawCopy.ledger=[];
+    rawCopy.ledger.unshift({
+      id:uid(),
+      t:nowTs,
+      date:todayStr,
+      jenis:'migrasi_escrow_v1',
+      koin:escrowTotal,
+      saldoSesudah:rawCopy.coins,
+      refId:'',
+      ket:ketEscrow
+    });
+    rawCopy.ledger.length=Math.min(rawCopy.ledger.length,LOG_MAX);
+  }
+
+  // 4. Tandai versi 2 & loloskan ke fix() untuk penjaminan akhir
+  rawCopy.v=2;
+  return fix(rawCopy);
 }
 
 const mg=raw=>merge(DEF(),raw);
