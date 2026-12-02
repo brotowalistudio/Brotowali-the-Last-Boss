@@ -338,19 +338,16 @@
   });
 
   // ===== FASE 1 — LANGKAH 1.5: Streak dan Bonus Streak =====
-  // 1. Pengguna baru / streak kosong
   eq('hariBeruntun pengguna baru (null) -> { last: hariIni, n: 1 }',
     Economy.hariBeruntun(null, '2026-12-01'),
     { last: '2026-12-01', n: 1 }
   );
 
-  // 2. Hari beruntun normal (selisih 1 hari)
   eq('hariBeruntun normal: n=4 kemarin -> n=5 hari ini',
     Economy.hariBeruntun({ last: '2026-12-01', n: 4 }, '2026-12-02'),
     { last: '2026-12-02', n: 5 }
   );
 
-  // 3. Sudah tercatat hari ini (selisih 0 hari) & jam mundur (selisih < 0)
   eq('hariBeruntun di hari yang sama tidak menambah ganda (n=5)',
     Economy.hariBeruntun({ last: '2026-12-02', n: 5 }, '2026-12-02'),
     { last: '2026-12-02', n: 5 }
@@ -360,7 +357,6 @@
     { last: '2026-12-05', n: 5 }
   );
 
-  // 4. Melewatkan 1 hari (selisih 2 hari -> turun 2 tingkat, batas bawah 1)
   eq('hariBeruntun bolong 1 hari: n=6 -> turun 2 tingkat jadi n=4',
     Economy.hariBeruntun({ last: '2026-12-01', n: 6 }, '2026-12-03'),
     { last: '2026-12-03', n: 4 }
@@ -370,7 +366,6 @@
     { last: '2026-12-03', n: 1 }
   );
 
-  // 5. Melewatkan 2 hari (selisih 3 hari -> turun 4 tingkat, batas bawah 1)
   eq('hariBeruntun bolong 2 hari: n=7 -> turun 4 tingkat jadi n=3',
     Economy.hariBeruntun({ last: '2026-12-01', n: 7 }, '2026-12-04'),
     { last: '2026-12-04', n: 3 }
@@ -380,7 +375,6 @@
     { last: '2026-12-04', n: 1 }
   );
 
-  // 6. Melewatkan 10 hari (selisih 11 hari -> turun 20 tingkat, batas bawah 1)
   eq('hariBeruntun bolong 10 hari: n=25 -> turun 20 tingkat jadi n=5',
     Economy.hariBeruntun({ last: '2026-12-01', n: 25 }, '2026-12-12'),
     { last: '2026-12-12', n: 5 }
@@ -390,7 +384,6 @@
     { last: '2026-12-12', n: 1 }
   );
 
-  // 7. Immutability objek streak input
   const streakAsli = { last: '2026-12-01', n: 6 };
   const streakSesudah = Economy.hariBeruntun(streakAsli, '2026-12-02');
   eq('hariBeruntun tidak memutasi objek streak input asli', {
@@ -401,13 +394,11 @@
     asliTetapUtuh: { last: '2026-12-01', n: 6 }
   });
 
-  // 8. rasioStreak
   eq('rasioStreak(0) = 0 (0%)', Economy.rasioStreak(0), 0);
   eq('rasioStreak(3) = 0.15 (15%)', Economy.rasioStreak(3), 0.15);
   eq('rasioStreak(5) = 0.25 (25% batas atas)', Economy.rasioStreak(5), 0.25);
   eq('rasioStreak(8) = 0.25 (tertahan di batas atas 25%)', Economy.rasioStreak(8), 0.25);
 
-  // 9. hitungBonusStreak
   eq('hitungBonusStreak: adaMonsterTuntas=false mengembalikan 0',
     Economy.hitungBonusStreak(60, 5, false),
     0
@@ -419,6 +410,143 @@
   eq('hitungBonusStreak: pembulatan half-up 5% dari 50 (2.5) = 3',
     Economy.hitungBonusStreak(50, 1, true),
     3
+  );
+
+  // ===== FASE 1 — LANGKAH 1.6: Plafon Harian dan Koin Menunggu =====
+  // 1. Tugas di bawah plafon 600 menit (500 + 45 = 545 menit) -> 100% langsung
+  eq('hitungPlafonHarian di bawah 600 menit (500 + 45 = 545) -> 100% koinLangsung',
+    Economy.hitungPlafonHarian(500, 45, 68),
+    {
+      koinLangsung: 68,
+      koinMenunggu: 0,
+      menitDalamPlafon: 45,
+      menitLewatPlafon: 0,
+      totalMenitBaru: 545
+    }
+  );
+
+  // 2. Tugas tepat menyentuh batas 600 menit (570 + 30 = 600 menit) -> 100% langsung
+  eq('hitungPlafonHarian tepat menyentuh batas 600 menit (570 + 30 = 600) -> 100% koinLangsung',
+    Economy.hitungPlafonHarian(570, 30, 45),
+    {
+      koinLangsung: 45,
+      koinMenunggu: 0,
+      menitDalamPlafon: 30,
+      menitLewatPlafon: 0,
+      totalMenitBaru: 600
+    }
+  );
+
+  // 3. Tugas memotong batas 600 menit (580 + 40 = 620 menit, 60 koin) -> 30 langsung & 30 menunggu
+  eq('hitungPlafonHarian memotong batas 600 menit (580 + 40 = 620, 60 koin) -> 30 langsung, 30 menunggu',
+    Economy.hitungPlafonHarian(580, 40, 60),
+    {
+      koinLangsung: 30,
+      koinMenunggu: 30,
+      menitDalamPlafon: 20,
+      menitLewatPlafon: 20,
+      totalMenitBaru: 620
+    }
+  );
+
+  // 4. Tugas memotong batas dengan pembagian ganjil (585 + 30 = 615 menit, 45 koin -> 23 + 22 = 45)
+  const hasilPotongGanjil = Economy.hitungPlafonHarian(585, 30, 45);
+  eq('hitungPlafonHarian konservasi bilangan bulat saat memotong batas (23 + 22 = 45)',
+    {
+      koinLangsung: hasilPotongGanjil.koinLangsung,
+      koinMenunggu: hasilPotongGanjil.koinMenunggu,
+      totalKoinUtuh: hasilPotongGanjil.koinLangsung + hasilPotongGanjil.koinMenunggu === 45
+    },
+    {
+      koinLangsung: 23,
+      koinMenunggu: 22,
+      totalKoinUtuh: true
+    }
+  );
+
+  // 5. Tugas saat sudah melewati 600 menit (610 + 30 = 640 menit, 45 koin) -> 0 langsung & 45 menunggu
+  eq('hitungPlafonHarian saat sudah lewat 600 menit (610 + 30 = 640, 45 koin) -> 0 langsung, 45 menunggu',
+    Economy.hitungPlafonHarian(610, 30, 45),
+    {
+      koinLangsung: 0,
+      koinMenunggu: 45,
+      menitDalamPlafon: 0,
+      menitLewatPlafon: 30,
+      totalMenitBaru: 640
+    }
+  );
+
+  // 6. Penjadwalan Koin Menunggu genap (100 koin -> 4 x 25 koin untuk H+1 s.d. H+4)
+  const jadwal100 = Economy.jadwalkanKoinMenunggu(100, '2026-12-02');
+  eq('jadwalkanKoinMenunggu(100, "2026-12-02") -> 4 cicilan @ 25 koin',
+    jadwal100,
+    [
+      { tanggalCair: '2026-12-03', koin: 25, hariKe: 1, tanggalAsal: '2026-12-02' },
+      { tanggalCair: '2026-12-04', koin: 25, hariKe: 2, tanggalAsal: '2026-12-02' },
+      { tanggalCair: '2026-12-05', koin: 25, hariKe: 3, tanggalAsal: '2026-12-02' },
+      { tanggalCair: '2026-12-06', koin: 25, hariKe: 4, tanggalAsal: '2026-12-02' }
+    ]
+  );
+
+  // 7. Penjadwalan Koin Menunggu angka ganjil tidak habis dibagi 4 (103 koin -> total tetap 103)
+  const jadwal103 = Economy.jadwalkanKoinMenunggu(103, '2026-12-02');
+  const totalCicilan103 = jadwal103.reduce((acc, item) => acc + item.koin, 0);
+  eq('jadwalkanKoinMenunggu(103, "2026-12-02") -> 4 cicilan [25, 25, 25, 28] dengan total persis 103',
+    {
+      rincianKoin: jadwal103.map(x => x.koin),
+      totalKoin: totalCicilan103
+    },
+    {
+      rincianKoin: [25, 25, 25, 28],
+      totalKoin: 103
+    }
+  );
+
+  // 8. Penjadwalan batas bawah (0 atau negatif -> array kosong) & lintas pergantian tahun
+  eq('jadwalkanKoinMenunggu(0, "2026-12-02") -> []', Economy.jadwalkanKoinMenunggu(0, '2026-12-02'), []);
+  eq('jadwalkanKoinMenunggu lintas pergantian tahun ("2026-12-30" -> "2027-01-03")',
+    Economy.jadwalkanKoinMenunggu(40, '2026-12-30').map(x => x.tanggalCair),
+    ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']
+  );
+
+  // 9. Pencairan Koin Menunggu: simulasi hari ke-1 vs lompat ke hari ke-3 setelah 2 hari tidak buka aplikasi
+  const salinanJadwal100 = JSON.parse(JSON.stringify(jadwal100));
+  const cairHari1 = Economy.cairkanKoinMenunggu(jadwal100, '2026-12-03');
+  eq('cairkanKoinMenunggu hari ke-1 ("2026-12-03") -> cair 25 (1 cicilan), sisa 3 cicilan',
+    {
+      koinCair: cairHari1.koinCair,
+      jumlahItemCair: cairHari1.itemCair.length,
+      jumlahSisa: cairHari1.sisaAntrean.length,
+      tanggalSisa: cairHari1.sisaAntrean.map(x => x.tanggalCair)
+    },
+    {
+      koinCair: 25,
+      jumlahItemCair: 1,
+      jumlahSisa: 3,
+      tanggalSisa: ['2026-12-04', '2026-12-05', '2026-12-06']
+    }
+  );
+
+  // Simulasi lompat dari sisa antrean (mulai '2026-12-04') langsung ke '2026-12-05' (2 hari berlalu)
+  const cairLompatHari3 = Economy.cairkanKoinMenunggu(cairHari1.sisaAntrean, '2026-12-05');
+  eq('cairkanKoinMenunggu lompat ke hari ke-3 ("2026-12-05") -> cicilan hari ke-2 & ke-3 cair sekaligus (50), sisa 1',
+    {
+      koinCair: cairLompatHari3.koinCair,
+      tanggalCair: cairLompatHari3.itemCair.map(x => x.tanggalCair),
+      jumlahSisa: cairLompatHari3.sisaAntrean.length,
+      tanggalSisa: cairLompatHari3.sisaAntrean.map(x => x.tanggalCair)
+    },
+    {
+      koinCair: 50,
+      tanggalCair: ['2026-12-04', '2026-12-05'],
+      jumlahSisa: 1,
+      tanggalSisa: ['2026-12-06']
+    }
+  );
+
+  eq('cairkanKoinMenunggu tidak memutasi array antrean input asli',
+    jadwal100,
+    salinanJadwal100
   );
 
   render();

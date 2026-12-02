@@ -106,6 +106,18 @@ const Economy = (() => {
     return utc;
   }
 
+  // Menambahkan sejumlah hari kalender ke string 'YYYY-MM-DD' secara aman di UTC
+  function tambahHariUTC(tglStr, jumlahHari) {
+    const utc = parseTanggalUTC(tglStr);
+    if (Number.isNaN(utc)) return '';
+    const msPerHari = 86400000;
+    const hasil = new Date(utc + jumlahHari * msPerHari);
+    const tahun = hasil.getUTCFullYear();
+    const bulan = String(hasil.getUTCMonth() + 1).padStart(2, '0');
+    const hari = String(hasil.getUTCDate()).padStart(2, '0');
+    return `${tahun}-${bulan}-${hari}`;
+  }
+
   function koinMonster(menit, kesulitan, dalamKuota) {
     const m = Math.max(0, Number(menit) || 0);
     const multMap = V2.monster.mult;
@@ -297,6 +309,107 @@ const Economy = (() => {
     return roundHalfUp(koin * rasioStreak(hariBeruntunSebelumnya));
   }
 
+  // Memisahkan koin tugas menjadi koinLangsung dan koinMenunggu berdasarkan plafon harian 600 menit
+  function hitungPlafonHarian(menitTerpakaiHariIni, menitTugas, koinTugas) {
+    const plafon = V2.dailyCap.minutes;
+    const terpakai = Math.max(0, Number(menitTerpakaiHariIni) || 0);
+    const durasi = Math.max(0, Number(menitTugas) || 0);
+    const koin = Math.max(0, roundHalfUp(Number(koinTugas) || 0));
+    const totalMenitBaru = terpakai + durasi;
+
+    if (totalMenitBaru <= plafon) {
+      return {
+        koinLangsung: koin,
+        koinMenunggu: 0,
+        menitDalamPlafon: durasi,
+        menitLewatPlafon: 0,
+        totalMenitBaru
+      };
+    }
+
+    if (terpakai >= plafon) {
+      return {
+        koinLangsung: 0,
+        koinMenunggu: koin,
+        menitDalamPlafon: 0,
+        menitLewatPlafon: durasi,
+        totalMenitBaru
+      };
+    }
+
+    const menitDalamPlafon = plafon - terpakai;
+    const menitLewatPlafon = durasi - menitDalamPlafon;
+    const proporsiDalam = durasi > 0 ? (menitDalamPlafon / durasi) : 0;
+    const koinLangsung = Math.min(koin, Math.max(0, roundHalfUp(koin * proporsiDalam)));
+    const koinMenunggu = koin - koinLangsung;
+
+    return {
+      koinLangsung,
+      koinMenunggu,
+      menitDalamPlafon,
+      menitLewatPlafon,
+      totalMenitBaru
+    };
+  }
+
+  // Menjadwalkan pencairan Koin Menunggu menjadi 4 cicilan harian (25% per hari) untuk H+1 s.d. H+4
+  function jadwalkanKoinMenunggu(jumlahKoin, tanggalAsal) {
+    const total = Math.floor(Number(jumlahKoin) || 0);
+    if (total <= 0) return [];
+    if (Number.isNaN(parseTanggalUTC(tanggalAsal))) return [];
+
+    const { days, portion } = V2.escrow;
+    const cicilanDasar = Math.floor(total * portion + 1e-9);
+    let teralokasi = 0;
+    const jadwal = [];
+
+    for (let hariKe = 1; hariKe <= days; hariKe++) {
+      const koinHariIni = hariKe < days ? cicilanDasar : (total - teralokasi);
+      teralokasi += koinHariIni;
+      jadwal.push({
+        tanggalCair: tambahHariUTC(tanggalAsal, hariKe),
+        koin: koinHariIni,
+        hariKe,
+        tanggalAsal
+      });
+    }
+
+    return jadwal;
+  }
+
+  // Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
+  function cairkanKoinMenunggu(antreanMenunggu, hariIni) {
+    const antrean = Array.isArray(antreanMenunggu) ? antreanMenunggu : [];
+    const tglCek = typeof hariIni === 'string' ? hariIni.trim() : '';
+
+    if (!tglCek) {
+      return {
+        koinCair: 0,
+        itemCair: [],
+        sisaAntrean: antrean.map(item => ({ ...item }))
+      };
+    }
+
+    let koinCair = 0;
+    const itemCair = [];
+    const sisaAntrean = [];
+
+    for (const item of antrean) {
+      if (item && typeof item.tanggalCair === 'string' && item.tanggalCair <= tglCek) {
+        koinCair += Math.max(0, Number(item.koin) || 0);
+        itemCair.push({ ...item });
+      } else {
+        sisaAntrean.push({ ...item });
+      }
+    }
+
+    return {
+      koinCair,
+      itemCair,
+      sisaAntrean
+    };
+  }
+
   function _ping() {
     return 'pong';
   }
@@ -312,6 +425,9 @@ const Economy = (() => {
     hariBeruntun,
     rasioStreak,
     hitungBonusStreak,
+    hitungPlafonHarian,
+    jadwalkanKoinMenunggu,
+    cairkanKoinMenunggu,
     _ping
   };
 })();
