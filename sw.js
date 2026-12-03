@@ -1,5 +1,28 @@
-const CACHE_NAME = 'btlb-shell-v3';
-const SHELL_FILES = ['./', './index.html', './style.css', './js/db.js', './js/pet.js', './js/economy.js', './js/konfig.js', './js/lang.js', './js/ikon.js', './js/skema.js', './js/migrasi.js', './js/penyimpanan.js', './js/mesin.js', './js/tampil-inti.js', './js/tampil-quest.js', './js/tampil-shop.js', './js/tampil-profil.js', './js/tampil-setelan.js', './js/dialog.js', './js/cadangan.js', './js/aksi.js', './js/boot.js'];
+const CACHE_NAME = 'btlb-shell-v4';
+const SHELL_FILES = [
+  './',
+  './index.html',
+  './style.css',
+  './js/inti/db.js',
+  './js/pet/pet.js',
+  './js/ekonomi/economy.js',
+  './js/inti/konfig.js',
+  './js/bahasa/lang.js',
+  './js/ikon/ikon.js',
+  './js/data/skema.js',
+  './js/data/migrasi.js',
+  './js/data/penyimpanan.js',
+  './js/logika/mesin.js',
+  './js/tampilan/tampil-inti.js',
+  './js/tampilan/tampil-quest.js',
+  './js/tampilan/tampil-shop.js',
+  './js/tampilan/tampil-profil.js',
+  './js/tampilan/tampil-setelan.js',
+  './js/tampilan/dialog.js',
+  './js/data/import/cadangan.js',
+  './js/logika/aksi.js',
+  './js/inti/boot.js'
+];
 const SHELL_PATHS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).pathname));
 
 self.addEventListener('install', event => {
