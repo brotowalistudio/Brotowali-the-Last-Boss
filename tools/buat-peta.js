@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const JS_DIR = 'js', HTML = 'index.html', SW = 'sw.js', OUT = 'INDEX.md', BIG_LINES = 500;
+const JS_DIR = 'js', HTML = 'index.html', SW = 'sw.js', OUT = 'docs/INDEX.md', BIG_LINES = 500;
 const ARGS = process.argv.slice(2), DETAIL = ARGS.includes('--detail'), CHECK_ONLY = ARGS.includes('--cek');
 
 const KW = new Set(('break case catch class const continue debugger default delete do else export extends finally for function ' +
