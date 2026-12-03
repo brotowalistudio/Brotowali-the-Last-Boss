@@ -1,0 +1,194 @@
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const d=b.dataset, q=Q(d.q);
+  if(d.a==='reloadApp'){location.reload();return}
+  if(bootFailed){if(d.a==='retrydb')boot();return}
+  switch(d.a){
+    case 'retrySave':save();break;
+    case 'home':leave();tab='home';render();break; // tombol menu Beranda
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(d.k!=='pengaturan')draft=null;tab=d.k;render();break;
+    case 'toq':leave();filter=d.f;if(d.q)open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
+    case 'newd':openQ(null,{type:'daily'});break;
+    case 'newb':openQ(null,{type:'bos'});break;
+    case 'bkx':bkHide=true;render();break;
+    case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
+    case 'labos':lbd=null;fsShow({k:'labos',photoIds:[...(S.labos?.photoIds||[])],photoBase:[...(S.labos?.photoIds||[])],photoAdded:[]});break;
+    case 'fsx':fsClose();break;
+    case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;
+    case 'lbn':fs.conf=null;render();break;
+    case 'lby':if(S.labos){const v=lbd||lbRead(), cur={...S.labos,...(v.title?v:{})};
+      const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(cur.photoIds,3));if(next.length)cur.photoIds=next;else delete cur.photoIds;
+      if(d.k==='capai'){S.labosArchive.unshift({...cur,status:'completed',completedAt:Date.now()});S.labos=null;lbd=null;save();fsClose();lbCele(cur.title)}
+      else{S.labosArchive.unshift({...cur,status:'archived',archivedAt:Date.now()});S.labos=null;lbd=null;if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[]}fs.conf=null;save();render()}}break;
+    case 'fst':if(fs&&fs.k==='quest'){fs.d.type=d.k;render()}break;
+    case 'flt':filter=d.k;questLim=PAGE;doneLim=PAGE;render();break;
+    case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
+    case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;
+    case 'qmore':questLim+=PAGE;render();break;
+    case 'dmore':doneLim+=PAGE;render();break;
+    case 'nmore':nLim+=PAGE;render();break;
+    case 'dtgl':doneOpen=!(doneOpen===null?doneAuto:doneOpen);render();break;
+    case 'tgl':{const opening=!open.has(d.q);if(opening)open.add(d.q);else open.delete(d.q);if(opening&&q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();render();break}
+    case 'atur':aturS.has(d.q)?aturS.delete(d.q):aturS.add(d.q);render();break;
+    case 'newq':openQ();break;
+    case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q)}break;
+    case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
+    case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);syncTodayLog();commit()});break;
+    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=3){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
+    case 'escr':if(ECO().escrowCoins>0)openEsc();break;
+    case 'escy':{const E=ECO();if(E.escrowCoins>0){const v=E.escrowCoins;E.escrowCoins=0;E.escrowLogs=[];earn(v,tx('cl_esc'));closeD();toast(tx('esc_done'));commit()}break}
+    case 'bclaim':if(q&&q.bonusState==='pending'){ask=[q.id];askNext()}break;
+    case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
+    case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
+      if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
+      syncAll(q);commit()}break;
+    case 'skip':ask.shift();closeD();askNext();break;
+    case 'close':closeD();break;
+    case 'phopen':{const box=$('#phlb'),img=$('#phlbi');if(!box||!img||!d.ph)break;img.dataset.phsrc=d.ph;img.alt=tx('ph_open');img.src=photoUrls.get(d.ph)||'';if(!box.open)box.showModal();hydratePhotos(box);break}
+    case 'phx':$('#phlb')?.close();break;
+    case 'phdel':detachPhoto(d.slot,d.ph);break;
+    case 'yes':closeC(1);break;
+    case 'no':closeC(0);break;
+    case 'impo':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,false);break}
+    case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
+    case 'sht':shTab=d.k;render();break;
+    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p||wkLeft(x)<=0)break;
+      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);toast(tx('bought',x.name));save();render()});break}
+    case 'jt':jTab=d.k;cbDay=0;render();break;
+    case 'cb':cbDay=+d.i;render();break;
+    case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
+    case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
+      const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
+      S.notes.unshift({id:uid(),t:Date.now(),tag:nd.tag,text:v,...(ph.length?{photoIds:ph}:{})});nd={text:'',tag:'',photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+    case 'nft':nTagF=d.k;nLim=PAGE;render();break;
+    case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
+    case 'edn':{const x=S.notes.find(n=>n.id===d.i);if(!x)break;
+      abandonNoteEdit();
+      noteEdit={id:x.id,photoIds:[...(x.photoIds||[])],base:[...(x.photoIds||[])],added:[],saved:false};
+      $('#dlg').innerHTML=`<form id="enf" autocomplete="off"><h2>${tx('n_edit')}</h2>
+        <label for="ent">Tag</label><select id="ent">${NTAGS.map(k=>`<option value="${k}" ${x.tag===k?'selected':''}>${NTGL[k]}</option>`).join('')}</select>
+        <label for="enx">${tx('f_note')}</label><textarea id="enx" rows="4" maxlength="2000">${esc(x.text)}</textarea>
+        ${photoEditor('note-edit',noteEdit.photoIds)}
+        <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
+      showD();$('#enf').onsubmit=ev=>{ev.preventDefault();const v=$('#enx').value.trim();if(!v){toast(tx('n_need'));$('#enx')?.focus();return}
+        x.text=v;x.tag=$('#ent').value;
+        const next=cleanPhotoIds(noteEdit?.photoIds,1);
+        dropPhotos((noteEdit?.base||[]).concat(noteEdit?.added||[]).filter(id=>!next.includes(id)));
+        if(next.length)x.photoIds=next;else delete x.photoIds;
+        if(noteEdit)noteEdit.saved=true;noteEdit=null;closeD();save();render()};break}
+    case 'refq':if(q){ask=[q.id];askNext()}break;
+    case 'copy':(async()=>{const t=story();try{await navigator.clipboard.writeText(t);toast(tx('copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'copied':'copyfail'))}})();break;
+    case 'biog':bioOpen=!bioOpen;render();break;
+    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio});break;
+    case 'pcat':openPcat(d.g);break;
+    case 'pcsx':pcq='';render();$('#pcs')?.focus();break;
+    case 'pv':openPview(d.g,d.i);break;
+    case 'addp':openPedit(d.g);break;
+    case 'edpi':openPedit(d.g,d.i);break;
+    case 'delp':askConfirm(tx('p_delq'),()=>{S.profile[d.g]=S.profile[d.g].filter(x=>x.id!==d.i);save();fsClose()});break;
+    case 'picki':openIcon(d.m,d.n!==undefined?+d.n:undefined);break;
+    case 'seti':{const pv=fsStack[fsStack.length-1];if(pv?.k==='pedit')pv.icon=d.ic;else if(pv?.k==='pfrows'&&pv.rows[fs.n])pv.rows[fs.n].icon=d.ic;fsClose();break}
+    case 'addtr':{const el=$('#tn');if(el&&el.value.trim()){fs.traits.push(el.value.trim());fs.traitDraft='';fs.noread=true;render();$('#tn')?.focus()}break}
+    case 'rmtr':fs.traits.splice(+d.n,1);render();break;
+    case 'edr':openPfRows(d.g);break;
+    case 'pfra':{const r=d.g==='hobbies'?{name:'',icon:''}:d.g==='personality'?{label:'',value:'',icon:''}:{topic:'',status:'sedang',icon:''};fs.rows.push(r);render();$('#app [data-pr]:last-of-type')?.focus();break}
+    case 'pfrd':fs.rows.splice(+d.n,1);render();break;
+    case 'st':if(d.k!=='gm')draft=null;setTab=d.k;render();break;
+    case 'lang':S.lang=d.k;save();render();break;
+    case 'petm':{
+      S.prefs.petMode=d.k;
+      const vr=$('#pf-petvar-row');if(vr)vr.hidden=d.k==='off';
+      save();render();break;
+    }
+    case 'petv':{
+      const v=d.k==='dark'?'dark':'light';
+      S.prefs.petVariant=v;
+      document.querySelectorAll('[data-a="petv"]').forEach(btn=>{
+        const active=btn.dataset.k===v;
+        btn.classList.toggle('on',active);
+        btn.setAttribute('aria-pressed',String(active));
+      });
+      if(typeof Pet!=='undefined'&&Pet.setVariant)Pet.setVariant(v);
+      save();render();break;
+    }
+    case 'bg':S.theme.bg=d.c;applyTheme();save();render();break;
+    case 'pri':S.theme.pri=d.c;applyTheme();save();render();break;
+    case 'th0':S.theme=DEF().theme;applyTheme();save();render();break;
+    case 'sadd':if(!locked()){draft.shop.push({id:uid(),name:tx('gm_new'),minutes:15});render()}break;
+    case 'sdel':if(!locked()){draft.shop.splice(+d.n,1);render()}break;
+    case 'gmsave':if(!locked())gmSave();else toast(tx('gm_locked'));break;
+    case 'exp':(async()=>{let js;try{js=await backupJSON()}catch(e){toast(tx('d_bkfail'));return}
+      const fn='labos-'+today()+'.json', a=document.createElement('a'), bl=new Blob([js],{type:'application/json'});
+      const done=()=>{S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render()};
+      const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
+        try{if(navigator.share){const fl=new File([bl],fn,{type:'application/json'});if(!navigator.canShare||navigator.canShare({files:[fl]})){toast(tx('d_exp_sh'));await navigator.share({files:[fl],title:'LABOS'});done();return}}}catch(e){if(e?.name==='AbortError')return}
+        try{await navigator.clipboard.writeText(js);done();toast(tx('d_exp_cp'));return}catch(e){}
+        const ta=document.createElement('textarea');ta.value=js;document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();
+        if(ok){done();toast(tx('d_exp_cp'))}else toast(tx('d_shfail'))};
+      if(typeof a.download!=='string'){fb();return}
+      a.href=URL.createObjectURL(bl);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);done()})();break;
+    case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+      i.onchange=async()=>{if(i.files[0])imp(await i.files[0].text())};i.click();break}
+    case 'cpj':(async()=>{try{const t=await backupJSON();await navigator.clipboard.writeText(t);S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'))}catch(e){toast(tx('d_bkfail'))}})();break;
+    case 'shj':(async()=>{const fn='labos-'+today()+'.json';try{
+      const t=await backupJSON();
+      if(navigator.share){const f=new File([t],fn,{type:'application/json'});if(!navigator.canShare||navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'LABOS'});else await navigator.share({title:'LABOS',text:t});S.lastBackup=Date.now();bkHide=false;save();bkDot()}
+      else{await navigator.clipboard.writeText(t);S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'))}
+    }catch(e){if(e?.name!=='AbortError')toast(tx('d_bkfail'))}})();break;
+    case 'pji':{const v=($('#pj')?.value||'').trim();if(v)imp(v);else toast(tx('imp_bad'));break}
+    case 'zero':if(appOutdated){markAppOutdated();break}askConfirm(tx('d_c2'),()=>{if(appOutdated)return;S=DEF();applyTheme();resetUI();BTLBDB.clearPhotos();save();render()});break;
+  }
+});
+
+document.addEventListener('change',e=>{
+  const el=e.target, d=el.dataset;
+  if(el.classList?.contains('phfile')){onPhotoFile(el);return}
+  if(d.a==='chk'){const q=Q(d.q),it=q&&q.items.find(i=>i.id===d.i);if(!it)return;
+    it.done=el.checked;
+    if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;if(q.type==='daily')payDaily(it);else payItem(q,it)}
+      if(q.type==='daily'?q.items.length&&q.items.every(i=>i.done):q.type==='bos'||q.type==='mini')Pet.markProud()}
+    syncAll(q);commit()}
+  if(d.sel)selChange(el,d);
+  if(el.id==='ntag')nd.tag=el.value;
+  if(el.id==='mo'){mo=+el.value;cbDay=0;render()}
+  if(el.id==='yr'){yr=+el.value;cbDay=0;render()}
+  if(el.id==='bgc'||el.id==='pric'){flushSave();render()}
+});
+
+document.addEventListener('focusout',e=>{
+  const el=e.target, d=el.dataset;
+  if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
+  if(d?.a==='ren'&&!el.value.trim()){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it)el.value=it.text}});
+document.addEventListener('input',e=>{
+  const el=e.target, d=el.dataset;
+  if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
+  if(el.id==='pric'){S.theme.pri=el.value;applyTheme();saveSoon()}
+  if(el.id==='nt')nd.text=el.value;
+  if(el.id==='qs'){
+    qSearch=el.value;questLim=PAGE;doneLim=PAGE;clearTimeout(qSearchTimer);
+    const x=$('#qsx');if(x)x.hidden=!qSearch;
+    qSearchTimer=setTimeout(()=>{qSearchTimer=0;const list=$('#ql');if(list)list.innerHTML=vQList()},140)}
+  if(el.id==='ns'){
+    nSearch=el.value;nLim=PAGE;clearTimeout(nSearchTimer);
+    const x=$('#nsx');if(x)x.hidden=!nSearch;
+    nSearchTimer=setTimeout(()=>{nSearchTimer=0;const list=$('#nl');if(list)list.innerHTML=vNotesList()},140)}
+  if(el.id==='pcs'){pcq=el.value;const l=$('#pcl'),x=$('#pcsx');if(l&&fs)l.innerHTML=pcatList(fs.g,pcq);if(x)x.hidden=!pcq}
+  if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
+  if(d.a==='sn'){if(!draft?.shop?.[+d.n])return;draft.shop[+d.n].name=el.value}
+  if(d.a==='sp'){if(!draft?.shop?.[+d.n])return;draft.shop[+d.n].minutes=el.value;const sm=el.parentElement.querySelector('small');if(sm){const v=Math.round(+el.value),kv=clampN(Math.round(+draft.kurs)||ECO().kursGM,2,5);sm.textContent=v>=1&&v<=480?`${tx('s_min',v)} · ${tx('s_price',Math.round(v*kv*(v>60?1.25:1)))}`:''}}
+});
+
+document.addEventListener('submit',e=>{
+  if(!e.target.matches('form.row'))return;
+  e.preventDefault();
+  const q=Q(e.target.dataset.q), inp=e.target.querySelector('input'), v=inp.value.trim();
+  if(!q||!v)return;
+  const it=q.type==='daily'?{id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}:{id:uid(),text:v,done:false,paid:false,minutes:15,difficulty:'easy',aturanLama:false};
+  q.items.push(it);inp.value='';
+  syncAll(q);commit();
+});
+
+/* ===== 14. JALANKAN ===== */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+});
