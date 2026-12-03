@@ -763,9 +763,10 @@ const DEF=()=>{
       maxSeen:'',
       hariAktif:0,
       siklusEval:0,
-      pinId:'',
+     pinId:'',
       pinGantiAt:'',
-      saranBeruntun:0
+      saranBeruntun:0,
+      migrasiV1Selesai:false
     },
     shop:[
       {id:'s1',name:'Istirahat 15 menit',minutes:15},
@@ -875,8 +876,9 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   o.quests=arr(o.quests).filter(isO).map(q=>{
     const type=R.questTypes.includes(q.type)?q.type:'mini';
     const status=['belum','berjalan','selesai'].includes(q.status)?q.status:'belum';
-    const rawParent=typeof q.parentId==='string'&&idc(q.parentId)?idc(q.parentId):null;
+   const rawParent=typeof q.parentId==='string'&&idc(q.parentId)?idc(q.parentId):null;
     const legacy=q.legacy===true;
+    const aturanLama=type==='mini'&&q.aturanLama===true;
     const grandfatherV1Bonus=q.grandfatherV1Bonus===true;
     const mulaiKerja=dk(q.mulaiKerja)?q.mulaiKerja:null;
     const selesai=dk(q.selesai)?q.selesai:null;
@@ -922,10 +924,11 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
         paid:!!it.paid,
         minutes:R.itemMinutes.includes(it.minutes)?it.minutes:R.itemDefaultMinutes,
         difficulty:R.monsterDifficulties.includes(it.difficulty)?it.difficulty:'easy',
-        coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins),
+coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins),
         star:isStar,
         pri:it.pri===true,
-        sb:it.sb===true
+        sb:it.sb===true,
+        aturanLama:it.aturanLama===true
       };
     }).filter(it=>it.text.trim());
 
@@ -939,6 +942,7 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       tautan:null,
       _rawTautan:rawTautan,
       legacy,
+      aturanLama,
       grandfatherV1Bonus,
       mulaiKerja,
       selesai,
@@ -1111,7 +1115,8 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
     siklusEval:ni(E.siklusEval,999999),
     pinId:validPinId,
     pinGantiAt:validPinId&&dk(E.pinGantiAt)?E.pinGantiAt:'',
-    saranBeruntun:ni(E.saranBeruntun,999)
+    saranBeruntun:ni(E.saranBeruntun,999),
+    migrasiV1Selesai:E.migrasiV1Selesai===true
   };
   return o}
 
@@ -1165,6 +1170,31 @@ function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi
     if(q.parentId!==null&&q.parentId!==undefined){
       if(typeof q.parentId!=='string'||!q.parentId||q.parentId===q.id||!questIdsV2.has(q.parentId)){
         throw new Error(`Migrasi dibatalkan (Invarian Induk Quest): quest "${q.title||q.id}" menunjuk ke parentId "${q.parentId}" yang tidak ada di daftar quest v2.`);
+      }
+    }
+  }
+
+  // 4. Penanda Migrasi v1 -> v2 wajib tercatat pada S.economy
+  if(!isO(v2State.economy)||v2State.economy.migrasiV1Selesai!==true){
+    throw new Error('Migrasi dibatalkan (Invarian Penanda Migrasi): S.economy.migrasiV1Selesai harus bernilai true.');
+  }
+
+  // 5. Validasi boolean aturanLama pada seluruh quest & sub-item, serta proteksi anti-grandfather untuk Mini Bos selesai
+  for(const q of qListV2){
+    if(typeof q.aturanLama!=='boolean'){
+      throw new Error(`Migrasi dibatalkan (Invarian Grandfather): properti aturanLama pada quest "${q.title||q.id}" harus bertipe boolean.`);
+    }
+    if(q.aturanLama===true&&q.type!=='mini'){
+      throw new Error(`Migrasi dibatalkan (Invarian Grandfather): aturanLama hanya boleh bernilai true untuk tipe Mini Bos.`);
+    }
+    if(q.aturanLama===true&&q.status==='selesai'){
+      throw new Error(`Migrasi dibatalkan (Invarian Grandfather): Mini Bos "${q.title||q.id}" yang sudah selesai tidak boleh mendapat aturanLama: true.`);
+    }
+    if(Array.isArray(q.items)){
+      for(const it of q.items){
+        if(isO(it)&&typeof it.aturanLama!=='boolean'){
+          throw new Error(`Migrasi dibatalkan (Invarian Grandfather): properti aturanLama pada sub-item "${it.text||it.id}" harus bertipe boolean.`);
+        }
       }
     }
   }
@@ -1278,9 +1308,37 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
   rawCopy.chapters=nextChapters;
   rawCopy.labosArchive=[];
 
-  // 2. Migrasi Quest v1 -> v2 (pecah checklist Bos/Mini Bos jadi Monster; biarkan Daily tetap utuh)
+  // 2. Penandaan Grandfather (aturanLama) secara rekursif & Migrasi Quest v1 -> v2
+  const sudahMigrasiV1=isO(rawCopy.economy)&&rawCopy.economy.migrasiV1Selesai===true;
+  const telusuriAturanLamaRekursif=(daftar,indukSelesai=false)=>{
+    if(!Array.isArray(daftar))return;
+    daftar.forEach(node=>{
+      if(!isO(node))return;
+      const rawType=typeof node.type==='string'?node.type.toLowerCase():'';
+      const isMiniBos=rawType==='mini'||rawType==='miniboss';
+      const sudahSelesai=indukSelesai||node.status==='selesai'||node.done===true;
+      const bonusSudahCair=node.bonusState==='paid'||node.bonusStatus==='cair'||node.paid===true;
+
+      if(isMiniBos){
+        node.type='mini';
+        if(!sudahMigrasiV1&&!sudahSelesai&&!bonusSudahCair){
+          node.aturanLama=true;
+        }else{
+          node.aturanLama=false;
+        }
+      }else{
+        node.aturanLama=false;
+      }
+
+      if(Array.isArray(node.items))telusuriAturanLamaRekursif(node.items,sudahSelesai);
+      if(Array.isArray(node.children))telusuriAturanLamaRekursif(node.children,sudahSelesai);
+      if(Array.isArray(node.subQuests))telusuriAturanLamaRekursif(node.subQuests,sudahSelesai);
+    });
+  };
+
   const usedQuestIds=new Set();
   const rawQuests=Array.isArray(rawCopy.quests)?rawCopy.quests.filter(isO):[];
+  telusuriAturanLamaRekursif(rawQuests,false);
   rawQuests.forEach(q=>{const id=idc(q.id);if(id)usedQuestIds.add(id)});
   const allocQuestId=pref=>{
     let id=idc(pref);
@@ -1365,12 +1423,19 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
       tautan={jenis:q.tautan.jenis,id:idc(q.tautan.id)};
     }
 
+   const aturanLama=qType==='mini'&&q.aturanLama===true;
     let bonusStatus=R.bonusStatuses.includes(q.bonusStatus)?q.bonusStatus:'none';
     let bonusAmount=num(q.bonusAmount)&&q.bonusAmount>=0?Math.round(q.bonusAmount):0;
+    let bonusState=q.bonusState;
     let grandfatherV1Bonus=q.grandfatherV1Bonus===true;
-    if(qType==='mini'&&num(q.bonus)&&q.bonus>0){
-      if(q.bonusState==='pending'){bonusStatus='menunggu';bonusAmount=Math.round(q.bonus);grandfatherV1Bonus=true}
-      else if(q.bonusState==='paid'){bonusStatus='cair';bonusAmount=Math.round(q.bonus);grandfatherV1Bonus=true}
+    if(qType==='mini'){
+      if(num(q.bonus)&&q.bonus>0){
+        if(q.bonusState==='pending'){bonusStatus='menunggu';bonusAmount=Math.round(q.bonus);grandfatherV1Bonus=true}
+        else if(q.bonusState==='paid'||q.status==='selesai'){bonusState='paid';bonusStatus='cair';bonusAmount=Math.round(q.bonus);grandfatherV1Bonus=true}
+      }else if(q.status==='selesai'&&!bonusState){
+        bonusState='paid';
+        bonusStatus=bonusAmount>0?'cair':'none';
+      }
     }else if(qType==='bos'&&q.divPaid===true){
       bonusStatus='cair';
       grandfatherV1Bonus=true;
@@ -1382,8 +1447,10 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
       type:qType,
       parentId:qType==='mini'&&typeof q.parentId==='string'&&idc(q.parentId)?idc(q.parentId):null,
       tautan,
+      aturanLama,
       mulaiKerja:qStartDate,
       selesai:q.status==='selesai'?qDoneDate:null,
+      ...(bonusState!==undefined?{bonusState}:{}),
       bonusStatus,
       bonusAmount,
       grandfatherV1Bonus,
@@ -1433,6 +1500,7 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
         parentId:qId,
         tautan:null,
         legacy,
+        aturanLama:false,
         grandfatherV1Bonus:false,
         mulaiKerja:isDone?(qStartDate||itemDoneDate):null,
         selesai:isDone?itemDoneDate:null,
@@ -1452,9 +1520,10 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
 
   rawCopy.quests=migratedQuests;
 
-  // 3. Cairkan seluruh sisa saldo escrow v1 ke saldo utama + 1 bukti di coinLog & ledger
+ // 3. Tandai migrasi v1 -> v2 selesai & cairkan seluruh sisa saldo escrow v1 ke saldo utama
   if(!isO(rawCopy.economy))rawCopy.economy={};
   const E=rawCopy.economy;
+  E.migrasiV1Selesai=true;
   const escrowFromEco=num(E.escrowCoins)&&E.escrowCoins>0?Math.round(E.escrowCoins):0;
   const escrowFromTop=num(rawCopy.escrow)&&rawCopy.escrow>0?Math.round(rawCopy.escrow):0;
   const escrowFromEcoAlt=num(E.escrow)&&E.escrow>0?Math.round(E.escrow):0;
@@ -1728,7 +1797,26 @@ function sync(q){
   if(t||k.length)q.status=n===t&&k.every(x=>x.status==='selesai')?'selesai':n||k.some(x=>x.status!=='belum')?'berjalan':'belum';
   else{q.status='belum';delete q.doneAt} // tanpa item dan tanpa Mini Bos: kembali ke Belum
   if(q.type!=='daily'&&q.status!=='belum')q.isLocked=true} // Bos/Mini Bos mulai dikerjakan: menit dan kesulitan item terkunci
-function upd(x){const was=x.status;sync(x);if(was!=='selesai'&&x.status==='selesai')done(x);else if(was==='selesai'&&x.status!=='selesai'){delete x.doneAt;if(x.bonusState==='pending'){delete x.bonusState;delete x.bonus}}} // uncheck: tanggal selesai dibuang agar arsip Perjalanan tidak salah bulan
+function hitungBonusMini(q){
+  if(!q||q.type!=='mini')return 0;
+  const anakMonster=S.quests.filter(k=>k.parentId===q.id&&k.type==='monster');
+  const hasilMonster=(typeof Economy!=='undefined'&&Economy&&typeof Economy.tentukanPengali==='function')
+    ?Economy.tentukanPengali(anakMonster)
+    :anakMonster.map(k=>({...k,koin:koinItem(q,{minutes:k.menit,difficulty:k.kesulitan})}));
+  const totalAnak=hasilMonster.reduce((a,k)=>a+(Number.isFinite(k.legacyKoin)&&k.legacyKoin>0?Math.round(k.legacyKoin):(Number(k.koin)||0)),0);
+  const totalItem=q.items.reduce((a,i)=>a+koinItem(q,i),0);
+  const totalDasar=totalAnak+totalItem;
+  if(totalDasar<=0)return 0;
+  const pakaiAturanLama=q.aturanLama===true;
+  if(typeof Economy!=='undefined'&&Economy&&typeof Economy.bonusMini==='function'){
+    return Economy.bonusMini(totalDasar,{aturanLama:pakaiAturanLama});
+  }
+  const R=v2Rules();
+  return pakaiAturanLama
+    ?clampN(Math.round(totalDasar*0.2),20,R.maxMiniBonus)
+    :Math.min(R.maxMiniBonus,Math.round(totalDasar*0.15));
+}
+function upd(x){const was=x.status;sync(x);if(was!=='selesai'&&x.status==='selesai')done(x);else if(was==='selesai'&&x.status!=='selesai'){delete x.doneAt;if(x.bonusState==='pending'){delete x.bonusState;delete x.bonus;x.bonusStatus='none';x.bonusAmount=0}}} // uncheck: tanggal selesai dibuang agar arsip Perjalanan tidak salah bulan
 function syncTodayLog(){ // rekaman hari berjalan diperbarui langsung (centang, uncheck, tambah, hapus item Daily)
   const L=S.quests.filter(q=>q.type==='daily').flatMap(q=>q.items), k=today();
   if(L.length)S.dayLog[k]={t:L.length,d:L.filter(i=>i.done).length};else delete S.dayLog[k]}
@@ -1762,7 +1850,7 @@ function payBosDiv(p){ // cairkan dividen Bos 30% dari total bonus Mini Bos (15-
   const kids=S.quests.filter(k=>k.parentId===p.id), b=kids.reduce((a,k)=>a+(k.bonus||0),0);
   if(kids.some(k=>k.bonusState==='pending')||!(prog(p)[1]>0&&b>0))return;
   p.divPaid=true;const v=clampN(Math.round(b*.3),15,1500);earn(v,tx('cl_div')+p.title,0,over());setTimeout(()=>toast(tx('r_div',v)),900)}
-function payBonus(x){if(x.bonusState!=='pending')return;x.bonusState='paid';earn(x.bonus,tx('cl_bonus')+x.title,0,over());toast(tx('r_paid',x.bonus));payBosDiv(Q(x.parentId))}
+function payBonus(x){if(x.bonusState!=='pending')return;x.bonusState='paid';x.bonusStatus='cair';earn(x.bonus,tx('cl_bonus')+x.title,0,over());toast(tx('r_paid',x.bonus));payBosDiv(Q(x.parentId))}
 const basePrice=x=>Math.round(x.minutes*ECO().kursGM*(x.minutes>60?1.25:1));
 const price=x=>{const b=basePrice(x);return Math.max(b,Math.round(b*(1+ECO().currentInflationPct/100)))};
 const wkLimit=x=>x.minutes>=480?1:x.minutes>=45?3:Infinity;
@@ -1799,7 +1887,11 @@ function openEsc(){const E=ECO();$('#dlg').innerHTML=`<h2>${tx('esc_t')}</h2><p 
 function done(x){ // dipanggil saat quest baru saja selesai
   if(x.type==='daily')return;
   x.doneAt=Date.now();Pet.markProud();
-  if(x.type==='mini'&&!x.bonusState){const t=x.items.reduce((a,i)=>a+koinItem(x,i),0);x.bonus=t>0?clampN(Math.round(t*.2),20,300):0;if(x.bonus>0)x.bonusState='pending'} // bonus 20% (20-300), cair setelah refleksi; bila 0 item biarkan undefined
+  if(x.type==='mini'&&!x.bonusState){
+    const b=hitungBonusMini(x);
+    x.bonus=b;
+    if(b>0){x.bonusState='pending';x.bonusStatus='menunggu';x.bonusAmount=b}
+  }
   if(x.type==='bos')payBosDiv(x); // jangan kunci divPaid jika total bonus Mini Bos 0 atau masih ada Mini Bos pending
   if(x.type==='bos'||!Q(x.parentId)||x.bonusState==='pending')ask.push(x.id)}
 const dayShift=(k,n)=>{const[y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}, prevDay=k=>dayShift(k,-1);
@@ -1984,12 +2076,12 @@ function fsSubmit(e){
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));
   const v={title,note:f.note.trim(),type:f.type,status:fsAuto()?(q?q.status:'belum'):f.status,parentId:f.type==='mini'&&f.parent?f.parent:null,linkedToLabos:f.type==='bos'&&!!f.linked};
   const was=isNew?'belum':q.status, oldType=isNew?v.type:q.type, oldP=isNew?null:q.parentId; let t=q;
-  if(isNew){t={id:uid(),items:[],...v};S.quests.unshift(t)}
+ if(isNew){t={id:uid(),items:[],aturanLama:false,...v};S.quests.unshift(t)}
   else{if(q.type==='bos'&&v.type!=='bos')S.quests.forEach(k=>{if(k.parentId===q.id)k.parentId=null}); // Bos berubah tipe: lepaskan anaknya agar tidak jadi quest hantu
-    Object.assign(q,v)}
+    Object.assign(q,v);if(t.type!=='mini')t.aturanLama=false}
   if(nextPh.length)t.photoIds=nextPh;else delete t.photoIds;
   normQuest(t); // item dan penanda quest disamakan dengan tipe barunya (Daily <-> Bos/Mini Bos)
-  f.steps.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30).forEach(s=>t.items.push(t.type==='daily'?{id:uid(),text:s.slice(0,200),done:false,paid:false,coins:10,star:false,pri:false,sb:false}:{id:uid(),text:s.slice(0,200),done:false,paid:false,minutes:15,difficulty:'easy'})); // langkah awal opsional (satu per baris)
+  f.steps.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30).forEach(s=>t.items.push(t.type==='daily'?{id:uid(),text:s.slice(0,200),done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}:{id:uid(),text:s.slice(0,200),done:false,paid:false,minutes:15,difficulty:'easy',aturanLama:false})); // langkah awal opsional (satu per baris)
   if(t.items.length>0||(t.type==='bos'&&S.quests.some(k=>k.parentId===t.id))||(t.type==='daily'&&t.items.length===0))sync(t); // status mengikuti progres item
   if(oldType!==t.type&&!t.items.length&&t.status==='belum')t.isLocked=false;
   if(t.status==='selesai'&&was!=='selesai')done(t);
@@ -2060,8 +2152,9 @@ function vBody(q,kids,children){ // Menjalani: kotak centang + teks + nilai koin
     <button type="button" class="b s" data-a="mv" data-d="1" ${d} data-i="${it.id}" ${k<L-1?'':'disabled'} aria-label="${tx('down')}">▼</button>
     <button type="button" class="b s" data-a="deli" ${d} data-i="${it.id}" aria-label="${tx('deli')}">✕</button></div></div></div>`
     :(dly?dRow(q,it,pr):`<label class="ck"><input type="checkbox" data-a="chk" ${d} data-i="${it.id}" ${it.done?'checked':''}><span class="${it.done?'dn':''}">${esc(it.text)}</span>${tag(it)}</label>`);
+  const estMiniBonus=q.type==='mini'&&!q.bonusState?hitungBonusMini(q):0;
   return (q.note?`<p class="note">${esc(q.note)}</p>`:'')+(q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:'')
-    +(q.bonusState==='pending'?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" ${d}>${tx('r_claim',q.bonus)}</button>`:'')
+    +(q.bonusState==='pending'?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" ${d}>${tx('r_claim',q.bonus)}</button>`:(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:''))
     +(at?`<small class="note">${tx(dly?'q_dly':'q_each2')}</small>`:'')+(dly?stNote():'')
     +(at&&lk?`<small class="note">${tx('q_lock')}</small>`:'')
     +(at&&!dly&&!lk&&hard>hq(q)?`<small class="note">${tx('q_hardfull')}</small>`:'')
@@ -2682,7 +2775,7 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   const q=Q(e.target.dataset.q), inp=e.target.querySelector('input'), v=inp.value.trim();
   if(!q||!v)return;
-  const it=q.type==='daily'?{id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false}:{id:uid(),text:v,done:false,paid:false,minutes:15,difficulty:'easy'};
+  const it=q.type==='daily'?{id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}:{id:uid(),text:v,done:false,paid:false,minutes:15,difficulty:'easy',aturanLama:false};
   q.items.push(it);inp.value='';
   syncAll(q);commit();
 });

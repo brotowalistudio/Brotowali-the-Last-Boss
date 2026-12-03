@@ -179,12 +179,23 @@ const Economy = (() => {
     });
   }
 
-  // Menghitung bonus penyelesaian Mini Bos (15% dari koinDasar, batas atas 300)
-  function bonusMini(koinDasar) {
+  // Menghitung bonus penyelesaian Mini Bos:
+  // - Mode aturan lama v1 (opsi.aturanLama === true): 20% dari koinDasar, minimal 20, maksimal 300
+  // - Mode v2 (default): V2.bonus.mini.ratio (15%) dari koinDasar, maksimal V2.bonus.mini.max (300)
+  function bonusMini(koinDasar, opsi = {}) {
     const dasar = Number(koinDasar) || 0;
     if (dasar <= 0) return 0;
+    const aturanLama = opsi === true || Boolean(opsi && typeof opsi === 'object' && opsi.aturanLama === true);
+    if (aturanLama) {
+      return Math.min(300, Math.max(20, roundHalfUp(0.20 * dasar)));
+    }
     const { ratio, max } = V2.bonus.mini;
     return Math.min(max, roundHalfUp(ratio * dasar));
+  }
+
+  // Fungsi pendamping eksplisit untuk bonus Mini Bos aturan lama v1
+  function bonusMiniLama(koinDasar) {
+    return bonusMini(koinDasar, { aturanLama: true });
   }
 
   // Menghitung dividen penyelesaian Bos (10% dari koinDasar + bonusMiniCair, batas atas 1500)
@@ -776,10 +787,11 @@ const Economy = (() => {
 
   return {
     V2,
-    koinMonster,
+   koinMonster,
     kuotaSulit,
     tentukanPengali,
     bonusMini,
+    bonusMiniLama,
     dividenBos,
     cekBonus,
     hariBeruntun,
