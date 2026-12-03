@@ -1,5 +1,5 @@
-const CACHE_NAME = 'btlb-shell-v1';
-const SHELL_FILES = ['./', './index.html', './style.css', './db.js', './pet.js', './app.js'];
+const CACHE_NAME = 'btlb-shell-v3';
+const SHELL_FILES = ['./', './index.html', './style.css', './js/db.js', './js/pet.js', './js/economy.js', './js/konfig.js', './js/lang.js', './js/ikon.js', './js/skema.js', './js/migrasi.js', './js/penyimpanan.js', './js/mesin.js', './js/tampil-inti.js', './js/tampil-quest.js', './js/tampil-shop.js', './js/tampil-profil.js', './js/tampil-setelan.js', './js/dialog.js', './js/cadangan.js', './js/aksi.js', './js/boot.js'];
 const SHELL_PATHS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).pathname));
 
 self.addEventListener('install', event => {
