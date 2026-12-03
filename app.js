@@ -1500,7 +1500,7 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
 
 const mg=raw=>merge(DEF(),raw);
 var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
-let rev=0, storageReady=false, bootFailed=false, booting=false, importing=false, saveFailed=false, storageFailureKey='save_recovery', storageFailureType='state', storageRetry=true;
+let rev=0, storageReady=false, bootFailed=false, booting=false, importing=false, storageFailed=false, saveFailed=false, storageFailureKey='save_recovery', storageFailureType='state', storageFailureDetail='', storageRetry=true;
 // rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
 let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
 function queueWrite(write){
@@ -1509,38 +1509,28 @@ function queueWrite(write){
   return task}
 function updateStorageAlert(){
   const el=$('#storage-alert');if(!el)return;
-  if(bootFailed||!saveFailed){el.hidden=true;el.innerHTML='';return}
+  if(bootFailed||!(storageFailed||saveFailed)){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
   el.innerHTML=`<div class="storage-warning" role="alert"><span>${esc(tx(storageFailureKey))}</span>${storageRetry?`<button type="button" class="b s" data-a="retrySave">${tx('save_retry')}</button>`:''}</div>`}
 function clearStorageFailure(type){
-  if(!saveFailed||(type&&storageFailureType!==type))return;
-  saveFailed=false;storageFailureKey='save_recovery';storageFailureType='state';storageRetry=true;updateStorageAlert()}
+  if(!(storageFailed||saveFailed)||(type&&storageFailureType!==type))return;
+  storageFailed=false;saveFailed=false;storageFailureKey='save_recovery';storageFailureType='state';storageFailureDetail='';storageRetry=true;updateStorageAlert()}
 function reportStorageFailure(error,key='save_recovery',retry=true,type='state'){
+  storageFailed=true;
   saveFailed=true;
-  storageFailureKey=key;storageFailureType=type;storageRetry=retry;
+  storageFailureKey=key;
+  storageFailureType=type;
+  storageFailureDetail=error&&typeof error.message==='string'?error.message:'';
+  storageRetry=retry;
   updateStorageAlert();
-  console.error('BTLB storage write failed',error);
+  console.error('BTLB storage/migration failure',error);
   toast(tx('savefail'))}
-let sizeReq=0;
-function updateDataSize(){
-  const el=$('#data-size');if(!el)return;
-  const requestId=++sizeReq;
-  let stateBytes;
-  try{stateBytes=new Blob([JSON.stringify(S)]).size}catch(e){el.textContent=tx('d_sz_fail');console.error('BTLB state size estimate failed',e);return}
-  el.textContent=tx('d_sz_loading');
-  BTLBDB.photoBytes([...allPhotoIds(S)]).then(photoBytes=>{
-    if(requestId!==sizeReq||!$('#data-size'))return;
-    el.textContent=tx('d_sz',Math.max(1,Math.ceil((stateBytes+photoBytes)/1024)));
-  }).catch(error=>{
-    if(requestId!==sizeReq||!$('#data-size'))return;
-    el.textContent=tx('d_sz_fail');
-    console.error('BTLB photo size estimate failed',error);
-  })}
 function save(){
-  if(!storageReady||importing)return;
+  if(!storageReady||importing||bootFailed||storageFailed)return;
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
   queueWrite(()=>BTLBDB.putState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure)}
+
 let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
 function saveSoon(){clearTimeout(stT);stT=setTimeout(()=>{stT=0;save()},300)}
 function flushSave(){if(stT){clearTimeout(stT);stT=0;save()}}
@@ -1548,29 +1538,28 @@ let S=fix(DEF()), tab='home', nd={text:'',tag:''}, setTab='pref', filter='all', 
 let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
 const photoUrls=new Map(), photoLoads=new Map();
 let photoGeneration=0;
-function readLegacy(){ // sekali, hanya bila store state masih kosong: salin labos.v1 (atau rasagame.v1) dan migrasi aman ke v2
+function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
   let raw=null, fromOld=false;
   try{
     raw=localStorage.getItem(KEY);
     if(raw===null){raw=localStorage.getItem(OLD_KEY);fromOld=raw!==null}
   }catch(e){
-    return fix(DEF());
+    return null;
   }
-  if(raw===null)return fix(DEF());
+  if(raw===null)return null;
   let parsed;
   try{
     parsed=JSON.parse(raw);
   }catch(e){
     corrupt=true;
     try{if(!fromOld)localStorage.setItem(KEY+'.rusak',raw)}catch(_){}
-    return fix(DEF());
+    return null;
   }
   if(!isO(parsed)){
     corrupt=true;
-    return fix(DEF());
+    return null;
   }
-  // Jika masih v1, migrasiV1keV2 akan menjalankan cekInvarianState dan melempar Error bila cacat (menahan simpan ke DB)
-  return parsed.v===2?fix(mg(parsed)):migrasiV1keV2(parsed);
+  return parsed;
 }
 function allPhotoIds(s){
   const set=new Set();
@@ -1855,7 +1844,7 @@ function render(){
     document.body.classList.remove('fsv');
     $('#coins').textContent='—';
     $('#gear').disabled=true;
-    $('#app').innerHTML=`<section class="c" role="alert"><h2>${tx('db_title')}</h2><p class="note">${tx('db_failed')}</p><button type="button" class="b p" data-a="retrydb" ${booting?'disabled':''}>${tx('db_retry')}</button></section>`;
+    $('#app').innerHTML=`<section class="c" role="alert"><h2>${tx('db_title')}</h2><p class="note">${tx('db_failed')}</p>${storageFailureDetail?`<p class="note" style="font-family:monospace;font-size:.85em">${esc(storageFailureDetail)}</p>`:''}<button type="button" class="b p" data-a="retrydb" ${booting?'disabled':''}>${tx('db_retry')}</button></section>`;
     $('#nav').innerHTML='';
     updateStorageAlert();
     return
@@ -2702,39 +2691,53 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 });
-async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca atau invarian masuk mode pemulihan tanpa menimpa data lama
+async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca, migrasi, atau invarian masuk mode pemulihan tanpa menimpa data lama
   if(booting)return;
   booting=true;storageReady=false;
   try{
     await BTLBDB.open();
-    const stored=await BTLBDB.getState();
-    if(stored&&typeof stored==='object'){
-      if(stored.v===2){
-        S=fix(mg(migrasiV1keV2(stored)));
-      }else{
-        // Migrasi v1 -> v2 + cekInvarianState dijalankan dulu; jika gagal langsung throw Error sebelum putState()
-        const migrated=migrasiV1keV2(stored);
-        await BTLBDB.putState(JSON.parse(JSON.stringify(migrated)));
-        S=migrated;
+    let stored=await BTLBDB.loadState();
+
+    // Sebelum S = fix(mg(stored)): periksa apakah ada state tersimpan dan versinya masih v1 (< 2)
+    if(stored&&typeof stored==='object'&&!Array.isArray(stored)){
+      const currentVersion=Number(stored.v||1);
+      if(!Number.isFinite(currentVersion)||currentVersion<2){
+        // Transaksi atomik tunggal:
+        // simpan klona v1 ke 'snapshot-v1' -> jalankan migrasiV1keV2 (termasuk cekInvarianState) -> simpan hasil ke 'app_state'
+        stored=await BTLBDB.atomicUpdate(rawV1=>migrasiV1keV2(rawV1));
+      }
+    }else if(stored==null){
+      // User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+      const legacy=readLegacyRaw();
+      if(legacy){
+        const initial=Number(legacy.v||1)<2?migrasiV1keV2(legacy):fix(mg(legacy));
+        await BTLBDB.putState(JSON.parse(JSON.stringify(initial)));
+        stored=initial;
       }
     }else{
-      const legacyState=readLegacy();
-      await BTLBDB.putState(JSON.parse(JSON.stringify(legacyState)));
-      S=legacyState;
+      throw new Error('Data tersimpan di IndexedDB tidak valid.');
     }
+
+    S=fix(mg(stored));
+
     const stale=await BTLBDB.photoKeys()||[];
     storageReady=true;bootFailed=false;
+    clearStorageFailure('state');
     applyTheme();dailyReset();render();
     dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
     if(corrupt)toast(tx('corrupt'));
   }catch(e){
-    storageReady=false;bootFailed=true;
-    console.error('BTLB storage/migration initialization failed',e);
+    storageReady=false;bootFailed=true;storageFailed=true;
+    reportStorageFailure(e,'db_failed',true,'state');
     render();
   }finally{
     booting=false;
     if(bootFailed)render();
   }
 }
-boot();
+boot().catch(e=>{
+  storageReady=false;bootFailed=true;storageFailed=true;
+  reportStorageFailure(e,'db_failed',true,'state');
+  render();
+});
 setInterval(()=>{if(storageReady&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
