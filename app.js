@@ -423,6 +423,8 @@ fs_stepsp::Contoh: Kerangka laporan::e.g. Outline the report
 fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
 fs_stepsd::Tiap langkah bernilai 10 koin. Ubah lewat tombol Atur di kartu.::Each step is worth 10 coins. Change it with the Arrange button on the card.
 hn_note::Catatan::Notes
+app_update_msg::Muat ulang untuk memperbarui::Reload to update
+app_update_btn::Muat ulang::Reload
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
 const tx=(k,...a)=>((LANG[S.lang]||LANG.id)[k]??LANG.id[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
 const TP={get bos(){return tx('tp_bos')},get mini(){return tx('tp_mini')},get elite(){return 'Elite'},get monster(){return 'Monster'},get daily(){return tx('tp_daily')}};
@@ -1569,7 +1571,22 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
 
 const mg=raw=>merge(DEF(),raw);
 var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
-let rev=0, storageReady=false, bootFailed=false, booting=false, importing=false, storageFailed=false, saveFailed=false, storageFailureKey='save_recovery', storageFailureType='state', storageFailureDetail='', storageRetry=true;
+let rev=0, storageReady=false, bootFailed=false, booting=false, importing=false, storageFailed=false, saveFailed=false, appOutdated=false, storageFailureKey='save_recovery', storageFailureType='state', storageFailureDetail='', storageRetry=true;
+let hadSwController=Boolean(typeof navigator!=='undefined'&&navigator.serviceWorker&&navigator.serviceWorker.controller);
+function isDbClosingError(error){
+  if(!error)return false;
+  const name=String(error.name||''),msg=String(error.message||'').toLowerCase();
+  return name==='InvalidStateError'||msg.includes('closing')||msg.includes('closed')||msg.includes('version')}
+function markAppOutdated(){
+  if(appOutdated)return;
+  appOutdated=true;
+  clearTimeout(stT);stT=0;
+  updateStorageAlert();
+  toast(tx('app_update_msg'))}
+if(typeof navigator!=='undefined'&&navigator.serviceWorker&&typeof navigator.serviceWorker.addEventListener==='function'){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadSwController){hadSwController=true;return}
+    markAppOutdated()})}
 // rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
 let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
 function queueWrite(write){
@@ -1578,6 +1595,10 @@ function queueWrite(write){
   return task}
 function updateStorageAlert(){
   const el=$('#storage-alert');if(!el)return;
+  if(appOutdated){
+    el.hidden=false;
+    el.innerHTML=`<div class="storage-warning" role="status" aria-live="polite"><span>${esc(tx('app_update_msg'))}</span><button type="button" class="b s p" data-a="reloadApp">${esc(tx('app_update_btn'))}</button></div>`;
+    return}
   if(bootFailed||!(storageFailed||saveFailed)){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
   el.innerHTML=`<div class="storage-warning" role="alert"><span>${esc(tx(storageFailureKey))}</span>${storageRetry?`<button type="button" class="b s" data-a="retrySave">${tx('save_retry')}</button>`:''}</div>`}
@@ -1585,6 +1606,7 @@ function clearStorageFailure(type){
   if(!(storageFailed||saveFailed)||(type&&storageFailureType!==type))return;
   storageFailed=false;saveFailed=false;storageFailureKey='save_recovery';storageFailureType='state';storageFailureDetail='';storageRetry=true;updateStorageAlert()}
 function reportStorageFailure(error,key='save_recovery',retry=true,type='state'){
+  if(appOutdated||isDbClosingError(error)){markAppOutdated();return}
   storageFailed=true;
   saveFailed=true;
   storageFailureKey=key;
@@ -1595,13 +1617,13 @@ function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
   console.error('BTLB storage/migration failure',error);
   toast(tx('savefail'))}
 function save(){
-  if(!storageReady||importing||bootFailed||storageFailed)return;
+  if(!storageReady||importing||bootFailed||storageFailed||appOutdated)return;
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
   queueWrite(()=>BTLBDB.putState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure)}
 
 let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
-function saveSoon(){clearTimeout(stT);stT=setTimeout(()=>{stT=0;save()},300)}
+function saveSoon(){if(appOutdated)return;clearTimeout(stT);stT=setTimeout(()=>{stT=0;save()},300)}
 function flushSave(){if(stT){clearTimeout(stT);stT=0;save()}}
 let S=fix(DEF()), tab='home', nd={text:'',tag:''}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
 let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
@@ -1630,14 +1652,23 @@ function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca l
   }
   return parsed;
 }
+function itemPhotoIds(item){
+  if(!isO(item))return[];
+  const out=[];
+  if(Array.isArray(item.photoIds))item.photoIds.forEach(id=>{if(typeof id==='string'&&id)out.push(id)});
+  if(typeof item.photoId==='string'&&item.photoId)out.push(item.photoId);
+  if(Array.isArray(item.foto))item.foto.forEach(id=>{if(typeof id==='string'&&id)out.push(id)});
+  else if(typeof item.foto==='string'&&item.foto)out.push(item.foto);
+  return out}
 function allPhotoIds(s){
   const set=new Set();
-  (s.labos?.photoIds||[]).forEach(id=>set.add(id));
-  (s.labosArchive||[]).forEach(a=>(a.photoIds||[]).forEach(id=>set.add(id)));
-  (s.chapters||[]).forEach(ch=>(ch.photoIds||[]).forEach(id=>set.add(id)));
-  (s.quests||[]).forEach(q=>(q.photoIds||[]).forEach(id=>set.add(id)));
-  (s.notes||[]).forEach(n=>(n.photoIds||[]).forEach(id=>set.add(id)));
-  (s.relik||[]).forEach(r=>{if(r?.photoId)set.add(r.photoId)});
+  if(!isO(s))return set;
+  itemPhotoIds(s.labos).forEach(id=>set.add(id));
+  (s.labosArchive||[]).forEach(a=>itemPhotoIds(a).forEach(id=>set.add(id)));
+  (s.chapters||[]).forEach(ch=>itemPhotoIds(ch).forEach(id=>set.add(id)));
+  (s.quests||[]).forEach(q=>itemPhotoIds(q).forEach(id=>set.add(id)));
+  (s.notes||[]).forEach(n=>itemPhotoIds(n).forEach(id=>set.add(id)));
+  (s.relik||[]).forEach(r=>itemPhotoIds(r).forEach(id=>set.add(id)));
   return set}
 function blobBase64(blob){return new Promise((resolve,reject)=>{
   const reader=new FileReader();
@@ -1650,19 +1681,23 @@ function base64Blob(data,type){
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   return new Blob([bytes],{type})}
 async function backupJSON(){
-  const state=JSON.parse(JSON.stringify(S)),photos={};
+  const rawCopy=JSON.parse(JSON.stringify(S));
+  const state=rawCopy.v===2?fix(rawCopy):migrasiV1keV2(rawCopy);
+  const photos={};
   for(const id of allPhotoIds(state)){
     const blob=await BTLBDB.getPhoto(id);
     if(!(blob instanceof Blob))throw new Error('Missing photo: '+id);
     photos[id]={type:blob.type||'image/jpeg',data:await blobBase64(blob)};
   }
-  return JSON.stringify({format:'btlb-backup',version:1,state,photos},null,2)}
+  return JSON.stringify({format:'btlb-backup',version:2,state,photos},null,2)}
 function gcPhotos(){
+  if(appOutdated)return Promise.resolve();
   const keep=allPhotoIds(S);
   for(const id of photoUrls.keys())if(!keep.has(id))revokePhoto(id);
-  BTLBDB.photoKeys().then(keys=>{
+  return BTLBDB.photoKeys().then(keys=>{
     const live=allPhotoIds(S),pending=new Set([
       ...(fs?.photoAdded||[]),...(fs?.photoIds||[]),...(fs?.d?.photoIds||[]),
+      ...(Array.isArray(fs?.foto)?fs.foto:[]),...(Array.isArray(fs?.r?.foto)?fs.r.foto:[]),
       ...(noteEdit?.photoIds||[]),...(noteEdit?.added||[]),...(nd.photoIds||[])
     ]);
     return BTLBDB.delPhotos((keys||[]).filter(id=>!live.has(id)&&!pending.has(id)))
@@ -1674,7 +1709,10 @@ function resetPhotoUrls(){
   photoGeneration++;
   photoUrls.forEach(url=>URL.revokeObjectURL(url));
   photoUrls.clear();photoLoads.clear()}
-function dropPhotos(ids){const list=[...new Set(ids||[])].filter(Boolean);list.forEach(revokePhoto);return BTLBDB.delPhotos(list)}
+function dropPhotos(ids){
+  const list=[...new Set(ids||[])].filter(Boolean);list.forEach(revokePhoto);
+  if(appOutdated)return Promise.resolve();
+  return BTLBDB.delPhotos(list)}
 function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
   if(!closing)return;
   const keep=allPhotoIds(S), ids=new Set(closing.photoAdded||[]);
@@ -1761,6 +1799,7 @@ function compressPhoto(file){
   },error=>{bitmap.close?.();throw error})).catch(()=>fallback())}
 function trackAdded(id){if(noteEdit)noteEdit.added.push(id);else if(fs)(fs.photoAdded||(fs.photoAdded=[])).push(id)}
 async function onPhotoFile(input){
+  if(appOutdated){markAppOutdated();return}
   const slot=input.dataset.slot, draft=draftBySlot(slot), max=maxBySlot(slot), file=input.files&&input.files[0];
   input.value='';
   if(!draft||!file||max<1)return;
@@ -1919,18 +1958,29 @@ function gmSave(){ // validasi draft GM (kurs 2-5, durasi 1-480); perubahan lang
   askConfirm(tx('gm_conf',LOCK_DAYS),()=>{const G=ECO();G.kursGM=kursGM;S.shop=shop.map(x=>({...x}));G.pendingGmConfig=null;G.gmLockUntil=Date.now()+LOCK_DAYS*864e5;S.rules.changedAt=Date.now();draft=null;toast(tx('gm_saved'));commit()})}
 
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
-const hasData=()=>{
-  const d=DEF(),e=S.economy;
-  return S.quests.length>0||S.notes.length>0||S.coins>0||S.coinLog.length>0||S.buyLog.length>0||Object.keys(S.dayLog).length>0
-    ||JSON.stringify(S.profile)!==JSON.stringify(d.profile)||!!S.labos||S.labosArchive.length>0
-    ||S.lang!==d.lang||JSON.stringify(S.theme)!==JSON.stringify(d.theme)||JSON.stringify(S.prefs)!==JSON.stringify(d.prefs)
-    ||JSON.stringify(S.shop)!==JSON.stringify(d.shop)||S.rules.changedAt>0||S.rules.perItem!==d.rules.perItem
-    ||e.kursGM!==d.economy.kursGM||e.gmLockUntil>0||!!e.pendingGmConfig||e.currentInflationPct>0
-    ||e.escrowCoins>0||e.escrowLogs.length>0||e.streak.n>0
-    ||e.dailyBalanceHistory.some(h=>h.closingBalance>0||h.earnedCoins>0||h.completedMinutes>0)};
-const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5; // pengingat cadangan: lewat BK_DAYS hari sejak cadangan terakhir
+const hasData=(st=S)=>{
+  if(!isO(st))return false;
+  const d=DEF(),e=isO(st.economy)?st.economy:d.economy;
+  return (Array.isArray(st.quests)&&st.quests.length>0)
+    ||(Array.isArray(st.relik)&&st.relik.length>0)
+    ||(Array.isArray(st.chapters)&&st.chapters.length>0)
+    ||(Array.isArray(st.menunggu)&&st.menunggu.length>0)
+    ||(Array.isArray(st.ledger)&&st.ledger.length>0)
+    ||(Array.isArray(st.notes)&&st.notes.length>0)
+    ||(Number(st.coins)||0)>0
+    ||(Array.isArray(st.coinLog)&&st.coinLog.length>0)
+    ||(Array.isArray(st.buyLog)&&st.buyLog.length>0)
+    ||(isO(st.dayLog)&&Object.keys(st.dayLog).length>0)
+    ||JSON.stringify(st.profile)!==JSON.stringify(d.profile)||!!st.labos||(Array.isArray(st.labosArchive)&&st.labosArchive.length>0)
+    ||st.lang!==d.lang||JSON.stringify(st.theme)!==JSON.stringify(d.theme)||JSON.stringify(st.prefs)!==JSON.stringify(d.prefs)
+    ||JSON.stringify(st.shop)!==JSON.stringify(d.shop)||(st.rules?.changedAt||0)>0||(st.rules?.perItem??d.rules.perItem)!==d.rules.perItem
+    ||e.kursGM!==d.economy.kursGM||(e.gmLockUntil||0)>0||!!e.pendingGmConfig||(e.currentInflationPct||0)>0
+    ||(e.escrowCoins||0)>0||(Array.isArray(e.escrowLogs)&&e.escrowLogs.length>0)||(e.streak?.n||0)>0
+    ||(Array.isArray(e.dailyBalanceHistory)&&e.dailyBalanceHistory.some(h=>h.closingBalance>0||h.earnedCoins>0||h.completedMinutes>0))};
+const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5;
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
 function render(){
+  updateStorageAlert();
   if(bootFailed){
     Pet.stop();
     document.body.classList.remove('fsv');
@@ -2491,16 +2541,47 @@ window.addEventListener('popstate',()=>{
   if(cdlgD>0||$('#cdlg').open){cdlgD=0;closeC(0);return}
   if(dlgD>0){dlgD=0;const d=$('#dlg');if(d.open)d.close();return}
   if(fs&&fsDepth>0){fsDepth--;fsPop()}});
+function cekInvarianV2(v2State){
+  if(!isO(v2State)||v2State.v!==2){
+    throw new Error('Migrasi dibatalkan (Invarian Versi v2): versi state akhir harus bernilai 2.');
+  }
+  if(!Array.isArray(v2State.quests)||!Array.isArray(v2State.chapters)||!Array.isArray(v2State.relik)||!isO(v2State.economy)){
+    throw new Error('Migrasi dibatalkan (Invarian Struktur v2): struktur inti v2 tidak lengkap.');
+  }
+  const questIds=new Set(v2State.quests.map(q=>q.id));
+  for(const q of v2State.quests){
+    if(q.parentId!==null&&q.parentId!==undefined){
+      if(typeof q.parentId!=='string'||!q.parentId||q.parentId===q.id||!questIds.has(q.parentId)){
+        throw new Error(`Migrasi dibatalkan (Invarian Induk v2): quest "${q.title||q.id}" memiliki parentId yatim "${q.parentId}".`);
+      }
+    }
+  }
+  return true;
+}
+
 async function imp(raw){try{
   const o=JSON.parse(raw);if(!isO(o))throw new Error(tx('imp_bad'));
+  if('format' in o&&o.format!=='btlb-backup')throw new Error(tx('imp_bad'));
   const wrapped=o.format==='btlb-backup';
-  if(wrapped&&(!isO(o.state)||!isO(o.photos)||o.version!==1))throw new Error(tx('imp_bad'));
+  if(wrapped&&(!isO(o.state)||!isO(o.photos)||(o.version!==1&&o.version!==2)))throw new Error(tx('imp_bad'));
   const source=wrapped?o.state:o;
   if(!Array.isArray(source.quests)||!Array.isArray(source.shop)||!isO(source.profile))throw new Error(tx('imp_bad'));
 
+  const rawStateVer=source.v===undefined?(wrapped?o.version:1):Number(source.v);
+  if(!Number.isInteger(rawStateVer)||rawStateVer<1||rawStateVer>2)throw new Error(tx('imp_bad'));
+  if(wrapped&&o.version===1&&rawStateVer>2)throw new Error(tx('imp_bad'));
+
   // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-  const migrated=migrasiV1keV2(source);
-  const f=source.v===2?fix(mg(migrated)):migrated;
+  let f;
+  if((wrapped&&o.version===1)||rawStateVer<2){
+    const v1Source={...source,v:1};
+    const migrated=migrasiV1keV2(v1Source);
+    f=fix(mg(migrated));
+  }else{
+    const v2Source={...source,v:2};
+    f=fix(mg(v2Source));
+  }
+  cekInvarianV2(f);
 
   const photos=[],photoIds=allPhotoIds(f);
   if(wrapped){
@@ -2520,6 +2601,7 @@ async function imp(raw){try{
   console.error('BTLB import failed',e);
   toast(e&&typeof e.message==='string'&&e.message.startsWith('Migrasi dibatalkan')?e.message:tx('imp_bad'));
 }}
+
 async function remapImportedPhotos(candidate){
   const {state,photos}=candidate, blobs=new Map(photos), remapped=[], idMap=new Map(), existing=new Set(await BTLBDB.photoKeys());
   const swap=list=>(list||[]).map(id=>{
@@ -2529,14 +2611,30 @@ async function remapImportedPhotos(candidate){
       existing.add(next);idMap.set(id,next);remapped.push([next,blobs.get(id)]);
     }
     return idMap.get(id)});
-  if(state.labos)state.labos.photoIds=swap(state.labos.photoIds);
-  state.labosArchive.forEach(x=>{x.photoIds=swap(x.photoIds)});
-  state.quests.forEach(x=>{x.photoIds=swap(x.photoIds)});
-  state.notes.forEach(x=>{x.photoIds=swap(x.photoIds)});
+  const remapEntity=ent=>{
+    if(!isO(ent))return;
+    if(Array.isArray(ent.photoIds)&&ent.photoIds.length)ent.photoIds=swap(ent.photoIds);
+    if(typeof ent.photoId==='string'&&ent.photoId){
+      const[nextId]=swap([ent.photoId]);
+      if(nextId)ent.photoId=nextId;
+    }
+    if(Array.isArray(ent.foto)&&ent.foto.length)ent.foto=swap(ent.foto);
+    else if(typeof ent.foto==='string'&&ent.foto){
+      const[nextId]=swap([ent.foto]);
+      ent.foto=nextId?[nextId]:[];
+    }
+  };
+  remapEntity(state.labos);
+  (state.labosArchive||[]).forEach(remapEntity);
+  (state.chapters||[]).forEach(remapEntity);
+  (state.quests||[]).forEach(remapEntity);
+  (state.notes||[]).forEach(remapEntity);
+  (state.relik||[]).forEach(remapEntity);
   candidate.photos=remapped;
 }
+
 async function importCandidate(candidate,merge){
-  if(importing)return;
+  if(importing||appOutdated){if(appOutdated)markAppOutdated();return}
   importing=true;
   const busy=$('#busyDlg');
   try{
@@ -2551,49 +2649,241 @@ async function importCandidate(candidate,merge){
     const state=JSON.parse(JSON.stringify(next)),todayEntry=state.economy.dailyBalanceHistory.find(h=>h.date===today());
     if(todayEntry)todayEntry.closingBalance=state.coins;
     else{state.economy.dailyBalanceHistory.push({date:today(),closingBalance:state.coins,earnedCoins:0,completedMinutes:0});state.economy.dailyBalanceHistory=state.economy.dailyBalanceHistory.slice(-90)}
-    await queueWrite(()=>BTLBDB.atomicUpdate(state,candidate.photos));
+    const activeIds=allPhotoIds(state);
+    const photosToWrite=candidate.photos.filter(([id])=>activeIds.has(id));
+    await queueWrite(()=>BTLBDB.atomicUpdate(state,photosToWrite,{replacePhotos:!merge}));
     S=next;rev++;clearStorageFailure('state');
     if(!merge){resetUI();applyTheme()}
-    gcPhotos();render();toast(tx(merge?'imp_merge_ok':'imp_ok'));
+    await gcPhotos();render();toast(tx(merge?'imp_merge_ok':'imp_ok'));
   }catch(e){reportStorageFailure(e);toast(tx('d_bkfail'))}
   finally{importing=false;if(busy?.open)busy.close()}}
+
 function applyMerge(f){
   const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  const qIds=new Set(S.quests.map(q=>q.id)), iIds=new Set(S.quests.flatMap(q=>q.items.map(i=>i.id)));
-  f.quests.forEach(q=>{
-    if(qIds.has(q.id))return;
-    const nq={...q,items:q.items.map(it=>iIds.has(it.id)?{...it,id:uid()}:it)};
-    nq.items.forEach(it=>iIds.add(it.id));qIds.add(nq.id);S.quests.push(nq);
+  const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
+  const R=v2Rules();
+
+  // 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
+  if(!Array.isArray(S.chapters))S.chapters=[];
+  const chapterIdMap=new Map();
+  const chIds=new Set(S.chapters.map(ch=>ch.id));
+  let hasActiveChapter=S.chapters.some(ch=>ch.status==='aktif');
+  (f.chapters||[]).forEach(ch=>{
+    if(!isO(ch)||!norm(ch.title))return;
+    const dupById=S.chapters.find(cur=>cur.id===ch.id);
+    if(dupById){chapterIdMap.set(ch.id,dupById.id);return}
+    const dupByContent=S.chapters.find(cur=>
+      norm(cur.title)===norm(ch.title)
+      &&norm(cur.why)===norm(ch.why)
+      &&norm(cur.futureScene)===norm(ch.futureScene)
+    );
+    if(dupByContent){chapterIdMap.set(ch.id,dupByContent.id);return}
+    const nch={...ch};
+    if(nch.status==='aktif'){
+      if(hasActiveChapter){
+        nch.status='archived';
+        if(!(nch.archivedAt>0))nch.archivedAt=Date.now();
+      }else{
+        hasActiveChapter=true;
+      }
+    }
+    chIds.add(nch.id);
+    chapterIdMap.set(ch.id,nch.id);
+    S.chapters.push(nch);
   });
-  const bosIds=new Set(S.quests.filter(q=>q.type==='bos').map(q=>q.id));
-  S.quests.forEach(q=>{if(q.parentId&&!bosIds.has(q.parentId))q.parentId=null});
+
+  // Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
+  if(f.labos){
+    const mappedLabosId=chapterIdMap.get(f.labos.id);
+    if(mappedLabosId){
+      chapterIdMap.set(f.labos.id,mappedLabosId);
+    }else if(S.labos){
+      if(S.labos.id===f.labos.id||(norm(S.labos.title)===norm(f.labos.title)&&norm(S.labos.why)===norm(f.labos.why))){
+        chapterIdMap.set(f.labos.id,S.labos.id);
+      }
+    }else if(!hasActiveChapter){
+      S.labos={...f.labos};
+    }
+  }
+  const laIds=new Set(S.labosArchive.map(x=>x.id));
+  (f.labosArchive||[]).forEach(x=>{
+    if(!isO(x)||!norm(x.title))return;
+    if(chapterIdMap.has(x.id))return;
+    const dupArc=S.labosArchive.find(cur=>cur.id===x.id||(norm(cur.title)===norm(x.title)&&norm(cur.why)===norm(x.why)));
+    if(dupArc){chapterIdMap.set(x.id,dupArc.id);return}
+    if(!laIds.has(x.id)){
+      laIds.add(x.id);
+      chapterIdMap.set(x.id,x.id);
+      S.labosArchive.push({...x});
+    }
+  });
+
+  // 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
+  if(!Array.isArray(S.relik))S.relik=[];
+  const relikIdMap=new Map();
+  const rIds=new Set(S.relik.map(r=>r.id));
+  (f.relik||[]).forEach(r=>{
+    if(!isO(r)||!norm(r.nama))return;
+    const dupById=S.relik.find(cur=>cur.id===r.id);
+    if(dupById){relikIdMap.set(r.id,dupById.id);return}
+    const dupByContent=S.relik.find(cur=>
+      norm(cur.nama)===norm(r.nama)
+      &&norm(cur.alasan)===norm(r.alasan)
+      &&norm(cur.yangDijaga)===norm(r.yangDijaga)
+    );
+    if(dupByContent){relikIdMap.set(r.id,dupByContent.id);return}
+    if(S.relik.length>=R.maxRelik)return;
+    rIds.add(r.id);
+    relikIdMap.set(r.id,r.id);
+    S.relik.push({...r});
+  });
+
+  // 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
+  const questIdMap=new Map();
+  const qById=new Map(S.quests.map(q=>[q.id,q]));
+  const iIds=new Set(S.quests.flatMap(q=>q.items.map(i=>i.id)));
+  const addedQuests=[];
+
+  (f.quests||[]).forEach(q=>{
+    if(!isO(q)||!norm(q.title))return;
+    const dupById=qById.get(q.id);
+    if(dupById&&dupById.type===q.type){
+      questIdMap.set(q.id,dupById.id);
+      if(!dupById.tautan&&isO(q.tautan)){
+        const tid=q.tautan.jenis==='labos'?(chapterIdMap.get(q.tautan.id)||q.tautan.id):q.tautan.jenis==='relik'?(relikIdMap.get(q.tautan.id)||q.tautan.id):'';
+        if(tid)dupById.tautan={jenis:q.tautan.jenis,id:tid};
+      }
+      return;
+    }
+    const dupByContent=S.quests.find(cur=>
+      cur.type===q.type
+      &&norm(cur.title)===norm(q.title)
+      &&norm(cur.note)===norm(q.note)
+      &&(cur.parentId||null)===(questIdMap.get(q.parentId)||q.parentId||null)
+    );
+    if(dupByContent){
+      questIdMap.set(q.id,dupByContent.id);
+      return;
+    }
+    let nextQId=q.id;
+    while(!nextQId||qById.has(nextQId))nextQId=uid();
+    questIdMap.set(q.id,nextQId);
+    const nq={
+      ...q,
+      id:nextQId,
+      items:(q.items||[]).map(it=>iIds.has(it.id)?{...it,id:uid()}:it)
+    };
+    nq.items.forEach(it=>iIds.add(it.id));
+    qById.set(nq.id,nq);
+    S.quests.push(nq);
+    addedQuests.push(nq);
+  });
+
+  // Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
+  addedQuests.forEach(nq=>{
+    if(nq.parentId){
+      const mappedParent=questIdMap.get(nq.parentId)||nq.parentId;
+      nq.parentId=qById.has(mappedParent)?mappedParent:null;
+    }
+    if(isO(nq.tautan)){
+      if(nq.tautan.jenis==='labos'){
+        const mappedCh=chapterIdMap.get(nq.tautan.id)||nq.tautan.id;
+        nq.tautan={jenis:'labos',id:mappedCh};
+      }else if(nq.tautan.jenis==='relik'){
+        const mappedRel=relikIdMap.get(nq.tautan.id)||nq.tautan.id;
+        nq.tautan={jenis:'relik',id:mappedRel};
+      }else{
+        nq.tautan=null;
+      }
+    }
+  });
+
+  // 4. Gabungkan Shop & remapping shopIdMap
+  const shopIdMap=new Map();
   const sIds=new Set(S.shop.map(x=>x.id));
-  f.shop.forEach(x=>{if(!sIds.has(x.id)){sIds.add(x.id);S.shop.push(x)}});
+  (f.shop||[]).forEach(x=>{
+    if(!isO(x)||!norm(x.name))return;
+    const dupShop=S.shop.find(cur=>cur.id===x.id||(norm(cur.name)===norm(x.name)&&cur.minutes===x.minutes));
+    if(dupShop){shopIdMap.set(x.id,dupShop.id);return}
+    sIds.add(x.id);
+    shopIdMap.set(x.id,x.id);
+    S.shop.push({...x});
+  });
+
+  // 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
   const nIds=new Set(S.notes.map(x=>x.id));
-  f.notes.forEach(x=>{if(!nIds.has(x.id)){nIds.add(x.id);S.notes.push(x)}});
+  (f.notes||[]).forEach(x=>{
+    if(!isO(x)||!norm(x.text))return;
+    if(nIds.has(x.id))return;
+    const dupNote=S.notes.find(cur=>cur.t===x.t&&cur.tag===x.tag&&norm(cur.text)===norm(x.text));
+    if(dupNote)return;
+    nIds.add(x.id);
+    S.notes.push({...x});
+  });
   S.notes.sort((a,b)=>b.t-a.t);
+
+  // 6. Gabungkan Profil
   const P=S.profile, FP=f.profile;
   if(!P.name&&FP.name)P.name=FP.name;
   if(!P.bio&&FP.bio)P.bio=FP.bio;
   const cIds=new Set(P.characteristics.map(x=>x.id));
-  FP.characteristics.forEach(x=>{if(!cIds.has(x.id)){cIds.add(x.id);P.characteristics.push(x)}});
+  FP.characteristics.forEach(x=>{if(!cIds.has(x.id)){cIds.add(x.id);P.characteristics.push({...x})}});
   const skIds=new Set(P.skills.map(x=>x.id));
-  FP.skills.forEach(x=>{if(!skIds.has(x.id)){skIds.add(x.id);P.skills.push(x)}});
-  FP.personality.forEach(x=>{if(!P.personality.some(y=>eq(x,y)))P.personality.push(x)});
-  FP.hobbies.forEach(x=>{if(!P.hobbies.some(y=>eq(x,y)))P.hobbies.push(x)});
-  FP.learning.forEach(x=>{if(!P.learning.some(y=>eq(x,y)))P.learning.push(x)});
-  const mLog=(cur,inc)=>{const k=x=>`${x.t}|${x.n??x.price}|${x.why??x.name}`;const s=new Set(cur.map(k));inc.forEach(x=>{if(!s.has(k(x))){s.add(k(x));cur.push(x)}});cur.sort((a,b)=>b.t-a.t);cur.length=Math.min(cur.length,LOG_MAX)};
-  mLog(S.coinLog,f.coinLog);mLog(S.buyLog,f.buyLog);
-  Object.entries(f.dayLog).forEach(([k,v])=>{if(!S.dayLog[k]||v.d>S.dayLog[k].d)S.dayLog[k]=v});
-  if(!S.labos&&f.labos)S.labos=f.labos;
-  const laIds=new Set(S.labosArchive.map(x=>x.id));
-  f.labosArchive.forEach(x=>{if(!laIds.has(x.id)){laIds.add(x.id);S.labosArchive.push(x)}});
+  FP.skills.forEach(x=>{if(!skIds.has(x.id)){skIds.add(x.id);P.skills.push({...x})}});
+  FP.personality.forEach(x=>{if(!P.personality.some(y=>eq(x,y)))P.personality.push({...x})});
+  FP.hobbies.forEach(x=>{if(!P.hobbies.some(y=>eq(x,y)))P.hobbies.push({...x})});
+  FP.learning.forEach(x=>{if(!P.learning.some(y=>eq(x,y)))P.learning.push({...x})});
+
+  // 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
+  const remapRefId=id=>{
+    if(typeof id!=='string'||!id)return '';
+    return questIdMap.get(id)||chapterIdMap.get(id)||relikIdMap.get(id)||shopIdMap.get(id)||id;
+  };
+  const mLog=(cur,inc)=>{const k=x=>`${x.t}|${x.n??x.price}|${x.why??x.name}`;const s=new Set(cur.map(k));inc.forEach(x=>{if(!s.has(k(x))){s.add(k(x));cur.push({...x})}});cur.sort((a,b)=>b.t-a.t);cur.length=Math.min(cur.length,LOG_MAX)};
+  mLog(S.coinLog,f.coinLog||[]);
+  mLog(S.buyLog,(f.buyLog||[]).map(b=>({...b,sid:shopIdMap.get(b.sid)||b.sid})));
+
+  if(!Array.isArray(S.ledger))S.ledger=[];
+  const lIds=new Set(S.ledger.map(x=>x.id));
+  const lKeys=new Set(S.ledger.map(x=>`${x.t}|${x.jenis}|${x.koin}|${x.refId}|${x.ket}`));
+  (f.ledger||[]).forEach(x=>{
+    if(!isO(x))return;
+    const remapped={...x,refId:remapRefId(x.refId)};
+    const key=`${remapped.t}|${remapped.jenis}|${remapped.koin}|${remapped.refId}|${remapped.ket}`;
+    if(lKeys.has(key))return;
+    if(!remapped.id||lIds.has(remapped.id))remapped.id=uid();
+    lIds.add(remapped.id);
+    lKeys.add(key);
+    S.ledger.push(remapped);
+  });
+  S.ledger.sort((a,b)=>b.t-a.t);
+  S.ledger.length=Math.min(S.ledger.length,LOG_MAX);
+
+  if(!Array.isArray(S.menunggu))S.menunggu=[];
+  const mKeys=new Set(S.menunggu.map(x=>`${x.tanggalAsal}|${x.tanggalCair}|${x.hariKe}|${x.koin}`));
+  (f.menunggu||[]).forEach(x=>{
+    if(!isO(x))return;
+    const key=`${x.tanggalAsal}|${x.tanggalCair}|${x.hariKe}|${x.koin}`;
+    if(!mKeys.has(key)){mKeys.add(key);S.menunggu.push({...x})}
+  });
+
+  Object.entries(f.dayLog||{}).forEach(([k,v])=>{if(!S.dayLog[k]||v.d>S.dayLog[k].d)S.dayLog[k]=v});
+  if(f.economy?.migrasiV1Selesai)S.economy.migrasiV1Selesai=true;
+  if(!S.economy.pinId&&f.economy?.pinId){
+    const mappedPin=shopIdMap.get(f.economy.pinId)||f.economy.pinId;
+    if(sIds.has(mappedPin)){
+      S.economy.pinId=mappedPin;
+      S.economy.pinGantiAt=f.economy.pinGantiAt||today();
+    }
+  }
+  S.v=2;
   S=fix(S);
 }
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const d=b.dataset, q=Q(d.q);
+  if(d.a==='reloadApp'){location.reload();return}
   if(bootFailed){if(d.a==='retrydb')boot();return}
   switch(d.a){
     case 'retrySave':save();break;
@@ -2728,7 +3018,7 @@ document.addEventListener('click',e=>{
       else{await navigator.clipboard.writeText(t);S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'))}
     }catch(e){if(e?.name!=='AbortError')toast(tx('d_bkfail'))}})();break;
     case 'pji':{const v=($('#pj')?.value||'').trim();if(v)imp(v);else toast(tx('imp_bad'));break}
-    case 'zero':askConfirm(tx('d_c2'),()=>{S=DEF();applyTheme();resetUI();BTLBDB.clearPhotos();save();render()});break;
+    case 'zero':if(appOutdated){markAppOutdated();break}askConfirm(tx('d_c2'),()=>{if(appOutdated)return;S=DEF();applyTheme();resetUI();BTLBDB.clearPhotos();save();render()});break;
   }
 });
 
@@ -2788,7 +3078,10 @@ async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca, mig
   if(booting)return;
   booting=true;storageReady=false;
   try{
-    await BTLBDB.open();
+    const idb=await BTLBDB.open();
+    if(idb&&typeof idb.addEventListener==='function'){
+      idb.addEventListener('versionchange',()=>markAppOutdated(),{once:true});
+      idb.addEventListener('close',()=>markAppOutdated(),{once:true})}
     let stored=await BTLBDB.loadState();
 
     // Sebelum S = fix(mg(stored)): periksa apakah ada state tersimpan dan versinya masih v1 (< 2)
@@ -2833,4 +3126,4 @@ boot().catch(e=>{
   reportStorageFailure(e,'db_failed',true,'state');
   render();
 });
-setInterval(()=>{if(storageReady&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam

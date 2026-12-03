@@ -106,7 +106,7 @@ const BTLBDB = (() => {
       }
     }
 
-    const stores = photos.length > 0 ? ['state', 'photos'] : ['state'];
+    const stores = (photos.length > 0 || options.replacePhotos === true) ? ['state', 'photos'] : ['state'];
 
     return open().then(base => new Promise((resolve, reject) => {
       const tx = base.transaction(stores, 'readwrite');
@@ -181,8 +181,9 @@ const BTLBDB = (() => {
         try {
           sStore.put(stateOrMutator, STATE_KEY);
           sStore.delete(LEGACY_STATE_KEY);
-          if (photos.length > 0) {
+          if (options.replacePhotos === true || photos.length > 0) {
             const pStore = tx.objectStore('photos');
+            if (options.replacePhotos === true) pStore.clear();
             photos.forEach(([id, blob]) => pStore.put(blob, id));
           }
         } catch (err) {
