@@ -1,0 +1,427 @@
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
+const LANG=(()=>{const L={id:{},en:{}};`
+tab_home::Beranda::Home
+tab_quest::Quest::Quest
+tab_shop::Shop::Shop
+tab_perjalanan::Perjalanan::Journey
+tab_profil::Profil::Profile
+tab_pengaturan::Pengaturan::Settings
+back::← Beranda::← Home
+hi::Halo, {0}!::Hello, {0}!
+hi0::Selamat datang!::Welcome!
+hisub::Apa yang ingin kamu kerjakan hari ini?::What would you like to do today?
+hs_q::Quest aktif::Active quests
+coin_u::koin::coins
+coin_a::Jumlah koin::Coin balance
+pet_a::Pet pendamping::Companion pet
+f_all::Semua::All
+f_bos::Bos::Boss
+f_mini::Mini Bos::Mini Boss
+f_daily::Harian::Daily
+tp_bos::Bos::Boss
+tp_mini::Mini Bos::Mini Boss
+tp_daily::Daily Quest::Daily Quest
+st_belum::Belum::To Do
+st_berjalan::Berjalan::In Progress
+st_selesai::Selesai::Done
+newq::+ Quest baru::+ New quest
+q_empty::Belum ada quest di sini. Mulai dengan satu Bos, lalu tambahkan Mini Bos di dalamnya.::No quests here yet. Start with one Boss, then add Mini Bosses inside it.
+q_prog::{0}/{1} item ({2}%)::{0}/{1} items ({2}%)
+q_kids::, {0} Mini Bos::, {0} Mini Boss
+q_each::Tiap item selesai memberi {0} koin.::Each completed item gives {0} coins.
+q_item::Isi item::Item text
+q_ph::Tambah item checklist::Add checklist item
+q_nokids::Belum ada Mini Bos.::No Mini Bosses yet.
+q_minis::Mini Bos di dalam Bos ini::Mini Bosses inside this Boss
+q_addm::+ Tambah Mini Bos::+ Add Mini Boss
+up::Naik::Up
+down::Turun::Down
+deli::Hapus item::Delete item
+add::Tambah::Add
+edit::Ubah::Edit
+del::Hapus::Delete
+cancel::Batal::Cancel
+save::Simpan::Save
+skip::Lewati::Skip
+close::Tutup::Close
+none::Tidak ada::None
+f_new::Quest baru::New quest
+f_edit::Ubah quest::Edit quest
+f_title::Judul::Title
+f_note::Catatan singkat::Short note
+f_type::Tipe::Type
+f_parent::Bagian dari Bos (untuk Mini Bos)::Part of a Boss (for Mini Boss)
+f_status::Status::Status
+r_bt::Catatan Perjalanan::Journey Note
+r_mt::Catatan singkat::Quick note
+r_msg::{0} “{1}” selesai. {2}::{0} “{1}” is done. {2}
+r_qb::Apa yang kamu rasakan atau pelajari selama mengerjakannya?::What did you feel or learn while working on it?
+r_qm::Mau menambah catatan? Boleh dikosongkan.::Want to add a note? You can leave it empty.
+s_note::Tukar koin dengan hadiah. Isi Shop diatur di Pengaturan, bagian Aturan GM.::Trade coins for rewards. Shop items are set in Settings, under GM Rules.
+s_price::{0} koin::{0} coins
+buy::Beli::Buy
+s_empty::Shop masih kosong. Tambahkan hadiah di Pengaturan, bagian Aturan GM.::The Shop is empty. Add rewards in Settings, under GM Rules.
+s_hist::Riwayat pembelian::Purchase history
+s_nohist::Belum ada pembelian.::No purchases yet.
+bought::Dibeli: {0}::Bought: {0}
+cl_chk::Centang: ::Checked: 
+cl_buy::Beli: ::Bought: 
+mn::Januari,Februari,Maret,April,Mei,Juni,Juli,Agustus,September,Oktober,November,Desember::January,February,March,April,May,June,July,August,September,October,November,December
+month::Bulan::Month
+year::Tahun::Year
+jt_daily::Ringkasan & Daily::Summary & Daily
+jt_bos::Bos Ditaklukkan::Bosses Defeated
+jt_mini::Mini Bos Mandiri::Standalone Mini Bosses
+jt_koin::Riwayat Koin::Coin History
+jt_shop::Riwayat Shop::Shop History
+jt_cerita::Cerita Bulanku::My Month Story
+jt_catatan::Catatan Bebas::Free Notes
+j_pct::Persentase Keberhasilan Daily Quest::Daily Quest Success Rate
+j_sum::{0} dari {1} item selesai dalam {2} hari tercatat.::{0} of {1} items done over {2} recorded days.
+j_norec::Belum ada rekaman bulan ini. Rekaman dibuat otomatis tiap pergantian hari.::No records this month yet. Records are created automatically each day.
+j_day::Tgl {0}: {1}::Day {0}: {1}
+j_nodata::tanpa data::no data
+j_s1::hari Daily 100%::days with 100% Daily
+j_s2::Bos ditaklukkan::Bosses defeated
+j_s3::Mini Bos mandiri::Standalone Mini Bosses
+j_s4::koin masuk::coins in
+j_s5::koin keluar::coins out
+j_s6::hadiah dibeli::rewards bought
+j_nomini::Tanpa Mini Bos.::No Mini Bosses.
+j_nonote::Belum ada catatan.::No note yet.
+j_write::Tulis catatan::Write note
+j_editn::Ubah catatan::Edit note
+j_nobos::Belum ada Bos yang ditaklukkan bulan ini.::No Bosses defeated this month.
+j_nomn::Belum ada Mini Bos mandiri yang selesai bulan ini.::No standalone Mini Bosses completed this month.
+j_inout::Masuk +{0}, keluar -{1}::In +{0}, out -{1}
+j_more::Menampilkan {0} terbaru dari {1}::Showing latest {0} of {1}
+corrupt::Data tersimpan tidak terbaca dan diamankan; aplikasi dimulai dari data baru.::Saved data was unreadable and has been set aside; starting fresh.
+j_nocoin::Belum ada koin bergerak bulan ini.::No coin movement this month.
+j_noshop::Belum ada hadiah yang dibeli bulan ini.::No rewards bought this month.
+g_head::Panduan Cerita Bulanku::My Month Story Guide
+g_srct::Sumber data otomatis::Automatic data sources
+g_src::Aplikasi merangkum data bulan yang dipilih secara otomatis dari <b>Profil</b> (identitas, karakteristik, skill), <b>persentase Daily Quest</b>, <b>Bos & Mini Bos yang ditaklukkan</b>, <b>catatan refleksi</b>, <b>Catatan Bebas</b>, serta <b>koin & hadiah</b>. Semuanya diproses lokal di perangkatmu tanpa mengirim data ke server.::The app automatically summarizes the selected month from your <b>Profile</b> (identity, characteristics, skills), <b>Daily Quest percentage</b>, <b>Bosses & Mini Bosses defeated</b>, <b>reflection notes</b>, <b>Free Notes</b>, plus <b>coins & rewards</b>. Everything is processed locally on your device and nothing is sent to a server.
+g_how::Cara menggunakan::How to use
+g_s1::<b>Langkah 1:</b> Pilih Bulan & Tahun yang ingin diceritakan di bagian atas.::<b>Step 1:</b> Pick the Month & Year you want to tell about at the top.
+g_s2::<b>Langkah 2:</b> Tekan tombol <b>Salin Teks untuk AI</b> di bawah untuk menyalin seluruh perintah (prompt) beserta rangkuman datamu.::<b>Step 2:</b> Press the <b>Copy Text for AI</b> button below to copy the whole prompt together with your data summary.
+g_s3::<b>Langkah 3:</b> Buka aplikasi AI pilihanmu (seperti Gemini, ChatGPT, atau Claude), tempel (paste) teks yang sudah disalin, lalu kirim untuk mendapatkan cerita perkembangan dirimu.::<b>Step 3:</b> Open the AI app of your choice (such as Gemini, ChatGPT, or Claude), paste the copied text, and send it to get your growth story.
+g_prev::Pratinjau teks::Text preview
+copy::Salin Teks untuk AI::Copy Text for AI
+copied::Teks disalin::Text copied
+copyfail::Gagal menyalin::Copy failed
+sy_intro::Tolong ubah data berikut menjadi cerita perkembangan diri bulan {0} {1}. Tulis dalam bahasa Indonesia, sudut pandang orang pertama, nada hangat dan reflektif, tanpa menambah fakta di luar data.::Please turn the following data into a personal growth story for {0} {1}. Write in English, first person, with a warm and reflective tone, without adding facts beyond the data.
+sy_prof::PROFIL::PROFILE
+sy_name::Nama::Name
+sy_about::Tentang saya::About me
+sy_pers::Kepribadian::Personality
+sy_char::Karakteristik::Characteristics
+sy_hob::Hobi::Hobbies
+sy_learn::Sedang dipelajari::Currently learning
+sy_skill::Keahlian::Skills
+sy_cons::KONSISTENSI DAILY QUEST::DAILY QUEST CONSISTENCY
+sy_cons1::{0}% ({1} dari {2} item selesai dalam {3} hari tercatat)::{0}% ({1} of {2} items done over {3} recorded days)
+sy_norec::Belum ada rekaman bulan ini::No records this month
+sy_bos::BOS DITAKLUKKAN::BOSSES DEFEATED
+sy_bos1::- {0} ({1}). Mini Bos: {2}. Refleksi: {3}::- {0} ({1}). Mini Bosses: {2}. Reflection: {3}
+sy_none::tidak ada::none
+sy_nr::tidak ditulis::not written
+sy_mn::MINI BOS MANDIRI SELESAI::STANDALONE MINI BOSSES DONE
+sy_mn1::- {0} ({1}). Catatan: {2}::- {0} ({1}). Note: {2}
+sy_none2::Tidak ada::None
+sy_coin::KOIN DAN HADIAH::COINS AND REWARDS
+sy_coin1::Koin masuk {0}, keluar {1}. Hadiah dibeli: {2}::Coins in {0}, out {1}. Rewards bought: {2}
+sy_notes::CATATAN & IDE SPONTAN::NOTES & SPONTANEOUS IDEAS
+n_ph::Tulis ide mendadak, curhatan, atau pikiran spontan di sini...::Write a sudden idea, a vent, or a spontaneous thought here...
+n_tag0::Tanpa Tag::No Tag
+n_ide::Ide::Idea
+n_jurnal::Jurnal::Journal
+n_refleksi::Refleksi::Reflection
+n_save::Simpan Catatan::Save Note
+n_list::Semua catatan::All notes
+n_empty::Belum ada catatan. Tulis apa pun yang terlintas, tanpa perlu judul.::No notes yet. Write whatever comes to mind, no title needed.
+n_saved::Catatan disimpan::Note saved
+n_need::Tulis sesuatu dulu::Write something first
+n_del::Hapus catatan ini?::Delete this note?
+n_edit::Ubah Catatan::Edit Note
+ph_add::+ Foto::+ Photo
+ph_del::Hapus foto::Remove photo
+ph_open::Lihat foto::View photo
+ph_close::Tutup foto::Close photo
+ph_fail::Foto tidak bisa diproses. Coba gambar lain.::Could not process the photo. Try another image.
+p_name::Nama karakter::Character name
+p_bio::Tentang aku::About me
+p_editp::Edit Profil::Edit Profile
+p_noname::Belum ada nama::No name yet
+p_nobio::Belum ada deskripsi.::No description yet.
+p_coins::Total Koin::Total Coins
+p_bosn::Bos Ditaklukkan::Bosses Defeated
+p_sks::Total Keahlian::Total Skills
+p_char::Karakteristik::Characteristics
+p_charn::Gaya berpikir dan pemahaman. Ketuk kotak untuk melihat detail.::Thinking and understanding style. Tap a tile to see details.
+p_skn::Keahlian::Skills
+p_sknote::Bidang yang kamu kuasai. Titik menunjukkan tingkat penguasaan.::Fields you are good at. Dots show your level.
+p_add::+ Tambah::+ Add
+p_untitled::Tanpa judul::Untitled
+p_traits::Kemampuan / ciri cara berpikir::Abilities / thinking traits
+p_notr::Belum ada ciri.::No traits yet.
+p_nodesc::Belum ada keterangan.::No description yet.
+p_ntitle::Judul::Title
+p_ph_t::mis. Visual::e.g. Visual
+p_trait_ph::Tambah ciri atau sifat::Add a trait
+p_skname::Nama keahlian::Skill name
+p_level::Tingkat::Level
+p_desc::Keterangan::Description
+p_icon::Ikon::Icon
+p_ic_chg::Ketuk untuk mengganti ikon::Tap to change icon
+p_newc::Karakteristik baru::New characteristic
+p_newsk::Keahlian baru::New skill
+p_editc::Ubah karakteristik::Edit characteristic
+p_editsk::Ubah keahlian::Edit skill
+p_delq::Hapus item ini?::Delete this item?
+p_pers::Kepribadian::Personality
+p_hob::Hobi::Hobbies
+p_lrn::Sedang dipelajari::Currently learning
+p_a_pers::Tambah::Add
+p_a_hob::Tambah hobi::Add hobby
+p_a_lrn::Tambah topik::Add topic
+ph_type::Jenis (mis. MBTI)::Type (e.g. MBTI)
+ph_res::Hasil::Result
+ph_hob::Hobi::Hobby
+ph_top::Topik::Topic
+ls_sedang::Sedang::In progress
+ls_selesai::Selesai::Done
+lv_0::Pemula::Beginner
+lv_1::Menengah::Intermediate
+lv_2::Mahir::Advanced
+ig_kog::Karakter dan gaya berpikir::Character and thinking style
+ig_skl::Skill dan bidang keahlian::Skills and fields
+ig_zod::Zodiak::Zodiac
+ig_enn::Enneagram::Enneagram
+ig_mbti::MBTI::MBTI
+set_pref::Preferensi::Preferences
+set_gm::Aturan GM::GM Rules
+set_th::Tampilan::Appearance
+set_data::Data::Data
+pf_head::Bahasa & Preferensi::Language & Preferences
+pf_lang::Bahasa::Language
+pf_langs::Pilih bahasa antarmuka.::Choose the interface language.
+pf_petm::Mode Kehidupan Pet::Pet Life Mode
+pf_pm_full::Hidup (Penuh)::Lively (Full)
+pf_pm_micro::Tenang (Mikro Saja)::Calm (Micro Only)
+pf_pm_static::Diam (Statis)::Still (Static)
+pf_petmd::Hidup menampilkan napas, ekor, kedipan, dan arah pandang; Tenang menjaga napas, kedipan, dan ekspresi halus; Diam menahan pose tanpa gerak.::Lively shows breath, tail, blinking, and gaze; Calm keeps breath, blinking, and subtle expression; Still holds the pose without motion.
+pf_petv::Warna Pet::Pet Color
+pf_petvd::Pilih tampilan warna bulu pet pendamping.::Choose the companion pet's fur color variant.
+pf_pv_light::Putih::Light
+pf_pv_dark::Gelap::Dark
+pf_petaccd::Tampilkan syal saat memiliki tujuan LABOS aktif dan pin kecil saat streak harian berjalan.::Show a scarf when an active LABOS goal is set and a small pin during an active daily streak.
+pf_accon::Penanda aktif::Accessories on
+pf_accoff::Penanda nonaktif::Accessories off
+gm_t::Kamu adalah Game Master::You are the Game Master
+gm_lk::Aturan terkunci. Perubahan berikutnya boleh mulai {0}.::Rules are locked. Next changes are allowed from {0}.
+gm_ul::Reward dan isi Shop bisa diubah sekarang. Setelah disimpan, aturan terkunci {0} hari.::Rewards and Shop items can be changed now. Once saved, the rules lock for {0} days.
+gm_per::Koin per item checklist::Coins per checklist item
+gm_shop::Isi Shop::Shop items
+gm_name::Nama hadiah::Reward name
+gm_price::Harga koin::Coin price
+gm_del::Hapus hadiah::Delete reward
+gm_add::+ Tambah hadiah::+ Add reward
+gm_new::Hadiah baru::New reward
+gm_save::Simpan perubahan::Save changes
+gm_nochg::Tidak ada perubahan::No changes
+gm_conf::Setelah disimpan, aturan terkunci {0} hari. Lanjutkan?::Once saved, the rules lock for {0} days. Continue?
+gm_saved::Aturan disimpan::Rules saved
+gm_locked::Aturan masih terkunci::Rules are still locked
+d_t::Cadangan data::Data backup
+d_n::Semua data tersimpan di browser ini. Ekspor untuk cadangan atau pindah perangkat.::All data is stored in this browser. Export to back up or move devices.
+d_exp::Ekspor data::Export data
+d_exp_sh::Unduhan langsung tidak didukung; membuka menu berbagi...::Direct download unsupported; opening share menu...
+d_exp_cp::Unduhan langsung tidak didukung; JSON disalin ke papan klip::Direct download unsupported; JSON copied to clipboard
+d_bkfail::Cadangan foto tidak lengkap atau gagal diproses. Periksa penyimpanan lalu coba lagi.::Photo backup is incomplete or could not be processed. Check storage and try again.
+db_failed::Penyimpanan lokal tidak dapat dibaca. Data lama tidak akan ditimpa. Periksa izin/ruang penyimpanan browser, lalu coba lagi.::Local storage could not be read. Existing data will not be overwritten. Check browser storage permissions/space, then retry.
+db_title::Data belum dapat dibuka::Data could not be opened
+db_retry::Coba lagi::Retry
+db_wait::Menyimpan data impor secara aman…::Saving imported data safely…
+save_recovery::Perubahan terbaru belum tersimpan. Periksa ruang penyimpanan browser. Data masih tersedia di layar; coba simpan lagi atau ekspor cadangan sebelum menutup halaman.::Recent changes have not been saved. Check browser storage space. The data is still available on screen; retry saving or export a backup before closing the page.
+save_retry::Coba simpan lagi::Retry save
+photo_storage_recovery::Penyimpanan foto gagal. Periksa ruang browser, lalu pilih ulang foto yang gagal diunggah.::Photo storage failed. Check browser storage space, then select the failed photo again.
+d_imp::Impor data::Import data
+d_pj::Tempel JSON::Paste JSON
+d_pjh::Tempel teks cadangan JSON di sini::Paste JSON backup text here
+d_pjb::Impor::Import
+d_sh::Bagikan JSON::Share JSON
+d_shfail::Gagal membagikan::Could not share
+yes::Ya::Yes
+b_conf::Beli "{0}" seharga {1} koin?::Buy "{0}" for {1} coins?
+f_need::Isi judul quest dulu::Enter a quest title first
+gm_noname::Isi nama semua hadiah dulu::Fill in every reward name first
+q_done::Selesai ({0})::Completed ({0})
+f_auto::Status otomatis mengikuti progres item.::Status follows item progress automatically.
+q_search::Cari quest (judul atau catatan)::Search quests (title or note)
+q_nores::Tidak ada quest yang cocok.::No matching quests.
+n_search::Cari catatan::Search notes
+n_nores::Tidak ada catatan yang cocok.::No matching notes.
+bk_go::Cadangkan sekarang::Back up now
+bk_later::Nanti::Later
+d_rem::Sudah {0} hari sejak cadangan terakhir. Ekspor, salin, atau bagikan JSON untuk berjaga-jaga.::It has been {0} days since your last backup. Export, copy, or share the JSON to be safe.
+d_z::Mulai dari nol::Start fresh
+d_zn::Menghapus semua quest, koin, Shop, dan riwayat.::Deletes all quests, coins, Shop, and history.
+d_zb::Hapus semua data::Delete all data
+d_c1::Hapus quest ini beserta checklist-nya?::Delete this quest and its checklist?
+d_c2::Hapus semua data? Ini tidak bisa dibatalkan.::Delete all data? This cannot be undone.
+imp_c::Data saat ini akan diganti dengan isi file. Lanjutkan?::Current data will be replaced by the file. Continue?
+imp_mode_t::Pilih Mode Impor::Choose Import Mode
+imp_mode_m::Timpa mengganti seluruh data saat ini dengan isi cadangan. Gabungkan menambahkan quest, catatan, profil, dan riwayat baru tanpa menghapus data yang sudah ada.::Overwrite replaces all current data with the backup. Merge adds new quests, notes, profile items, and history without deleting existing data.
+imp_over::Timpa semua data::Overwrite all data
+imp_merge::Gabungkan data::Merge data
+imp_ok::Data berhasil diimpor::Data imported
+imp_merge_ok::Data berhasil digabungkan::Data merged successfully
+imp_bad::File tidak valid::Invalid file
+savefail::Gagal menyimpan data::Failed to save data
+th_bg::Latar belakang::Background
+th_ac::Warna aksen::Accent color
+th_acn::Dipakai untuk tombol utama, label Bos, dan pengurangan koin.::Used for primary buttons, Boss labels, and coin deductions.
+th_own::Pilih warna sendiri::Pick your own color
+th_note::Bulatan adalah pilihan cepat, kotak di ujung untuk warna sendiri. Pilihan warna tersimpan di browser dan ikut terekspor.::Circles are quick picks, the box at the end is for your own color. Your choice is saved in the browser and exported.
+th_reset::Kembalikan warna awal::Reset colors
+bg0::Krem::Cream
+bg1::Putih tulang::Ivory
+bg2::Mint::Mint
+bg3::Biru kabut::Mist blue
+bg4::Lavender::Lavender
+bg5::Gelap hangat::Warm dark
+ac0::Hijau sage::Sage green
+ac1::Biru teduh::Calm blue
+ac2::Teal::Teal
+ac3::Madu::Honey
+ac4::Ungu::Purple
+ac5::Mawar::Rose
+p_need::Isi judul atau nama dulu::Enter a title or name first
+d_cj::Salin JSON::Copy JSON
+d_cjok::JSON disalin::JSON copied
+gm_inv::Isi bilangan bulat minimal 1::Enter a whole number of at least 1
+d_sz::Perkiraan ukuran data termasuk foto: {0} KB::Estimated data size including photos: {0} KB
+d_sz_loading::Menghitung ukuran data dan foto…::Calculating data and photo size…
+d_sz_fail::Ukuran foto tidak dapat dibaca saat ini.::Photo size could not be read right now.
+d_warn::Penyimpanan hampir penuh, segera ekspor cadangan data.::Storage is getting full, export a backup soon.
+s_tab_e::Etalase::Showcase
+s_tab_h::Riwayat ({0})::History ({0})
+p_e_pers::Belum ada data kepribadian.::No personality entries yet.
+p_e_hob::Belum ada hobi.::No hobbies yet.
+p_e_lrn::Belum ada topik yang dipelajari.::No topics yet.
+p_status::Status::Status
+q_clear::Hapus pencarian::Clear search
+p_more::Selengkapnya::Read more
+p_less::Ringkas::Show less
+p_more_n::+{0} lainnya::+{0} more
+p_e_char::Belum ada karakteristik.::No characteristics yet.
+p_e_skl::Belum ada keahlian.::No skills yet.
+p_nores::Tidak ada yang cocok.::No matches.
+p_search::Cari…::Search…
+p_back::Kembali ke daftar::Back to list
+j_tap::Ketuk batang untuk melihat detail hari.::Tap a bar to see that day's details.
+jt_labos::Babak Hidup::Life Chapters
+lb_empty::Tetapkan 1 LABOS — Tujuan jangka panjang yang paling berarti bagimu::Set 1 LABOS — the long-term goal that matters most to you
+lb_k::RUANG RITUAL LABOS::LABOS RITUAL ROOM
+lb_t::Ikrar LABOS::LABOS Vow
+lb_sub::Satu tujuan besar yang ingin kamu perjuangkan. Pelan-pelan saja, tidak ada jawaban yang salah di sini.::One big goal worth fighting for. Take your time, there are no wrong answers here.
+lb_name::Nama Last Boss::Last Boss name
+lb_ph::Contoh: Membahagiakan orang tua::e.g. Make my parents proud
+lb_why::Alasan terdalam: untuk siapa atau kenapa tujuan ini begitu berarti bagimu?::Your deepest reason: who or what makes this goal matter so much to you?
+lb_scene::Gambaran garis akhir: bayangkan saat hari itu tiba, suasana apa yang kamu lihat dan rasakan?::The finish line: imagine the day it arrives. What do you see and feel?
+lb_save::Simpan Ikrar LABOS::Save LABOS Vow
+lb_swap::Ganti Babak Hidup::Start a New Chapter
+lb_done::LABOS Tercapai::LABOS Achieved
+lb_cq1::Babak ini dipindahkan ke Arsip Babak Hidup (tidak dihapus) dan slot LABOS dikosongkan untuk tujuan baru. Lanjutkan?::This chapter moves to your Life Chapters archive (not deleted) and the slot is cleared for a new goal. Continue?
+lb_cq2::Tandai LABOS ini sebagai tercapai dan simpan ke arsip?::Mark this LABOS as achieved and save it to the archive?
+lb_yes::Ya, lanjutkan::Yes, continue
+lb_saved::Ikrar LABOS tersimpan.::LABOS vow saved.
+lb_need::Isi nama Last Boss dulu.::Enter your Last Boss name first.
+lb_cele::LABOS tercapai!::LABOS achieved!
+lb_celem::Kamu sudah sampai di garis akhir yang pernah kamu bayangkan. Rayakan dengan hangat, kamu pantas mendapatkannya.::You reached the finish line you once imagined. Celebrate warmly, you earned it.
+lb_go::Terima kasih::Thank you
+lb_link::Langkah menuju LABOS::A step toward LABOS
+lb_cur::LABOS saat ini::Current LABOS
+lb_since::Sejak {0}::Since {0}
+lb_open::Buka Ruang Ritual::Open Ritual Room
+lb_arc::Arsip Babak Hidup (LABOS)::Life Chapters Archive (LABOS)
+lb_arc0::Belum ada babak yang diarsipkan.::No archived chapters yet.
+lb_st_c::Tercapai::Achieved
+lb_st_a::Diganti::Replaced
+hz_daily::Ritual Harian::Daily Ritual
+hz_noit::Belum ada langkah di Daily Quest ini.::No steps in this Daily Quest yet.
+hz_nod::Belum ada Daily Quest.::No Daily Quest yet.
+hz_newd::Buat Daily Quest::Create Daily Quest
+hz_open::Buka di Quest::Open in Quest
+hz_boss::Fokus Bos Utama::Main Boss Focus
+hz_next::Langkah terdekat::Next steps
+hz_nost::Semua langkah di sini sudah tercentang.::All steps here are checked.
+hz_nost0::Belum ada langkah di Bos ini.::No steps in this Boss yet.
+hz_nob::Belum ada Bos aktif.::No active Boss yet.
+hz_newb::Buat Bos::Create Boss
+atur::Atur::Arrange
+atur_done::Selesai::Done
+q_each2::Koin item = menit × pengali kesulitan (5–90). Atur menit dan kesulitan lewat mode Atur.::Item coins = minutes × difficulty multiplier (5–90). Set minutes and difficulty in Arrange mode.
+q_dly::Daily prioritas (maks. 3, tandai ★) memberi koin penuh; Daily lainnya 1 koin.::Priority Dailies (max 3, mark ★) give full coins; other Dailies give 1 coin.
+q_hardfull::Kuota Sulit proyek ini sudah penuh; item Sulit lainnya dihitung ×1,5.::This project's Hard quota is full; extra Hard items count as ×1.5.
+q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
+d_min::mnt::min
+df_easy::Mudah ×1::Easy ×1
+df_medium::Sedang ×1,5::Medium ×1.5
+df_hard::Sulit ×2::Hard ×2
+dq_val::Koin Daily::Daily coins
+star_on::Prioritas hari ini (ketuk untuk lepas)::Today's priority (tap to remove)
+star_off::Jadikan prioritas::Make priority
+star_max::Maksimal 3 Daily prioritas.::At most 3 priority Dailies.
+st_wait::Bonus streak menunggu 1 langkah proyek ≥ 15 menit.::Streak bonus is waiting for 1 project step ≥ 15 min.
+st_now::Streak aktif: +{0}% untuk Daily prioritas.::Streak active: +{0}% on priority Dailies.
+st_bonus::Bonus streak: ::Streak bonus: 
+esc_msg::{0} koin tertahan karena waktu hari ini melewati 10 jam.::{0} coins are held because today's time passed 10 hours.
+esc_btn::Tinjau Koin Tertahan ({0})::Review Held Coins ({0})
+esc_t::Koin Tertahan::Held Coins
+esc_n::Total waktu hari ini melewati 10 jam. Tinjau lalu konfirmasi bahwa semuanya wajar; tidak ada potongan.::Today's total passed 10 hours. Review and confirm it is fair; nothing is deducted.
+esc_tot::Total tertahan: {0} koin::Total held: {0} coins
+esc_ok::Konfirmasi Kewajaran::Confirm Fairness
+esc_done::Koin tertahan masuk ke saldo.::Held coins moved to your balance.
+esc_toast::{0} koin tertahan untuk ditinjau::{0} coins held for review
+cl_bonus::Bonus Mini Bos: ::Mini Boss bonus: 
+cl_div::Dividen Bos: ::Boss dividend: 
+cl_esc::Konfirmasi kewajaran koin tertahan::Held coins confirmed
+r_bonus::Tulis satu kalimat refleksi untuk mencairkan bonus +{0} koin.::Write one reflection sentence to release the +{0} coin bonus.
+r_need::Satu kalimat refleksi diperlukan untuk bonus.::One reflection sentence is needed for the bonus.
+r_claim::Cairkan bonus +{0} (tulis refleksi)::Release +{0} bonus (write reflection)
+r_paid::Bonus +{0} koin cair.::Bonus +{0} coins released.
+r_div::Dividen Bos +{0} koin cair.::Boss dividend +{0} coins released.
+gm_kurs::Kurs GM (koin per menit hiburan, 2–5)::GM rate (coins per minute of rest, 2–5)
+gm_min::Durasi hadiah (menit, maks 480)::Reward duration (minutes, max 480)
+gm_formula::Harga dasar = menit × kurs × 1,25 bila lebih dari 60 menit. GM tidak mengetik harga.::Base price = minutes × rate × 1.25 if over 60 minutes. The GM does not type prices.
+gm_cur::Kurs aktif {0}:1::Active rate {0}:1
+gm_pend::Perubahan terjadwal, berlaku {0}.::Scheduled change, effective {0}.
+gm_minerr::Durasi hadiah harus bilangan bulat 1–480 menit.::Reward duration must be a whole number from 1 to 480 minutes.
+gm_scheduled::Perubahan dijadwalkan untuk Senin depan.::Change scheduled for next Monday.
+s_min::{0} menit::{0} min
+s_quota::Sisa minggu ini: {0}/{1}::Left this week: {0}/{1}
+s_nolim::Tanpa batas mingguan::No weekly limit
+s_full::Kuota minggu ini habis::Weekly limit reached
+s_infl::Penyesuaian harga mingguan +{0}% (saldo rata-rata setara {1} hari pendapatan), terkunci sampai Minggu malam.::Weekly price adjustment +{0}% (average balance equals {1} days of earnings), locked until Sunday night.
+show_more::Tampilkan lebih banyak ({0} lagi)::Show more ({0} left)
+sy_cut::(Catatan yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older notes, {0} in total, were left out so the text stays within AI app input limits.)
+sy_qcut::(Quest yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older quests, {0} in total, were left out so the text stays within AI app input limits.)
+trimmed::Penyimpanan penuh: riwayat lama dipangkas.::Storage was full: old history was trimmed.
+bk_dot::Perlu cadangan data::Backup needed
+chk_paid::Koin item ini sudah cair dan tidak dihitung lagi.::This item's coins were already paid and are not counted again.
+fs_back::← Kembali::← Back
+fs_bos_new::Bos baru::New Boss
+fs_bos_edit::Ubah Bos::Edit Boss
+fs_mini_new::Mini Bos baru::New Mini Boss
+fs_mini_edit::Ubah Mini Bos::Edit Mini Boss
+fs_daily_new::Daily Quest baru::New Daily Quest
+fs_daily_edit::Ubah Daily Quest::Edit Daily Quest
+fs_steps::Langkah (satu per baris, opsional)::Steps (one per line, optional)
+fs_stepsp::Contoh: Kerangka laporan::e.g. Outline the report
+fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
+fs_stepsd::Tiap langkah bernilai 10 koin. Ubah lewat tombol Atur di kartu.::Each step is worth 10 coins. Change it with the Arrange button on the card.
+hn_note::Catatan::Notes
+app_update_msg::Muat ulang untuk memperbarui::Reload to update
+app_update_btn::Muat ulang::Reload
+`.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
