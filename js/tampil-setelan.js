@@ -1,0 +1,90 @@
+function vSettings(){
+  const sub=`<div class="bar2">${[['pref','set_pref'],['gm','set_gm'],['tema','set_th'],['data','set_data']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
+  if(setTab==='pref'){
+    const pm=S.prefs.petMode||'full', pv=S.prefs.petVariant==='dark'?'dark':'light';
+    return sub+`<div class="c"><b>${tx('pf_head')}</b>
+      <label>${tx('pf_lang')}</label><small>${tx('pf_langs')}</small>
+      <div class="bar2">${[['id','Bahasa Indonesia'],['en','English']].map(([k,n])=>`<button type="button" class="b s ${S.lang===k?'on':''}" data-a="lang" data-k="${k}" aria-pressed="${S.lang===k}">${n}</button>`).join('')}</div>
+      <label>${tx('pf_petm')}</label><small>${tx('pf_petmd')}</small>
+      <div class="bar2">${[['full','pf_pm_full'],['micro','pf_pm_micro'],['static','pf_pm_static']].map(([k,t])=>`<button type="button" class="b s ${pm===k?'on':''}" data-a="petm" data-k="${k}" aria-pressed="${pm===k}">${tx(t)}</button>`).join('')}</div>
+      <div id="pf-petvar-row"${pm==='off'?' hidden':''}>
+        <label>${tx('pf_petv')}</label><small>${tx('pf_petvd')}</small>
+        <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
+      </div></div>`;
+  }
+  if(setTab==='gm'){
+    const lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}), E=ECO();
+    if(!draft)draft={kurs:E.kursGM,shop:S.shop.map(x=>({...x}))};
+    const kv=clampN(Math.round(+draft.kurs)||E.kursGM,2,5);
+    return sub+`<div class="c"><b>${tx('gm_t')}</b>
+      <p class="note">${lk?tx('gm_lk',until):tx('gm_ul',LOCK_DAYS)}</p>
+      <label for="gkurs">${tx('gm_kurs')}</label><select id="gkurs" data-sel="gkurs" ${lk?'disabled':''}>${[2,3,4,5].map(k=>`<option value="${k}" ${kv===k?'selected':''}>${k}:1</option>`).join('')}</select>
+      <small class="note">${tx('gm_formula')}</small>
+      <label>${tx('gm_shop')}</label>${draft.shop.map((x,n)=>{const m=Math.round(+x.minutes), ok=m>=1&&m<=480, b=ok?Math.round(m*kv*(m>60?1.25:1)):0;return`<div class="gmr"><input type="text" maxlength="80" placeholder="${esc(tx('gm_name'))}" aria-label="${esc(tx('gm_name'))}" value="${esc(x.name)}" data-a="sn" data-n="${n}" ${lk?'disabled':''}><div class="row"><input type="number" class="pr" min="1" max="480" step="1" placeholder="${esc(tx('gm_min'))}" aria-label="${esc(tx('gm_min'))}" value="${x.minutes}" data-a="sp" data-n="${n}" ${lk?'disabled':''}><small style="flex:1">${ok?`${tx('s_min',m)} · ${tx('s_price',b)}`:''}</small><button type="button" class="b s" data-a="sdel" data-n="${n}" ${lk?'disabled':''} aria-label="${tx('gm_del')}">✕</button></div></div>`}).join('')}
+      <div class="bar2"><button type="button" class="b s" data-a="sadd" ${lk?'disabled':''}>${tx('gm_add')}</button>
+        <button type="button" class="b p push" data-a="gmsave" ${lk?'disabled':''}>${tx('gm_save')}</button></div></div>`;
+  }
+  if(setTab==='tema'){
+    const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>a.map(([c,n])=>`<button type="button" class="sw ${cur.toLowerCase()===c.toLowerCase()?'sel':''}" data-a="${t}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
+    return sub+`<div class="c"><b>${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<input type="color" id="bgc" value="${bg}" aria-label="${tx('th_own')}"></div>
+      <b style="display:block;margin-top:16px">${tx('th_ac')}</b><small>${tx('th_acn')}</small>
+      <div class="sws">${sw(PRIS,pri,'pri')}<input type="color" id="pric" value="${pri}" aria-label="${tx('th_own')}"></div>
+      <p class="note" style="margin-top:14px">${tx('th_note')}</p>
+      <button type="button" class="b s" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></div>`;
+  }
+  const bk=bkDue()?`<p class="note" role="status" style="color:var(--pri);font-weight:600">${tx('d_rem',bkAge())}</p>`:'';
+  return sub+`<div class="c"><b>${tx('d_t')}</b><p class="note">${tx('d_n')}</p>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
+    <div class="bar2"><button type="button" class="b p" data-a="exp">${tx('d_exp')}</button><button type="button" class="b" data-a="imp">${tx('d_imp')}</button><button type="button" class="b" data-a="cpj">${tx('d_cj')}</button><button type="button" class="b" data-a="shj">${tx('d_sh')}</button></div>
+    <label for="pj">${tx('d_pj')}</label><textarea id="pj" rows="3" placeholder="${esc(tx('d_pjh'))}"></textarea>
+    <div class="acts"><button type="button" class="b s" data-a="pji">${tx('d_pjb')}</button></div></div>
+    <div class="c"><b>${tx('d_z')}</b><p class="note">${tx('d_zn')}</p><button type="button" class="b" data-a="zero">${tx('d_zb')}</button></div>`;
+}
+
+/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
+const BGS=[['#F6F0EA',tx('bg0')],['#FAF8F5',tx('bg1')],['#EEF4F0',tx('bg2')],['#EEF2F6',tx('bg3')],['#F3EFF7',tx('bg4')],['#1F1C1A',tx('bg5')]];
+const PRIS=[['#3F7A5C',tx('ac0')],['#3C6E8C',tx('ac1')],['#2E7D78',tx('ac2')],['#B87624',tx('ac3')],['#6B5B95',tx('ac4')],['#9E4A63',tx('ac5')]];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
+const lum=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+function applyTheme(){
+  const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>r.setProperty(k,v);
+  s('--bg',bg);s('--pri',pri);
+  s('--card',dark?mix(bg,'#ffffff',.07):mix(bg,'#ffffff',.72));
+  s('--line',dark?mix(bg,'#ffffff',.16):mix(bg,'#000000',.12));
+  s('--field',dark?mix(bg,'#ffffff',.1):'#ffffff');
+  s('--ink',dark?'#EFE9E3':'#3B312C');
+  s('--mut',dark?'#A89E96':'#7F7068');
+  s('--onpri',lum(pri)>.42?'#241F1C':'#ffffff');
+  s('--sage',mix(pri,dark?'#ffffff':'#2d5a42',dark?.22:.12));
+  s('--t-bg',dark?mix(bg,'#ffffff',.14):mix(bg,'#000000',.08));
+  s('--t-ink',dark?'#DFD7CF':mix(bg,'#000000',.72));
+  s('--bos-bg',mix(bg,pri,dark?.32:.2));
+  s('--bos-ink',mix(pri,dark?'#ffffff':'#000000',dark?.55:.32));
+  s('--mini-bg',mix(bg,'#E4A93C',dark?.26:.22));
+  s('--mini-ink',dark?'#F3D28A':'#6E4B0C');
+  s('--daily-bg',mix(bg,'#7B6FA8',dark?.3:.18));
+  s('--daily-ink',dark?'#CFC7EE':'#463E6E');
+  s('--sel-bg',mix(bg,'#4D8B62',dark?.3:.18));
+  s('--sel-ink',dark?'#B9E3C6':'#285237');
+  s('--chip-bg',mix(bg,pri,dark?.25:.14));
+  s('--hc-act',mix(bg,pri,dark?.2:.1));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
+}
+
+/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+function askNext(){
+  if(!ask.length)return;
+  const q=Q(ask[0]);if(!q){ask.shift();askNext();return}
+  const bos=q.type==='bos', bns=q.bonusState==='pending';
+  $('#dlg').innerHTML=`<form id="rf" autocomplete="off"><h2>${tx(bos?'r_bt':'r_mt')}</h2>
+    <p class="note">${tx('r_msg',TP[q.type],q.title,bns?tx('r_bonus',q.bonus):tx(bos?'r_qb':'r_qm'))}</p>
+    <textarea id="rtxt" rows="3" maxlength="500" ${bns?'required':''} placeholder="${esc(tx(bos?'r_qb':'r_qm'))}">${esc(q.reflection||'')}</textarea>
+    <div class="acts">${bns?'':`<button type="button" class="b" data-a="skip">${tx('skip')}</button>`}<button class="b p">${tx('save')}</button></div></form>`;
+  showD();
+  $('#rf').onsubmit=e=>{e.preventDefault();const v=$('#rtxt').value.trim();if(bns&&!v){toast(tx('r_need'));$('#rtxt')?.focus();return}if(v)q.reflection=v;else delete q.reflection;if(bns)payBonus(q);ask.shift();closeD();save();render();askNext()};
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();Pet.stop()}else if(storageReady&&tab==='home'&&!fs)Pet.start()});
+window.addEventListener('pagehide',flushSave);
+
+/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
