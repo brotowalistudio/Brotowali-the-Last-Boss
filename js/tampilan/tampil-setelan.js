@@ -73,16 +73,29 @@ function applyTheme(){
 }
 
 /* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
 function askNext(){
   if(!ask.length)return;
-  const q=Q(ask[0]);if(!q){ask.shift();askNext();return}
-  const bos=q.type==='bos', bns=q.bonusState==='pending';
+  const q=Q(ask[0]);
+  if(!q||q.status!=='selesai'){ask.shift();askNext();return}
+  const bos=q.type==='bos';
+  const bns=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
+  const bonusAmt=Number.isFinite(q.bonus)?q.bonus:(Number(q.bonusAmount)||0);
   $('#dlg').innerHTML=`<form id="rf" autocomplete="off"><h2>${tx(bos?'r_bt':'r_mt')}</h2>
-    <p class="note">${tx('r_msg',TP[q.type],q.title,bns?tx('r_bonus',q.bonus):tx(bos?'r_qb':'r_qm'))}</p>
+    <p class="note">${tx('r_msg',TP[q.type],q.title,bns?tx('r_bonus',bonusAmt):tx(bos?'r_qb':'r_qm'))}</p>
     <textarea id="rtxt" rows="3" maxlength="500" ${bns?'required':''} placeholder="${esc(tx(bos?'r_qb':'r_qm'))}">${esc(q.reflection||'')}</textarea>
     <div class="acts">${bns?'':`<button type="button" class="b" data-a="skip">${tx('skip')}</button>`}<button class="b p">${tx('save')}</button></div></form>`;
+  $('#dlg').oncancel=e=>{if(bns)e.preventDefault();else{$('#dlg').oncancel=null;ask.shift();closeD();askNext()}};
   showD();
-  $('#rf').onsubmit=e=>{e.preventDefault();const v=$('#rtxt').value.trim();if(bns&&!v){toast(tx('r_need'));$('#rtxt')?.focus();return}if(v)q.reflection=v;else delete q.reflection;if(bns)payBonus(q);ask.shift();closeD();save();render();askNext()};
+  $('#rf').onsubmit=e=>{
+    e.preventDefault();
+    const v=$('#rtxt').value.replace(/\s+/g,' ').trim().slice(0,500);
+    if(bns&&!v){toast(tx('r_need'));$('#rtxt')?.focus();return}
+    if(v)q.reflection=v;else delete q.reflection;
+    if(bns){if(!q.bonusState)q.bonusState='pending';if(!Number.isFinite(q.bonus))q.bonus=bonusAmt;payBonus(q)}
+    $('#dlg').oncancel=null;
+    ask.shift();closeD();save();render();askNext();
+  };
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();Pet.stop()}else if(storageReady&&tab==='home'&&!fs)Pet.start()});
 window.addEventListener('pagehide',flushSave);

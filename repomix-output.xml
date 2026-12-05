@@ -166,26 +166,6 @@ function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} //
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
 </file>
 
-<file path="js/tampilan/tampil-inti.js">
-const hasData=(st=S)=>
-const bkAge=()=>
-function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
-function render()
-⋮----
-return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
-⋮----
-if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
-⋮----
-const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
-function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Merender halaman Beranda berisi ritual harian, fokus Bos berjalan, dan daftar Monster cepat
-function vHome()
-⋮----
-const isMonsterDone=m=>
-⋮----
-/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
-</file>
-
 <file path="js/tampilan/tampil-profil.js">
 const NTAGS=['','ide','jurnal','refleksi'], NTGL={get ''(){return tx('n_tag0')},get ide()
 function vNotesList(){ // daftar catatan di luar form agar mengetik di kotak pencarian tidak kehilangan fokus
@@ -244,7 +224,10 @@ function applyTheme()
 const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
 ⋮----
 /* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
 function askNext()
+⋮----
+$('#dlg').oncancel=e=>
 ⋮----
 $('#rf').onsubmit=e=>
 ⋮----
@@ -662,8 +645,24 @@ clearPhotos()
 const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
-<file path="js/bahasa/lang.js">
-/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
+<file path="js/tampilan/tampil-inti.js">
+const hasData=(st=S)=>
+const bkAge=()=>
+function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+function render()
+⋮----
+return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
+⋮----
+if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
+⋮----
+const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
+function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
+// Merender halaman Beranda berisi ritual harian, fokus Bos berjalan, dan daftar Monster cepat
+function vHome()
+⋮----
+const isMonsterDone=m=>
+⋮----
+/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
 
 <file path="js/data/skema.js">
@@ -751,29 +750,6 @@ const kg=v=>
 const shp=a=>
 </file>
 
-<file path="js/logika/aksi.js">
-case 'home':leave();tab='home';render();break; // tombol menu Beranda
-⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
-⋮----
-showD();$('#enf').onsubmit=ev=>
-⋮----
-const done=()=>
-const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
-⋮----
-i.onchange=async()=>
-⋮----
-if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
-⋮----
-if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
-⋮----
-if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
-⋮----
-/* ===== 14. JALANKAN ===== */
-⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
 <file path="js/tampilan/tampil-quest.js">
 function lbRead()
 function fsClear()
@@ -819,6 +795,33 @@ cO=c=>
 const row=(it,k)=>
 </file>
 
+<file path="js/bahasa/lang.js">
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
+</file>
+
+<file path="js/logika/aksi.js">
+case 'home':leave();tab='home';render();break; // tombol menu Beranda
+⋮----
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
+⋮----
+showD();$('#enf').onsubmit=ev=>
+⋮----
+const done=()=>
+const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
+⋮----
+i.onchange=async()=>
+⋮----
+if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
+⋮----
+if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
+⋮----
+if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
+⋮----
+/* ===== 14. JALANKAN ===== */
+⋮----
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+</file>
+
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -841,7 +844,7 @@ const isMonsterDone = m =>
 ⋮----
 const telusuri = daftarAnak =>
 ⋮----
-// Menyelaraskan status dan penguncian quest berdasarkan progres item atau monster turunannya
+// Menyelaraskan status, tanggal mulaiKerja, dan penguncian quest berdasarkan progresnya
 function sync(q)
 function hitungBonusMini(q)
 // Memperbarui status satu quest dan memicu penyelesaian atau pembatalan status selesai
@@ -900,10 +903,8 @@ const dRow=(q,it,pr)=>
 ⋮----
 const escBar=()=>
 ⋮----
-function done(x){ // dipanggil saat quest baru saja selesai
-⋮----
-if(x.type==='bos')payBosDiv(x); // jangan kunci divPaid jika total bonus Mini Bos 0 atau masih ada Mini Bos pending
-⋮----
+// Menandai quest non-Daily selesai dengan tanggal selesai serta antrean bonus dan refleksi
+function done(x)
 const dayShift=(k,n)=>
 function dailyReset(){ // Daily Quest direset tiap ganti hari; hanya maju (jam perangkat mundur tidak mereset hari berjalan); evaluasi harga tiap Senin baru
 ⋮----

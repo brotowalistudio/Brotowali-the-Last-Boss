@@ -69,7 +69,7 @@ function prog(q, kids) {
   telusuri(Array.isArray(kids) ? kids : anakDari(q.id));
   return [selesai, total];
 }
-// Menyelaraskan status dan penguncian quest berdasarkan progres item atau monster turunannya
+// Menyelaraskan status, tanggal mulaiKerja, dan penguncian quest berdasarkan progresnya
 function sync(q) {
   if (!q) return;
   const [n, t] = prog(q);
@@ -83,26 +83,42 @@ function sync(q) {
     return;
   }
   if (q.type === 'elite') {
+    if (n > 0) {
+      if (!q.mulaiKerja) q.mulaiKerja = today();
+      q.isLocked = true;
+    }
     if (t > 0 && n === t) {
       q.status = 'selesai';
     } else {
       q.status = 'belum';
       delete q.doneAt;
+      delete q.selesai;
     }
   } else if (q.type === 'mini' || q.type === 'bos') {
+    if (n > 0) {
+      if (!q.mulaiKerja) q.mulaiKerja = today();
+      q.isLocked = true;
+    }
     if (t > 0) {
       q.status = n === t ? 'selesai' : n > 0 ? 'berjalan' : 'belum';
-      if (q.status !== 'selesai') delete q.doneAt;
+      if (q.status !== 'selesai') {
+        delete q.doneAt;
+        delete q.selesai;
+      }
     } else {
       q.status = 'belum';
       delete q.doneAt;
+      delete q.selesai;
     }
   } else if (q.type === 'monster') {
     const selesai = typeof q.done === 'boolean' ? q.done : q.status === 'selesai';
     q.status = selesai ? 'selesai' : 'belum';
-    if (!selesai) delete q.doneAt;
+    if (selesai || q.paid) q.isLocked = true;
+    if (!selesai) {
+      delete q.doneAt;
+      delete q.selesai;
+    }
   }
-  if (q.type !== 'daily' && q.status !== 'belum') q.isLocked = true;
 }
 function hitungBonusMini(q){
   if(!q||q.type!=='mini')return 0;
@@ -132,6 +148,7 @@ function upd(x) {
     done(x);
   } else if (was === 'selesai' && x.status !== 'selesai') {
     delete x.doneAt;
+    delete x.selesai;
     if (x.bonusState === 'pending') {
       delete x.bonusState;
       delete x.bonus;
@@ -238,17 +255,27 @@ const dRow=(q,it,pr)=>`<div class="drw"><label class="ck"><input type="checkbox"
 function stNote(){const r=sNow();return r>0&&dItems().some(i=>i.done&&i.pri&&!i.sb)&&!act15()?`<p class="note">${tx('st_wait')}</p>`:r>0?`<p class="note">${tx('st_now',Math.round(r*100))}</p>`:''}
 const escBar=()=>{const n=ECO().escrowCoins;return n>0?`<div class="c" role="status"><p class="note" style="margin-top:0">${tx('esc_msg',n)}</p><button type="button" class="b s p" data-a="escr">${tx('esc_btn',n)}</button></div>`:''};
 function openEsc(){const E=ECO();$('#dlg').innerHTML=`<h2>${tx('esc_t')}</h2><p class="note">${tx('esc_n')}</p>${E.escrowLogs.map(l=>`<div class="log"><span>${esc(l.title)}<small>${l.minutes?tx('s_min',l.minutes)+' · ':''}${esc(l.date)}</small></span><b class="in">+${l.coins}</b></div>`).join('')}<p><b>${tx('esc_tot',E.escrowCoins)}</b></p><div class="acts"><button type="button" class="b" data-a="close">${tx('close')}</button><button type="button" class="b p" data-a="escy">${tx('esc_ok')}</button></div>`;showD()}
-function done(x){ // dipanggil saat quest baru saja selesai
-  if(x.type==='daily')return;
-  x.doneAt=Date.now();Pet.markProud();
-  if(x.type==='mini'&&!x.bonusState){
-    const b=hitungBonusMini(x);
-    x.bonus=b;
-    if(b>0){x.bonusState='pending';x.bonusStatus='menunggu';x.bonusAmount=b}
+// Menandai quest non-Daily selesai dengan tanggal selesai serta antrean bonus dan refleksi
+function done(x) {
+  if (!x || x.type === 'daily') return;
+  x.doneAt = Date.now();
+  x.selesai = today();
+  Pet.markProud();
+  if (x.type === 'mini' && !x.bonusState) {
+    const b = hitungBonusMini(x);
+    x.bonus = b;
+    if (b > 0) {
+      x.bonusState = 'pending';
+      x.bonusStatus = 'menunggu';
+      x.bonusAmount = b;
+    }
   }
-  if(x.type==='bos')payBosDiv(x); // jangan kunci divPaid jika total bonus Mini Bos 0 atau masih ada Mini Bos pending
-  if(x.type==='bos'||!Q(x.parentId)||x.bonusState==='pending')ask.push(x.id)}
-const dayShift=(k,n)=>{const[y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}, prevDay=k=>dayShift(k,-1);
+  if (x.type === 'bos') payBosDiv(x);
+  if (x.type !== 'monster' && (x.type === 'bos' || x.bonusState === 'pending' || !Q(x.parentId))) {
+    if (!ask.includes(x.id)) ask.push(x.id);
+  }
+}
+  const dayShift=(k,n)=>{const[y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}, prevDay=k=>dayShift(k,-1);
 function dailyReset(){ // Daily Quest direset tiap ganti hari; hanya maju (jam perangkat mundur tidak mereset hari berjalan); evaluasi harga tiap Senin baru
   const ev=evalMonday();
   if(!S.lastDaily){S.lastDaily=today();save();return ev}
