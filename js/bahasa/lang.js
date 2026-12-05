@@ -376,6 +376,9 @@ hz_nost::Semua langkah di sini sudah tercentang.::All steps here are checked.
 hz_nost0::Belum ada langkah di Bos ini.::No steps in this Boss yet.
 hz_nob::Belum ada Bos aktif.::No active Boss yet.
 hz_newb::Buat Bos::Create Boss
+hz_newm::+ Monster::+ Monster
+hz_monster::Monster Mandiri::Standalone Monsters
+hz_nomon::Belum ada Monster mandiri aktif.::No active standalone Monsters yet.
 atur::Atur::Arrange
 atur_done::Selesai::Done
 q_each2::Koin item = menit × pengali kesulitan (5–90). Atur menit dan kesulitan lewat mode Atur.::Item coins = minutes × difficulty multiplier (5–90). Set minutes and difficulty in Arrange mode.

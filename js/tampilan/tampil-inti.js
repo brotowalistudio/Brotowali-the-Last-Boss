@@ -55,25 +55,34 @@ function render(){
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos()}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-function vHome(){ // "Ruang Hari Ini": 1 target santai, ritual Daily, fokus Bos utama, tangkap pikiran cepat
-  const old=bkDue()&&!bkHide; // pengingat cadangan (bisa ditutup sementara)
+// Merender halaman Beranda berisi ritual harian, fokus Bos berjalan, dan daftar Monster cepat
+function vHome(){
+  const old=bkDue()&&!bkHide;
   const bk=old?`<div class="c" role="status"><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
-  const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null); // catatan terbaru menurut waktu
+  const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}">${Pet.markup()}</button>`;
   const zr=`<button type="button" class="c hcard" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hch">${ico('pen')}<b>${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg">${S.notes.length}</span>`:''}</span>`
     +(lastN?`<span class="hcb">${esc(lastN.text)}</span><span class="hcf">${fmt(lastN.t)}</span>`
     :`<span class="hcb" style="color:var(--mut)">${tx('n_ph')}</span><span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)+`</button>`;
-  const z1=`<div class="htop2">${zl}${zr}</div>`; // dua kartu sejajar: Pet (kiri) dan Catatan (kanan)
+  const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items), dn=all.filter(i=>i.done).length, pr=prio(), sn=stNote();
   const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')}</h3>${all.length?`<small>${dn}/${all.length}</small>`:''}</div>${sn}`
-  +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
+    +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
-  const bo=S.quests.filter(q=>q.type==='bos'&&q.status!=='selesai').sort((a,b)=>(b.linkedToLabos?1:0)-(a.linkedToLabos?1:0)||(b.status==='berjalan'?1:0)-(a.status==='berjalan'?1:0))[0]; // Bos yang terhubung LABOS diutamakan, lalu yang berjalan
+  const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
+  const bo=S.quests.filter(q=>q.type==='bos'&&q.status!=='selesai').sort((a,b)=>(b.status==='berjalan'?1:0)-(a.status==='berjalan'?1:0)||(b.linkedToLabos?1:0)-(a.linkedToLabos?1:0))[0];
   let z3=`<section class="c"><div class="zt"><h3>${tx('hz_boss')}</h3>`;
-  if(bo){const[pn,pt]=prog(bo), steps=[bo,...S.quests.filter(k=>k.parentId===bo.id&&k.status!=='selesai')].flatMap(q=>q.items.filter(i=>!i.done).map(i=>({q,i}))).slice(0,3);
+  if(bo){
+    const[pn,pt]=prog(bo);
+    const steps=S.quests.filter(m=>m.type==='monster'&&!isMonsterDone(m)&&leluhur(m).some(a=>a.id===bo.id)).slice(0,3);
     z3+=`<button type="button" class="b s" data-a="toq" data-f="bos" data-q="${bo.id}">${tx('hz_open')}</button></div><b class="bt">${bo.linkedToLabos&&S.labos?'<span class="lbm">✦</span>':''}${esc(bo.title)}</b> <small>${tx('q_prog',pn,pt,pt?Math.round(pn/pt*100):0)}</small><div class="bar"><i style="width:${pt?pn/pt*100:0}%"></i></div>${photoView(bo.photoIds)}`
-    +(steps.length?`<h4 class="sub">${tx('hz_next')}</h4>`+steps.map(({q,i})=>`<label class="ck"><input type="checkbox" data-a="chk" data-q="${q.id}" data-i="${i.id}"><span>${esc(i.text)}</span></label>`).join(''):`<p class="note">${tx(pt?'hz_nost':'hz_nost0')}</p>`)+`</section>`}
-  else z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
-  return '<div class="home">'+escBar()+bk+z1+z2+z3+'</div>'}
+      +(steps.length?`<h4 class="sub">${tx('hz_next')}</h4>`+steps.map(m=>`<label class="ck"><input type="checkbox" data-a="chk" data-q="${m.id}"><span>${esc(m.title)}</span><small class="tg">${m.minutes||15}${tx('d_min')}</small></label>`).join(''):`<p class="note">${tx(pt?'hz_nost':'hz_nost0')}</p>`)+`</section>`;
+  }else{
+    z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
+  }
+  const mandiri=S.quests.filter(m=>m.type==='monster'&&!m.parentId&&!isMonsterDone(m)).slice(0,5);
+  const z4=`<section class="c"><div class="zt"><h3>${tx('hz_monster')}</h3><button type="button" class="b s p" data-a="newm">${tx('hz_newm')}</button></div>`
+    +(mandiri.length?mandiri.map(m=>`<label class="ck"><input type="checkbox" data-a="chk" data-q="${m.id}"><span>${esc(m.title)}</span><small class="tg">${m.minutes||15}${tx('d_min')}</small></label>`).join(''):`<p class="note">${tx('hz_nomon')}</p>`)+`</section>`;
+  return '<div class="home">'+escBar()+bk+z1+z2+z3+z4+'</div>'}
 
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */

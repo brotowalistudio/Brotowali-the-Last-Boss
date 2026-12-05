@@ -10,6 +10,7 @@ document.addEventListener('click',e=>{
     case 'toq':leave();filter=d.f;if(d.q)open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
     case 'newb':openQ(null,{type:'bos'});break;
+    case 'newm':openQ(null,{type:'monster'});break;
     case 'bkx':bkHide=true;render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':lbd=null;fsShow({k:'labos',photoIds:[...(S.labos?.photoIds||[])],photoBase:[...(S.labos?.photoIds||[])],photoAdded:[]});break;
@@ -154,10 +155,16 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const el=e.target, d=el.dataset;
   if(el.classList?.contains('phfile')){onPhotoFile(el);return}
-  if(d.a==='chk'){const q=Q(d.q),it=q&&q.items.find(i=>i.id===d.i);if(!it)return;
+  if(d.a==='chk'){const q=Q(d.q);if(!q)return;
+    if(q.type==='monster'){
+      q.done=el.checked;
+      if(q.done){if(!(q.doneAt>0))q.doneAt=Date.now();if(q.paid)toast(tx('chk_paid'));else payMonster(q);Pet.markProud()}
+      else delete q.doneAt;
+      syncAll(q);commit();return}
+    const it=q.items.find(i=>i.id===d.i);if(!it)return;
     it.done=el.checked;
     if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;if(q.type==='daily')payDaily(it);else payItem(q,it)}
-      if(q.type==='daily'?q.items.length&&q.items.every(i=>i.done):q.type==='bos'||q.type==='mini')Pet.markProud()}
+      if(q.type==='daily'?q.items.length&&q.items.every(i=>i.done):q.type==='bos'||q.type==='mini'||q.type==='elite')Pet.markProud()}
     syncAll(q);commit()}
   if(d.sel)selChange(el,d);
   if(el.id==='ntag')nd.tag=el.value;
@@ -194,11 +201,14 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   const q=Q(e.target.dataset.q), inp=e.target.querySelector('input'), v=inp.value.trim();
   if(!q||!v)return;
-  const it=q.type==='daily'?{id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}:{id:uid(),text:v,done:false,paid:false,minutes:15,difficulty:'easy',aturanLama:false};
-  q.items.push(it);inp.value='';
+  if(q.type==='daily'){
+    q.items.push({id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false});
+  }else if(q.type==='bos'||q.type==='mini'||q.type==='elite'){
+    S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'monster',status:'belum',parentId:q.id,minutes:15,difficulty:'easy',done:false,paid:false,isLocked:false,aturanLama:false,items:[]});
+  }
+  inp.value='';
   syncAll(q);commit();
 });
-
 /* ===== 14. JALANKAN ===== */
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)

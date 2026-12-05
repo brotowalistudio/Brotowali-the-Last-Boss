@@ -177,6 +177,28 @@ function payItem(q,it){const h=tEntry(),v=koinItem(q,it),hold=(h.completedMinute
   it.paidDay=today();h.completedMinutes+=it.minutes;earn(v,tx('cl_chk')+it.text,it.minutes,hold);
   toast(hold?tx('esc_toast',v):'+'+v+' '+tx('coin_u'));
   if(it.minutes>=15){ECO().actDay=today();settleStreak(1)}}
+  // Membayar quest Monster tuntas sekali tanpa plafon harian atau ledger sementara
+function payMonster(q) {
+  if (!q || q.type !== 'monster' || q.done !== true || q.paid) return;
+  const wadah = q.parentId
+    ? S.quests.filter(k => k.type === 'monster' && k.parentId === q.parentId)
+    : S.quests.filter(k => k.type === 'monster' && !k.parentId);
+  const payload = wadah.map(m => ({ ...m, minutes: m.minutes || 15, menit: m.minutes || 15, difficulty: m.difficulty || 'easy', kesulitan: m.difficulty || 'easy' }));
+  const hasil = (typeof Economy !== 'undefined' && Economy && typeof Economy.tentukanPengali === 'function')
+    ? Economy.tentukanPengali(payload)
+    : [];
+  const idx = wadah.findIndex(m => m.id === q.id);
+  const info = idx >= 0 ? hasil[idx] : null;
+  const dalamKuota = info ? info.dalamKuota !== false : true;
+  const mnt = Number(q.minutes) || 15;
+  const dif = ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : 'easy';
+  const koin = (typeof Economy !== 'undefined' && Economy && typeof Economy.koinMonster === 'function')
+    ? Economy.koinMonster(mnt, dif, dalamKuota)
+    : koinItem(q, { minutes: mnt, difficulty: dif });
+  q.paid = true;
+  earn(koin, q.title, mnt);
+  if (koin > 0) toast('+' + koin + ' ' + tx('coin_u'));
+}
 function payBosDiv(p){ // cairkan dividen Bos 30% dari total bonus Mini Bos (15-1500) bila semua bonus Mini Bos sudah cair dan total bonus > 0
   if(!p||p.type!=='bos'||p.status!=='selesai'||p.divPaid)return;
   const kids=S.quests.filter(k=>k.parentId===p.id), b=kids.reduce((a,k)=>a+(k.bonus||0),0);
