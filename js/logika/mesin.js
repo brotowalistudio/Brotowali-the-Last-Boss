@@ -1,6 +1,42 @@
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>S.quests.find(q=>q.id===id);
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+// Mengembalikan array quest anak langsung dari quest id yang diberikan
+function anakDari(id){
+  const qId=typeof id==='object'&&id!==null?id.id:id;
+  if(!qId||!Array.isArray(S?.quests))return [];
+  return S.quests.filter(q=>q.parentId===qId);
+}
+// Mengembalikan array quest leluhur dari q ke atas secara berurutan dan aman dari siklus
+function leluhur(q){
+  const start=typeof q==='string'?Q(q):q;
+  if(!start||!start.id||!Array.isArray(S?.quests))return [];
+  const res=[];
+  const visited=new Set([start.id]);
+  let curr=start.parentId?Q(start.parentId):null;
+  while(curr&&curr.id&&!visited.has(curr.id)){
+    visited.add(curr.id);
+    res.push(curr);
+    curr=curr.parentId?Q(curr.parentId):null;
+  }
+  return res;
+}
+// Memeriksa validitas kombinasi tipe induk dan tipe anak sesuai aturan INDUK_BOLEH
+function bolehBerisi(tipeInduk, tipeAnak){
+  const allowed=typeof INDUK_BOLEH!=='undefined'&&INDUK_BOLEH?INDUK_BOLEH[tipeAnak]:null;
+  return Array.isArray(allowed)&&allowed.includes(tipeInduk);
+}
+// Memeriksa apakah menetapkan indukBaru sebagai induk dari q akan membentuk siklus
+function membuatSiklus(q, indukBaru){
+  if(!q||!indukBaru)return false;
+  const qId=typeof q==='object'?q.id:q;
+  const indukId=typeof indukBaru==='object'?indukBaru.id:indukBaru;
+  if(!qId||!indukId)return false;
+  if(qId===indukId)return true;
+  const targetInduk=typeof indukBaru==='object'?indukBaru:Q(indukId);
+  if(!targetInduk)return false;
+  return leluhur(targetInduk).some(a=>a.id===qId);
+}
 
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 function addCoins(n,why){S.coins=Math.min(MAXN,Math.max(0,S.coins+n));S.coinLog.unshift({t:Date.now(),n,why});S.coinLog.length=Math.min(S.coinLog.length,LOG_MAX)}

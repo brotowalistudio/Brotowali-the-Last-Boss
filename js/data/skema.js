@@ -124,6 +124,14 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
   if(t.type!=='mini'){delete t.bonus;delete t.bonusState}
   if(t.type!=='bos')delete t.divPaid}
 
+// Tabel tipe induk yang diizinkan untuk setiap tipe quest
+const INDUK_BOLEH={
+  bos:[],
+  mini:['bos'],
+  elite:['bos','mini'],
+  monster:['bos','mini','elite'],
+  daily:[]
+};
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
   const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
@@ -286,16 +294,9 @@ coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R
   }).filter(q=>q.title.trim());
 
   // 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
-  const ALLOWED_PARENTS={
-    bos:[],
-    mini:['bos'],
-    elite:['bos','mini'],
-    monster:['bos','mini','elite'],
-    daily:[]
-  };
   const qById=new Map(o.quests.map(q=>[q.id,q]));
   o.quests.forEach(q=>{
-    const allowed=ALLOWED_PARENTS[q.type]||[];
+    const allowed=INDUK_BOLEH[q.type]||[];
     if(!allowed.length||!q.parentId||q.parentId===q.id){q.parentId=null;return}
     const parent=qById.get(q.parentId);
     if(!parent||!allowed.includes(parent.type)){q.parentId=null;return}

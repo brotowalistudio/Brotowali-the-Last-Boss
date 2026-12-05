@@ -590,6 +590,8 @@ if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i
 ⋮----
 function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
 ⋮----
+// Tabel tipe induk yang diizinkan untuk setiap tipe quest
+⋮----
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
 ⋮----
 const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
@@ -843,6 +845,14 @@ const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasag
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
 let tt;function toast(m)
+// Mengembalikan array quest anak langsung dari quest id yang diberikan
+function anakDari(id)
+// Mengembalikan array quest leluhur dari q ke atas secara berurutan dan aman dari siklus
+function leluhur(q)
+// Memeriksa validitas kombinasi tipe induk dan tipe anak sesuai aturan INDUK_BOLEH
+function bolehBerisi(tipeInduk, tipeAnak)
+// Memeriksa apakah menetapkan indukBaru sebagai induk dari q akan membentuk siklus
+function membuatSiklus(q, indukBaru)
 ⋮----
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 function addCoins(n,why)
