@@ -32,15 +32,15 @@ document.addEventListener('click',e=>{
       render();
       break;
     }
-    case 'flt':filter=d.k;questLim=PAGE;doneLim=PAGE;render();break;
+    case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;questLim=PAGE;doneLim=PAGE;render()}break;
     case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
     case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;
     case 'qmore':questLim+=PAGE;render();break;
     case 'dmore':doneLim+=PAGE;render();break;
     case 'nmore':nLim+=PAGE;render();break;
     case 'dtgl':doneOpen=!(doneOpen===null?doneAuto:doneOpen);render();break;
-    case 'tgl':{const opening=!open.has(d.q);if(opening)open.add(d.q);else open.delete(d.q);if(opening&&q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();render();break}
-    case 'atur':aturS.has(d.q)?aturS.delete(d.q):aturS.add(d.q);render();break;
+    case 'tgl':{if(!d.q)break;const opening=!open.has(d.q);if(opening)open.add(d.q);else open.delete(d.q);if(opening&&q&&(q.type==='bos'||q.type==='mini'||q.type==='elite'))Pet.markFocus();render();break}
+    case 'atur':{if(!d.q)break;aturS.has(d.q)?aturS.delete(d.q):aturS.add(d.q);render();break}
     case 'newq':openQ();break;
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q)}break;
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;

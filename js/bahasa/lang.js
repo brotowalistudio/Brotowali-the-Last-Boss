@@ -18,6 +18,13 @@ f_all::Semua::All
 f_bos::Bos::Boss
 f_mini::Mini Bos::Mini Boss
 f_daily::Harian::Daily
+f_elite::Elite::Elite
+f_monster::Monster::Monster
+q_children::, {0} turunan::, {0} sub-quests
+q_nochildren::Belum ada turunan di dalamnya.::No sub-quests inside yet.
+q_sublist::Turunan di dalam quest ini::Sub-quests inside this quest
+q_mlock::Menit dan kesulitan terkunci karena quest ini atau induknya sudah berjalan.::Minutes and difficulty are locked because this quest or its ancestor has started.
+q_medit_hint::Ketuk Ubah pada baris Monster untuk mengganti menit atau kesulitan.::Tap Edit on the Monster row to change minutes or difficulty.
 tp_bos::Bos::Boss
 tp_mini::Mini Bos::Mini Boss
 tp_daily::Daily Quest::Daily Quest

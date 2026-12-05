@@ -157,7 +157,8 @@ const DIF={easy:1,medium:1.5,hard:2}, ECO=()=>S.economy;
 const hq=q=>{const t=q.items.length;return t>=3?Math.max(1,Math.floor(t*.3)):Math.floor(t*.3)}; // kuota item Sulit per Bos/Mini Bos (maks 30%)
 function mult(q,it){if(it.difficulty!=='hard')return DIF[it.difficulty]||1;let n=0;for(const x of q.items)if(x.difficulty==='hard'&&++n&&x===it)return n<=hq(q)?2:1.5;return 1.5} // Sulit melebihi kuota dihitung Sedang
 const koinItem=(q,it)=>Math.round(clampN((it.minutes||15)*mult(q,it),5,90));
-const isLk=q=>!!(q.isLocked||Q(q.parentId)?.isLocked); // Bos aktif juga mengunci Mini Bos di dalamnya
+// Memeriksa apakah quest q atau salah satu leluhurnya di pohon hierarki sedang terkunci
+const isLk=q=>!!(q&&(q.isLocked||leluhur(q).some(p=>p.isLocked)));
 function tEntry(){const H=ECO().dailyBalanceHistory,k=today();let h=H.find(x=>x.date===k);if(!h){h={date:k,closingBalance:S.coins,earnedCoins:0,completedMinutes:0};H.push(h);if(H.length>90)H.shift()}return h}
 function earn(n,why,mins,hold){if(!(n>0))return;const E=ECO(); // satu-satunya pintu koin masuk: saldo aktif atau escrow (tidak pernah ada potongan)
   if(hold){E.escrowCoins=Math.min(MAXN,E.escrowCoins+n);E.escrowLogs.unshift({id:uid(),title:why,minutes:mins||0,coins:n,date:today()});E.escrowLogs.length=Math.min(E.escrowLogs.length,200)}

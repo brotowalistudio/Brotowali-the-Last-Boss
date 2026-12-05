@@ -79,78 +79,6 @@ index.html
 <files>
 This section contains the contents of the repository's files.
 
-<file path="js/bahasa/lang.js">
-/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
-</file>
-
-<file path="js/ikon/ikon.js">
-const tx=(k,...a)=>
-const TP={get bos()
-const ST={get belum()
-const loc=()=>
-const LV=['Pemula','Menengah','Mahir']; // nilai tersimpan tetap Indonesia (kompatibel dengan data lama); tampilan lewat tx('lv_0..2')
-⋮----
-/* Pembantu monogram vektor 4 huruf MBTI (tajam di ukuran 24x24 piksel dengan bingkai sesuai 4 kelompok temperamen) */
-const mbtiSvg=code=>
-⋮----
-const gl=(ch,x)=>
-⋮----
-/* kognitif dan karakteristik */
-⋮----
-/* skill dan bidang keahlian */
-⋮----
-/* ikon lama Kepribadian (dipertahankan untuk kompatibilitas data versi sebelumnya) */
-⋮----
-/* 12 Zodiak (glif astrologi klasik) */
-⋮----
-/* 9 Enneagram (angka 1-9 dalam bingkai lingkaran) */
-⋮----
-/* 16 MBTI (monogram 4 huruf tajam di 24x24 dengan variasi bingkai 4 temperamen) */
-⋮----
-/* ikon khusus Sedang dipelajari */
-⋮----
-/* ikon khusus Hobi */
-⋮----
-/* ikon menu bawah (tidak masuk pemilih ikon profil) */
-⋮----
-const hasI=k=>
-const ico=k=>
-const PERS_GRP=[ // 3 sistem Kepribadian (total 37 ikon): [kunci sub-judul, daftar kunci ikon]
-⋮----
-const IG={ // urutan di pemilih ikon: kog = Karakteristik (termasuk ikon sifat umum), skl = Keahlian, pers = 37 ikon Kepribadian, lrn = Sedang dipelajari, hob = Hobi
-⋮----
-const IGK={personality:'pers',learning:'lrn',hobbies:'hob'}, DI={personality:'sparkles',hobbies:'palette',learning:'book'}; // kunci daftar ikon dan ikon bawaan tiap grup baris
-⋮----
-const icl=k=>
-⋮----
-function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sendiri ada di IndexedDB
-⋮----
-/* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
-</file>
-
-<file path="js/logika/aksi.js">
-case 'home':leave();tab='home';render();break; // tombol menu Beranda
-⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
-⋮----
-showD();$('#enf').onsubmit=ev=>
-⋮----
-const done=()=>
-const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
-⋮----
-i.onchange=async()=>
-⋮----
-if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
-⋮----
-if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
-⋮----
-if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
-⋮----
-/* ===== 14. JALANKAN ===== */
-⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
 <file path="js/pet/pet.js">
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
    Seluruh warna dikontrol melalui CSS Custom Properties pada .pet-sprite[data-variant="light|dark"]. */
@@ -304,70 +232,6 @@ const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
 </file>
 
-<file path="js/tampilan/tampil-quest.js">
-function lbRead()
-function fsClear()
-function fsShow(o)
-function fsPop()
-⋮----
-const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
-function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
-function fsRead(){ // ambil isi form ke draf sebelum digambar ulang agar ketikan pengguna tidak pernah hilang
-⋮----
-function vFsLabos()
-const fsAuto=()=>{const{q,d,isNew}=fs,hi=!!(q&&q.items&&q.items.length); // status otomatis mengikuti progres item
-⋮----
-function openQ(q,pre){ // buka form Bos / Mini Bos / Daily Quest sebagai layar penuh (tipe awal mengikuti filter aktif bila tidak ditentukan)
-⋮----
-function vFsQuest()
-⋮----
-const opt=(o,cur)=>
-⋮----
-function fsSubmit(e)
-⋮----
-if(fs.k==='labos'){ // simpan LABOS (Enter saat konfirmasi tidak menyimpan)
-⋮----
-if(fs.k==='prof'){ // simpan nama & bio Profil
-⋮----
-if(fs.k==='pedit'){ // simpan Karakteristik / Keahlian
-⋮----
-if(tn&&document.activeElement===tn){if(tn.value.trim()){fs.traits.push(tn.value.trim());fs.traitDraft='';fs.noread=true;render();$('#tn')?.focus()}return} // Enter di kolom ciri: tambah ciri, tetap di form
-⋮----
-if(fs.k==='pfrows'){ // simpan baris Kepribadian / Hobi / Sedang dipelajari
-⋮----
-if(!title){toast(tx('f_need'));$('#fx_t')?.focus();return} // judul hanya spasi ditolak
-⋮----
-else{if(q.type==='bos'&&v.type!=='bos')S.quests.forEach(k=>{if(k.parentId===q.id)k.parentId=null}); // Bos berubah tipe: lepaskan anaknya agar tidak jadi quest hantu
-⋮----
-normQuest(t); // item dan penanda quest disamakan dengan tipe barunya (Daily <-> Bos/Mini Bos)
-f.steps.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30).forEach(s=>t.items.push(t.type==='daily'?{id:uid(),text:s.slice(0,200),done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}:{id:uid(),text:s.slice(0,200),done:false,paid:false,minutes:15,difficulty:'easy',aturanLama:false})); // langkah awal opsional (satu per baris)
-if(t.items.length>0||(t.type==='bos'&&S.quests.some(k=>k.parentId===t.id))||(t.type==='daily'&&t.items.length===0))sync(t); // status mengikuti progres item
-⋮----
-if(t.type==='daily')delete t.doneAt; // Daily tidak memakai tanggal selesai
-else if(t.status==='selesai'){ // quest selesai (mis. hasil ubah dari Daily) wajib punya tanggal selesai agar muncul di Perjalanan, dan tidak membayar bonus lagi
-⋮----
-[t.parentId,oldP].forEach(id=>{const p=Q(id);if(p){upd(p);payBosDiv(p)}}); // progress dan dividen Bos induk ikut diperbarui
-syncTodayLog(); // tipe quest bisa berubah dari/ke Daily
-⋮----
-function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
-⋮----
-function vQList(){ // daftar quest memakai indeks relasi sekali per render; hasil yang masuk DOM dibatasi halaman
-⋮----
-if(term)list.forEach(q=>{if(q.type==='bos'&&!textHits.has(q.id))open.add(q.id)}); // Bos yang cocok lewat Mini Bos dibuka otomatis
-⋮----
-const cards=L=>
-⋮----
-function vQuest()
-⋮----
-function vCard(q,nest,children)
-⋮----
-function vBody(q,kids,children){ // Menjalani: kotak centang + teks + nilai koin; Atur: ▲ ▼ ✕, edit teks, menit/kesulitan (terkunci setelah Bos/Mini Bos dikerjakan)
-⋮----
-mO=c=>opt(MINS,c,v=>v+' '+tx('d_min')), dO=c=>opt(['easy','medium','hard'],c,v=>tx('df_'+v)), cO=c=>
-const tag=it=>
-const row=(it,k)=>
-</file>
-
 <file path="js/tampilan/tampil-setelan.js">
 function vSettings()
 ⋮----
@@ -406,6 +270,10 @@ function story(){ // gabungkan seluruh data bulan terpilih menjadi prompt siap t
 function vJourney()
 ⋮----
 /* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
+</file>
+
+<file path="js/bahasa/lang.js">
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/data/import/cadangan.js">
@@ -663,6 +531,52 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
+<file path="js/ikon/ikon.js">
+const tx=(k,...a)=>
+// Peta label tampilan untuk lima tipe quest (bos, mini, elite, monster, daily)
+const TP={get bos()
+const ST={get belum()
+const loc=()=>
+const LV=['Pemula','Menengah','Mahir']; // nilai tersimpan tetap Indonesia (kompatibel dengan data lama); tampilan lewat tx('lv_0..2')
+⋮----
+/* Pembantu monogram vektor 4 huruf MBTI (tajam di ukuran 24x24 piksel dengan bingkai sesuai 4 kelompok temperamen) */
+const mbtiSvg=code=>
+⋮----
+const gl=(ch,x)=>
+⋮----
+/* kognitif dan karakteristik */
+⋮----
+/* skill dan bidang keahlian */
+⋮----
+/* ikon lama Kepribadian (dipertahankan untuk kompatibilitas data versi sebelumnya) */
+⋮----
+/* 12 Zodiak (glif astrologi klasik) */
+⋮----
+/* 9 Enneagram (angka 1-9 dalam bingkai lingkaran) */
+⋮----
+/* 16 MBTI (monogram 4 huruf tajam di 24x24 dengan variasi bingkai 4 temperamen) */
+⋮----
+/* ikon khusus Sedang dipelajari */
+⋮----
+/* ikon khusus Hobi */
+⋮----
+/* ikon menu bawah (tidak masuk pemilih ikon profil) */
+⋮----
+const hasI=k=>
+const ico=k=>
+const PERS_GRP=[ // 3 sistem Kepribadian (total 37 ikon): [kunci sub-judul, daftar kunci ikon]
+⋮----
+const IG={ // urutan di pemilih ikon: kog = Karakteristik (termasuk ikon sifat umum), skl = Keahlian, pers = 37 ikon Kepribadian, lrn = Sedang dipelajari, hob = Hobi
+⋮----
+const IGK={personality:'pers',learning:'lrn',hobbies:'hob'}, DI={personality:'sparkles',hobbies:'palette',learning:'book'}; // kunci daftar ikon dan ikon bawaan tiap grup baris
+⋮----
+const icl=k=>
+⋮----
+function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sendiri ada di IndexedDB
+⋮----
+/* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
+</file>
+
 <file path="js/inti/boot.js">
 // Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
 async function boot()
@@ -754,6 +668,74 @@ clearPhotos()
 // @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
 ⋮----
 const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
+<file path="js/logika/aksi.js">
+case 'home':leave();tab='home';render();break; // tombol menu Beranda
+⋮----
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
+⋮----
+showD();$('#enf').onsubmit=ev=>
+⋮----
+const done=()=>
+const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
+⋮----
+i.onchange=async()=>
+⋮----
+if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
+⋮----
+if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
+⋮----
+if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
+⋮----
+/* ===== 14. JALANKAN ===== */
+⋮----
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+</file>
+
+<file path="js/tampilan/tampil-quest.js">
+function lbRead()
+function fsClear()
+function fsShow(o)
+function fsPop()
+⋮----
+const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
+function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
+function fsRead()
+function vFsLabos()
+// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
+const fsAuto=()=>
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk kelima tipe
+function openQ(q,pre)
+// Merender form layar penuh quest dengan pemilih 5 tipe, induk valid, dan field khusus monster
+function vFsQuest()
+⋮----
+const opt=(o,cur)=>
+⋮----
+// Memvalidasi dan menyimpan perubahan form layar penuh termasuk hierarki quest dan langkah awal monster
+function fsSubmit(e)
+function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
+⋮----
+// Merender daftar quest terfilter dengan pengelompokan bersarang untuk seluruh hierarki
+function vQList()
+⋮----
+const cards=L=>
+⋮----
+// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
+function vQuest()
+⋮----
+// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+function hitungInfoMonsterWadah(daftarMonster)
+⋮----
+// Merender kartu quest secara rekursif untuk pohon empat tingkat serta baris khusus Monster
+function vCard(q,nest,children,ecoInfo)
+⋮----
+// Merender isi kartu terbuka untuk Daily Quest maupun pohon turunan Bos, Mini Bos, dan Elite
+function vBody(q,kids,children,nest)
+⋮----
+cO=c=>
+const row=(it,k)=>
 </file>
 
 <file path="js/data/skema.js">
@@ -877,7 +859,8 @@ const DIF={easy:1,medium:1.5,hard:2}, ECO=()=>
 const hq=q=>{const t=q.items.length;return t>=3?Math.max(1,Math.floor(t*.3)):Math.floor(t*.3)}; // kuota item Sulit per Bos/Mini Bos (maks 30%)
 function mult(q,it){if(it.difficulty!=='hard')return DIF[it.difficulty]||1;let n=0;for(const x of q.items)if(x.difficulty==='hard'&&++n&&x===it)return n<=hq(q)?2:1.5;return 1.5} // Sulit melebihi kuota dihitung Sedang
 const koinItem=(q,it)=>
-const isLk=q=>!!(q.isLocked||Q(q.parentId)?.isLocked); // Bos aktif juga mengunci Mini Bos di dalamnya
+// Memeriksa apakah quest q atau salah satu leluhurnya di pohon hierarki sedang terkunci
+const isLk=q=>
 function tEntry()
 function earn(n,why,mins,hold){if(!(n>0))return;const E=ECO(); // satu-satunya pintu koin masuk: saldo aktif atau escrow (tidak pernah ada potongan)
 ⋮----
@@ -931,7 +914,8 @@ if(L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length}; // 
 ⋮----
 S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
-⋮----
+// Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
+function delQuest(id)
 function commit()
 function resetUI()
 ⋮----
