@@ -1,5 +1,6 @@
 const tx=(k,...a)=>((LANG[S.lang]||LANG.id)[k]??LANG.id[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
-const TP={get bos(){return tx('tp_bos')},get mini(){return tx('tp_mini')},get elite(){return 'Elite'},get monster(){return 'Monster'},get daily(){return tx('tp_daily')}};
+// Peta label tampilan untuk lima tipe quest (bos, mini, elite, monster, daily)
+const TP={get bos(){return tx('tp_bos')},get mini(){return tx('tp_mini')},get elite(){return tx('tp_elite')},get monster(){return tx('tp_monster')},get daily(){return tx('tp_daily')}};
 const ST={get belum(){return tx('st_belum')},get berjalan(){return tx('st_berjalan')},get selesai(){return tx('st_selesai')}};
 const loc=()=>S.lang==='en'?'en-US':'id-ID';
 const LV=['Pemula','Menengah','Mahir']; // nilai tersimpan tetap Indonesia (kompatibel dengan data lama); tampilan lewat tx('lv_0..2')

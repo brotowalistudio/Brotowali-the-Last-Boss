@@ -20,7 +20,18 @@ document.addEventListener('click',e=>{
       const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(cur.photoIds,3));if(next.length)cur.photoIds=next;else delete cur.photoIds;
       if(d.k==='capai'){S.labosArchive.unshift({...cur,status:'completed',completedAt:Date.now()});S.labos=null;lbd=null;save();fsClose();lbCele(cur.title)}
       else{S.labosArchive.unshift({...cur,status:'archived',archivedAt:Date.now()});S.labos=null;lbd=null;if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[]}fs.conf=null;save();render()}}break;
-    case 'fst':if(fs&&fs.k==='quest'){fs.d.type=d.k;render()}break;
+    case 'fst':{
+      if(!fs||fs.k!=='quest'||fs.d.type===d.k)break;
+      const qEdit=fs.q;
+      const terkunci=!fs.isNew&&qEdit&&(qEdit.isLocked===true||prog(qEdit)[0]>0||anakDari(qEdit.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(qEdit.items)&&qEdit.items.some(i=>i.done)));
+      if(terkunci){toast(tx('f_type_locked'));break}
+      fsRead();
+      fs.d.type=d.k;
+      const pLama=fs.d.parent?Q(fs.d.parent):null;
+      if(!pLama||!bolehBerisi(pLama.type,d.k)||(qEdit&&(pLama.id===qEdit.id||membuatSiklus(qEdit,pLama))))fs.d.parent='';
+      render();
+      break;
+    }
     case 'flt':filter=d.k;questLim=PAGE;doneLim=PAGE;render();break;
     case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
     case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;

@@ -21,6 +21,16 @@ f_daily::Harian::Daily
 tp_bos::Bos::Boss
 tp_mini::Mini Bos::Mini Boss
 tp_daily::Daily Quest::Daily Quest
+tp_elite::Elite Monster::Elite Monster
+tp_monster::Monster::Monster
+fs_elite_new::Elite Monster Baru::New Elite Monster
+fs_elite_edit::Ubah Elite Monster::Edit Elite Monster
+fs_monster_new::Monster Baru::New Monster
+fs_monster_edit::Ubah Monster::Edit Monster
+f_minutes::Durasi (menit)::Duration (minutes)
+f_diff::Tingkat kesulitan::Difficulty
+f_monster_lock::Durasi dan kesulitan terkunci karena Monster ini sudah mulai dikerjakan atau dibayar.::Duration and difficulty are locked because this Monster is already started or paid.
+f_type_locked::Tingkat quest tidak dapat diubah karena sudah ada turunan yang selesai atau quest sudah berjalan.::Quest tier cannot be changed because a child task is already completed or the quest has started.
 st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
