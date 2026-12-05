@@ -54,32 +54,42 @@ function openQ(q,pre){
   const initMin=Number.isFinite(Number(b.minutes))&&Number(b.minutes)>0?Number(b.minutes):15;
   const initDif=['easy','medium','hard'].includes(b.difficulty)?b.difficulty:'easy';
   fsShow({k:'quest',q:q||null,isNew,photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',linked:!!b.linkedToLabos,minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])]}})}
-// Merender form layar penuh quest dengan pemilih 5 tipe, induk valid, dan field khusus monster
+// Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
 function vFsQuest(){
   const{q,d,isNew}=fs, T=d.type, auto=fsAuto();
   const stVal=auto?(T==='daily'&&(!q||!q.items?.length)?'belum':(q?q.status:'belum')):d.status;
   const bisaInduk=T==='mini'||T==='elite'||T==='monster';
-  const kandidatInduk=bisaInduk?S.quests.filter(k=>(!q||(k.id!==q.id&&!membuatSiklus(q,k)))&&bolehBerisi(k.type,T)):[];
-  const parentVal=kandidatInduk.some(k=>k.id===d.parent)?d.parent:'';
+  const jalurInduk=k=>[...leluhur(k)].reverse().map(a=>a.title).concat(k.title).join(' › ');
+  const kandidatInduk=bisaInduk?S.quests
+    .filter(k=>(!q||(k.id!==q.id&&!membuatSiklus(q,k)))&&bolehBerisi(k.type,T))
+    .map(k=>({item:k,label:`[${TP[k.type]}] ${jalurInduk(k)}`}))
+    .sort((a,b)=>a.label.localeCompare(b.label,loc())):[];
+  const parentVal=kandidatInduk.some(x=>x.item.id===d.parent)?d.parent:'';
+  const parentLbl=T==='mini'?'f_parent_mini':T==='elite'?'f_parent_elite':'f_parent_monster';
   const legacyMin=!isNew&&q&&q.type==='monster'&&(q.minutes===5||q.minutes===10)?q.minutes:null;
   const minOpts=legacyMin?[legacyMin,15,25,30,45]:[15,25,30,45];
   const curMin=minOpts.includes(Number(d.minutes))?Number(d.minutes):15;
   const curDif=['easy','medium','hard'].includes(d.difficulty)?d.difficulty:'easy';
   const monsterLocked=!isNew&&q&&q.type==='monster'&&!!(q.isLocked||q.paid||q.done||q.status==='selesai');
+  const stepKeys=T==='bos'?['fs_steps_bos','fs_stepsp_bos','fs_stepsn_bos']
+    :T==='mini'?['fs_steps_mini','fs_stepsp_mini','fs_stepsn_mini']
+    :T==='elite'?['fs_steps_elite','fs_stepsp_elite','fs_stepsn_elite']
+    :['fs_steps','fs_stepsp','fs_stepsd'];
   const opt=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v}</option>`).join('');
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
   <label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
-  ${bisaInduk?`<label for="fx_p">${tx('f_parent')}</label><select id="fx_p" name="parent"><option value="">${tx('none')}</option>${kandidatInduk.map(b=>`<option value="${b.id}" ${parentVal===b.id?'selected':''}>[${TP[b.type]}] ${esc(b.title)}</option>`).join('')}</select>`:''}
+  ${bisaInduk?`<label for="fx_p">${tx(parentLbl)}</label><select id="fx_p" name="parent"><option value="">${tx('none')}</option>${kandidatInduk.map(x=>`<option value="${x.item.id}" ${parentVal===x.item.id?'selected':''}>${esc(x.label)}</option>`).join('')}</select>`:''}
   ${T==='monster'?`<label for="fx_min">${tx('f_minutes')}</label><select id="fx_min" name="minutes" ${monsterLocked?'disabled':''}>${minOpts.map(m=>`<option value="${m}" ${curMin===m?'selected':''}>${m} ${tx('d_min')}</option>`).join('')}</select>
   <label for="fx_dif">${tx('f_diff')}</label><select id="fx_dif" name="difficulty" ${monsterLocked?'disabled':''}>${['easy','medium','hard'].map(df=>`<option value="${df}" ${curDif===df?'selected':''}>${tx('df_'+df)}</option>`).join('')}</select>${monsterLocked?`<small class="note">${tx('f_monster_lock')}</small>`:''}`:''}
   <label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}
   ${T==='bos'?`<label class="ckr"><input type="checkbox" name="linked" ${d.linked?'checked':''}>${tx('lb_link')}</label>`:''}
-  ${T!=='monster'?`<label for="fx_l">${tx('fs_steps')}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx('fs_stepsp'))}">${esc(d.steps)}</textarea><small class="note">${tx(T==='daily'?'fs_stepsd':'fs_stepsn')}</small>`:''}
+  ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea><small class="note">${tx(stepKeys[2])}</small>`:''}
   <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
-// Memvalidasi dan menyimpan perubahan form layar penuh termasuk hierarki quest dan langkah awal monster
+
+// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
 function fsSubmit(e){
   e.preventDefault();if(!fs)return;fsRead();
   if(fs.k==='labos'){
@@ -140,14 +150,19 @@ function fsSubmit(e){
   const rawSteps=(f.steps||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30);
   if(t.type==='daily'){
     rawSteps.forEach(s=>t.items.push({id:uid(),text:s.slice(0,200),done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}));
-  }else if(t.type==='bos'||t.type==='mini'||t.type==='elite'){
+  }else if(t.type==='bos'){
+    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'mini',status:'belum',parentId:t.id,isLocked:false,aturanLama:false,items:[]}));
+  }else if(t.type==='mini'){
+    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'elite',status:'belum',parentId:t.id,isLocked:false,aturanLama:false,items:[]}));
+  }else if(t.type==='elite'){
     rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'monster',status:'belum',parentId:t.id,minutes:15,difficulty:'easy',done:false,paid:false,isLocked:false,aturanLama:false,items:[]}));
   }
+  if(rawSteps.length&&t.type!=='daily')open.add(t.id);
   if(t.type==='daily'||t.type==='monster'||anakDari(t.id).length>0||was==='selesai')sync(t);
   if(oldType!==t.type&&prog(t)[1]===0&&t.status==='belum')t.isLocked=false;
   if(t.status==='selesai'&&was!=='selesai')done(t);
-  if(!isNew&&was==='selesai'&&t.status!=='selesai'){delete t.doneAt;if(t.bonusState==='pending'){delete t.bonusState;delete t.bonus;t.bonusStatus='none';t.bonusAmount=0}}
-  if(t.type==='daily')delete t.doneAt;
+  if(!isNew&&was==='selesai'&&t.status!=='selesai'){delete t.doneAt;delete t.selesai;if(t.bonusState==='pending'){delete t.bonusState;delete t.bonus;t.bonusStatus='none';t.bonusAmount=0}}
+  if(t.type==='daily'){delete t.doneAt;delete t.selesai}
   else if(t.status==='selesai'){
     if(!(t.doneAt>0))t.doneAt=Date.now();
     if(t.type==='mini'&&!t.bonusState)t.bonusState='paid';
@@ -262,7 +277,7 @@ function vCard(q,nest,children,ecoInfo){
     ${q.type==='daily'?'':photoView(q.photoIds)}
     ${open.has(q.id)?`<button type="button" class="b s at" data-a="atur" data-q="${q.id}" aria-pressed="${aturS.has(q.id)}">${tx(aturS.has(q.id)?'atur_done':'atur')}</button>`+vBody(q,kids,children,level):''}</article>`}
 
-// Merender isi kartu terbuka untuk Daily Quest maupun pohon turunan Bos, Mini Bos, dan Elite
+// Merender isi kartu terbuka untuk Daily Quest maupun wadah turunan Bos, Mini Bos, dan Elite
 function vBody(q,kids,children,nest){
   const level=Number(nest)||0, d=`data-q="${q.id}"`, at=aturS.has(q.id), dly=q.type==='daily', lk=!dly&&isLk(q);
   if(dly){
@@ -284,12 +299,21 @@ function vBody(q,kids,children,nest){
   }
   const estMiniBonus=q.type==='mini'&&!q.bonusState?hitungBonusMini(q):0;
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
+  const qPh=q.type==='bos'?'q_ph_bos':q.type==='mini'?'q_ph_mini':'q_ph_elite';
+  const addBtns=q.type==='bos'
+    ?`<button type="button" class="b s" data-a="addsub" data-t="mini" ${d}>${tx('q_add_mini')}</button>`
+    :q.type==='mini'
+    ?`<button type="button" class="b s" data-a="addsub" data-t="elite" ${d}>${tx('q_add_elite')}</button><button type="button" class="b s" data-a="addsub" data-t="monster" ${d}>${tx('q_add_mon')}</button>`
+    :q.type==='elite'
+    ?`<button type="button" class="b s" data-a="addsub" data-t="monster" ${d}>${tx('q_add_mon')}</button>`
+    :'';
   return (q.note?`<p class="note">${esc(q.note)}</p>`:'')+(q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:'')
     +(q.bonusState==='pending'?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" ${d}>${tx('r_claim',q.bonus)}</button>`:(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:''))
     +(at&&lk?`<small class="note">${tx('q_lock')}</small>`:'')
     +`<h3 class="sub">${tx(q.type==='bos'?'q_minis':'q_sublist')}</h3>`
     +(kids.length?kids.map(k=>vCard(k,level+1,children,ecoMap)).join(''):`<p class="note">${tx(q.type==='bos'?'q_nokids':'q_nochildren')}</p>`)
-    +`<div class="bar2">${q.type==='bos'?`<button type="button" class="b s" data-a="addm" ${d}>${tx('q_addm')}</button>`:''}
+    +`<form class="row" ${d} autocomplete="off"><input type="text" maxlength="120" placeholder="${esc(tx(qPh))}" aria-label="${esc(tx(qPh))}" required><button class="b s">${tx('add')}</button></form>`
+    +`<div class="bar2">${addBtns}
       <button type="button" class="b s push" data-a="edq" ${d}>${tx('edit')}</button>
       <button type="button" class="b s" data-a="delq" ${d}>${tx('del')}</button></div>`}
 

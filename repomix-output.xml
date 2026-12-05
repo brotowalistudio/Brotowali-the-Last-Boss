@@ -208,32 +208,6 @@ const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
 </file>
 
-<file path="js/tampilan/tampil-setelan.js">
-function vSettings()
-⋮----
-const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>
-⋮----
-/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
-⋮----
-const rgb=h=>
-const hex=a=>
-const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
-const lum=h=>
-function applyTheme()
-⋮----
-const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
-⋮----
-/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
-// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
-function askNext()
-⋮----
-$('#dlg').oncancel=e=>
-⋮----
-$('#rf').onsubmit=e=>
-⋮----
-/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
-</file>
-
 <file path="js/tampilan/tampil-shop.js">
 function vShop(){ // Etalase: grid 2 kolom (kartu hadiah + tombol Beli); Riwayat: tab terpisah agar tidak memanjang ke bawah
 ⋮----
@@ -665,6 +639,32 @@ const isMonsterDone=m=>
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
 
+<file path="js/tampilan/tampil-setelan.js">
+function vSettings()
+⋮----
+const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>
+⋮----
+/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
+⋮----
+const rgb=h=>
+const hex=a=>
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
+const lum=h=>
+function applyTheme()
+⋮----
+const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
+⋮----
+/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
+function askNext()
+⋮----
+$('#dlg').oncancel=e=>
+⋮----
+$('#rf').onsubmit=e=>
+⋮----
+/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
+</file>
+
 <file path="js/data/skema.js">
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
@@ -765,12 +765,14 @@ function vFsLabos()
 const fsAuto=()=>
 // Membuka layar penuh form pembuatan atau pengubahan quest untuk kelima tipe
 function openQ(q,pre)
-// Merender form layar penuh quest dengan pemilih 5 tipe, induk valid, dan field khusus monster
+// Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
 function vFsQuest()
+⋮----
+const jalurInduk=k=>
 ⋮----
 const opt=(o,cur)=>
 ⋮----
-// Memvalidasi dan menyimpan perubahan form layar penuh termasuk hierarki quest dan langkah awal monster
+// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
 function fsSubmit(e)
 function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
 ⋮----
@@ -788,7 +790,7 @@ function hitungInfoMonsterWadah(daftarMonster)
 // Merender kartu quest secara rekursif untuk pohon empat tingkat serta baris khusus Monster
 function vCard(q,nest,children,ecoInfo)
 ⋮----
-// Merender isi kartu terbuka untuk Daily Quest maupun pohon turunan Bos, Mini Bos, dan Elite
+// Merender isi kartu terbuka untuk Daily Quest maupun wadah turunan Bos, Mini Bos, dan Elite
 function vBody(q,kids,children,nest)
 ⋮----
 cO=c=>
@@ -812,10 +814,6 @@ const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebV
 i.onchange=async()=>
 ⋮----
 if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
-⋮----
-if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
-⋮----
-if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
 ⋮----
 /* ===== 14. JALANKAN ===== */
 ⋮----

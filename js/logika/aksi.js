@@ -45,6 +45,7 @@ document.addEventListener('click',e=>{
     case 'newq':openQ();break;
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q)}break;
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
+    case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
     case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);syncTodayLog();commit()});break;
     case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=3){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
     case 'escr':if(ECO().escrowCoins>0)openEsc();break;
@@ -177,25 +178,6 @@ document.addEventListener('focusout',e=>{
   const el=e.target, d=el.dataset;
   if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
   if(d?.a==='ren'&&!el.value.trim()){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it)el.value=it.text}});
-document.addEventListener('input',e=>{
-  const el=e.target, d=el.dataset;
-  if(el.id==='bgc'){S.theme.bg=el.value;applyTheme();saveSoon()} // pratinjau langsung tanpa menutup color picker
-  if(el.id==='pric'){S.theme.pri=el.value;applyTheme();saveSoon()}
-  if(el.id==='nt')nd.text=el.value;
-  if(el.id==='qs'){
-    qSearch=el.value;questLim=PAGE;doneLim=PAGE;clearTimeout(qSearchTimer);
-    const x=$('#qsx');if(x)x.hidden=!qSearch;
-    qSearchTimer=setTimeout(()=>{qSearchTimer=0;const list=$('#ql');if(list)list.innerHTML=vQList()},140)}
-  if(el.id==='ns'){
-    nSearch=el.value;nLim=PAGE;clearTimeout(nSearchTimer);
-    const x=$('#nsx');if(x)x.hidden=!nSearch;
-    nSearchTimer=setTimeout(()=>{nSearchTimer=0;const list=$('#nl');if(list)list.innerHTML=vNotesList()},140)}
-  if(el.id==='pcs'){pcq=el.value;const l=$('#pcl'),x=$('#pcsx');if(l&&fs)l.innerHTML=pcatList(fs.g,pcq);if(x)x.hidden=!pcq}
-  if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value.trim()){it.text=el.value.trim();saveSoon()}} // judul item kosong tidak menimpa nama lama
-  if(d.a==='sn'){if(!draft?.shop?.[+d.n])return;draft.shop[+d.n].name=el.value}
-  if(d.a==='sp'){if(!draft?.shop?.[+d.n])return;draft.shop[+d.n].minutes=el.value;const sm=el.parentElement.querySelector('small');if(sm){const v=Math.round(+el.value),kv=clampN(Math.round(+draft.kurs)||ECO().kursGM,2,5);sm.textContent=v>=1&&v<=480?`${tx('s_min',v)} · ${tx('s_price',Math.round(v*kv*(v>60?1.25:1)))}`:''}}
-});
-
 document.addEventListener('submit',e=>{
   if(!e.target.matches('form.row'))return;
   e.preventDefault();
@@ -203,7 +185,11 @@ document.addEventListener('submit',e=>{
   if(!q||!v)return;
   if(q.type==='daily'){
     q.items.push({id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false});
-  }else if(q.type==='bos'||q.type==='mini'||q.type==='elite'){
+  }else if(q.type==='bos'){
+    S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'mini',status:'belum',parentId:q.id,isLocked:false,aturanLama:false,items:[]});
+  }else if(q.type==='mini'){
+    S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'elite',status:'belum',parentId:q.id,isLocked:false,aturanLama:false,items:[]});
+  }else if(q.type==='elite'){
     S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'monster',status:'belum',parentId:q.id,minutes:15,difficulty:'easy',done:false,paid:false,isLocked:false,aturanLama:false,items:[]});
   }
   inp.value='';

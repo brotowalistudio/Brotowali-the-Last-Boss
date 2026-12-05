@@ -441,6 +441,24 @@ fs_steps::Langkah (satu per baris, opsional)::Steps (one per line, optional)
 fs_stepsp::Contoh: Kerangka laporan::e.g. Outline the report
 fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
 fs_stepsd::Tiap langkah bernilai 10 koin. Ubah lewat tombol Atur di kartu.::Each step is worth 10 coins. Change it with the Arrange button on the card.
+q_add_mini::+ Mini Bos::+ Mini Boss
+q_add_elite::+ Elite::+ Elite
+q_add_mon::+ Monster::+ Monster
+q_ph_bos::Tambah Mini Bos cepat::Quick-add Mini Boss
+q_ph_mini::Tambah Elite Monster cepat::Quick-add Elite Monster
+q_ph_elite::Tambah Monster cepat::Quick-add Monster
+f_parent_mini::Bagian dari Bos (opsional)::Part of a Boss (optional)
+f_parent_elite::Bagian dari Mini Bos (opsional)::Part of a Mini Boss (optional)
+f_parent_monster::Bagian dari wadah (Bos / Mini Bos / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
+fs_steps_bos::Daftar Mini Bos awal (satu per baris, opsional)::Initial Mini Bosses (one per line, optional)
+fs_stepsp_bos::Contoh: Riset materi bab 1::e.g. Research chapter 1
+fs_stepsn_bos::Tiap baris akan dibuat sebagai Mini Bos di dalam Bos ini.::Each line will be created as a Mini Boss inside this Boss.
+fs_steps_mini::Daftar Elite Monster awal (satu per baris, opsional)::Initial Elite Monsters (one per line, optional)
+fs_stepsp_mini::Contoh: Susun kerangka dan referensi::e.g. Draft outline and references
+fs_stepsn_mini::Tiap baris akan dibuat sebagai Elite Monster di dalam Mini Bos ini.::Each line will be created as an Elite Monster inside this Mini Boss.
+fs_steps_elite::Daftar Monster / langkah awal (satu per baris, opsional)::Initial Monsters / steps (one per line, optional)
+fs_stepsp_elite::Contoh: Baca 10 halaman pertama::e.g. Read the first 10 pages
+fs_stepsn_elite::Tiap baris dimulai sebagai Monster 15 menit, mudah. Ubah durasi & kesulitan pada barisnya.::Each line starts as a 15-minute easy Monster. Edit duration & difficulty on its row.
 hn_note::Catatan::Notes
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
