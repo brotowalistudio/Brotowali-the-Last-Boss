@@ -235,7 +235,22 @@ function dailyReset(){ // Daily Quest direset tiap ganti hari; hanya maju (jam p
   dq.forEach(q=>{q.items.forEach(i=>{i.done=false;i.paid=false;i.pri=false;i.sb=false;delete i.got});q.status='belum'});
   S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
-function delQuest(id){const q=Q(id),p=Q(q?.parentId);if(q?.photoIds)dropPhotos(q.photoIds);S.quests=S.quests.filter(x=>x.id!==id);S.quests.forEach(x=>{if(x.parentId===id)x.parentId=null});if(p){upd(p);payBosDiv(p)}}
+// Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
+function delQuest(id) {
+  const q = typeof id === 'object' && id !== null ? id : Q(id);
+  if (!q) return;
+  const daftarLeluhur = leluhur(q);
+  if (q.photoIds) dropPhotos(q.photoIds);
+  for (const anak of anakDari(q.id)) {
+    anak.parentId = null;
+  }
+  S.quests = S.quests.filter(x => x.id !== q.id);
+  for (const induk of daftarLeluhur) {
+    upd(induk);
+    if (induk.type === 'bos') payBosDiv(induk);
+  }
+  if (q.type === 'daily') syncTodayLog();
+}
 function commit(){save();render();askNext()}
 function resetUI(){
   resetPhotoUrls();clearTimeout(qSearchTimer);clearTimeout(nSearchTimer);qSearchTimer=0;nSearchTimer=0;
