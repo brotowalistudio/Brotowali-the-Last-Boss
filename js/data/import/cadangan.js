@@ -1,44 +1,41 @@
-function cekInvarianV2(v2State){
-  if(!isO(v2State)||v2State.v!==2){
-    throw new Error('Migrasi dibatalkan (Invarian Versi v2): versi state akhir harus bernilai 2.');
+// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
+// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
+function validasiInvarianState(state){
+  if(!isO(state)||state.v!==SCHEMA_VERSION){
+    throw new Error(`Migrasi dibatalkan (Invarian Versi): versi state akhir harus bernilai ${SCHEMA_VERSION}.`);
   }
-  if(!Array.isArray(v2State.quests)||!Array.isArray(v2State.chapters)||!Array.isArray(v2State.relik)||!isO(v2State.economy)){
-    throw new Error('Migrasi dibatalkan (Invarian Struktur v2): struktur inti v2 tidak lengkap.');
+  if(!Array.isArray(state.quests)||!Array.isArray(state.chapters)||!Array.isArray(state.relik)||!isO(state.economy)){
+    throw new Error('Migrasi dibatalkan (Invarian Struktur): struktur inti state tidak lengkap.');
   }
-  const questIds=new Set(v2State.quests.map(q=>q.id));
-  for(const q of v2State.quests){
+  const questIds=new Set(state.quests.map(q=>q.id));
+  for(const q of state.quests){
     if(q.parentId!==null&&q.parentId!==undefined){
       if(typeof q.parentId!=='string'||!q.parentId||q.parentId===q.id||!questIds.has(q.parentId)){
-        throw new Error(`Migrasi dibatalkan (Invarian Induk v2): quest "${q.title||q.id}" memiliki parentId yatim "${q.parentId}".`);
+        throw new Error(`Migrasi dibatalkan (Invarian Induk): quest "${q.title||q.id}" memiliki parentId yatim "${q.parentId}".`);
       }
     }
   }
   return true;
 }
 
+// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
 async function imp(raw){try{
   const o=JSON.parse(raw);if(!isO(o))throw new Error(tx('imp_bad'));
   if('format' in o&&o.format!=='btlb-backup')throw new Error(tx('imp_bad'));
   const wrapped=o.format==='btlb-backup';
-  if(wrapped&&(!isO(o.state)||!isO(o.photos)||(o.version!==1&&o.version!==2)))throw new Error(tx('imp_bad'));
+  if(wrapped&&(!isO(o.state)||!isO(o.photos)||(o.version!==1&&o.version!==SCHEMA_VERSION)))throw new Error(tx('imp_bad'));
   const source=wrapped?o.state:o;
   if(!Array.isArray(source.quests)||!Array.isArray(source.shop)||!isO(source.profile))throw new Error(tx('imp_bad'));
 
   const rawStateVer=source.v===undefined?(wrapped?o.version:1):Number(source.v);
-  if(!Number.isInteger(rawStateVer)||rawStateVer<1||rawStateVer>2)throw new Error(tx('imp_bad'));
-  if(wrapped&&o.version===1&&rawStateVer>2)throw new Error(tx('imp_bad'));
+  if(!Number.isInteger(rawStateVer)||rawStateVer<1||rawStateVer>SCHEMA_VERSION)throw new Error(tx('imp_bad'));
+  if(wrapped&&o.version===1&&rawStateVer>SCHEMA_VERSION)throw new Error(tx('imp_bad'));
 
   // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-  let f;
-  if((wrapped&&o.version===1)||rawStateVer<2){
-    const v1Source={...source,v:1};
-    const migrated=migrasiV1keV2(v1Source);
-    f=fix(mg(migrated));
-  }else{
-    const v2Source={...source,v:2};
-    f=fix(mg(v2Source));
-  }
-  cekInvarianV2(f);
+  const versionedSource={...source,v:rawStateVer};
+  const migrated=rawStateVer<SCHEMA_VERSION?migrasiState(versionedSource):versionedSource;
+  const f=fix(mg(migrated));
+  validasiInvarianState(f);
 
   const photos=[],photoIds=allPhotoIds(f);
   if(wrapped){
@@ -118,7 +115,7 @@ async function importCandidate(candidate,merge){
 function applyMerge(f){
   const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
-  const R=v2Rules();
+  const R=defaultRules();
 
   // 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
   if(!Array.isArray(S.chapters))S.chapters=[];

@@ -1,4 +1,5 @@
-async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca, migrasi, atau invarian masuk mode pemulihan tanpa menimpa data lama
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot(){
   if(booting)return;
   booting=true;storageReady=false;
   try{
@@ -8,19 +9,28 @@ async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca, mig
       idb.addEventListener('close',()=>markAppOutdated(),{once:true})}
     let stored=await BTLBDB.loadState();
 
-    // Sebelum S = fix(mg(stored)): periksa apakah ada state tersimpan dan versinya masih v1 (< 2)
+    // Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
     if(stored&&typeof stored==='object'&&!Array.isArray(stored)){
-      const currentVersion=Number(stored.v||1);
-      if(!Number.isFinite(currentVersion)||currentVersion<2){
+      const currentVersion=Number(stored.v===undefined?1:stored.v);
+      if(!Number.isInteger(currentVersion)||currentVersion<1||currentVersion>SCHEMA_VERSION){
+        throw new Error(`Versi skema state tersimpan tidak didukung: ${stored.v}.`);
+      }
+      if(currentVersion<SCHEMA_VERSION){
         // Transaksi atomik tunggal:
-        // simpan klona v1 ke 'snapshot-v1' -> jalankan migrasiV1keV2 (termasuk cekInvarianState) -> simpan hasil ke 'app_state'
-        stored=await BTLBDB.atomicUpdate(rawV1=>migrasiV1keV2(rawV1));
+        // simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+        stored=await BTLBDB.atomicUpdate(rawState=>migrasiState(rawState));
       }
     }else if(stored==null){
       // User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
       const legacy=readLegacyRaw();
       if(legacy){
-        const initial=Number(legacy.v||1)<2?migrasiV1keV2(legacy):fix(mg(legacy));
+        const legacyVersion=Number(legacy.v===undefined?1:legacy.v);
+        if(!Number.isInteger(legacyVersion)||legacyVersion<1||legacyVersion>SCHEMA_VERSION){
+          throw new Error(`Versi skema state lama tidak didukung: ${legacy.v}.`);
+        }
+        const initial=legacyVersion<SCHEMA_VERSION
+          ?migrasiState(legacy)
+          :fix(mg(legacy));
         await BTLBDB.putState(JSON.parse(JSON.stringify(initial)));
         stored=initial;
       }

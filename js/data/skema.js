@@ -1,13 +1,15 @@
+// @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-function v2Rules(){ // membaca aturan default v2 langsung dari Economy.V2 (tanpa hardcode angka aturan)
-  const V2=(typeof Economy!=='undefined'&&Economy&&typeof Economy.V2==='object'&&Economy.V2)?Economy.V2:{};
-  const shop=V2.shop&&typeof V2.shop==='object'?V2.shop:{};
-  const daily=V2.daily&&typeof V2.daily==='object'?V2.daily:{};
-  const monster=V2.monster&&typeof V2.monster==='object'?V2.monster:{};
-  const bonus=V2.bonus&&typeof V2.bonus==='object'?V2.bonus:{};
-  const streak=V2.streak&&typeof V2.streak==='object'?V2.streak:{};
-  const inflation=V2.inflation&&typeof V2.inflation==='object'?V2.inflation:{};
+// Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
+function defaultRules(){
+  const RULES=(typeof Economy!=='undefined'&&Economy&&typeof Economy.RULES==='object'&&Economy.RULES)?Economy.RULES:{};
+  const shop=RULES.shop&&typeof RULES.shop==='object'?RULES.shop:{};
+  const daily=RULES.daily&&typeof RULES.daily==='object'?RULES.daily:{};
+  const monster=RULES.monster&&typeof RULES.monster==='object'?RULES.monster:{};
+  const bonus=RULES.bonus&&typeof RULES.bonus==='object'?RULES.bonus:{};
+  const streak=RULES.streak&&typeof RULES.streak==='object'?RULES.streak:{};
+  const inflation=RULES.inflation&&typeof RULES.inflation==='object'?RULES.inflation:{};
   const monsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[15,25,30,45];
   const monsterLegacyMinutes=Array.isArray(monster.legacyMinutes)&&monster.legacyMinutes.length?[...monster.legacyMinutes]:[5,10];
   const validMinutes=[...monsterMinutes,...monsterLegacyMinutes];
@@ -41,9 +43,9 @@ function v2Rules(){ // membaca aturan default v2 langsung dari Economy.V2 (tanpa
   };
 }
 const DEF=()=>{
-  const R=v2Rules();
+  const R=defaultRules();
   return{
-    v:2,
+    v:SCHEMA_VERSION,
     startedAt:today(),
     lang:'id',
     notes:[],
@@ -110,7 +112,7 @@ function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data ter
 const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
 const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=2; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
 function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
-  const R=v2Rules();
+  const R=defaultRules();
   q.items.forEach(i=>{
     if(q.type==='daily'){i.coins=clampN(Math.round(Number(i.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins);i.star=i.star===true;i.pri=i.paid&&i.pri===true;i.sb=i.paid&&i.sb===true;delete i.minutes;delete i.difficulty;delete i.paidDay;
       if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
@@ -123,7 +125,7 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
   if(t.type!=='bos')delete t.divPaid}
 
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
-  const R=v2Rules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
+  const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
   const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
     dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()

@@ -1,3 +1,4 @@
+// @tugas: Migrasi state antarversi skema dan validasi invarian migrasi
 function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
   if(!isO(v1State)||!isO(v2State)){
     throw new Error('Migrasi dibatalkan (Invarian Struktur): data v1 atau hasil migrasi v2 tidak berbentuk objek yang valid.');
@@ -80,7 +81,8 @@ function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi
   return true;
 }
 
-function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v:2, tanpa mutasi input, dan tervalidasi invarian
+// Mengubah state skema 1 menjadi skema 2 tanpa memutasi input dan memeriksa invarian hasil.
+function migrasiV1keV2(state){
   if(!isO(state)){
     throw new Error('Migrasi dibatalkan: data sumber tidak valid.');
   }
@@ -89,10 +91,10 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
   };
 
   // Aturan 1: Idempotensi — data yang sudah v: 2 dikembalikan utuh tanpa mengubah isi, urutan, maupun nilai sedikit pun
-  if(state.v===2)return clone(state);
+  if(state.v===SCHEMA_VERSION)return clone(state);
 
   const rawCopy=clone(state);
-  const R=v2Rules();
+  const R=defaultRules();
   const num=v=>typeof v==='number'&&Number.isFinite(v);
   const dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
   const idc=v=>typeof v==='string'?v.replace(/[^\w.-]/g,'_').slice(0,60):'';
@@ -439,9 +441,36 @@ function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v
   }
 
   // 4. Tandai versi 2, rapikan dengan fix(), lalu jalankan pemeriksaan invarian ketat sebelum mengembalikan hasil
-  rawCopy.v=2;
+  rawCopy.v=SCHEMA_VERSION;
   const hasilV2=fix(rawCopy);
   cekInvarianState(state,hasilV2);
   return hasilV2;
+}
+
+const MIGRATIONS = {
+  1: migrasiV1keV2
+};
+
+// Menerapkan migrasi berurutan pada state hingga mencapai SCHEMA_VERSION tanpa mengubah input.
+function migrasiState(state){
+  if(!isO(state))throw new Error('Migrasi dibatalkan: data sumber tidak valid.');
+  const version=state.v===undefined?1:Number(state.v);
+  if(!Number.isInteger(version)||version<1||version>SCHEMA_VERSION){
+    throw new Error(`Migrasi dibatalkan: versi skema ${state.v} tidak didukung.`);
+  }
+  let current=state.v===version?state:{...state,v:version};
+  while(current.v<SCHEMA_VERSION){
+    const fromVersion=current.v;
+    const migration=MIGRATIONS[fromVersion];
+    if(typeof migration!=='function'){
+      throw new Error(`Migrasi dibatalkan: migrasi skema ${fromVersion} tidak tersedia.`);
+    }
+    const next=migration(current);
+    if(!isO(next)||next.v!==fromVersion+1){
+      throw new Error(`Migrasi dibatalkan: migrasi skema ${fromVersion} menghasilkan versi yang tidak valid.`);
+    }
+    current=next;
+  }
+  return current;
 }
 

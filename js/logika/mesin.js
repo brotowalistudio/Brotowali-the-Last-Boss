@@ -1,3 +1,4 @@
+// @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>S.quests.find(q=>q.id===id);
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 
@@ -25,7 +26,7 @@ function hitungBonusMini(q){
   if(typeof Economy!=='undefined'&&Economy&&typeof Economy.bonusMini==='function'){
     return Economy.bonusMini(totalDasar,{aturanLama:pakaiAturanLama});
   }
-  const R=v2Rules();
+  const R=defaultRules();
   return pakaiAturanLama
     ?clampN(Math.round(totalDasar*0.2),20,R.maxMiniBonus)
     :Math.min(R.maxMiniBonus,Math.round(totalDasar*0.15));

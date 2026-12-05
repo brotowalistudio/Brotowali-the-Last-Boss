@@ -3,7 +3,7 @@ const BTLBDB = (() => {
   const NAME = 'BTLB_Database';
   const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
   const STATE_KEY = 'app_state';
-  const SNAPSHOT_V1_KEY = 'snapshot-v1';
+  const SNAPSHOT_MIGRASI_KEY = 'snapshot-migrasi';
   const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
 
   let db = null;
@@ -77,13 +77,14 @@ const BTLBDB = (() => {
     return request('state', 'readwrite', s => s.put(data, STATE_KEY));
   }
 
-  function getSnapshotV1() {
-    return request('state', 'readonly', s => s.get(SNAPSHOT_V1_KEY));
+  // Membaca salinan state awal yang disimpan sebelum migrasi.
+  function getMigrationSnapshot() {
+    return request('state', 'readonly', s => s.get(SNAPSHOT_MIGRASI_KEY));
   }
 
   // Transaksi atomik tunggal:
-  // 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiV1keV2):
-  //    baca 'app_state' -> simpan structuredClone ke 'snapshot-v1' (jika belum ada) ->
+  // 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiState):
+  //    baca 'app_state' -> simpan structuredClone ke 'snapshot-migrasi' (jika belum ada) ->
   //    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
   // 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
   //    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
@@ -126,7 +127,7 @@ const BTLBDB = (() => {
       if (isMutator) {
         const reqActive = sStore.get(STATE_KEY);
         const reqLegacy = sStore.get(LEGACY_STATE_KEY);
-        const reqSnap = sStore.get(SNAPSHOT_V1_KEY);
+        const reqSnap = sStore.get(SNAPSHOT_MIGRASI_KEY);
         let pendingReads = 3;
 
         const onReadDone = () => {
@@ -141,7 +142,7 @@ const BTLBDB = (() => {
               throw new Error('Migrasi dibatalkan: data v1 tidak ditemukan atau rusak.');
             }
 
-            // Salin data mentah v1 dengan structuredClone sebelum dimutasi/dimigrasi
+            // Salin state mentah dengan structuredClone sebelum dimutasi/dimigrasi
             const snapshotClone = cloneValue(currentRaw);
             const workingClone = cloneValue(currentRaw);
 
@@ -151,10 +152,10 @@ const BTLBDB = (() => {
               throw new Error('Migrasi dibatalkan: hasil migrasi tidak valid.');
             }
 
-            // Simpan ke 'snapshot-v1' HANYA jika belum ada agar cadangan v1 pertama tetap utuh
+            // Simpan ke 'snapshot-migrasi' HANYA jika belum ada agar salinan awal tetap utuh
             const snapshotExists = reqSnap.result !== undefined && reqSnap.result !== null;
             if (!snapshotExists && options.saveSnapshot !== false) {
-              sStore.put(snapshotClone, SNAPSHOT_V1_KEY);
+              sStore.put(snapshotClone, SNAPSHOT_MIGRASI_KEY);
             }
 
             // Tulis hasil migrasi v2 ke kunci aktif 'app_state'
@@ -198,7 +199,7 @@ const BTLBDB = (() => {
     loadState,
     getState: loadState, // Alias agar pemanggil lama tetap kompatibel
     putState,
-    getSnapshotV1,
+    getMigrationSnapshot,
     putPhoto(id, blob) { return request('photos', 'readwrite', s => s.put(blob, id)); },
     putPhotos(entries) {
       const list = Array.isArray(entries) ? entries : [];

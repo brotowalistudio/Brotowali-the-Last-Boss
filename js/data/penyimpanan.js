@@ -1,3 +1,4 @@
+// @tugas: State global, penyimpanan, dan pengelolaan foto lokal
 const mg=raw=>merge(DEF(),raw);
 var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
 let rev=0, storageReady=false, bootFailed=false, booting=false, importing=false, storageFailed=false, saveFailed=false, appOutdated=false, storageFailureKey='save_recovery', storageFailureType='state', storageFailureDetail='', storageRetry=true;
@@ -109,16 +110,17 @@ function base64Blob(data,type){
   const raw=atob(data),bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   return new Blob([bytes],{type})}
+// Membuat cadangan state skema terkini beserta foto yang dirujuknya.
 async function backupJSON(){
   const rawCopy=JSON.parse(JSON.stringify(S));
-  const state=rawCopy.v===2?fix(rawCopy):migrasiV1keV2(rawCopy);
+  const state=rawCopy.v===SCHEMA_VERSION?fix(rawCopy):migrasiState(rawCopy);
   const photos={};
   for(const id of allPhotoIds(state)){
     const blob=await BTLBDB.getPhoto(id);
     if(!(blob instanceof Blob))throw new Error('Missing photo: '+id);
     photos[id]={type:blob.type||'image/jpeg',data:await blobBase64(blob)};
   }
-  return JSON.stringify({format:'btlb-backup',version:2,state,photos},null,2)}
+  return JSON.stringify({format:'btlb-backup',version:SCHEMA_VERSION,state,photos},null,2)}
 function gcPhotos(){
   if(appOutdated)return Promise.resolve();
   const keep=allPhotoIds(S);

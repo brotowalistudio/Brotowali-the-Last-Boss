@@ -6,7 +6,7 @@ const Economy = (() => {
     return Object.freeze(obj);
   }
 
-  const V2 = deepFreeze({
+  const RULES = deepFreeze({
     monster: {
       minutes: [15, 25, 30, 45],
       legacyMinutes: [5, 10],
@@ -120,7 +120,7 @@ const Economy = (() => {
 
   function koinMonster(menit, kesulitan, dalamKuota) {
     const m = Math.max(0, Number(menit) || 0);
-    const multMap = V2.monster.mult;
+    const multMap = RULES.monster.mult;
     let pengali = multMap.easy;
 
     if (kesulitan === 'medium') {
@@ -135,7 +135,7 @@ const Economy = (() => {
   // Menghitung kuota maksimal Monster 'hard' dalam satu wadah (Mini Bos, Bos, atau wadah harian Monster mandiri)
   function kuotaSulit(jumlahAnak) {
     const n = Math.max(0, Math.floor(Number(jumlahAnak) || 0));
-    const { ratio, minItems } = V2.monster.hardQuota;
+    const { ratio, minItems } = RULES.monster.hardQuota;
     if (n < minItems) return 0;
     return Math.max(1, Math.floor(n * ratio + 1e-9));
   }
@@ -145,7 +145,7 @@ const Economy = (() => {
   function tentukanPengali(daftarMonsterDalamWadah) {
     const daftar = Array.isArray(daftarMonsterDalamWadah) ? daftarMonsterDalamWadah : [];
     const batasKuota = kuotaSulit(daftar.length);
-    const multMap = V2.monster.mult;
+    const multMap = RULES.monster.mult;
     let terpakai = 0;
 
     return daftar.map(item => {
@@ -181,7 +181,7 @@ const Economy = (() => {
 
   // Menghitung bonus penyelesaian Mini Bos:
   // - Mode aturan lama v1 (opsi.aturanLama === true): 20% dari koinDasar, minimal 20, maksimal 300
-  // - Mode v2 (default): V2.bonus.mini.ratio (15%) dari koinDasar, maksimal V2.bonus.mini.max (300)
+  // - Mode default: RULES.bonus.mini.ratio (15%) dari koinDasar, maksimal RULES.bonus.mini.max (300)
   function bonusMini(koinDasar, opsi = {}) {
     const dasar = Number(koinDasar) || 0;
     if (dasar <= 0) return 0;
@@ -189,7 +189,7 @@ const Economy = (() => {
     if (aturanLama) {
       return Math.min(300, Math.max(20, roundHalfUp(0.20 * dasar)));
     }
-    const { ratio, max } = V2.bonus.mini;
+    const { ratio, max } = RULES.bonus.mini;
     return Math.min(max, roundHalfUp(ratio * dasar));
   }
 
@@ -204,13 +204,13 @@ const Economy = (() => {
     const bonusCair = Number(bonusMiniCair) || 0;
     const total = dasar + bonusCair;
     if (total <= 0) return 0;
-    const { ratio, max } = V2.bonus.bos;
+    const { ratio, max } = RULES.bonus.bos;
     return Math.min(max, roundHalfUp(ratio * total));
   }
 
   // Mengecek kelayakan pencairan bonus Mini Bos atau dividen Bos tanpa efek samping
   function cekBonus(jenis, syarat) {
-    const cfg = jenis === 'bos' ? V2.bonus.bos : V2.bonus.mini;
+    const cfg = jenis === 'bos' ? RULES.bonus.bos : RULES.bonus.mini;
     const s = syarat && typeof syarat === 'object' ? syarat : {};
 
     const menitTerbayar = Math.max(0, Number(s.menitTerbayar) || 0);
@@ -270,7 +270,7 @@ const Economy = (() => {
 
   // Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
   function hariBeruntun(streak, hariIni) {
-    const { missPenalty, minLevel } = V2.streak;
+    const { missPenalty, minLevel } = RULES.streak;
     const nAwal = streak && typeof streak === 'object' ? Number(streak.n) : NaN;
 
     if (!streak || typeof streak !== 'object' || !streak.last || !(nAwal >= minLevel)) {
@@ -308,7 +308,7 @@ const Economy = (() => {
   // Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
   function rasioStreak(hariBeruntunSebelumnya) {
     const hari = Math.max(0, Number(hariBeruntunSebelumnya) || 0);
-    const { bonusPerDay, maxBonus } = V2.streak;
+    const { bonusPerDay, maxBonus } = RULES.streak;
     const mentah = Math.round(bonusPerDay * hari * 1e6) / 1e6;
     return Math.min(maxBonus, mentah);
   }
@@ -322,7 +322,7 @@ const Economy = (() => {
 
   // Memisahkan koin tugas menjadi koinLangsung dan koinMenunggu berdasarkan plafon harian 600 menit
   function hitungPlafonHarian(menitTerpakaiHariIni, menitTugas, koinTugas) {
-    const plafon = V2.dailyCap.minutes;
+    const plafon = RULES.dailyCap.minutes;
     const terpakai = Math.max(0, Number(menitTerpakaiHariIni) || 0);
     const durasi = Math.max(0, Number(menitTugas) || 0);
     const koin = Math.max(0, roundHalfUp(Number(koinTugas) || 0));
@@ -369,7 +369,7 @@ const Economy = (() => {
     if (total <= 0) return [];
     if (Number.isNaN(parseTanggalUTC(tanggalAsal))) return [];
 
-    const { days, portion } = V2.escrow;
+    const { days, portion } = RULES.escrow;
     const cicilanDasar = Math.floor(total * portion + 1e-9);
     let teralokasi = 0;
     const jadwal = [];
@@ -426,9 +426,9 @@ const Economy = (() => {
     const m = Math.max(0, Number(menit) || 0);
     if (m <= 0) return { hargaDasar: 0, hargaAkhir: 0 };
 
-    const k = kurs === undefined || kurs === null ? V2.shop.defaultKurs : Math.max(0, Number(kurs) || 0);
+    const k = kurs === undefined || kurs === null ? RULES.shop.defaultKurs : Math.max(0, Number(kurs) || 0);
     const inflasi = Math.max(0, Number(persenInflasi) || 0);
-    const { longThreshold, longMult } = V2.shop;
+    const { longThreshold, longMult } = RULES.shop;
 
     const mentahDasar = m >= longThreshold ? (m * k * longMult) : (m * k);
     const hargaDasar = roundHalfUp(mentahDasar);
@@ -443,7 +443,7 @@ const Economy = (() => {
   // Menentukan batas kuota pembelian mingguan item Shop berdasarkan durasi menitnya
   function kuotaMingguanShop(menit) {
     const m = Math.max(0, Number(menit) || 0);
-    const { shortMaxMinutes, shortLimit, mediumMaxMinutes, mediumLimit, longLimit } = V2.shop.weeklyQuota;
+    const { shortMaxMinutes, shortLimit, mediumMaxMinutes, mediumLimit, longLimit } = RULES.shop.weeklyQuota;
     if (m < shortMaxMinutes) return shortLimit;
     if (m < mediumMaxMinutes) return mediumLimit;
     return longLimit;
@@ -474,7 +474,7 @@ const Economy = (() => {
 
     const msPerHari = 86400000;
     const selisihHari = Math.max(0, Math.round((utcNow - utcPasang) / msPerHari));
-    const jedaWajib = V2.shop.pinned.swapCooldownDays;
+    const jedaWajib = RULES.shop.pinned.swapCooldownDays;
 
     if (selisihHari >= jedaWajib) {
       return { bolehGanti: true, sisaHari: 0 };
@@ -504,7 +504,7 @@ const Economy = (() => {
   function targetInflasiRL(rl, hariSejakMulai) {
     const hari = Math.max(0, Number(hariSejakMulai) || 0);
     const nilaiRL = Math.max(0, Number(rl) || 0);
-    const { graceDays, rlFreeLimit, rlStepDays, stepPct, maxPct } = V2.inflation;
+    const { graceDays, rlFreeLimit, rlStepDays, stepPct, maxPct } = RULES.inflation;
 
     if (hari < graceDays || nilaiRL < rlFreeLimit) {
       return 0;
@@ -518,7 +518,7 @@ const Economy = (() => {
   function evaluasiInflasi(inflasiSaatIni, rlSaatIni, hariSejakMulai) {
     const saatIni = Math.max(0, Number(inflasiSaatIni) || 0);
     const targetInflasi = targetInflasiRL(rlSaatIni, hariSejakMulai);
-    const { maxStepPct } = V2.inflation;
+    const { maxStepPct } = RULES.inflation;
 
     const inflasiBaru = targetInflasi > saatIni
       ? Math.min(targetInflasi, saatIni + maxStepPct)
@@ -534,9 +534,9 @@ const Economy = (() => {
   // Mengecek apakah Saran Kurs (+1 tingkat) perlu ditampilkan setelah 2 evaluasi berturut-turut dengan RL >= 14
   function cekSaranKurs(riwayatRL, kursSaatIni) {
     const riwayat = Array.isArray(riwayatRL) ? riwayatRL : [];
-    const kurs = Number(kursSaatIni) || V2.shop.defaultKurs;
-    const { kursAdviceRlThreshold, kursAdviceConsecutiveEvals } = V2.inflation;
-    const kursMaks = Math.max(...V2.shop.kursOptions);
+    const kurs = Number(kursSaatIni) || RULES.shop.defaultKurs;
+    const { kursAdviceRlThreshold, kursAdviceConsecutiveEvals } = RULES.inflation;
+    const kursMaks = Math.max(...RULES.shop.kursOptions);
 
     if (riwayat.length >= kursAdviceConsecutiveEvals && kurs < kursMaks) {
       const evaluasiTerakhir = riwayat.slice(-kursAdviceConsecutiveEvals);
@@ -687,8 +687,8 @@ const Economy = (() => {
       ? 60
       : Math.max(1, Math.floor(Number(opt.maksHari) || 60));
     const kursAwal = opt.kursAwal === undefined
-      ? V2.shop.defaultKurs
-      : Math.max(1, Math.round(Number(opt.kursAwal) || V2.shop.defaultKurs));
+      ? RULES.shop.defaultKurs
+      : Math.max(1, Math.round(Number(opt.kursAwal) || RULES.shop.defaultKurs));
     const jendelaPengeluaranHari = opt.jendelaPengeluaranHari === undefined
       ? 28
       : Math.max(1, Math.floor(Number(opt.jendelaPengeluaranHari) || 28));
@@ -729,7 +729,7 @@ const Economy = (() => {
         riwayatPengeluaranAktif.shift();
       }
 
-      if (activeDaysCount % V2.inflation.evalActiveDays === 0) {
+      if (activeDaysCount % RULES.inflation.evalActiveDays === 0) {
         const totalKeluarJendela = riwayatPengeluaranAktif.reduce((acc, v) => acc + v, 0);
         const rataPengeluaranHarian = riwayatPengeluaranAktif.length > 0
           ? totalKeluarJendela / riwayatPengeluaranAktif.length
@@ -786,7 +786,7 @@ const Economy = (() => {
   }
 
   return {
-    V2,
+    RULES,
    koinMonster,
     kuotaSulit,
     tentukanPengali,
