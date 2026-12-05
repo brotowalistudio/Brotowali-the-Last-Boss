@@ -83,333 +83,6 @@ This section contains the contents of the repository's files.
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
-<file path="js/data/import/cadangan.js">
-function cekInvarianV2(v2State)
-⋮----
-async function imp(raw)
-⋮----
-// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-⋮----
-async function remapImportedPhotos(candidate)
-⋮----
-const swap=list=>
-const remapEntity=ent=>
-⋮----
-async function importCandidate(candidate,merge)
-⋮----
-function applyMerge(f)
-⋮----
-const eq=(a,b)=>
-const norm=v=>
-⋮----
-// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
-⋮----
-// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
-⋮----
-// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
-⋮----
-// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
-⋮----
-// Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
-⋮----
-// 4. Gabungkan Shop & remapping shopIdMap
-⋮----
-// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
-⋮----
-// 6. Gabungkan Profil
-⋮----
-// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
-const remapRefId=id=>
-const mLog=(cur,inc)=>
-</file>
-
-<file path="js/data/migrasi.js">
-function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
-⋮----
-const num=v=>
-⋮----
-// 1. Total Uang Sama: saldo v1 + escrow v1 === saldo v2
-⋮----
-// 2. Total Tugas Non-Daily Sama: (quest v1 non-daily) + (seluruh item di dalam quest v1 non-daily) === quest v2 non-daily
-⋮----
-// 3. Tidak Ada parentId Yatim: setiap quest v2 yang punya parentId harus menunjuk ke ID quest yang ada di v2
-⋮----
-// 4. Penanda Migrasi v1 -> v2 wajib tercatat pada S.economy
-⋮----
-// 5. Validasi boolean aturanLama pada seluruh quest & sub-item, serta proteksi anti-grandfather untuk Mini Bos selesai
-⋮----
-function migrasiV1keV2(state){ // migrasi murni data v1 -> v2: idempoten untuk v:2, tanpa mutasi input, dan tervalidasi invarian
-⋮----
-const clone=v=>
-⋮----
-// Aturan 1: Idempotensi — data yang sudah v: 2 dikembalikan utuh tanpa mengubah isi, urutan, maupun nilai sedikit pun
-⋮----
-const dk=v=>
-const idc=v=>
-const tsToDate=ts=>
-const dateToTs=dStr=>
-⋮----
-// 1. Pindahkan LABOS aktif & seluruh isi labosArchive ke array chapters v2
-⋮----
-// 2. Penandaan Grandfather (aturanLama) secara rekursif & Migrasi Quest v1 -> v2
-⋮----
-const telusuriAturanLamaRekursif=(daftar,indukSelesai=false)=>
-⋮----
-const allocQuestId=pref=>
-⋮----
-const hitungKoinV1Item=(itemsList,targetItem)=>
-⋮----
-// 3. Tandai migrasi v1 -> v2 selesai & cairkan seluruh sisa saldo escrow v1 ke saldo utama
-⋮----
-// 4. Tandai versi 2, rapikan dengan fix(), lalu jalankan pemeriksaan invarian ketat sebelum mengembalikan hasil
-</file>
-
-<file path="js/data/penyimpanan.js">
-const mg=raw=>
-var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
-⋮----
-function isDbClosingError(error)
-function markAppOutdated()
-⋮----
-// rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
-let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
-function queueWrite(write)
-function updateStorageAlert()
-function clearStorageFailure(type)
-function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
-function save()
-⋮----
-rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
-⋮----
-let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
-function saveSoon()
-function flushSave()
-let S=fix(DEF()), tab='home', nd={text:'',tag:''}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
-let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
-⋮----
-function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
-⋮----
-function itemPhotoIds(item)
-function allPhotoIds(s)
-function blobBase64(blob)
-⋮----
-reader.onload=()=>
-reader.onerror=()=>
-⋮----
-function base64Blob(data,type)
-async function backupJSON()
-function gcPhotos()
-function revokePhoto(id)
-function resetPhotoUrls()
-function dropPhotos(ids)
-function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
-⋮----
-function abandonNoteEdit()
-function commitPhotoList(base,next)
-function maxBySlot(slot)
-function draftBySlot(slot)
-function photoEditor(slot,ids)
-function photoView(ids)
-function hydratePhotos(root)
-function refreshPhotoBox(slot)
-function compressPhoto(file)
-⋮----
-const encode=(source,width,height)=>
-⋮----
-const fromDataUrl=()=>
-⋮----
-const fallback=()=>
-⋮----
-const cleanup=()=>
-image.onload=()=>
-image.onerror=()=>
-⋮----
-function trackAdded(id)
-async function onPhotoFile(input)
-function detachPhoto(slot,id)
-</file>
-
-<file path="js/data/skema.js">
-const pad=n=>
-const today=()=>
-function v2Rules(){ // membaca aturan default v2 langsung dari Economy.V2 (tanpa hardcode angka aturan)
-⋮----
-const DEF=()=>
-⋮----
-rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
-⋮----
-const $=s=>
-const uid=()=>
-const esc=s=>
-const isTodayTs=t=>
-const fmt=t=>
-function isO(v)
-function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data tersimpan (s); tipe yang tidak cocok dibuang
-⋮----
-const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
-const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=2; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
-function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
-⋮----
-if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
-⋮----
-function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
-⋮----
-function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
-⋮----
-const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
-dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()
-cap=n=>Math.min(MAXN,n), dk=v=>typeof v==='string'&&/^\d
-⋮----
-P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x==='string'?{name:x.slice(0,60),icon:''}:{name:sl(x.name,60),icon:hasI(x.icon)?x.icon:''}).filter(x=>x.name.trim()); // hobi lama (teks saja) dimigrasi jadi {name, icon}
-⋮----
-// 1. Sanitasi Relik v2 (maksimal 3 item; nama <= 120, alasan <= 600, yangDijaga <= 600, foto <= 1 item)
-⋮----
-// 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
-⋮----
-const t=n=>
-⋮----
-const lbx=x=>
-o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
-⋮----
-// 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
-⋮----
-// Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
-⋮----
-// Validasi khusus tipe monster: kesulitan & menit (5/10 hanya lolos jika legacy === true)
-⋮----
-isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'), // quest lama yang sudah jalan ikut terkunci
-⋮----
-// 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
-⋮----
-// 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
-⋮----
-if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now(); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
-⋮----
-// Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
-⋮----
-o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
-⋮----
-const ts=v=>
-⋮----
-// Sanitasi Antrean Koin Menunggu v2 (cicilan 25% H+1 s.d. H+4)
-⋮----
-// Sanitasi Buku Besar (ledger) v2
-⋮----
-dlEntries.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).slice(-730).forEach(([k,v])=>{dl[k]=v}); // simpan maksimal 730 hari terbaru (2 tahun) agar tidak tumbuh tanpa batas
-⋮----
-// Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
-⋮----
-o.rules.changedAt=num(o.rules.changedAt)&&o.rules.changedAt>0?Math.min(o.rules.changedAt,Date.now()):0; // tidak boleh di masa depan
-const hx=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h), dt=base.theme; // warna tema tidak valid kembali ke bawaan
-⋮----
-if('petAnim' in o.prefs){ // migrasi preferensi lama petAnim ke petMode
-⋮----
-const tsOk=(v,capMs)=>
-⋮----
-const kg=v=>
-⋮----
-const shp=a=>
-</file>
-
-<file path="js/ekonomi/economy.js">
-/* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
-⋮----
-function deepFreeze(obj)
-⋮----
-// Pembulatan setengah ke atas (half-up) yang aman dari galat floating-point JS
-function roundHalfUp(n)
-⋮----
-// Mengurai string tanggal kalender 'YYYY-MM-DD' menjadi milidetik tengah malam UTC murni
-function parseTanggalUTC(tglStr)
-⋮----
-// Menambahkan sejumlah hari kalender ke string 'YYYY-MM-DD' secara aman di UTC
-function tambahHariUTC(tglStr, jumlahHari)
-⋮----
-function koinMonster(menit, kesulitan, dalamKuota)
-⋮----
-// Menghitung kuota maksimal Monster 'hard' dalam satu wadah (Mini Bos, Bos, atau wadah harian Monster mandiri)
-function kuotaSulit(jumlahAnak)
-⋮----
-// Menentukan status kuota, pengali, dan koin tiap Monster dalam satu wadah tanpa memutasi array input.
-// Catatan domain: Monster mandiri (tanpa induk) nantinya dikelompokkan menjadi satu wadah per hari di Fase 5.
-function tentukanPengali(daftarMonsterDalamWadah)
-⋮----
-// Menghitung bonus penyelesaian Mini Bos:
-// - Mode aturan lama v1 (opsi.aturanLama === true): 20% dari koinDasar, minimal 20, maksimal 300
-// - Mode v2 (default): V2.bonus.mini.ratio (15%) dari koinDasar, maksimal V2.bonus.mini.max (300)
-function bonusMini(koinDasar, opsi = {})
-⋮----
-// Fungsi pendamping eksplisit untuk bonus Mini Bos aturan lama v1
-function bonusMiniLama(koinDasar)
-⋮----
-// Menghitung dividen penyelesaian Bos (10% dari koinDasar + bonusMiniCair, batas atas 1500)
-function dividenBos(koinDasar, bonusMiniCair = 0)
-⋮----
-// Mengecek kelayakan pencairan bonus Mini Bos atau dividen Bos tanpa efek samping
-function cekBonus(jenis, syarat)
-⋮----
-// Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
-function hariBeruntun(streak, hariIni)
-⋮----
-// Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
-function rasioStreak(hariBeruntunSebelumnya)
-⋮----
-// Menghitung nominal koin bonus streak dari koin Daily Prioritas (hanya cair jika minimal 1 Monster tuntas)
-function hitungBonusStreak(koinDailyPrioritas, hariBeruntunSebelumnya, adaMonsterTuntas)
-⋮----
-// Memisahkan koin tugas menjadi koinLangsung dan koinMenunggu berdasarkan plafon harian 600 menit
-function hitungPlafonHarian(menitTerpakaiHariIni, menitTugas, koinTugas)
-⋮----
-// Menjadwalkan pencairan Koin Menunggu menjadi 4 cicilan harian (25% per hari) untuk H+1 s.d. H+4
-function jadwalkanKoinMenunggu(jumlahKoin, tanggalAsal)
-⋮----
-// Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
-function cairkanKoinMenunggu(antreanMenunggu, hariIni)
-⋮----
-// Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
-function hargaItemShop(menit, kurs, persenInflasi = 0)
-⋮----
-// Menentukan batas kuota pembelian mingguan item Shop berdasarkan durasi menitnya
-function kuotaMingguanShop(menit)
-⋮----
-// Mengecek ketersediaan kuota mingguan item Shop
-function cekKuotaShop(menit, sudahBeliMingguIni = 0)
-⋮----
-// Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
-function cekGantiHadiahTersemat(tanggalPasang, hariIni)
-⋮----
-// Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
-function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian)
-⋮----
-// Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
-function targetInflasiRL(rl, hariSejakMulai)
-⋮----
-// Mengevaluasi perubahan inflasi RL secara asimetris (naik maks +10 poin/evaluasi, turun langsung ke target)
-function evaluasiInflasi(inflasiSaatIni, rlSaatIni, hariSejakMulai)
-⋮----
-// Mengecek apakah Saran Kurs (+1 tingkat) perlu ditampilkan setelah 2 evaluasi berturut-turut dengan RL >= 14
-function cekSaranKurs(riwayatRL, kursSaatIni)
-⋮----
-// Preset 4 profil pengguna untuk kalibrasi ekonomi mingguan (Bagian 4.7)
-function ambilPresetProfil(nama)
-⋮----
-// 2 Monster Sedang 30m/hari (90 koin/hari) × 7 hari = 630 koin/minggu
-⋮----
-// Kerja harian 180 menit (1 Sulit + 2 Sedang + 3 Mudah = 240) + 20 Daily prioritas + bonus Mini (36) + streak 4 hari (4) = 300/hari × 7 = 2.100 koin/minggu
-⋮----
-// Plafon penuh 600 menit/hari: 6×30m Sulit (360) + 12×30m Sedang (540) + 2×30m Mudah (60) = 960 dasar + 15% bonus Mini (144) = 1.104/hari × 7 = 7.728 koin/minggu
-⋮----
-// Default 'minimal': 1 Monster Mudah 15m/hari (15 koin/hari) × 7 hari = 105 koin/minggu
-⋮----
-// Menghitung simulasi pendapatan mingguan murni untuk preset ('minimal'|'ringan'|'sedang'|'intens') atau objek kustom
-function simulasiMingguan(profil)
-⋮----
-// Menyimulasikan perkembangan saldo, RL, Saran Kurs, dan inflasi evaluasi per 2 hari aktif untuk melihat ambang RL 21/28/35
-function simulasiAmbangRL(profil, opsi = {})
-⋮----
-function _ping()
-</file>
-
 <file path="js/ikon/ikon.js">
 const tx=(k,...a)=>
 const TP={get bos()
@@ -455,95 +128,6 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
-<file path="js/inti/boot.js">
-async function boot(){ // render pertama menunggu IndexedDB; kegagalan baca, migrasi, atau invarian masuk mode pemulihan tanpa menimpa data lama
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah ada state tersimpan dan versinya masih v1 (< 2)
-⋮----
-// Transaksi atomik tunggal:
-// simpan klona v1 ke 'snapshot-v1' -> jalankan migrasiV1keV2 (termasuk cekInvarianState) -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
-</file>
-
-<file path="js/inti/db.js">
-/* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
-⋮----
-const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
-⋮----
-const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
-⋮----
-const cloneValue = val =>
-⋮----
-function open()
-⋮----
-req.onupgradeneeded = () =>
-req.onsuccess = () =>
-⋮----
-db.onversionchange = () =>
-⋮----
-req.onerror = () =>
-⋮----
-function request(store, mode, fn)
-⋮----
-const run = base =>
-⋮----
-tx.oncomplete = () =>
-tx.onerror = () =>
-tx.onabort = () =>
-⋮----
-// Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
-function loadState()
-⋮----
-function putState(data)
-⋮----
-function getSnapshotV1()
-⋮----
-// Transaksi atomik tunggal:
-// 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiV1keV2):
-//    baca 'app_state' -> simpan structuredClone ke 'snapshot-v1' (jika belum ada) ->
-//    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
-// 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
-//    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
-function atomicUpdate(stateOrMutator, photosOrOptions, maybeOptions)
-⋮----
-const failAndAbort = err =>
-⋮----
-const onReadDone = () =>
-⋮----
-// Salin data mentah v1 dengan structuredClone sebelum dimutasi/dimigrasi
-⋮----
-// Jalankan mutator/migrasi (termasuk cekInvarianState) di dalam transaksi yang sama
-⋮----
-// Simpan ke 'snapshot-v1' HANYA jika belum ada agar cadangan v1 pertama tetap utuh
-⋮----
-// Tulis hasil migrasi v2 ke kunci aktif 'app_state'
-⋮----
-// Bersihkan kunci lama 'main' bila data berasal dari fallback tersebut
-⋮----
-reqActive.onerror = () =>
-reqLegacy.onerror = () =>
-reqSnap.onerror = () =>
-⋮----
-getState: loadState, // Alias agar pemanggil lama tetap kompatibel
-⋮----
-putPhoto(id, blob)
-putPhotos(entries)
-getPhoto(id)
-photoBytes(ids)
-delPhotos(ids)
-photoKeys()
-clearPhotos()
-</file>
-
-<file path="js/inti/konfig.js">
-const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
-</file>
-
 <file path="js/logika/aksi.js">
 case 'home':leave();tab='home';render();break; // tombol menu Beranda
 ⋮----
@@ -565,94 +149,6 @@ if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it&&el.value
 /* ===== 14. JALANKAN ===== */
 ⋮----
 if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
-<file path="js/logika/mesin.js">
-const Q=id=>
-let tt;function toast(m)
-⋮----
-/* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
-function addCoins(n,why)
-function prog(q,kids){ // progress Bos = item Bos + semua item Mini Bos di bawahnya
-⋮----
-function sync(q)
-⋮----
-else{q.status='belum';delete q.doneAt} // tanpa item dan tanpa Mini Bos: kembali ke Belum
-if(q.type!=='daily'&&q.status!=='belum')q.isLocked=true} // Bos/Mini Bos mulai dikerjakan: menit dan kesulitan item terkunci
-function hitungBonusMini(q)
-function upd(x){const was=x.status;sync(x);if(was!=='selesai'&&x.status==='selesai')done(x);else if(was==='selesai'&&x.status!=='selesai'){delete x.doneAt;if(x.bonusState==='pending'){delete x.bonusState;delete x.bonus;x.bonusStatus='none';x.bonusAmount=0}}} // uncheck: tanggal selesai dibuang agar arsip Perjalanan tidak salah bulan
-function syncTodayLog(){ // rekaman hari berjalan diperbarui langsung (centang, uncheck, tambah, hapus item Daily)
-⋮----
-function syncAll(x)
-/* ===== 7b. EKONOMI: nilai item, bonus, streak, escrow, harga Shop, inflasi mingguan ===== */
-const DIF={easy:1,medium:1.5,hard:2}, ECO=()=>
-const hq=q=>{const t=q.items.length;return t>=3?Math.max(1,Math.floor(t*.3)):Math.floor(t*.3)}; // kuota item Sulit per Bos/Mini Bos (maks 30%)
-function mult(q,it){if(it.difficulty!=='hard')return DIF[it.difficulty]||1;let n=0;for(const x of q.items)if(x.difficulty==='hard'&&++n&&x===it)return n<=hq(q)?2:1.5;return 1.5} // Sulit melebihi kuota dihitung Sedang
-const koinItem=(q,it)=>
-const isLk=q=>!!(q.isLocked||Q(q.parentId)?.isLocked); // Bos aktif juga mengunci Mini Bos di dalamnya
-function tEntry()
-function earn(n,why,mins,hold){if(!(n>0))return;const E=ECO(); // satu-satunya pintu koin masuk: saldo aktif atau escrow (tidak pernah ada potongan)
-⋮----
-const over=()=>tEntry().completedMinutes>600; // plafon wajar 10 jam per hari
-const dItems=()=>
-function prio(){const L=dItems(),ids=new Set(L.filter(i=>i.pri).slice(0,3).map(i=>i.id));for(const i of L.filter(i=>i.star)){if(ids.size>=3)break;ids.add(i.id)}for(const i of L){if(ids.size>=3)break;ids.add(i.id)}return ids} // bintang dulu, sisanya diisi dari urutan teratas
-const sNow=()=>{const s=ECO().streak,t=today();return Math.min(.25,.05*(s.last===t?s.n-1:s.last===prevDay(t)?s.n:0))}; // +5% per hari beruntun sebelumnya, maks +25%
-const act15=()=>
-function settleStreak(late){if(!act15())return;const r=sNow();let tot=0;dItems().forEach(i=>{if(i.done&&i.pri&&!i.sb){i.sb=true;const b=Math.round(i.coins*r);if(b>0){earn(b,tx('st_bonus')+i.text);tot+=b}}});if(tot>0){const m='+'+tot+' '+tx('coin_u')+' ('+tx('st_bonus').replace(/:\s*$/,'')+')';if(late)setTimeout(()=>toast(m),900);else toast(m)}} // cairkan selisih bonus streak; satu toast gabungan, ditunda bila koin utama baru masuk
-function payDaily(it){const full=prio().has(it.id)&&dItems().filter(i=>i.pri).length<3,v=full?it.coins:1; // v = koin aktual; sama dengan yang dihitung pratinjau (dv)
-⋮----
-function payItem(q,it){const h=tEntry(),v=koinItem(q,it),hold=(h.completedMinutes+it.minutes)>600; // lewat 600 menit: koin masuk escrow; catat paidDay agar penghapusan hari lain tidak memotong menit hari ini
-⋮----
-function payBosDiv(p){ // cairkan dividen Bos 30% dari total bonus Mini Bos (15-1500) bila semua bonus Mini Bos sudah cair dan total bonus > 0
-⋮----
-function payBonus(x)
-const basePrice=x=>
-const price=x=>
-const wkLimit=x=>
-const monK=k=>{const[y,m,d]=k.split('-').map(Number);return dayShift(k,-((new Date(y,m-1,d).getDay()+6)%7))}; // Senin pekan ini
-const monTs=k=>
-const wkLeft=x=>
-const RL_FREE=21, rlPct=rl=>rl<RL_FREE?0:Math.min(100,(Math.floor((rl-RL_FREE)/7)+1)*10); // rl = hari pendapatan yang tertahan sebagai saldo; bebas inflasi sampai 3 minggu, lalu +10% tiap 7 hari tambahan (maks 100%)
-⋮----
-for(let i=7;i>=1;i--){const h=m.get(dayShift(t,-i));if(h)prev=h.closingBalance;sum+=prev} // hari tanpa catatan membawa saldo terakhir
-const w=clampN((Date.now()-E.firstUsedAt)/6048e5,1,4),f4=dayShift(t,-28); // jendela pendapatan kontinu 1-4 minggu: tidak ada lonjakan saat masa tenggang berakhir
-⋮----
-const denom=Math.min(w*7,Math.max(4,activeDays)); // pembagi hari aktif minimal 4 hari agar kembali aktif setelah vakum panjang tidak memicu lonjakan inflasi mendadak
-const e=inWin.reduce((a,h)=>a+h.earnedCoins,0)/denom, rl=e<=0?0:(sum/7)/e; // TWAB7 / pendapatan harian rata-rata aktif
-⋮----
-if(k<=E.lastMondayEval&&E.rlv===RLV)return false; // sekali per Senin baru (dan sekali lagi setelah rumus RL diperbarui)
-⋮----
-E.currentInflationPct=Date.now()-E.firstUsedAt<14*864e5?0:rlPct(rl); // masa tenggang 2 minggu = 0%
-⋮----
-function selChange(el,d)
-const starB=(q,it)=>
-const dv=(it,pr)=>it.paid?(it.got||(it.pri?it.coins:1)):(pr.has(it.id)?it.coins:1); // koin yang tampil = koin yang benar-benar cair (item sudah dibayar) atau yang akan cair
-const dRow=(q,it,pr)=>
-⋮----
-const escBar=()=>
-⋮----
-function done(x){ // dipanggil saat quest baru saja selesai
-⋮----
-if(x.type==='bos')payBosDiv(x); // jangan kunci divPaid jika total bonus Mini Bos 0 atau masih ada Mini Bos pending
-⋮----
-const dayShift=(k,n)=>
-function dailyReset(){ // Daily Quest direset tiap ganti hari; hanya maju (jam perangkat mundur tidak mereset hari berjalan); evaluasi harga tiap Senin baru
-⋮----
-const dq=S.quests.filter(q=>q.type==='daily'), L=dq.flatMap(q=>q.items); // rekam hasil hari yang baru berakhir
-if(L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length}; // hanya hari terakhir yang dibuka dicatat; hari vakum tetap "tanpa data" agar konsistensi bulanan tidak anjlok
-⋮----
-S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
-const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
-⋮----
-function commit()
-function resetUI()
-⋮----
-open.clear();doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
-function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
-function gmSave(){ // validasi draft GM (kurs 2-5, durasi 1-480); perubahan langsung berlaku saat disimpan lalu terkunci 14 hari
-const bad=v=>
-⋮----
-/* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
 </file>
 
 <file path="js/pet/pet.js">
@@ -910,6 +406,526 @@ function story(){ // gabungkan seluruh data bulan terpilih menjadi prompt siap t
 function vJourney()
 ⋮----
 /* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
+</file>
+
+<file path="js/data/import/cadangan.js">
+// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
+// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
+function validasiInvarianState(state)
+⋮----
+// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
+async function imp(raw)
+⋮----
+// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
+⋮----
+async function remapImportedPhotos(candidate)
+⋮----
+const swap=list=>
+const remapEntity=ent=>
+⋮----
+async function importCandidate(candidate,merge)
+⋮----
+function applyMerge(f)
+⋮----
+const eq=(a,b)=>
+const norm=v=>
+⋮----
+// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
+⋮----
+// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
+⋮----
+// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
+⋮----
+// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
+⋮----
+// Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
+⋮----
+// 4. Gabungkan Shop & remapping shopIdMap
+⋮----
+// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
+⋮----
+// 6. Gabungkan Profil
+⋮----
+// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
+const remapRefId=id=>
+const mLog=(cur,inc)=>
+</file>
+
+<file path="js/data/migrasi.js">
+// @tugas: Migrasi state antarversi skema dan validasi invarian migrasi
+function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
+⋮----
+const num=v=>
+⋮----
+// 1. Total Uang Sama: saldo v1 + escrow v1 === saldo v2
+⋮----
+// 2. Total Tugas Non-Daily Sama: (quest v1 non-daily) + (seluruh item di dalam quest v1 non-daily) === quest v2 non-daily
+⋮----
+// 3. Tidak Ada parentId Yatim: setiap quest v2 yang punya parentId harus menunjuk ke ID quest yang ada di v2
+⋮----
+// 4. Penanda Migrasi v1 -> v2 wajib tercatat pada S.economy
+⋮----
+// 5. Validasi boolean aturanLama pada seluruh quest & sub-item, serta proteksi anti-grandfather untuk Mini Bos selesai
+⋮----
+// Mengubah state skema 1 menjadi skema 2 tanpa memutasi input dan memeriksa invarian hasil.
+function migrasiV1keV2(state)
+⋮----
+const clone=v=>
+⋮----
+// Aturan 1: Idempotensi — data yang sudah v: 2 dikembalikan utuh tanpa mengubah isi, urutan, maupun nilai sedikit pun
+⋮----
+const dk=v=>
+const idc=v=>
+const tsToDate=ts=>
+const dateToTs=dStr=>
+⋮----
+// 1. Pindahkan LABOS aktif & seluruh isi labosArchive ke array chapters v2
+⋮----
+// 2. Penandaan Grandfather (aturanLama) secara rekursif & Migrasi Quest v1 -> v2
+⋮----
+const telusuriAturanLamaRekursif=(daftar,indukSelesai=false)=>
+⋮----
+const allocQuestId=pref=>
+⋮----
+const hitungKoinV1Item=(itemsList,targetItem)=>
+⋮----
+// 3. Tandai migrasi v1 -> v2 selesai & cairkan seluruh sisa saldo escrow v1 ke saldo utama
+⋮----
+// 4. Tandai versi 2, rapikan dengan fix(), lalu jalankan pemeriksaan invarian ketat sebelum mengembalikan hasil
+⋮----
+// Menerapkan migrasi berurutan pada state hingga mencapai SCHEMA_VERSION tanpa mengubah input.
+function migrasiState(state)
+</file>
+
+<file path="js/data/penyimpanan.js">
+// @tugas: State global, penyimpanan, dan pengelolaan foto lokal
+const mg=raw=>
+var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
+⋮----
+function isDbClosingError(error)
+function markAppOutdated()
+⋮----
+// rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
+let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
+function queueWrite(write)
+function updateStorageAlert()
+function clearStorageFailure(type)
+function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
+function save()
+⋮----
+rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
+⋮----
+let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
+function saveSoon()
+function flushSave()
+let S=fix(DEF()), tab='home', nd={text:'',tag:''}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
+let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
+⋮----
+function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
+⋮----
+function itemPhotoIds(item)
+function allPhotoIds(s)
+function blobBase64(blob)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
+function base64Blob(data,type)
+// Membuat cadangan state skema terkini beserta foto yang dirujuknya.
+async function backupJSON()
+function gcPhotos()
+function revokePhoto(id)
+function resetPhotoUrls()
+function dropPhotos(ids)
+function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
+⋮----
+function abandonNoteEdit()
+function commitPhotoList(base,next)
+function maxBySlot(slot)
+function draftBySlot(slot)
+function photoEditor(slot,ids)
+function photoView(ids)
+function hydratePhotos(root)
+function refreshPhotoBox(slot)
+function compressPhoto(file)
+⋮----
+const encode=(source,width,height)=>
+⋮----
+const fromDataUrl=()=>
+⋮----
+const fallback=()=>
+⋮----
+const cleanup=()=>
+image.onload=()=>
+image.onerror=()=>
+⋮----
+function trackAdded(id)
+async function onPhotoFile(input)
+function detachPhoto(slot,id)
+</file>
+
+<file path="js/data/skema.js">
+// @tugas: Definisi dan normalisasi struktur state aplikasi
+const pad=n=>
+const today=()=>
+// Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
+function defaultRules()
+const DEF=()=>
+⋮----
+rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
+⋮----
+const $=s=>
+const uid=()=>
+const esc=s=>
+const isTodayTs=t=>
+const fmt=t=>
+function isO(v)
+function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data tersimpan (s); tipe yang tidak cocok dibuang
+⋮----
+const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
+const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=2; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
+function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
+⋮----
+if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
+⋮----
+function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
+⋮----
+function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
+⋮----
+const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
+dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()
+cap=n=>Math.min(MAXN,n), dk=v=>typeof v==='string'&&/^\d
+⋮----
+P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x==='string'?{name:x.slice(0,60),icon:''}:{name:sl(x.name,60),icon:hasI(x.icon)?x.icon:''}).filter(x=>x.name.trim()); // hobi lama (teks saja) dimigrasi jadi {name, icon}
+⋮----
+// 1. Sanitasi Relik v2 (maksimal 3 item; nama <= 120, alasan <= 600, yangDijaga <= 600, foto <= 1 item)
+⋮----
+// 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
+⋮----
+const t=n=>
+⋮----
+const lbx=x=>
+o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
+⋮----
+// 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
+⋮----
+// Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
+⋮----
+// Validasi khusus tipe monster: kesulitan & menit (5/10 hanya lolos jika legacy === true)
+⋮----
+isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'), // quest lama yang sudah jalan ikut terkunci
+⋮----
+// 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
+⋮----
+// 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
+⋮----
+if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now(); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
+⋮----
+// Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
+⋮----
+o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
+⋮----
+const ts=v=>
+⋮----
+// Sanitasi Antrean Koin Menunggu v2 (cicilan 25% H+1 s.d. H+4)
+⋮----
+// Sanitasi Buku Besar (ledger) v2
+⋮----
+dlEntries.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).slice(-730).forEach(([k,v])=>{dl[k]=v}); // simpan maksimal 730 hari terbaru (2 tahun) agar tidak tumbuh tanpa batas
+⋮----
+// Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
+⋮----
+o.rules.changedAt=num(o.rules.changedAt)&&o.rules.changedAt>0?Math.min(o.rules.changedAt,Date.now()):0; // tidak boleh di masa depan
+const hx=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h), dt=base.theme; // warna tema tidak valid kembali ke bawaan
+⋮----
+if('petAnim' in o.prefs){ // migrasi preferensi lama petAnim ke petMode
+⋮----
+const tsOk=(v,capMs)=>
+⋮----
+const kg=v=>
+⋮----
+const shp=a=>
+</file>
+
+<file path="js/ekonomi/economy.js">
+/* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
+⋮----
+function deepFreeze(obj)
+⋮----
+// Pembulatan setengah ke atas (half-up) yang aman dari galat floating-point JS
+function roundHalfUp(n)
+⋮----
+// Mengurai string tanggal kalender 'YYYY-MM-DD' menjadi milidetik tengah malam UTC murni
+function parseTanggalUTC(tglStr)
+⋮----
+// Menambahkan sejumlah hari kalender ke string 'YYYY-MM-DD' secara aman di UTC
+function tambahHariUTC(tglStr, jumlahHari)
+⋮----
+function koinMonster(menit, kesulitan, dalamKuota)
+⋮----
+// Menghitung kuota maksimal Monster 'hard' dalam satu wadah (Mini Bos, Bos, atau wadah harian Monster mandiri)
+function kuotaSulit(jumlahAnak)
+⋮----
+// Menentukan status kuota, pengali, dan koin tiap Monster dalam satu wadah tanpa memutasi array input.
+// Catatan domain: Monster mandiri (tanpa induk) nantinya dikelompokkan menjadi satu wadah per hari di Fase 5.
+function tentukanPengali(daftarMonsterDalamWadah)
+⋮----
+// Menghitung bonus penyelesaian Mini Bos:
+// - Mode aturan lama v1 (opsi.aturanLama === true): 20% dari koinDasar, minimal 20, maksimal 300
+// - Mode default: RULES.bonus.mini.ratio (15%) dari koinDasar, maksimal RULES.bonus.mini.max (300)
+function bonusMini(koinDasar, opsi = {})
+⋮----
+// Fungsi pendamping eksplisit untuk bonus Mini Bos aturan lama v1
+function bonusMiniLama(koinDasar)
+⋮----
+// Menghitung dividen penyelesaian Bos (10% dari koinDasar + bonusMiniCair, batas atas 1500)
+function dividenBos(koinDasar, bonusMiniCair = 0)
+⋮----
+// Mengecek kelayakan pencairan bonus Mini Bos atau dividen Bos tanpa efek samping
+function cekBonus(jenis, syarat)
+⋮----
+// Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
+function hariBeruntun(streak, hariIni)
+⋮----
+// Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
+function rasioStreak(hariBeruntunSebelumnya)
+⋮----
+// Menghitung nominal koin bonus streak dari koin Daily Prioritas (hanya cair jika minimal 1 Monster tuntas)
+function hitungBonusStreak(koinDailyPrioritas, hariBeruntunSebelumnya, adaMonsterTuntas)
+⋮----
+// Memisahkan koin tugas menjadi koinLangsung dan koinMenunggu berdasarkan plafon harian 600 menit
+function hitungPlafonHarian(menitTerpakaiHariIni, menitTugas, koinTugas)
+⋮----
+// Menjadwalkan pencairan Koin Menunggu menjadi 4 cicilan harian (25% per hari) untuk H+1 s.d. H+4
+function jadwalkanKoinMenunggu(jumlahKoin, tanggalAsal)
+⋮----
+// Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
+function cairkanKoinMenunggu(antreanMenunggu, hariIni)
+⋮----
+// Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
+function hargaItemShop(menit, kurs, persenInflasi = 0)
+⋮----
+// Menentukan batas kuota pembelian mingguan item Shop berdasarkan durasi menitnya
+function kuotaMingguanShop(menit)
+⋮----
+// Mengecek ketersediaan kuota mingguan item Shop
+function cekKuotaShop(menit, sudahBeliMingguIni = 0)
+⋮----
+// Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
+function cekGantiHadiahTersemat(tanggalPasang, hariIni)
+⋮----
+// Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
+function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian)
+⋮----
+// Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
+function targetInflasiRL(rl, hariSejakMulai)
+⋮----
+// Mengevaluasi perubahan inflasi RL secara asimetris (naik maks +10 poin/evaluasi, turun langsung ke target)
+function evaluasiInflasi(inflasiSaatIni, rlSaatIni, hariSejakMulai)
+⋮----
+// Mengecek apakah Saran Kurs (+1 tingkat) perlu ditampilkan setelah 2 evaluasi berturut-turut dengan RL >= 14
+function cekSaranKurs(riwayatRL, kursSaatIni)
+⋮----
+// Preset 4 profil pengguna untuk kalibrasi ekonomi mingguan (Bagian 4.7)
+function ambilPresetProfil(nama)
+⋮----
+// 2 Monster Sedang 30m/hari (90 koin/hari) × 7 hari = 630 koin/minggu
+⋮----
+// Kerja harian 180 menit (1 Sulit + 2 Sedang + 3 Mudah = 240) + 20 Daily prioritas + bonus Mini (36) + streak 4 hari (4) = 300/hari × 7 = 2.100 koin/minggu
+⋮----
+// Plafon penuh 600 menit/hari: 6×30m Sulit (360) + 12×30m Sedang (540) + 2×30m Mudah (60) = 960 dasar + 15% bonus Mini (144) = 1.104/hari × 7 = 7.728 koin/minggu
+⋮----
+// Default 'minimal': 1 Monster Mudah 15m/hari (15 koin/hari) × 7 hari = 105 koin/minggu
+⋮----
+// Menghitung simulasi pendapatan mingguan murni untuk preset ('minimal'|'ringan'|'sedang'|'intens') atau objek kustom
+function simulasiMingguan(profil)
+⋮----
+// Menyimulasikan perkembangan saldo, RL, Saran Kurs, dan inflasi evaluasi per 2 hari aktif untuk melihat ambang RL 21/28/35
+function simulasiAmbangRL(profil, opsi = {})
+⋮----
+function _ping()
+</file>
+
+<file path="js/inti/boot.js">
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
+⋮----
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+</file>
+
+<file path="js/inti/db.js">
+/* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
+⋮----
+const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
+⋮----
+const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
+⋮----
+const cloneValue = val =>
+⋮----
+function open()
+⋮----
+req.onupgradeneeded = () =>
+req.onsuccess = () =>
+⋮----
+db.onversionchange = () =>
+⋮----
+req.onerror = () =>
+⋮----
+function request(store, mode, fn)
+⋮----
+const run = base =>
+⋮----
+tx.oncomplete = () =>
+tx.onerror = () =>
+tx.onabort = () =>
+⋮----
+// Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
+function loadState()
+⋮----
+function putState(data)
+⋮----
+// Membaca salinan state awal yang disimpan sebelum migrasi.
+function getMigrationSnapshot()
+⋮----
+// Transaksi atomik tunggal:
+// 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiState):
+//    baca 'app_state' -> simpan structuredClone ke 'snapshot-migrasi' (jika belum ada) ->
+//    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
+// 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
+//    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
+function atomicUpdate(stateOrMutator, photosOrOptions, maybeOptions)
+⋮----
+const failAndAbort = err =>
+⋮----
+const onReadDone = () =>
+⋮----
+// Salin state mentah dengan structuredClone sebelum dimutasi/dimigrasi
+⋮----
+// Jalankan mutator/migrasi (termasuk cekInvarianState) di dalam transaksi yang sama
+⋮----
+// Simpan ke 'snapshot-migrasi' HANYA jika belum ada agar salinan awal tetap utuh
+⋮----
+// Tulis hasil migrasi v2 ke kunci aktif 'app_state'
+⋮----
+// Bersihkan kunci lama 'main' bila data berasal dari fallback tersebut
+⋮----
+reqActive.onerror = () =>
+reqLegacy.onerror = () =>
+reqSnap.onerror = () =>
+⋮----
+getState: loadState, // Alias agar pemanggil lama tetap kompatibel
+⋮----
+putPhoto(id, blob)
+putPhotos(entries)
+getPhoto(id)
+photoBytes(ids)
+delPhotos(ids)
+photoKeys()
+clearPhotos()
+</file>
+
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
+<file path="js/logika/mesin.js">
+// @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
+const Q=id=>
+let tt;function toast(m)
+⋮----
+/* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
+function addCoins(n,why)
+function prog(q,kids){ // progress Bos = item Bos + semua item Mini Bos di bawahnya
+⋮----
+function sync(q)
+⋮----
+else{q.status='belum';delete q.doneAt} // tanpa item dan tanpa Mini Bos: kembali ke Belum
+if(q.type!=='daily'&&q.status!=='belum')q.isLocked=true} // Bos/Mini Bos mulai dikerjakan: menit dan kesulitan item terkunci
+function hitungBonusMini(q)
+function upd(x){const was=x.status;sync(x);if(was!=='selesai'&&x.status==='selesai')done(x);else if(was==='selesai'&&x.status!=='selesai'){delete x.doneAt;if(x.bonusState==='pending'){delete x.bonusState;delete x.bonus;x.bonusStatus='none';x.bonusAmount=0}}} // uncheck: tanggal selesai dibuang agar arsip Perjalanan tidak salah bulan
+function syncTodayLog(){ // rekaman hari berjalan diperbarui langsung (centang, uncheck, tambah, hapus item Daily)
+⋮----
+function syncAll(x)
+/* ===== 7b. EKONOMI: nilai item, bonus, streak, escrow, harga Shop, inflasi mingguan ===== */
+const DIF={easy:1,medium:1.5,hard:2}, ECO=()=>
+const hq=q=>{const t=q.items.length;return t>=3?Math.max(1,Math.floor(t*.3)):Math.floor(t*.3)}; // kuota item Sulit per Bos/Mini Bos (maks 30%)
+function mult(q,it){if(it.difficulty!=='hard')return DIF[it.difficulty]||1;let n=0;for(const x of q.items)if(x.difficulty==='hard'&&++n&&x===it)return n<=hq(q)?2:1.5;return 1.5} // Sulit melebihi kuota dihitung Sedang
+const koinItem=(q,it)=>
+const isLk=q=>!!(q.isLocked||Q(q.parentId)?.isLocked); // Bos aktif juga mengunci Mini Bos di dalamnya
+function tEntry()
+function earn(n,why,mins,hold){if(!(n>0))return;const E=ECO(); // satu-satunya pintu koin masuk: saldo aktif atau escrow (tidak pernah ada potongan)
+⋮----
+const over=()=>tEntry().completedMinutes>600; // plafon wajar 10 jam per hari
+const dItems=()=>
+function prio(){const L=dItems(),ids=new Set(L.filter(i=>i.pri).slice(0,3).map(i=>i.id));for(const i of L.filter(i=>i.star)){if(ids.size>=3)break;ids.add(i.id)}for(const i of L){if(ids.size>=3)break;ids.add(i.id)}return ids} // bintang dulu, sisanya diisi dari urutan teratas
+const sNow=()=>{const s=ECO().streak,t=today();return Math.min(.25,.05*(s.last===t?s.n-1:s.last===prevDay(t)?s.n:0))}; // +5% per hari beruntun sebelumnya, maks +25%
+const act15=()=>
+function settleStreak(late){if(!act15())return;const r=sNow();let tot=0;dItems().forEach(i=>{if(i.done&&i.pri&&!i.sb){i.sb=true;const b=Math.round(i.coins*r);if(b>0){earn(b,tx('st_bonus')+i.text);tot+=b}}});if(tot>0){const m='+'+tot+' '+tx('coin_u')+' ('+tx('st_bonus').replace(/:\s*$/,'')+')';if(late)setTimeout(()=>toast(m),900);else toast(m)}} // cairkan selisih bonus streak; satu toast gabungan, ditunda bila koin utama baru masuk
+function payDaily(it){const full=prio().has(it.id)&&dItems().filter(i=>i.pri).length<3,v=full?it.coins:1; // v = koin aktual; sama dengan yang dihitung pratinjau (dv)
+⋮----
+function payItem(q,it){const h=tEntry(),v=koinItem(q,it),hold=(h.completedMinutes+it.minutes)>600; // lewat 600 menit: koin masuk escrow; catat paidDay agar penghapusan hari lain tidak memotong menit hari ini
+⋮----
+function payBosDiv(p){ // cairkan dividen Bos 30% dari total bonus Mini Bos (15-1500) bila semua bonus Mini Bos sudah cair dan total bonus > 0
+⋮----
+function payBonus(x)
+const basePrice=x=>
+const price=x=>
+const wkLimit=x=>
+const monK=k=>{const[y,m,d]=k.split('-').map(Number);return dayShift(k,-((new Date(y,m-1,d).getDay()+6)%7))}; // Senin pekan ini
+const monTs=k=>
+const wkLeft=x=>
+const RL_FREE=21, rlPct=rl=>rl<RL_FREE?0:Math.min(100,(Math.floor((rl-RL_FREE)/7)+1)*10); // rl = hari pendapatan yang tertahan sebagai saldo; bebas inflasi sampai 3 minggu, lalu +10% tiap 7 hari tambahan (maks 100%)
+⋮----
+for(let i=7;i>=1;i--){const h=m.get(dayShift(t,-i));if(h)prev=h.closingBalance;sum+=prev} // hari tanpa catatan membawa saldo terakhir
+const w=clampN((Date.now()-E.firstUsedAt)/6048e5,1,4),f4=dayShift(t,-28); // jendela pendapatan kontinu 1-4 minggu: tidak ada lonjakan saat masa tenggang berakhir
+⋮----
+const denom=Math.min(w*7,Math.max(4,activeDays)); // pembagi hari aktif minimal 4 hari agar kembali aktif setelah vakum panjang tidak memicu lonjakan inflasi mendadak
+const e=inWin.reduce((a,h)=>a+h.earnedCoins,0)/denom, rl=e<=0?0:(sum/7)/e; // TWAB7 / pendapatan harian rata-rata aktif
+⋮----
+if(k<=E.lastMondayEval&&E.rlv===RLV)return false; // sekali per Senin baru (dan sekali lagi setelah rumus RL diperbarui)
+⋮----
+E.currentInflationPct=Date.now()-E.firstUsedAt<14*864e5?0:rlPct(rl); // masa tenggang 2 minggu = 0%
+⋮----
+function selChange(el,d)
+const starB=(q,it)=>
+const dv=(it,pr)=>it.paid?(it.got||(it.pri?it.coins:1)):(pr.has(it.id)?it.coins:1); // koin yang tampil = koin yang benar-benar cair (item sudah dibayar) atau yang akan cair
+const dRow=(q,it,pr)=>
+⋮----
+const escBar=()=>
+⋮----
+function done(x){ // dipanggil saat quest baru saja selesai
+⋮----
+if(x.type==='bos')payBosDiv(x); // jangan kunci divPaid jika total bonus Mini Bos 0 atau masih ada Mini Bos pending
+⋮----
+const dayShift=(k,n)=>
+function dailyReset(){ // Daily Quest direset tiap ganti hari; hanya maju (jam perangkat mundur tidak mereset hari berjalan); evaluasi harga tiap Senin baru
+⋮----
+const dq=S.quests.filter(q=>q.type==='daily'), L=dq.flatMap(q=>q.items); // rekam hasil hari yang baru berakhir
+if(L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length}; // hanya hari terakhir yang dibuka dicatat; hari vakum tetap "tanpa data" agar konsistensi bulanan tidak anjlok
+⋮----
+S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
+const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
+⋮----
+function commit()
+function resetUI()
+⋮----
+open.clear();doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
+function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
+function gmSave(){ // validasi draft GM (kurs 2-5, durasi 1-480); perubahan langsung berlaku saat disimpan lalu terkunci 14 hari
+const bad=v=>
+⋮----
+/* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
 </file>
 
 <file path="index.html">
