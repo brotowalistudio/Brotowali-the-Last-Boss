@@ -40,14 +40,70 @@ function membuatSiklus(q, indukBaru){
 
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 function addCoins(n,why){S.coins=Math.min(MAXN,Math.max(0,S.coins+n));S.coinLog.unshift({t:Date.now(),n,why});S.coinLog.length=Math.min(S.coinLog.length,LOG_MAX)}
-function prog(q,kids){ // progress Bos = item Bos + semua item Mini Bos di bawahnya
-  const L=[...q.items];if(q.type==='bos')(kids||S.quests.filter(k=>k.parentId===q.id)).forEach(k=>L.push(...k.items));
-  return[L.filter(i=>i.done).length,L.length]}
-function sync(q){
-  const[n,t]=prog(q), k=q.type==='bos'?S.quests.filter(x=>x.parentId===q.id):[];
-  if(t||k.length)q.status=n===t&&k.every(x=>x.status==='selesai')?'selesai':n||k.some(x=>x.status!=='belum')?'berjalan':'belum';
-  else{q.status='belum';delete q.doneAt} // tanpa item dan tanpa Mini Bos: kembali ke Belum
-  if(q.type!=='daily'&&q.status!=='belum')q.isLocked=true} // Bos/Mini Bos mulai dikerjakan: menit dan kesulitan item terkunci
+// Menghitung progres [selesai, total] dari item daily atau secara rekursif dari seluruh monster turunan
+function prog(q, kids) {
+  if (!q) return [0, 0];
+  if (q.type === 'daily') {
+    const L = Array.isArray(q.items) ? q.items : [];
+    return [L.filter(i => i.done).length, L.length];
+  }
+  const isMonsterDone = m => (typeof m.done === 'boolean' ? m.done : m.status === 'selesai');
+  if (q.type === 'monster') {
+    return [isMonsterDone(q) ? 1 : 0, 1];
+  }
+  let selesai = 0;
+  let total = 0;
+  const visited = new Set([q.id]);
+  const telusuri = daftarAnak => {
+    for (const anak of daftarAnak) {
+      if (!anak || visited.has(anak.id)) continue;
+      visited.add(anak.id);
+      if (anak.type === 'monster') {
+        total += 1;
+        if (isMonsterDone(anak)) selesai += 1;
+      } else if (anak.type === 'bos' || anak.type === 'mini' || anak.type === 'elite') {
+        telusuri(anakDari(anak.id));
+      }
+    }
+  };
+  telusuri(Array.isArray(kids) ? kids : anakDari(q.id));
+  return [selesai, total];
+}
+// Menyelaraskan status dan penguncian quest berdasarkan progres item atau monster turunannya
+function sync(q) {
+  if (!q) return;
+  const [n, t] = prog(q);
+  if (q.type === 'daily') {
+    if (t > 0) {
+      q.status = n === t ? 'selesai' : n > 0 ? 'berjalan' : 'belum';
+    } else {
+      q.status = 'belum';
+      delete q.doneAt;
+    }
+    return;
+  }
+  if (q.type === 'elite') {
+    if (t > 0 && n === t) {
+      q.status = 'selesai';
+    } else {
+      q.status = 'belum';
+      delete q.doneAt;
+    }
+  } else if (q.type === 'mini' || q.type === 'bos') {
+    if (t > 0) {
+      q.status = n === t ? 'selesai' : n > 0 ? 'berjalan' : 'belum';
+      if (q.status !== 'selesai') delete q.doneAt;
+    } else {
+      q.status = 'belum';
+      delete q.doneAt;
+    }
+  } else if (q.type === 'monster') {
+    const selesai = typeof q.done === 'boolean' ? q.done : q.status === 'selesai';
+    q.status = selesai ? 'selesai' : 'belum';
+    if (!selesai) delete q.doneAt;
+  }
+  if (q.type !== 'daily' && q.status !== 'belum') q.isLocked = true;
+}
 function hitungBonusMini(q){
   if(!q||q.type!=='mini')return 0;
   const anakMonster=S.quests.filter(k=>k.parentId===q.id&&k.type==='monster');
@@ -67,11 +123,35 @@ function hitungBonusMini(q){
     ?clampN(Math.round(totalDasar*0.2),20,R.maxMiniBonus)
     :Math.min(R.maxMiniBonus,Math.round(totalDasar*0.15));
 }
-function upd(x){const was=x.status;sync(x);if(was!=='selesai'&&x.status==='selesai')done(x);else if(was==='selesai'&&x.status!=='selesai'){delete x.doneAt;if(x.bonusState==='pending'){delete x.bonusState;delete x.bonus;x.bonusStatus='none';x.bonusAmount=0}}} // uncheck: tanggal selesai dibuang agar arsip Perjalanan tidak salah bulan
+// Memperbarui status satu quest dan memicu penyelesaian atau pembatalan status selesai
+function upd(x) {
+  if (!x) return;
+  const was = x.status;
+  sync(x);
+  if (was !== 'selesai' && x.status === 'selesai') {
+    done(x);
+  } else if (was === 'selesai' && x.status !== 'selesai') {
+    delete x.doneAt;
+    if (x.bonusState === 'pending') {
+      delete x.bonusState;
+      delete x.bonus;
+      x.bonusStatus = 'none';
+      x.bonusAmount = 0;
+    }
+  }
+}
 function syncTodayLog(){ // rekaman hari berjalan diperbarui langsung (centang, uncheck, tambah, hapus item Daily)
   const L=S.quests.filter(q=>q.type==='daily').flatMap(q=>q.items), k=today();
   if(L.length)S.dayLog[k]={t:L.length,d:L.filter(i=>i.done).length};else delete S.dayLog[k]}
-function syncAll(x){upd(x);const p=Q(x.parentId);if(p)upd(p);syncTodayLog()}
+// Memperbarui quest x beserta seluruh leluhurnya hingga akar dan menyinkronkan log harian
+function syncAll(x) {
+  if (!x) return;
+  upd(x);
+  for (const induk of leluhur(x)) {
+    upd(induk);
+  }
+  syncTodayLog();
+}
 /* ===== 7b. EKONOMI: nilai item, bonus, streak, escrow, harga Shop, inflasi mingguan ===== */
 const DIF={easy:1,medium:1.5,hard:2}, ECO=()=>S.economy;
 const hq=q=>{const t=q.items.length;return t>=3?Math.max(1,Math.floor(t*.3)):Math.floor(t*.3)}; // kuota item Sulit per Bos/Mini Bos (maks 30%)

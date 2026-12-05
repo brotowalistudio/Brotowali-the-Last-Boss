@@ -564,91 +564,6 @@ async function onPhotoFile(input)
 function detachPhoto(slot,id)
 </file>
 
-<file path="js/data/skema.js">
-// @tugas: Definisi dan normalisasi struktur state aplikasi
-const pad=n=>
-const today=()=>
-// Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
-function defaultRules()
-const DEF=()=>
-⋮----
-rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
-⋮----
-const $=s=>
-const uid=()=>
-const esc=s=>
-const isTodayTs=t=>
-const fmt=t=>
-function isO(v)
-function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data tersimpan (s); tipe yang tidak cocok dibuang
-⋮----
-const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
-const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=2; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
-function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
-⋮----
-if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
-⋮----
-function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
-⋮----
-// Tabel tipe induk yang diizinkan untuk setiap tipe quest
-⋮----
-function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
-⋮----
-const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
-dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()
-cap=n=>Math.min(MAXN,n), dk=v=>typeof v==='string'&&/^\d
-⋮----
-P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x==='string'?{name:x.slice(0,60),icon:''}:{name:sl(x.name,60),icon:hasI(x.icon)?x.icon:''}).filter(x=>x.name.trim()); // hobi lama (teks saja) dimigrasi jadi {name, icon}
-⋮----
-// 1. Sanitasi Relik v2 (maksimal 3 item; nama <= 120, alasan <= 600, yangDijaga <= 600, foto <= 1 item)
-⋮----
-// 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
-⋮----
-const t=n=>
-⋮----
-const lbx=x=>
-o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
-⋮----
-// 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
-⋮----
-// Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
-⋮----
-// Validasi khusus tipe monster: kesulitan & menit (5/10 hanya lolos jika legacy === true)
-⋮----
-isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'), // quest lama yang sudah jalan ikut terkunci
-⋮----
-// 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
-⋮----
-// 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
-⋮----
-if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now(); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
-⋮----
-// Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
-⋮----
-o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
-⋮----
-const ts=v=>
-⋮----
-// Sanitasi Antrean Koin Menunggu v2 (cicilan 25% H+1 s.d. H+4)
-⋮----
-// Sanitasi Buku Besar (ledger) v2
-⋮----
-dlEntries.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).slice(-730).forEach(([k,v])=>{dl[k]=v}); // simpan maksimal 730 hari terbaru (2 tahun) agar tidak tumbuh tanpa batas
-⋮----
-// Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
-⋮----
-o.rules.changedAt=num(o.rules.changedAt)&&o.rules.changedAt>0?Math.min(o.rules.changedAt,Date.now()):0; // tidak boleh di masa depan
-const hx=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h), dt=base.theme; // warna tema tidak valid kembali ke bawaan
-⋮----
-if('petAnim' in o.prefs){ // migrasi preferensi lama petAnim ke petMode
-⋮----
-const tsOk=(v,capMs)=>
-⋮----
-const kg=v=>
-⋮----
-const shp=a=>
-</file>
-
 <file path="js/ekonomi/economy.js">
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
 ⋮----
@@ -841,6 +756,91 @@ clearPhotos()
 const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
+<file path="js/data/skema.js">
+// @tugas: Definisi dan normalisasi struktur state aplikasi
+const pad=n=>
+const today=()=>
+// Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
+function defaultRules()
+const DEF=()=>
+⋮----
+rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
+⋮----
+const $=s=>
+const uid=()=>
+const esc=s=>
+const isTodayTs=t=>
+const fmt=t=>
+function isO(v)
+function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data tersimpan (s); tipe yang tidak cocok dibuang
+⋮----
+const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
+const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=2; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
+function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
+⋮----
+if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
+⋮----
+function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
+⋮----
+// Tabel tipe induk yang diizinkan untuk setiap tipe quest
+⋮----
+function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
+⋮----
+const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
+dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()
+cap=n=>Math.min(MAXN,n), dk=v=>typeof v==='string'&&/^\d
+⋮----
+P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x==='string'?{name:x.slice(0,60),icon:''}:{name:sl(x.name,60),icon:hasI(x.icon)?x.icon:''}).filter(x=>x.name.trim()); // hobi lama (teks saja) dimigrasi jadi {name, icon}
+⋮----
+// 1. Sanitasi Relik v2 (maksimal 3 item; nama <= 120, alasan <= 600, yangDijaga <= 600, foto <= 1 item)
+⋮----
+// 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
+⋮----
+const t=n=>
+⋮----
+const lbx=x=>
+o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
+⋮----
+// 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
+⋮----
+// Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
+⋮----
+// Validasi khusus tipe monster: kesulitan & menit (5/10 hanya lolos jika legacy === true)
+⋮----
+isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'), // quest lama yang sudah jalan ikut terkunci
+⋮----
+// 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
+⋮----
+// 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
+⋮----
+if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now(); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
+⋮----
+// Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
+⋮----
+o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
+⋮----
+const ts=v=>
+⋮----
+// Sanitasi Antrean Koin Menunggu v2 (cicilan 25% H+1 s.d. H+4)
+⋮----
+// Sanitasi Buku Besar (ledger) v2
+⋮----
+dlEntries.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).slice(-730).forEach(([k,v])=>{dl[k]=v}); // simpan maksimal 730 hari terbaru (2 tahun) agar tidak tumbuh tanpa batas
+⋮----
+// Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
+⋮----
+o.rules.changedAt=num(o.rules.changedAt)&&o.rules.changedAt>0?Math.min(o.rules.changedAt,Date.now()):0; // tidak boleh di masa depan
+const hx=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h), dt=base.theme; // warna tema tidak valid kembali ke bawaan
+⋮----
+if('petAnim' in o.prefs){ // migrasi preferensi lama petAnim ke petMode
+⋮----
+const tsOk=(v,capMs)=>
+⋮----
+const kg=v=>
+⋮----
+const shp=a=>
+</file>
+
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -856,16 +856,21 @@ function membuatSiklus(q, indukBaru)
 ⋮----
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 function addCoins(n,why)
-function prog(q,kids){ // progress Bos = item Bos + semua item Mini Bos di bawahnya
+// Menghitung progres [selesai, total] dari item daily atau secara rekursif dari seluruh monster turunan
+function prog(q, kids)
 ⋮----
+const isMonsterDone = m =>
+⋮----
+const telusuri = daftarAnak =>
+⋮----
+// Menyelaraskan status dan penguncian quest berdasarkan progres item atau monster turunannya
 function sync(q)
-⋮----
-else{q.status='belum';delete q.doneAt} // tanpa item dan tanpa Mini Bos: kembali ke Belum
-if(q.type!=='daily'&&q.status!=='belum')q.isLocked=true} // Bos/Mini Bos mulai dikerjakan: menit dan kesulitan item terkunci
 function hitungBonusMini(q)
-function upd(x){const was=x.status;sync(x);if(was!=='selesai'&&x.status==='selesai')done(x);else if(was==='selesai'&&x.status!=='selesai'){delete x.doneAt;if(x.bonusState==='pending'){delete x.bonusState;delete x.bonus;x.bonusStatus='none';x.bonusAmount=0}}} // uncheck: tanggal selesai dibuang agar arsip Perjalanan tidak salah bulan
+// Memperbarui status satu quest dan memicu penyelesaian atau pembatalan status selesai
+function upd(x)
 function syncTodayLog(){ // rekaman hari berjalan diperbarui langsung (centang, uncheck, tambah, hapus item Daily)
 ⋮----
+// Memperbarui quest x beserta seluruh leluhurnya hingga akar dan menyinkronkan log harian
 function syncAll(x)
 /* ===== 7b. EKONOMI: nilai item, bonus, streak, escrow, harga Shop, inflasi mingguan ===== */
 const DIF={easy:1,medium:1.5,hard:2}, ECO=()=>
