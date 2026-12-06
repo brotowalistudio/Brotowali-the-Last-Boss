@@ -6,7 +6,7 @@ function vShop(){
   const sisaHariAktif=Math.max(1,interval-((E.hariAktif||0)-(E.siklusEval||0)));
   const infBox=`<p class="note">${inf>0?tx('s_infl_v2',inf,E.lastRL)+' · ':''}${tx('s_eval_next',sisaHariAktif)}</p>`;
   const saran=Economy.cekSaranKurs(Array(E.saranBeruntun||0).fill(E.lastRL||0),E.kursGM);
-  const saranBox=saran.tampilkanSaran?`<div class="c"><p class="note" style="margin-top:0">${tx('s_kurs_advice',E.kursGM,saran.kursDisarankan)}</p><div class="acts"><button type="button" class="b s" data-a="kurs_dismiss">${tx('s_kurs_dismiss')}</button><button type="button" class="b s p" data-a="kurs_up" data-k="${saran.kursDisarankan}">${tx('s_kurs_accept',saran.kursDisarankan)}</button></div></div>`:'';
+  const saranBox=saran.tampilkanSaran?`<div class="c c-advice"><p class="note" style="margin-top:0">${tx('s_kurs_advice',E.kursGM,saran.kursDisarankan)}</p><div class="acts"><button type="button" class="b s" data-a="kurs_dismiss">${tx('s_kurs_dismiss')}</button><button type="button" class="b s p" data-a="kurs_up" data-k="${saran.kursDisarankan}">${tx('s_kurs_accept',saran.kursDisarankan)}</button></div></div>`:'';
   const pinItem=E.pinId?S.shop.find(x=>x.id===E.pinId):null;
   const pinBox=pinItem?`<div class="c"><p class="note" style="margin:0">${tx('s_pin_info',esc(pinItem.name),price(pinItem))}</p></div>`:'';
   const sub=`<div class="bar2">${[['etalase',tx('s_tab_e')],['riwayat',tx('s_tab_h',S.buyLog.length)]].map(([k,l])=>`<button type="button" class="b s ${shTab===k?'on':''}" data-a="sht" data-k="${k}" aria-pressed="${shTab===k}">${l}</button>`).join('')}</div>`;

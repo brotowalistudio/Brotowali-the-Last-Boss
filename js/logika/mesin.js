@@ -523,7 +523,7 @@ function escBar(){
   const teks=minDate===besok
     ?(koinBerikutnya===total?tx('esc_next_tomorrow_only',koinBerikutnya):tx('esc_next_tomorrow',koinBerikutnya,total))
     :tx('esc_next_date',minDate,koinBerikutnya,total);
-  return `<div class="c" role="status"><p class="note" style="margin:0">${teks}</p></div>`;
+  return `<div class="c c-waiting" role="status"><p class="note" style="margin:0">${teks}</p></div>`;
 }
 // Menandai quest non-Daily selesai dengan tanggal selesai serta antrean bonus dan refleksi
 function done(x) {

@@ -1,3 +1,4 @@
+// @tugas: Helper lokalisasi tx(), peta label tipe/status quest (TP, ST), dan ikon SVG
 const tx=(k,...a)=>((LANG[S.lang]||LANG.id)[k]??LANG.id[k]??k).replace(/\{(\d)\}/g,(_,i)=>a[i]??'');
 // Peta label tampilan untuk lima tipe quest (bos, mini, elite, monster, daily)
 const TP={get bos(){return tx('tp_bos')},get mini(){return tx('tp_mini')},get elite(){return tx('tp_elite')},get monster(){return tx('tp_monster')},get daily(){return tx('tp_daily')}};

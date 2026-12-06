@@ -55,6 +55,8 @@ input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--line);
 .t{display:inline-block;border-radius:99px;padding:1px 10px;font-size:.78rem;font-weight:600;background:#EEE6DE;background:var(--t-bg,#EEE6DE);color:#4A3F39;color:var(--t-ink,#4A3F39)}
 .bos{background:#DCE7E2;background:var(--bos-bg,#DCE7E2);color:#2C5540;color:var(--bos-ink,#2C5540)}.mini,.berjalan{background:#F8EBCB;background:var(--mini-bg,#F8EBCB);color:#7A5410;color:var(--mini-ink,#7A5410)}
 .daily{background:#E6E3F1;background:var(--daily-bg,#E6E3F1);color:#4A4478;color:var(--daily-ink,#4A4478)}.selesai{background:#E1EEE5;background:var(--sel-bg,#E1EEE5);color:#2F5C40;color:var(--sel-ink,#2F5C40)}
+.t.elite{background:#E5ECF4;background:var(--elite-bg,#E5ECF4);color:#2E4E6E;color:var(--elite-ink,#2E4E6E)}
+.t.monster{background:#EFE8E0;background:var(--monster-bg,#EFE8E0);color:#5A4B42;color:var(--monster-ink,#5A4B42)}
 .bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--sage);transition:width .3s}
 
@@ -122,7 +124,8 @@ dialog h2{margin-top:0}
 .pet-sprite[data-expression="proud"] .expr-proud,
 .pet-sprite[data-expression="sleep"] .expr-sleep,
 .pet-sprite[data-expression="pet"] .expr-pet,
-.pet-sprite[data-expression="worry"] .expr-worry{display:inline}
+.pet-sprite[data-expression="care"] .expr-care{display:inline}
+.pet-sprite[data-expression="care"] #pet-cheeks{opacity:.75}
 .pet-sprite[data-expression="sleep"] #pet-cheeks{opacity:.42}
 .pet-sprite[data-expression="proud"] #pet-cheeks,
 .pet-sprite[data-expression="pet"] #pet-cheeks{opacity:.95}
@@ -388,4 +391,16 @@ dialog.phlb img{display:block;max-width:min(920px,92vw);max-height:86vh;max-heig
   .phx{top:-12px;right:-12px;width:44px;height:44px}
  .phlbx{width:44px;height:44px}
   .sw{width:44px;height:44px}
+}
+/* ===== FASE 6: slot Relik, kartu Koin Menunggu, dan kartu Saran Kurs (netral, responsif) ===== */
+.relik-slot{transition:border-color .2s}
+.relik-slot.empty{background:transparent;border:1.5px dashed var(--line)}
+.c-waiting{border-left:3px solid var(--sage);background:var(--card)}
+.c-advice{border-left:3px solid var(--pri);background:var(--card)}
+.c-advice .acts{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:420px){
+  .fgrid{grid-template-columns:repeat(3,1fr)}
+  .sg{grid-template-columns:1fr}
+  .c-advice .acts .b{flex:1;text-align:center}
+}
 }

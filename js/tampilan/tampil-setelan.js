@@ -68,6 +68,10 @@ function applyTheme(){
   s('--mini-ink',dark?'#F3D28A':'#6E4B0C');
   s('--daily-bg',mix(bg,'#7B6FA8',dark?.3:.18));
   s('--daily-ink',dark?'#CFC7EE':'#463E6E');
+  s('--elite-bg',mix(bg,'#3C6E8C',dark?.3:.18));
+  s('--elite-ink',dark?'#B8D9EE':'#284A61');
+  s('--monster-bg',mix(bg,'#8D796C',dark?.28:.15));
+  s('--monster-ink',dark?'#DFD2C8':'#54463D');
   s('--sel-bg',mix(bg,'#4D8B62',dark?.3:.18));
   s('--sel-ink',dark?'#B9E3C6':'#285237');
   s('--chip-bg',mix(bg,pri,dark?.25:.14));

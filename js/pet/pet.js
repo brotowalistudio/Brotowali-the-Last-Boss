@@ -1,3 +1,4 @@
+// @tugas: Maskot pet robotik berbulu, mesin emosi berprioritas, gerak mikro, dan pembangkit SVG
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
    Seluruh warna dikontrol melalui CSS Custom Properties pada .pet-sprite[data-variant="light|dark"]. */
    const Pet = (() => {
@@ -19,7 +20,7 @@
       calm:  {expr:'idle',  bodyRot:0,    bodyX:0, bodyY:0,    visorRot:0,    visorY:0,    earL:0,   earR:0,   tailRot:0,   tailX:0,  tailY:0,   breath:.016, breathMs:4200, tailWag:7.5,  tailMs:2800},
       proud: {expr:'proud', bodyRot:-1.8, bodyX:0, bodyY:-1.8, visorRot:-2.2, visorY:-2.2, earL:7,   earR:-7,  tailRot:14,  tailX:0,  tailY:-1,  breath:.020, breathMs:2800, tailWag:18,   tailMs:620},
       focus: {expr:'focus', bodyRot:1.5,  bodyX:0, bodyY:1.0,  visorRot:2.0,  visorY:1.2,  earL:9,   earR:-9,  tailRot:3,   tailX:0,  tailY:0,   breath:.018, breathMs:3000, tailWag:2.5,  tailMs:2200},
-      worry: {expr:'worry', bodyRot:1.2,  bodyX:0, bodyY:3.4,  visorRot:2.4,  visorY:2.2,  earL:-22, earR:22,  tailRot:-10, tailX:-2, tailY:1.5, breath:.024, breathMs:1900, tailWag:1.5,  tailMs:3400},
+      care:  {expr:'care',  bodyRot:0.6,  bodyX:0, bodyY:1.8,  visorRot:1.0,  visorY:1.0,  earL:-8,  earR:8,   tailRot:-3,  tailX:-1, tailY:0.5, breath:.016, breathMs:3200, tailWag:4.0,  tailMs:3200},
       sleep: {expr:'sleep', bodyRot:0.8,  bodyX:0, bodyY:4.0,  visorRot:3.5,  visorY:3.2,  earL:-13, earR:13,  tailRot:-6,  tailX:-2, tailY:2.0, breath:.013, breathMs:5600, tailWag:1.2,  tailMs:4600},
       pet:   {expr:'pet',   bodyRot:-2.0, bodyX:0, bodyY:-2.0, visorRot:-2.5, visorY:-2.4, earL:-10, earR:10,  tailRot:14,  tailX:0,  tailY:-1,  breath:.018, breathMs:2200, tailWag:0,    tailMs:1800}
     };
@@ -58,13 +59,14 @@
       return S.quests.some(q => q.type === 'daily' && Array.isArray(q.items) && q.items.some(i => !i.done));
     }
   
+    // Menentukan mood aktif pet berdasarkan prioritas interaksi, pencapaian, waktu malam, atau diam
     function mood(now){
       if (pokeStart && now < pokeStart + POKE_MS) return 'pet';
       const st = (typeof S !== 'undefined' && S.pet) || {};
       if (st.proudUntil > now) return 'proud';
       if (st.focusUntil > now) return 'focus';
       const h = new Date(now).getHours();
-      if (h >= 21 && h <= 23 && dailyPending()) return 'worry';
+      if (h >= 21 && h <= 23 && dailyPending()) return 'care';
       if (h >= 22 || h < 5 || now - lastInput > IDLE_MS) return 'sleep';
       return 'calm';
     }
@@ -408,30 +410,30 @@
                 />
               </g>
 
-              <!-- EKSPRESI 5: WORRY (Malam hari belum selesai daily) — Mata khawatir simetris -->
-              <g class="expr-group expr-worry">
+              <!-- EKSPRESI 5: CARE (Malam hari belum selesai daily) — Mata lembut peduli & senyum hangat -->
+              <g class="expr-group expr-care">
                 <path
-                  d="M84 111 L104 106"
+                  d="M84 109 Q95 104 104 108"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.8"
+                  stroke-width="3.2"
                   stroke-linecap="round"
                 />
-                <ellipse cx="95" cy="118" rx="8" ry="8.8" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <ellipse cx="95" cy="118" rx="7.6" ry="8.2" fill="var(--pet-face-glow, #FFFFFF)"/>
                 <path
-                  d="M156 111 L136 106"
+                  d="M156 109 Q145 104 136 108"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.8"
+                  stroke-width="3.2"
                   stroke-linecap="round"
                 />
-                <ellipse cx="145" cy="118" rx="8" ry="8.8" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <ellipse cx="120" cy="127" rx="3.6" ry="2.4" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <ellipse cx="145" cy="118" rx="7.6" ry="8.2" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <ellipse cx="120" cy="127" rx="3.4" ry="2.2" fill="var(--pet-face-glow, #FFFFFF)"/>
                 <path
-                  d="M112 135 Q116 131.5 120 135 Q124 138.5 128 134.5"
+                  d="M113 133 Q120 137.5 127 133"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.5"
+                  stroke-width="3.2"
                   stroke-linecap="round"
                 />
               </g>
