@@ -10,7 +10,8 @@ function defaultRules(){
   const bonus=RULES.bonus&&typeof RULES.bonus==='object'?RULES.bonus:{};
   const streak=RULES.streak&&typeof RULES.streak==='object'?RULES.streak:{};
   const inflation=RULES.inflation&&typeof RULES.inflation==='object'?RULES.inflation:{};
-  const monsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[15,25,30,45];
+  const baseMonsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[15,25,30,45];
+  const monsterMinutes=baseMonsterMinutes.includes(60)?baseMonsterMinutes:[...baseMonsterMinutes,60];
   const monsterLegacyMinutes=Array.isArray(monster.legacyMinutes)&&monster.legacyMinutes.length?[...monster.legacyMinutes]:[5,10];
   const validMinutes=[...monsterMinutes,...monsterLegacyMinutes];
   const kursOptions=Array.isArray(shop.kursOptions)&&shop.kursOptions.length?[...shop.kursOptions]:[2,3,4,5];

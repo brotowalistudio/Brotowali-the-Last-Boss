@@ -6,9 +6,9 @@ document.addEventListener('click',e=>{
   if(bootFailed){if(d.a==='retrydb')boot();return}
   switch(d.a){
     case 'retrySave':save();break;
-    case 'home':leave();tab='home';render();break; // tombol menu Beranda
-    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(d.k!=='pengaturan')draft=null;tab=d.k;render();break;
-    case 'toq':leave();filter=d.f;if(d.q)open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
+    case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();break;
+    case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
     case 'newb':openQ(null,{type:'bos'});break;
     case 'newm':openQ(null,{type:'monster'});break;
@@ -40,7 +40,17 @@ document.addEventListener('click',e=>{
       render();
       break;
     }
-    case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;questLim=PAGE;doneLim=PAGE;render()}break;
+    case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;render()}break;
+    case 'qnav':if(q&&(q.type==='bos'||q.type==='mini'||q.type==='elite')){if(typeof navStack!=='undefined'&&navStack[navStack.length-1]!==q.id)navStack.push(q.id);Pet.markFocus();scrollTo(0,0);render()}break;
+    case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
+    case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
+    case 'mstart':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai')openMonsterStartModal(q);break;
+    case 'mpmin':{pickMin=Number(d.m)||25;document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
+    case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
+    case 'mgo':{closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
+    case 'mresume':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'){lanjutkanMonster(q.id);fokusMonsterId=q.id;save();render()}break;
+    case 'mpause':if(q&&q.type==='monster'){jedaMonster(q.id);save();render()}break;
+    case 'mlater':if(q&&q.type==='monster'){lanjutNantiMonster(q.id);save();render()}break;
     case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
     case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;
     case 'qmore':questLim+=PAGE;render();break;
@@ -53,7 +63,7 @@ document.addEventListener('click',e=>{
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q)}break;
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
     case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
-    case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);syncTodayLog();commit()});break;
+    case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});break;
     case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=3){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
     case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
@@ -170,16 +180,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const el=e.target, d=el.dataset;
   if(el.classList?.contains('phfile')){onPhotoFile(el);return}
-  if(d.a==='chk'){const q=Q(d.q);if(!q)return;
-    if(q.type==='monster'){
-      q.done=el.checked;
-      if(q.done){if(!(q.doneAt>0))q.doneAt=Date.now();if(q.paid)toast(tx('chk_paid'));else payMonster(q);Pet.markProud()}
-      else delete q.doneAt;
-      syncAll(q);evaluasiBonusMenunggu();commit();return}
+  if(d.a==='chk'){const q=Q(d.q);if(!q||q.type!=='daily')return;
     const it=q.items.find(i=>i.id===d.i);if(!it)return;
     it.done=el.checked;
-    if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;if(q.type==='daily')payDaily(it)}
-      if(q.type==='daily'&&q.items.length&&q.items.every(i=>i.done))Pet.markProud()}
+    if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;payDaily(it)}
+      if(q.items.length&&q.items.every(i=>i.done))Pet.markProud()}
     syncAll(q);commit()}
   if(d.sel)selChange(el,d);
   if(el.id==='ntag')nd.tag=el.value;
@@ -196,20 +201,17 @@ document.addEventListener('submit',e=>{
   if(!e.target.matches('form.row'))return;
   e.preventDefault();
   const q=Q(e.target.dataset.q), inp=e.target.querySelector('input'), v=inp.value.trim();
-  if(!q||!v)return;
-  if(q.type==='daily'){
-    q.items.push({id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false});
-  }else if(q.type==='bos'){
-    S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'mini',status:'belum',parentId:q.id,isLocked:false,aturanLama:false,items:[]});
-  }else if(q.type==='mini'){
-    S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'elite',status:'belum',parentId:q.id,isLocked:false,aturanLama:false,items:[]});
-  }else if(q.type==='elite'){
-    S.quests.push({id:uid(),title:v.slice(0,120),note:'',type:'monster',status:'belum',parentId:q.id,minutes:15,difficulty:'easy',done:false,paid:false,isLocked:false,aturanLama:false,items:[]});
-  }
+  if(!q||!v||q.type!=='daily')return;
+  q.items.push({id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false});
   inp.value='';
   syncAll(q);commit();
 });
 /* ===== 14. JALANKAN ===== */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&typeof syncPomoSession==='function')syncPomoSession();
+});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+  if(e.key==='Escape'&&fokusMonsterId)return;
+  if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+  if(e.key==='Escape'&&typeof navStack!=='undefined'&&navStack.length&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();navStack.pop();render()}
 });

@@ -513,4 +513,28 @@ s_unpinned::Sematan dilepas.::Pin removed.
 s_pin_lock::Hadiah Tersemat baru bisa diganti dalam {0} hari lagi.::Pinned Reward can be changed in {0} more day(s).
 s_pin_info::Hadiah Tersemat: {0} ({1} koin dikecualikan dari RL)::Pinned Reward: {0} ({1} coins excluded from RL)
 gm_kurs2_warn::Kurs {0}:1 berarti sekitar {0} menit kerja memberi 1 menit istirahat (rasio kerja:istirahat {0}:1).::Rate {0}:1 means about {0} minutes of work grants 1 minute of rest (work:rest ratio {0}:1).
+m_start::Mulai::Start
+m_resume::Lanjutkan::Resume
+m_paused_rem::Sisa {0}::Left {0}
+m_pick_title::Mulai Sesi Fokus::Start Focus Session
+m_pick_sub::Pilih durasi dan kesulitan sebelum timer dimulai.::Choose duration and difficulty before the timer starts.
+m_pick_min::Durasi fokus::Focus duration
+m_pick_dif::Tingkat kesulitan::Difficulty
+m_pick_go::Mulai Fokus::Start Focus
+f_monster_later::Durasi dan tingkat kesulitan dipilih saat sesi fokus dimulai.::Duration and difficulty are chosen when starting a focus session.
+pomo_pause::Jeda::Pause
+pomo_resume::Lanjut::Resume
+pomo_later::Lanjut Nanti::Continue Later
+pomo_paused_lbl::Dijeda::Paused
+pomo_done::Sesi fokus selesai! +{0} koin::Focus session complete! +{0} coins
+pomo_done_wait::Sesi fokus selesai! +{0} Koin Menunggu::Focus session complete! +{0} Waiting Coins
+pomo_done_mix::Sesi fokus selesai! +{0} koin (+{1} menunggu)::Focus session complete! +{0} coins (+{1} waiting)
+pomo_done_title::Sesi Selesai!::Session Complete!
+pomo_ok::Mantap::Awesome
+nav_add_child::+ Tambah::+ Add
+nav_children::Daftar isi::Contents
+home_add_m::Tambah Monster mandiri::Add standalone Monster
+df_s_easy::Mudah::Easy
+df_s_medium::Sedang::Medium
+df_s_hard::Sulit::Hard
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

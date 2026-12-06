@@ -403,4 +403,27 @@ dialog.phlb img{display:block;max-width:min(920px,92vw);max-height:86vh;max-heig
   .sg{grid-template-columns:1fr}
   .c-advice .acts .b{flex:1;text-align:center}
 }
+/* ===== v0.4.0 FASE 2: Tombol + Beranda, Baris Monster, Navigasi Bertingkat, Modal Mulai, & Layar Fokus Pomodoro ===== */
+.home-madd{display:flex;justify-content:flex-end;margin:-4px 0}
+.home-madd-btn{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;font-weight:700;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.mrow{display:flex;align-items:center;gap:8px;padding:8px 0}
+.mrow+.mrow{border-top:1px solid var(--line)}
+.mrow-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.mcard-row{flex-wrap:wrap;gap:8px;align-items:center}
+.mcard-title{flex:1;min-width:120px;overflow-wrap:anywhere;font-weight:600}
+.qdet .fsb .b{flex:none}
+.mpick-name{margin:4px 0 6px;overflow-wrap:anywhere}
+.mpick-opts{margin-top:4px}
+body.pomo-lock{overflow:hidden}
+.pomo-ov{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.pomo-ov[hidden]{display:none}
+.pomo-box{width:min(460px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pomo-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pomo-title{margin:0;font-size:clamp(1.2rem,5vw,1.65rem);overflow-wrap:anywhere;max-width:100%}
+.pomo-time{font-size:clamp(3.2rem,18vw,5.4rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.03em;line-height:1.05;color:var(--pri)}
+.pomo-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;margin-top:8px}
+.pomo-btn{min-width:136px;min-height:48px;font-weight:700}
+@media(max-width:420px){
+  .pomo-acts{flex-direction:column}
+  .pomo-btn{width:100%}
 }

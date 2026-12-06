@@ -47,16 +47,42 @@ function render(){
   document.body.classList.remove('fsv');
   const V={home:vHome,quest:vQuest,shop:vShop,perjalanan:vJourney,profil:vProfile,pengaturan:vSettings};
   if(!V[tab])tab='home';
-  $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
+  const navId=tab==='quest'&&typeof currentNavId==='function'?currentNavId():null;
+  const navQ=navId?Q(navId):null;
+  if(navQ){
+    $('#app').innerHTML=vQuestDetail(navQ);
+  }else{
+    if(typeof navStack!=='undefined'&&navStack.length)navStack.length=0;
+    $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
+  }
   const pb=$('.pet-btn');if(pb)pb.setAttribute('aria-label',tx('pet_a'));
   if(tab==='home'&&$('#pet'))Pet.start();else Pet.stop();
   $('#nav').innerHTML=NAV.map(([k,ic])=>`<button type="button" class="nv${tab===k?' on':''}" data-a="${k==='home'?'home':'tab'}" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ico(ic)}<span>${tx('tab_'+k)}</span></button>`).join('');
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
   if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
-  if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos()}
+  if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession()}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Merender halaman Beranda berisi ritual harian, fokus Bos berjalan, dan daftar Monster cepat
+// Memformat jumlah detik menjadi string hitung mundur MM:SS
+function fmtMMSS(sec){
+  const s=Math.max(0,Math.ceil(Number(sec)||0));
+  return pad(Math.floor(s/60))+':'+pad(s%60);
+}
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m){
+  const done=typeof m.done==='boolean'?m.done:m.status==='selesai';
+  if(done){
+    const mnt=Number(m.menit!==undefined?m.menit:m.minutes)||15;
+    return `<div class="mrow"><span class="mrow-t dn">${esc(m.title)}</span><small class="tg">${mnt}${tx('d_min')}</small></div>`;
+  }
+  const paused=m.statusSesi==='paused';
+  const rem=paused?`<small class="tg">${tx('m_paused_rem',fmtMMSS(m.sisaDetik||0))}</small>`:'';
+  const btn=paused
+    ?`<button type="button" class="b s p" data-a="mresume" data-q="${m.id}">${tx('m_resume')}</button>`
+    :`<button type="button" class="b s p" data-a="mstart" data-q="${m.id}">${tx('m_start')}</button>`;
+  return `<div class="mrow"><span class="mrow-t">${esc(m.title)}</span>${rem}${btn}</div>`;
+}
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
 function vHome(){
   const old=bkDue()&&!bkHide;
   const bk=old?`<div class="c" role="status"><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
@@ -66,6 +92,7 @@ function vHome(){
     +(lastN?`<span class="hcb">${esc(lastN.text)}</span><span class="hcf">${fmt(lastN.t)}</span>`
     :`<span class="hcb" style="color:var(--mut)">${tx('n_ph')}</span><span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)+`</button>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
+  const mAdd=`<div class="home-madd"><button type="button" class="b p home-madd-btn" data-a="newm" aria-label="${esc(tx('home_add_m'))}">+</button></div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items), dn=all.filter(i=>i.done).length, pr=prio(), sn=stNote();
   const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')}</h3>${all.length?`<small>${dn}/${all.length}</small>`:''}</div>${sn}`
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
@@ -77,13 +104,109 @@ function vHome(){
     const[pn,pt]=prog(bo), tt=tautanInfo(bo);
     const steps=S.quests.filter(m=>m.type==='monster'&&!isMonsterDone(m)&&leluhur(m).some(a=>a.id===bo.id)).slice(0,3);
     z3+=`<button type="button" class="b s" data-a="toq" data-f="bos" data-q="${bo.id}">${tx('hz_open')}</button></div><b class="bt">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon}</span>`:''}${esc(bo.title)}</b> <small>${tx('q_prog',pn,pt,pt?Math.round(pn/pt*100):0)}</small><div class="bar"><i style="width:${pt?pn/pt*100:0}%"></i></div>${photoView(bo.photoIds)}`
-      +(steps.length?`<h4 class="sub">${tx('hz_next')}</h4>`+steps.map(m=>`<label class="ck"><input type="checkbox" data-a="chk" data-q="${m.id}"><span>${esc(m.title)}</span><small class="tg">${m.minutes||15}${tx('d_min')}</small></label>`).join(''):`<p class="note">${tx(pt?'hz_nost':'hz_nost0')}</p>`)+`</section>`;
+      +(steps.length?`<h4 class="sub">${tx('hz_next')}</h4>`+steps.map(m=>vMonsterActionRow(m)).join(''):`<p class="note">${tx(pt?'hz_nost':'hz_nost0')}</p>`)+`</section>`;
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
   }
-  const mandiri=S.quests.filter(m=>m.type==='monster'&&!m.parentId&&!isMonsterDone(m)).slice(0,5);
-  const z4=`<section class="c"><div class="zt"><h3>${tx('hz_monster')}</h3><button type="button" class="b s p" data-a="newm">${tx('hz_newm')}</button></div>`
-    +(mandiri.length?mandiri.map(m=>`<label class="ck"><input type="checkbox" data-a="chk" data-q="${m.id}"><span>${esc(m.title)}</span><small class="tg">${m.minutes||15}${tx('d_min')}</small></label>`).join(''):`<p class="note">${tx('hz_nomon')}</p>`)+`</section>`;
-  return '<div class="home">'+escBar()+bk+z1+z2+z3+z4+'</div>'}
+  return '<div class="home">'+escBar()+bk+z1+mAdd+z2+z3+'</div>'}
+
+let pomoTimerId=0, pomoWakeLock=null;
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock(){
+  if(pomoWakeLock||typeof navigator==='undefined'||!navigator.wakeLock||typeof navigator.wakeLock.request!=='function')return;
+  try{
+    pomoWakeLock=await navigator.wakeLock.request('screen');
+    pomoWakeLock.addEventListener('release',()=>{pomoWakeLock=null},{once:true});
+  }catch(_){}
+}
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock(){
+  if(!pomoWakeLock)return;
+  try{pomoWakeLock.release()}catch(_){}
+  pomoWakeLock=null;
+}
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus(){
+  fokusMonsterId=null;
+  clearInterval(pomoTimerId);pomoTimerId=0;
+  releaseWakeLock();
+  const ov=$('#pomo-ov');
+  if(ov){ov.hidden=true;ov.innerHTML=''}
+  document.body.classList.remove('pomo-lock');
+}
+// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
+function selesaikanDanTampilkan(id){
+  const q=Q(id);
+  if(!q||q.type!=='monster')return;
+  const coinsBefore=S.coins;
+  const waitBefore=(S.menunggu||[]).reduce((a,x)=>a+(Number(x.koin)||0),0);
+  selesaikanMonster(id);
+  tutupLayarFokus();
+  evaluasiBonusMenunggu();
+  save();render();askNext();
+  const coinsGot=S.coins-coinsBefore;
+  const waitGot=(S.menunggu||[]).reduce((a,x)=>a+(Number(x.koin)||0),0)-waitBefore;
+  const msg=coinsGot>0&&waitGot>0?tx('pomo_done_mix',coinsGot,waitGot):waitGot>0?tx('pomo_done_wait',waitGot):tx('pomo_done',coinsGot);
+  const dlg=$('#dlg');
+  if(dlg&&!dlg.open){
+    dlg.innerHTML=`<h2>${tx('pomo_done_title')}</h2><p><b>${esc(q.title)}</b></p><p class="note">${esc(msg)}</p><div class="acts"><button type="button" class="b p" data-a="close">${tx('pomo_ok')}</button></div>`;
+    showD();
+  }else{
+    toast(msg);
+  }
+}
+// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
+function tickPomoOverlay(){
+  if(!fokusMonsterId)return;
+  const q=Q(fokusMonsterId);
+  if(!q||q.done||q.status==='selesai'){tutupLayarFokus();return}
+  if(q.statusSesi==='running'){
+    const sisaMs=Number(q.waktuSelesai)-Date.now();
+    if(sisaMs<=0){selesaikanDanTampilkan(q.id);return}
+    const el=$('#pomo-time');
+    if(el)el.textContent=fmtMMSS(Math.ceil(sisaMs/1000));
+  }
+}
+// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
+function syncPomoSession(){
+  const runningQ=S.quests.find(q=>q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='running');
+  if(runningQ){
+    if(Date.now()>=Number(runningQ.waktuSelesai)){
+      selesaikanDanTampilkan(runningQ.id);
+      return;
+    }
+    fokusMonsterId=runningQ.id;
+  }
+  const ov=$('#pomo-ov');
+  if(!ov)return;
+  const q=fokusMonsterId?Q(fokusMonsterId):null;
+  if(!q||q.type!=='monster'||q.done||q.status==='selesai'||(q.statusSesi!=='running'&&q.statusSesi!=='paused')){
+    tutupLayarFokus();
+    return;
+  }
+  const isRun=q.statusSesi==='running';
+  const sisa=isRun?Math.max(0,Math.ceil((Number(q.waktuSelesai)-Date.now())/1000)):Math.max(0,Number(q.sisaDetik)||0);
+  if(isRun&&sisa<=0){selesaikanDanTampilkan(q.id);return}
+  const dif=q.kesulitan||q.difficulty||'easy';
+  const difKey='df_s_'+( ['easy','medium','hard'].includes(dif)?dif:'easy' );
+  document.body.classList.add('pomo-lock');
+  ov.hidden=false;
+  ov.innerHTML=`<div class="pomo-box">
+    <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
+    <h2 class="pomo-title">${esc(q.title)}</h2>
+    <div class="pomo-time" id="pomo-time" aria-live="off">${fmtMMSS(sisa)}</div>
+    <div class="pomo-acts">
+      <button type="button" class="b p pomo-btn" data-a="${isRun?'mpause':'mresume'}" data-q="${q.id}">${tx(isRun?'pomo_pause':'pomo_resume')}</button>
+      <button type="button" class="b pomo-btn" data-a="mlater" data-q="${q.id}">${tx('pomo_later')}</button>
+    </div>
+  </div>`;
+  clearInterval(pomoTimerId);pomoTimerId=0;
+  if(isRun){
+    acquireWakeLock();
+    pomoTimerId=setInterval(tickPomoOverlay,500);
+  }else{
+    releaseWakeLock();
+  }
+}
 
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */

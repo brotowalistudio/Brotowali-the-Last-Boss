@@ -318,12 +318,6 @@ photoKeys()
 clearPhotos()
 </file>
 
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
-</file>
-
 <file path="js/pet/pet.js">
 // @tugas: Maskot pet robotik berbulu, mesin emosi berprioritas, gerak mikro, dan pembangkit SVG
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
@@ -621,6 +615,12 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
 <file path="js/tampilan/tampil-inti.js">
 // @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
 const hasData=(st=S)=>
@@ -634,10 +634,27 @@ if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.
 ⋮----
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Merender halaman Beranda berisi ritual harian, fokus Bos berjalan, dan daftar Monster cepat
+// Memformat jumlah detik menjadi string hitung mundur MM:SS
+function fmtMMSS(sec)
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m)
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
 function vHome()
 ⋮----
 const isMonsterDone=m=>
+⋮----
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock()
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock()
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus()
+// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
+function selesaikanDanTampilkan(id)
+// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
+function tickPomoOverlay()
+// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
+function syncPomoSession()
 ⋮----
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
@@ -804,10 +821,17 @@ const opt=(o,cur)=>
 function fsSubmit(e)
 function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
 ⋮----
-// Merender daftar quest terfilter dengan pengelompokan bersarang untuk seluruh hierarki
+// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
+const currentNavId=()=>
+// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
+function openMonsterStartModal(q)
+// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
 function vQList()
 ⋮----
 const cards=L=>
+⋮----
+// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
+function vQuestDetail(q)
 ⋮----
 // Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
 function vQuest()
@@ -815,11 +839,11 @@ function vQuest()
 // Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
 function hitungInfoMonsterWadah(daftarMonster)
 ⋮----
-// Merender kartu quest secara rekursif untuk pohon empat tingkat serta baris khusus Monster
-function vCard(q,nest,children,ecoInfo)
+// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
+function vCard(q,ecoInfo)
 ⋮----
-// Merender isi kartu terbuka untuk Daily Quest maupun wadah turunan Bos, Mini Bos, dan Elite
-function vBody(q,kids,children,nest)
+// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
+function vBody(q)
 ⋮----
 cO=c=>
 const row=(it,k)=>
@@ -833,7 +857,7 @@ const row=(it,k)=>
 <file path="js/logika/aksi.js">
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
 ⋮----
-case 'home':leave();tab='home';render();break; // tombol menu Beranda
+case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
 ⋮----
 if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
 ⋮----
@@ -848,7 +872,7 @@ if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kemb
 ⋮----
 /* ===== 14. JALANKAN ===== */
 ⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose()} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>
 
 <file path="js/logika/mesin.js">
@@ -986,7 +1010,7 @@ function delQuest(id)
 function commit()
 function resetUI()
 ⋮----
-open.clear();doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
+open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
 // Memvalidasi dan menyimpan pengaturan GM langsung dengan kunci 14 hari tanpa pendingGmConfig
 function gmSave()
@@ -1018,6 +1042,7 @@ const bad=v=>
 <dialog id="dlg"></dialog>
 <dialog id="cdlg"></dialog>
 <dialog id="busyDlg" aria-live="polite"></dialog>
+<div id="pomo-ov" class="pomo-ov" hidden></div>
 <div id="toast" role="status"></div>
 <dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
 
