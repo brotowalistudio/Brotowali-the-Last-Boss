@@ -35,11 +35,16 @@
 <script src="js/bahasa/lang.js"></script>
 <script src="js/ikon/ikon.js"></script>
 <script src="js/data/skema.js"></script>
+<script src="js/data/migrasi.js"></script>
+<script src="js/data/import/cadangan.js"></script>
 <script>
   let S = fix(DEF());
   let ask = [];
   let petProudCount = 0;
   let fokusTutupCount = 0;
+  function mg(s) { return s; }
+  function allPhotoIds() { return new Set(); }
+  function cleanPhotoIds(a) { return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : []; }
   const Pet = { markProud() { petProudCount++; } };
   function tutupLayarFokus() { fokusTutupCount++; }
   function save() {}
@@ -989,6 +994,53 @@
   // Panggil selesaikanMonster lagi tidak boleh membayar dua kali
   selesaikanMonster('mon-1');
   eq('Memanggil selesaikanMonster kedua kali tidak menggandakan koin', S.coins, koinSetelahSelesai1);
+
+  /* ===== PENGUJIAN KOMPATIBILITAS CADANGAN v0.3.1 (FASE 3 v0.4.0) ===== */
+  const cadanganV031 = {
+    v: 2,
+    lang: 'id',
+    coins: 50,
+    profile: { name: 'Uji', bio: '', personality: [], characteristics: [], hobbies: [], learning: [], skills: [] },
+    shop: [{ id: 's1', name: 'Istirahat 15 menit', minutes: 15 }],
+    chapters: [],
+    relik: [],
+    economy: { kursGM: 3 },
+    quests: [
+      { id: 'bos-lama', type: 'bos', title: 'Bos Lama', note: '', status: 'belum', parentId: null, items: [] },
+      { id: 'mon-lama', type: 'monster', title: 'Monster v0.3.1', note: '', status: 'belum', parentId: 'bos-lama', menit: 25, kesulitan: 'medium', items: [] }
+    ]
+  };
+  const hasilFixV031 = fix(cadanganV031);
+  const monLamaFixed = hasilFixV031.quests.find(q => q.id === 'mon-lama');
+  eq('Cadangan v0.3.1 tanpa field sesi fokus lolos validasi dan mendapat default aman', {
+    valid: validasiInvarianState(hasilFixV031),
+    statusSesi: monLamaFixed.statusSesi,
+    sisaDetik: monLamaFixed.sisaDetik,
+    waktuSelesai: monLamaFixed.waktuSelesai,
+    isLocked: monLamaFixed.isLocked
+  }, {
+    valid: true,
+    statusSesi: 'idle',
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    isLocked: false
+  });
+
+  // Uji applyMerge() dengan cadangan v0.3.1 yang belum memiliki field sesi fokus
+  S = fix(DEF());
+  applyMerge(cadanganV031);
+  const monMerged = S.quests.find(q => q.title === 'Monster v0.3.1');
+  eq('applyMerge() cadangan v0.3.1 mengisi statusSesi idle, sisaDetik 0, waktuSelesai 0', {
+    valid: validasiInvarianState(S),
+    statusSesi: monMerged.statusSesi,
+    sisaDetik: monMerged.sisaDetik,
+    waktuSelesai: monMerged.waktuSelesai
+  }, {
+    valid: true,
+    statusSesi: 'idle',
+    sisaDetik: 0,
+    waktuSelesai: 0
+  });
 
   render();
 

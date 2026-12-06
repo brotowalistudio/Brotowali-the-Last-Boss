@@ -427,6 +427,7 @@ const remapEntity=ent=>
 ⋮----
 async function importCandidate(candidate,merge)
 ⋮----
+// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
 function applyMerge(f)
 ⋮----
 const eq=(a,b)=>
@@ -621,44 +622,6 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
-<file path="js/tampilan/tampil-inti.js">
-// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
-const hasData=(st=S)=>
-const bkAge=()=>
-function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
-function render()
-⋮----
-return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
-⋮----
-if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
-⋮----
-const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
-function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string hitung mundur MM:SS
-function fmtMMSS(sec)
-// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
-function vMonsterActionRow(m)
-// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
-function vHome()
-⋮----
-const isMonsterDone=m=>
-⋮----
-// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
-async function acquireWakeLock()
-// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
-function releaseWakeLock()
-// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
-function tutupLayarFokus()
-// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
-function selesaikanDanTampilkan(id)
-// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
-function tickPomoOverlay()
-// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
-function syncPomoSession()
-⋮----
-/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
-</file>
-
 <file path="js/tampilan/tampil-setelan.js">
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
 // Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
@@ -706,6 +669,44 @@ function vJourney()
 /* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
 </file>
 
+<file path="js/tampilan/tampil-inti.js">
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
+const hasData=(st=S)=>
+const bkAge=()=>
+function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+function render()
+⋮----
+return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
+⋮----
+if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
+⋮----
+const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
+function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
+// Memformat jumlah detik menjadi string hitung mundur MM:SS
+function fmtMMSS(sec)
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m)
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
+function vHome()
+⋮----
+const isMonsterDone=m=>
+⋮----
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock()
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock()
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus()
+// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
+function selesaikanDanTampilkan(id)
+// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
+function tickPomoOverlay()
+// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
+function syncPomoSession()
+⋮----
+/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
+</file>
+
 <file path="js/data/skema.js">
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
@@ -734,6 +735,7 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
 ⋮----
 // Tabel tipe induk yang diizinkan untuk setiap tipe quest
 ⋮----
+// Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
 ⋮----
 const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)

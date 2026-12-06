@@ -112,6 +112,7 @@ async function importCandidate(candidate,merge){
   }catch(e){reportStorageFailure(e);toast(tx('d_bkfail'))}
   finally{importing=false;if(busy?.open)busy.close()}}
 
+// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
 function applyMerge(f){
   const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
@@ -227,6 +228,11 @@ function applyMerge(f){
     const nq={
       ...q,
       id:nextQId,
+      ...(q.type==='monster'?{
+        statusSesi:['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle',
+        sisaDetik:typeof q.sisaDetik==='number'&&Number.isFinite(q.sisaDetik)&&q.sisaDetik>=0?Math.round(q.sisaDetik):0,
+        waktuSelesai:q.statusSesi==='running'&&typeof q.waktuSelesai==='number'&&Number.isFinite(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0
+      }:{}),
       items:(q.items||[]).map(it=>iIds.has(it.id)?{...it,id:uid()}:it)
     };
     nq.items.forEach(it=>iIds.add(it.id));

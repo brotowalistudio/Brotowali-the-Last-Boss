@@ -133,6 +133,7 @@ const INDUK_BOLEH={
   monster:['bos','mini','elite'],
   daily:[]
 };
+// Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
   const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
@@ -244,9 +245,10 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       const kesulitan=R.monsterDifficulties.includes(rawDif)?rawDif:'easy';
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
       const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:(legacy&&R.monsterLegacyMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes);
-      const statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
+      let statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
       const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,Math.round(q.sisaDetik)):0;
       const waktuSelesai=statusSesi==='running'&&num(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0;
+      if(statusSesi==='running'&&waktuSelesai<=0)statusSesi='idle';
       monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,statusSesi};
     }
 
