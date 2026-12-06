@@ -324,7 +324,14 @@ function vBody(q,kids,children,nest){
       +`<form class="row" ${d} autocomplete="off"><input type="text" maxlength="200" placeholder="${esc(tx('q_ph'))}" aria-label="${esc(tx('q_ph'))}" required><button class="b s">${tx('add')}</button></form>`
       +`<div class="bar2"><button type="button" class="b s push" data-a="edq" ${d}>${tx('edit')}</button><button type="button" class="b s" data-a="delq" ${d}>${tx('del')}</button></div>`;
   }
-  const estMiniBonus=q.type==='mini'&&!q.bonusState?hitungBonusMini(q):0;
+  const estMiniBonus=q.type==='mini'&&!q.bonusState&&!q.bonusSnapshotPaid?hitungBonusMini(q):0;
+  const bnsPending=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
+  const bnsCek=bnsPending?cekBonusWadah(q):null;
+  const bnsHtml=bnsPending
+    ?(!bnsCek.detail.punyaRefleksi
+      ?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" ${d}>${tx('r_claim',q.bonusAmount||q.bonus||0)}</button>`
+      :(bnsCek.status==='menunggu'?`<small class="note">${tx('bns_wait_msg',formatAlasanBonus(bnsCek))}</small>`:''))
+    :(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:'');
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
   const qPh=q.type==='bos'?'q_ph_bos':q.type==='mini'?'q_ph_mini':'q_ph_elite';
   const addBtns=q.type==='bos'
@@ -335,7 +342,7 @@ function vBody(q,kids,children,nest){
     ?`<button type="button" class="b s" data-a="addsub" data-t="monster" ${d}>${tx('q_add_mon')}</button>`
     :'';
   return (q.note?`<p class="note">${esc(q.note)}</p>`:'')+(q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:'')
-    +(q.bonusState==='pending'?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" ${d}>${tx('r_claim',q.bonus)}</button>`:(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:''))
+    +bnsHtml
     +(at&&lk?`<small class="note">${tx('q_lock')}</small>`:'')
     +`<h3 class="sub">${tx(q.type==='bos'?'q_minis':'q_sublist')}</h3>`
     +(kids.length?kids.map(k=>vCard(k,level+1,children,ecoMap)).join(''):`<p class="note">${tx(q.type==='bos'?'q_nokids':'q_nochildren')}</p>`)

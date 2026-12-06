@@ -55,9 +55,7 @@ document.addEventListener('click',e=>{
     case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
     case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);syncTodayLog();commit()});break;
     case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=3){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
-    case 'escr':if(ECO().escrowCoins>0)openEsc();break;
-    case 'escy':{const E=ECO();if(E.escrowCoins>0){const v=E.escrowCoins;E.escrowCoins=0;E.escrowLogs=[];earn(v,tx('cl_esc'));closeD();toast(tx('esc_done'));commit()}break}
-    case 'bclaim':if(q&&q.bonusState==='pending'){ask=[q.id];askNext()}break;
+    case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
     case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
       if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
@@ -73,7 +71,16 @@ document.addEventListener('click',e=>{
     case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
     case 'sht':shTab=d.k;render();break;
     case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p||wkLeft(x)<=0)break;
-      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);toast(tx('bought',x.name));save();render()});break}
+      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
+    case 'pin':{const E=ECO(), x=S.shop.find(s=>s.id===d.s);if(!x)break;
+      const cek=Economy.cekGantiHadiahTersemat(E.pinGantiAt,today());
+      if(E.pinId&&!cek.bolehGanti){toast(tx('s_pin_lock',cek.sisaHari));break}
+      if(E.pinId===x.id){E.pinId='';E.pinGantiAt='';toast(tx('s_unpinned'))}
+      else{E.pinId=x.id;E.pinGantiAt=today();toast(tx('s_pinned',x.name))}
+      save();render();break}
+    case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
+      if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
+    case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
     case 'jt':jTab=d.k;cbDay=0;render();break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
@@ -168,11 +175,11 @@ document.addEventListener('change',e=>{
       q.done=el.checked;
       if(q.done){if(!(q.doneAt>0))q.doneAt=Date.now();if(q.paid)toast(tx('chk_paid'));else payMonster(q);Pet.markProud()}
       else delete q.doneAt;
-      syncAll(q);commit();return}
+      syncAll(q);evaluasiBonusMenunggu();commit();return}
     const it=q.items.find(i=>i.id===d.i);if(!it)return;
     it.done=el.checked;
-    if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;if(q.type==='daily')payDaily(it);else payItem(q,it)}
-      if(q.type==='daily'?q.items.length&&q.items.every(i=>i.done):q.type==='bos'||q.type==='mini'||q.type==='elite')Pet.markProud()}
+    if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;if(q.type==='daily')payDaily(it)}
+      if(q.type==='daily'&&q.items.length&&q.items.every(i=>i.done))Pet.markProud()}
     syncAll(q);commit()}
   if(d.sel)selChange(el,d);
   if(el.id==='ntag')nd.tag=el.value;

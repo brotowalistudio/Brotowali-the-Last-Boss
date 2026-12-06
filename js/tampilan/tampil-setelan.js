@@ -1,3 +1,5 @@
+// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
+// Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
 function vSettings(){
   const sub=`<div class="bar2">${[['pref','set_pref'],['gm','set_gm'],['tema','set_th'],['data','set_data']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
   if(setTab==='pref'){
@@ -13,14 +15,15 @@ function vSettings(){
       </div></div>`;
   }
   if(setTab==='gm'){
-    const lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}), E=ECO();
+    const R=defaultRules(), lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}), E=ECO();
     if(!draft)draft={kurs:E.kursGM,shop:S.shop.map(x=>({...x}))};
-    const kv=clampN(Math.round(+draft.kurs)||E.kursGM,2,5);
+    const kv=clampN(Math.round(+draft.kurs)||E.kursGM,R.minKurs,R.maxKurs);
     return sub+`<div class="c"><b>${tx('gm_t')}</b>
-      <p class="note">${lk?tx('gm_lk',until):tx('gm_ul',LOCK_DAYS)}</p>
-      <label for="gkurs">${tx('gm_kurs')}</label><select id="gkurs" data-sel="gkurs" ${lk?'disabled':''}>${[2,3,4,5].map(k=>`<option value="${k}" ${kv===k?'selected':''}>${k}:1</option>`).join('')}</select>
+      <p class="note">${lk?tx('gm_lk',until):tx('gm_ul',R.gmLockDays)}</p>
+      <label for="gkurs">${tx('gm_kurs')}</label><select id="gkurs" data-sel="gkurs" ${lk?'disabled':''}>${R.kursOptions.map(k=>`<option value="${k}" ${kv===k?'selected':''}>${k}:1</option>`).join('')}</select>
+      ${kv===R.minKurs?`<p class="note" style="margin-top:6px">${tx('gm_kurs2_warn',kv)}</p>`:''}
       <small class="note">${tx('gm_formula')}</small>
-      <label>${tx('gm_shop')}</label>${draft.shop.map((x,n)=>{const m=Math.round(+x.minutes), ok=m>=1&&m<=480, b=ok?Math.round(m*kv*(m>60?1.25:1)):0;return`<div class="gmr"><input type="text" maxlength="80" placeholder="${esc(tx('gm_name'))}" aria-label="${esc(tx('gm_name'))}" value="${esc(x.name)}" data-a="sn" data-n="${n}" ${lk?'disabled':''}><div class="row"><input type="number" class="pr" min="1" max="480" step="1" placeholder="${esc(tx('gm_min'))}" aria-label="${esc(tx('gm_min'))}" value="${x.minutes}" data-a="sp" data-n="${n}" ${lk?'disabled':''}><small style="flex:1">${ok?`${tx('s_min',m)} · ${tx('s_price',b)}`:''}</small><button type="button" class="b s" data-a="sdel" data-n="${n}" ${lk?'disabled':''} aria-label="${tx('gm_del')}">✕</button></div></div>`}).join('')}
+      <label>${tx('gm_shop')}</label>${draft.shop.map((x,n)=>{const m=Math.round(+x.minutes), ok=m>=1&&m<=R.maxShopMinutes, b=ok?Economy.hargaItemShop(m,kv,0).hargaDasar:0;return`<div class="gmr"><input type="text" maxlength="80" placeholder="${esc(tx('gm_name'))}" aria-label="${esc(tx('gm_name'))}" value="${esc(x.name)}" data-a="sn" data-n="${n}" ${lk?'disabled':''}><div class="row"><input type="number" class="pr" min="1" max="${R.maxShopMinutes}" step="1" placeholder="${esc(tx('gm_min'))}" aria-label="${esc(tx('gm_min'))}" value="${x.minutes}" data-a="sp" data-n="${n}" ${lk?'disabled':''}><small style="flex:1">${ok?`${tx('s_min',m)} · ${tx('s_price',b)}`:''}</small><button type="button" class="b s" data-a="sdel" data-n="${n}" ${lk?'disabled':''} aria-label="${tx('gm_del')}">✕</button></div></div>`}).join('')}
       <div class="bar2"><button type="button" class="b s" data-a="sadd" ${lk?'disabled':''}>${tx('gm_add')}</button>
         <button type="button" class="b p push" data-a="gmsave" ${lk?'disabled':''}>${tx('gm_save')}</button></div></div>`;
   }

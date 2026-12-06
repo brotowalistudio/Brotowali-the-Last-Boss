@@ -1,3 +1,4 @@
+// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 const LANG=(()=>{const L={id:{},en:{}};`
 tab_home::Beranda::Home
@@ -416,7 +417,7 @@ dq_val::Koin Daily::Daily coins
 star_on::Prioritas hari ini (ketuk untuk lepas)::Today's priority (tap to remove)
 star_off::Jadikan prioritas::Make priority
 star_max::Maksimal 3 Daily prioritas.::At most 3 priority Dailies.
-st_wait::Bonus streak menunggu 1 langkah proyek ≥ 15 menit.::Streak bonus is waiting for 1 project step ≥ 15 min.
+st_wait::Bonus streak menunggu 1 Monster tuntas hari ini.::Streak bonus is waiting for 1 completed Monster today.
 st_now::Streak aktif: +{0}% untuk Daily prioritas.::Streak active: +{0}% on priority Dailies.
 st_bonus::Bonus streak: ::Streak bonus: 
 esc_msg::{0} koin tertahan karena waktu hari ini melewati 10 jam.::{0} coins are held because today's time passed 10 hours.
@@ -426,7 +427,7 @@ esc_n::Total waktu hari ini melewati 10 jam. Tinjau lalu konfirmasi bahwa semuan
 esc_tot::Total tertahan: {0} koin::Total held: {0} coins
 esc_ok::Konfirmasi Kewajaran::Confirm Fairness
 esc_done::Koin tertahan masuk ke saldo.::Held coins moved to your balance.
-esc_toast::{0} koin tertahan untuk ditinjau::{0} coins held for review
+esc_toast::{0} koin masuk Koin Menunggu::{0} coins scheduled as Waiting Coins
 cl_bonus::Bonus Mini Bos: ::Mini Boss bonus: 
 cl_div::Dividen Bos: ::Boss dividend: 
 cl_esc::Konfirmasi kewajaran koin tertahan::Held coins confirmed
@@ -488,4 +489,28 @@ fs_stepsn_elite::Tiap baris dimulai sebagai Monster 15 menit, mudah. Ubah durasi
 hn_note::Catatan::Notes
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
+dly_cap_reached::Batas koin Daily non-prioritas hari ini tercapai.::Today's non-priority Daily coin cap reached.
+esc_done_amt::{0} Koin Menunggu cair ke saldo.::{0} Waiting Coins released to your balance.
+esc_next_tomorrow_only::Cair besok: {0} koin::Releasing tomorrow: {0} coins
+esc_next_tomorrow::Cair besok: {0} koin (total menunggu: {1} koin)::Releasing tomorrow: {0} coins (total waiting: {1} coins)
+esc_next_date::Cair {0}: {1} koin (total menunggu: {2} koin)::Releasing {0}: {1} coins (total waiting: {2} coins)
+bns_min_dur::Durasi di bawah ambang minimal ({0}/{1} menit)::Duration below minimum threshold ({0}/{1} min)
+bns_wait_days::masa kerja {0} dari {1} hari::work span {0} of {1} days
+bns_wait_prereq::prasyarat belum tuntas::prerequisites not completed
+bns_wait_refl::refleksi belum ditulis::reflection not written yet
+bns_wait_msg::Bonus menunggu: {0}::Bonus waiting: {0}
+s_infl_v2::Penyesuaian harga +{0}% (RL {1})::Price adjustment +{0}% (RL {1})
+s_eval_next::harga ditinjau setelah {0} hari aktif lagi::prices reviewed after {0} more active day(s)
+s_kurs_advice::Saldo mengendap cukup tinggi. Naikkan kurs dari {0}:1 ke {1}:1?::Idle balance is quite high. Raise rate from {0}:1 to {1}:1?
+s_kurs_accept::Naikkan ke {0}:1::Raise to {0}:1
+s_kurs_dismiss::Nanti saja::Not now
+s_kurs_updated::Kurs diperbarui ke {0}:1.::Rate updated to {0}:1.
+s_pin::Sematkan::Pin
+s_unpin::Lepas sematan::Unpin
+s_pinned_lbl::Tersemat::Pinned
+s_pinned::“{0}” disematkan. Saldo sebesar harganya dikecualikan dari inflasi RL.::“{0}” pinned. Balance up to its price is excluded from RL inflation.
+s_unpinned::Sematan dilepas.::Pin removed.
+s_pin_lock::Hadiah Tersemat baru bisa diganti dalam {0} hari lagi.::Pinned Reward can be changed in {0} more day(s).
+s_pin_info::Hadiah Tersemat: {0} ({1} koin dikecualikan dari RL)::Pinned Reward: {0} ({1} coins excluded from RL)
+gm_kurs2_warn::Kurs {0}:1 berarti sekitar {0} menit kerja memberi 1 menit istirahat (rasio kerja:istirahat {0}:1).::Rate {0}:1 means about {0} minutes of work grants 1 minute of rest (work:rest ratio {0}:1).
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
