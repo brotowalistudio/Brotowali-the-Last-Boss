@@ -31,6 +31,22 @@
 <div id="simulasi-rl"></div>
 
 <script src="js/ekonomi/economy.js"></script>
+<script src="js/inti/konfig.js"></script>
+<script src="js/bahasa/lang.js"></script>
+<script src="js/ikon/ikon.js"></script>
+<script src="js/data/skema.js"></script>
+<script>
+  let S = fix(DEF());
+  let ask = [];
+  let petProudCount = 0;
+  let fokusTutupCount = 0;
+  const Pet = { markProud() { petProudCount++; } };
+  function tutupLayarFokus() { fokusTutupCount++; }
+  function save() {}
+  function render() {}
+  function askNext() {}
+</script>
+<script src="js/logika/mesin.js"></script>
 <script>
 (() => {
   const daftar = [];
@@ -769,6 +785,210 @@
       { profil: 'intens', geserRL21: 14, geserRL28: 14, geserRL35: 14 }
     ]
   );
+
+  // ===== FASE 1 (v0.4.0) — Versi, Skema Sesi Monster, & Mesin Pomodoro =====
+  eq('APP_VERSION === "0.4.0"', APP_VERSION, '0.4.0');
+
+  // Sanitasi Monster tanpa menit/kesulitan awal dan dengan state sesi fokus di fix()
+  const stateFix = fix({
+    quests: [
+      { id: 'm-baru', title: 'Monster Baru', type: 'monster' },
+      { id: 'm-run', title: 'Monster Berjalan', type: 'monster', statusSesi: 'running', sisaDetik: 420.4, waktuSelesai: 1700000000000 },
+      { id: 'm-pause', title: 'Monster Dijeda', type: 'monster', statusSesi: 'paused', sisaDetik: -10, waktuSelesai: 1700000000000 },
+      { id: 'm-bad', title: 'Monster Status Invalid', type: 'monster', statusSesi: 'aneh', sisaDetik: 'abc', waktuSelesai: 999 }
+    ]
+  });
+  const qBaru = stateFix.quests.find(q => q.id === 'm-baru');
+  const qRun = stateFix.quests.find(q => q.id === 'm-run');
+  const qPause = stateFix.quests.find(q => q.id === 'm-pause');
+  const qBad = stateFix.quests.find(q => q.id === 'm-bad');
+
+  eq('Monster baru tanpa menit/kesulitan mendapat default aman & sesi idle', {
+    menit: qBaru.menit,
+    kesulitan: qBaru.kesulitan,
+    sisaDetik: qBaru.sisaDetik,
+    waktuSelesai: qBaru.waktuSelesai,
+    statusSesi: qBaru.statusSesi,
+    isLocked: qBaru.isLocked
+  }, {
+    menit: 15,
+    kesulitan: 'easy',
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'idle',
+    isLocked: false
+  });
+
+  eq('Monster running mempertahankan waktuSelesai dan otomatis terkunci', {
+    sisaDetik: qRun.sisaDetik,
+    waktuSelesai: qRun.waktuSelesai,
+    statusSesi: qRun.statusSesi,
+    isLocked: qRun.isLocked
+  }, {
+    sisaDetik: 420,
+    waktuSelesai: 1700000000000,
+    statusSesi: 'running',
+    isLocked: true
+  });
+
+  eq('Monster paused mereset waktuSelesai menjadi 0, sisaDetik >= 0, dan tetap terkunci', {
+    sisaDetik: qPause.sisaDetik,
+    waktuSelesai: qPause.waktuSelesai,
+    statusSesi: qPause.statusSesi,
+    isLocked: qPause.isLocked
+  }, {
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'paused',
+    isLocked: true
+  });
+
+  eq('Monster dengan statusSesi/sisaDetik tidak valid dinormalisasi ke idle & 0', {
+    sisaDetik: qBad.sisaDetik,
+    waktuSelesai: qBad.waktuSelesai,
+    statusSesi: qBad.statusSesi,
+    isLocked: qBad.isLocked
+  }, {
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'idle',
+    isLocked: false
+  });
+
+  // Alur penuh Pomodoro: mulaiMonster -> jedaMonster / lanjutNantiMonster -> lanjutkanMonster -> selesaikanMonster
+  S = fix({
+    quests: [
+      { id: 'bos-1', title: 'Bos Uji', type: 'bos', status: 'belum' },
+      { id: 'mini-1', title: 'Mini Uji', type: 'mini', status: 'belum', parentId: 'bos-1' },
+      { id: 'mon-1', title: 'Monster Fokus', type: 'monster', parentId: 'mini-1' }
+    ]
+  });
+  petProudCount = 0;
+  fokusTutupCount = 0;
+
+  const m1 = Q('mon-1');
+  eq('Sebelum mulaiMonster: isLocked(m1) === false, coins === 0', { locked: isLocked(m1), coins: S.coins }, { locked: false, coins: 0 });
+
+  mulaiMonster('mon-1', 25, 'medium');
+  eq('Setelah mulaiMonster(25, medium): menit/kesulitan terkunci, statusSesi running, sisaDetik 1500', {
+    menit: m1.menit,
+    kesulitan: m1.kesulitan,
+    sisaDetik: m1.sisaDetik,
+    waktuSelesaiValid: m1.waktuSelesai > Date.now() - 1000,
+    statusSesi: m1.statusSesi,
+    locked: isLocked(m1),
+    coins: S.coins,
+    doneAt: m1.doneAt
+  }, {
+    menit: 25,
+    kesulitan: 'medium',
+    sisaDetik: 1500,
+    waktuSelesaiValid: true,
+    statusSesi: 'running',
+    locked: true,
+    coins: 0,
+    doneAt: undefined
+  });
+
+  // Mencoba mulaiMonster lagi dengan menit/kesulitan berbeda tidak boleh mengubah yang sudah terkunci
+  mulaiMonster('mon-1', 45, 'hard');
+  eq('menit dan kesulitan tetap terkunci setelah sesi pertama dimulai', {
+    menit: m1.menit,
+    kesulitan: m1.kesulitan
+  }, {
+    menit: 25,
+    kesulitan: 'medium'
+  });
+
+  // Simulasikan 5 detik berlalu sebelum jedaMonster
+  m1.waktuSelesai = Date.now() + 1495 * 1000;
+  jedaMonster('mon-1');
+  eq('Setelah jedaMonster: statusSesi paused, waktuSelesai 0, sisaDetik tersimpan, koin belum masuk & doneAt kosong', {
+    statusSesi: m1.statusSesi,
+    waktuSelesai: m1.waktuSelesai,
+    sisaDetikValid: m1.sisaDetik >= 1494 && m1.sisaDetik <= 1496,
+    coins: S.coins,
+    doneAt: m1.doneAt ?? null,
+    paid: Boolean(m1.paid)
+  }, {
+    statusSesi: 'paused',
+    waktuSelesai: 0,
+    sisaDetikValid: true,
+    coins: 0,
+    doneAt: null,
+    paid: false
+  });
+
+  lanjutkanMonster('mon-1');
+  eq('Setelah lanjutkanMonster: statusSesi running kembali dari sisaDetik tersimpan', {
+    statusSesi: m1.statusSesi,
+    waktuSelesaiValid: m1.waktuSelesai > Date.now(),
+    coins: S.coins,
+    doneAt: m1.doneAt ?? null
+  }, {
+    statusSesi: 'running',
+    waktuSelesaiValid: true,
+    coins: 0,
+    doneAt: null
+  });
+
+  // lanjutNantiMonster saat running: menjeda sesi & menutup layar fokus tanpa menyelesaikan / membayar koin
+  fokusMonsterId = 'mon-1';
+  m1.waktuSelesai = Date.now() + 1200 * 1000;
+  lanjutNantiMonster('mon-1');
+  eq('Setelah lanjutNantiMonster: sesi dijeda, layar fokus ditutup, koin belum masuk & doneAt masih kosong', {
+    statusSesi: m1.statusSesi,
+    waktuSelesai: m1.waktuSelesai,
+    sisaDetikValid: m1.sisaDetik >= 1199 && m1.sisaDetik <= 1201,
+    fokusMonsterId,
+    fokusTutupCount,
+    coins: S.coins,
+    done: Boolean(m1.done),
+    doneAt: m1.doneAt ?? null,
+    paid: Boolean(m1.paid)
+  }, {
+    statusSesi: 'paused',
+    waktuSelesai: 0,
+    sisaDetikValid: true,
+    fokusMonsterId: null,
+    fokusTutupCount: 1,
+    coins: 0,
+    done: false,
+    doneAt: null,
+    paid: false
+  });
+
+  // selesaikanMonster: reset sesi ke idle, tandai doneAt, bayar sekali (25 menit medium = 38 koin), update induk, panggil Pet.markProud()
+  const koinHarapan = Economy.koinMonster(25, 'medium', true);
+  selesaikanMonster('mon-1');
+  const koinSetelahSelesai1 = S.coins;
+  eq('Setelah selesaikanMonster: sesi idle, doneAt terisi, koin masuk tepat sekali, induk selesai, Pet.markProud terpanggil', {
+    sisaDetik: m1.sisaDetik,
+    waktuSelesai: m1.waktuSelesai,
+    statusSesi: m1.statusSesi,
+    done: m1.done,
+    hasDoneAt: typeof m1.doneAt === 'number' && m1.doneAt > 0,
+    paid: m1.paid,
+    coins: koinSetelahSelesai1,
+    miniStatus: Q('mini-1').status,
+    bosStatus: Q('bos-1').status,
+    petProudCountMin: petProudCount >= 1
+  }, {
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'idle',
+    done: true,
+    hasDoneAt: true,
+    paid: true,
+    coins: koinHarapan,
+    miniStatus: 'selesai',
+    bosStatus: 'selesai',
+    petProudCountMin: true
+  });
+
+  // Panggil selesaikanMonster lagi tidak boleh membayar dua kali
+  selesaikanMonster('mon-1');
+  eq('Memanggil selesaikanMonster kedua kali tidak menggandakan koin', S.coins, koinSetelahSelesai1);
 
   render();
 

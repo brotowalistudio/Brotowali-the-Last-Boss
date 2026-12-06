@@ -1,6 +1,6 @@
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>S.quests.find(q=>q.id===id);
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+let tt, fokusMonsterId=null;function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 // Mengembalikan array quest anak langsung dari quest id yang diberikan
 function anakDari(id){
   const qId=typeof id==='object'&&id!==null?id.id:id;
@@ -163,7 +163,7 @@ function sync(q) {
   } else if (q.type === 'monster') {
     const selesai = typeof q.done === 'boolean' ? q.done : q.status === 'selesai';
     q.status = selesai ? 'selesai' : 'belum';
-    if (selesai || q.paid) q.isLocked = true;
+    if (selesai || q.paid || (q.statusSesi && q.statusSesi !== 'idle') || Boolean(q.doneAt)) q.isLocked = true;
     if (!selesai) {
       delete q.doneAt;
       delete q.selesai;
@@ -180,7 +180,7 @@ function hitungBonusMini(q){
   });
   for(const wadah of wadahList){
     if(!wadah.length)continue;
-    const payload=wadah.map(k=>({...k,minutes:k.minutes||15,menit:k.minutes||15,difficulty:k.difficulty||'easy',kesulitan:k.difficulty||'easy'}));
+    const payload=wadah.map(k=>{const mnt=k.menit!==undefined?k.menit:(k.minutes||15);const dif=k.kesulitan!==undefined?k.kesulitan:(k.difficulty||'easy');return{...k,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
     const hasil=Economy.tentukanPengali(payload);
     totalDasar+=hasil.reduce((a,k)=>a+(Number.isFinite(k.legacyKoin)&&k.legacyKoin>0?Math.round(k.legacyKoin):(Number(k.koin)||0)),0);
   }
@@ -210,7 +210,7 @@ function hitungDividenBos(p){
   };
   telusuri(anakDari(p.id));
   for(const wadah of wadahMap.values()){
-    const payload=wadah.map(k=>({...k,minutes:k.minutes||15,menit:k.minutes||15,difficulty:k.difficulty||'easy',kesulitan:k.difficulty||'easy'}));
+    const payload=wadah.map(m=>{const mnt=m.menit!==undefined?m.menit:(m.minutes||15);const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
     const hasil=Economy.tentukanPengali(payload);
     koinDasar+=hasil.reduce((a,k)=>a+(Number.isFinite(k.legacyKoin)&&k.legacyKoin>0?Math.round(k.legacyKoin):(Number(k.koin)||0)),0);
   }
@@ -234,7 +234,7 @@ function cekBonusWadah(q){
       if(!anak||visited.has(anak.id))continue;
       visited.add(anak.id);
       if(anak.type==='monster'){
-        if(anak.paid||anak.done||anak.status==='selesai')menitTerbayar+=Number(anak.minutes)||0;
+        if(anak.paid||anak.done||anak.status==='selesai')menitTerbayar+=Number(anak.menit!==undefined?anak.menit:anak.minutes)||0;
       }else telusuri(anakDari(anak.id));
     }
   };
@@ -286,8 +286,16 @@ function syncAll(x) {
 }
 /* ===== 7b. EKONOMI: nilai item, bonus, streak, Koin Menunggu, harga Shop, inflasi RL ===== */
 const ECO=()=>S.economy;
-// Memeriksa apakah quest q atau salah satu leluhurnya di pohon hierarki sedang terkunci
-const isLk=q=>!!(q&&(q.isLocked||leluhur(q).some(p=>p.isLocked)));
+// Memeriksa apakah quest atau salah satu leluhurnya terkunci, termasuk monster yang sudah dimulai atau selesai
+function isLocked(qOrId){
+  const q=typeof qOrId==='string'?Q(qOrId):qOrId;
+  if(!q)return false;
+  if(q.isLocked)return true;
+  if(q.type==='monster'&&((q.statusSesi&&q.statusSesi!=='idle')||Boolean(q.doneAt)||q.done===true||q.paid===true))return true;
+  return leluhur(q).some(p=>p.isLocked);
+}
+// Alias singkat untuk memeriksa status kunci quest atau leluhurnya
+const isLk=q=>isLocked(q);
 // Mengambil atau membuat entri riwayat saldo dan menit harian untuk tanggal hari ini
 function tEntry(){const H=ECO().dailyBalanceHistory,k=today();let h=H.find(x=>x.date===k);if(!h){h={date:k,closingBalance:S.coins,earnedCoins:0,completedMinutes:0};H.push(h);if(H.length>90)H.shift()}return h}
 // Satu-satunya pintu masuk koin langsung ke saldo aktif, coinLog, dailyBalanceHistory, dan ledger
@@ -365,13 +373,14 @@ function payMonster(q){
   const wadah=q.parentId
     ?S.quests.filter(k=>k.type==='monster'&&k.parentId===q.parentId)
     :S.quests.filter(k=>k.type==='monster'&&!k.parentId);
-  const payload=wadah.map(m=>({...m,minutes:m.minutes||15,menit:m.minutes||15,difficulty:m.difficulty||'easy',kesulitan:m.difficulty||'easy'}));
+  const payload=wadah.map(m=>{const mnt=m.menit!==undefined?m.menit:(m.minutes||15);const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
   const hasil=Economy.tentukanPengali(payload);
   const idx=wadah.findIndex(m=>m.id===q.id);
   const info=idx>=0?hasil[idx]:null;
   const dalamKuota=info?info.dalamKuota!==false:true;
-  const mnt=Number(q.minutes)||15;
-  const dif=['easy','medium','hard'].includes(q.difficulty)?q.difficulty:'easy';
+  const mnt=Number(q.menit!==undefined?q.menit:q.minutes)||15;
+  const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
+  const dif=['easy','medium','hard'].includes(rawDif)?rawDif:'easy';
   const koin=Economy.koinMonster(mnt,dif,dalamKuota);
   q.paid=true;
   q.paidDay=today();
@@ -393,6 +402,79 @@ function payMonster(q){
   }
   ECO().actDay=today();
   settleStreak(1);
+}
+// Memulai sesi fokus Monster, mengunci menit dan kesulitan jika belum terkunci, serta mengatur timer berjalan
+function mulaiMonster(id,menit,kesulitan){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster'||q.done===true||q.status==='selesai'||q.paid)return null;
+  const R=defaultRules();
+  if(!isLocked(q)){
+    const rawMin=Number(menit!==undefined?menit:(q.menit!==undefined?q.menit:q.minutes));
+    const validMin=R.monsterMinutes.includes(rawMin)?rawMin:(q.legacy&&R.monsterLegacyMinutes.includes(rawMin)?rawMin:(R.monsterMinutes.includes(Number(q.menit))?Number(q.menit):R.monsterDefaultMinutes));
+    const rawDif=kesulitan!==undefined?kesulitan:(q.kesulitan!==undefined?q.kesulitan:q.difficulty);
+    const validDif=R.monsterDifficulties.includes(rawDif)?rawDif:(R.monsterDifficulties.includes(q.kesulitan)?q.kesulitan:'easy');
+    q.menit=validMin;
+    q.kesulitan=validDif;
+  }
+  const durasi=Number(q.menit!==undefined?q.menit:q.minutes)||R.monsterDefaultMinutes;
+  q.isLocked=true;
+  if(!q.mulaiKerja)q.mulaiKerja=today();
+  q.sisaDetik=Math.max(0,Math.round(durasi*60));
+  q.waktuSelesai=Date.now()+durasi*60000;
+  q.statusSesi='running';
+  return q;
+}
+// Menjeda sesi fokus Monster yang sedang berjalan dengan menyimpan sisaDetik dan mereset waktuSelesai
+function jedaMonster(id){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster')return null;
+  if(q.statusSesi==='running'){
+    const sisaMs=Number(q.waktuSelesai)>0?Math.max(0,Number(q.waktuSelesai)-Date.now()):(Number(q.sisaDetik)||0)*1000;
+    q.sisaDetik=Math.max(0,Math.ceil(sisaMs/1000));
+    q.waktuSelesai=0;
+    q.statusSesi='paused';
+  }
+  return q;
+}
+// Melanjutkan sesi fokus Monster yang dijeda dari sisaDetik tersimpan dengan menghitung waktuSelesai baru
+function lanjutkanMonster(id){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster'||q.done===true||q.status==='selesai')return null;
+  if(q.statusSesi==='paused'){
+    const sisa=Math.max(0,Number(q.sisaDetik)||0);
+    q.sisaDetik=sisa;
+    q.waktuSelesai=Date.now()+sisa*1000;
+    q.statusSesi='running';
+  }
+  return q;
+}
+// Menjeda sesi jika berjalan lalu menutup layar fokus aktif tanpa menandai Monster selesai atau mencairkan koin
+function lanjutNantiMonster(id){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster')return null;
+  if(q.statusSesi==='running')jedaMonster(q.id);
+  fokusMonsterId=null;
+  if(typeof tutupLayarFokus==='function')tutupLayarFokus();
+  return q;
+}
+// Menyelesaikan sesi fokus Monster, membayar koin sekali, memperbarui progres induk hingga akar, dan memanggil Pet.markProud()
+function selesaikanMonster(id){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster')return null;
+  q.sisaDetik=0;
+  q.waktuSelesai=0;
+  q.statusSesi='idle';
+  q.done=true;
+  q.isLocked=true;
+  if(!q.mulaiKerja)q.mulaiKerja=today();
+  payMonster(q);
+  syncAll(q);
+  if(!q.doneAt)q.doneAt=Date.now();
+  if(!q.selesai)q.selesai=today();
+  if(typeof Pet!=='undefined'&&Pet&&typeof Pet.markProud==='function')Pet.markProud();
+  fokusMonsterId=null;
+  if(typeof tutupLayarFokus==='function')tutupLayarFokus();
+  return q;
 }
 // Mengevaluasi dan mencairkan dividen Bos lewat Economy.cekBonus dan Economy.dividenBos
 function payBosDiv(p){

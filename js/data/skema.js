@@ -236,14 +236,17 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       rawTautan={jenis:'relik',id:idc(q.relicId)};
     }
 
-    // Validasi khusus tipe monster: kesulitan & menit (5/10 hanya lolos jika legacy === true)
+    // Validasi khusus tipe monster: kesulitan, menit (5/10 hanya lolos jika legacy === true), dan state sesi fokus
     let monsterFields={};
     if(type==='monster'){
       const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
       const kesulitan=R.monsterDifficulties.includes(rawDif)?rawDif:'easy';
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
       const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:(legacy&&R.monsterLegacyMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes);
-      monsterFields={kesulitan,menit};
+      const statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
+      const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,Math.round(q.sisaDetik)):0;
+      const waktuSelesai=statusSesi==='running'&&num(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0;
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,statusSesi};
     }
 
     const canBonus=type==='mini'||type==='bos';
@@ -287,7 +290,7 @@ coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R
       ...monsterFields,
       bonusStatus,
       bonusAmount,
-      isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'), // quest lama yang sudah jalan ikut terkunci
+      isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'||(type==='monster'&&(monsterFields.statusSesi!=='idle'||Boolean(q.doneAt)||q.done===true||q.paid===true))), // quest lama yang sudah jalan atau monster yang pernah dimulai ikut terkunci
       items:cleanItems
     };
 
@@ -295,7 +298,7 @@ coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R
     delete cleanQ.chapterId;
     delete cleanQ.relikId;
     delete cleanQ.relicId;
-    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit}
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.statusSesi}
     delete cleanQ.difficulty;
     delete cleanQ.minutes;
 
