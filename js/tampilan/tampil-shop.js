@@ -1,3 +1,4 @@
+// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
 function vShop(){ // Etalase: grid 2 kolom (kartu hadiah + tombol Beli); Riwayat: tab terpisah agar tidak memanjang ke bawah
   const inf=ECO().currentInflationPct, infBox=inf>0?`<p class="note">${tx('s_infl',inf,ECO().lastRL)}</p>`:'';
   const sub=`<div class="bar2">${[['etalase',tx('s_tab_e')],['riwayat',tx('s_tab_h',S.buyLog.length)]].map(([k,l])=>`<button type="button" class="b s ${shTab===k?'on':''}" data-a="sht" data-k="${k}" aria-pressed="${shTab===k}">${l}</button>`).join('')}</div>`;
@@ -22,11 +23,11 @@ function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr gan
     days.push({i,r});
   }
   const done=S.quests.filter(q=>q.status==='selesai'&&q.doneAt>=a&&q.doneAt<b);
-  const bos=done.filter(q=>q.type==='bos'), mini=done.filter(q=>q.type==='mini'&&!q.parentId);
+  const bos=done.filter(q=>q.type==='bos'), mini=done.filter(q=>q.type==='mini'&&!q.parentId), monster=done.filter(q=>q.type==='monster');
   const cl=S.coinLog.filter(l=>l.t>=a&&l.t<b), bl=S.buyLog.filter(l=>l.t>=a&&l.t<b);
   const cin=cl.filter(l=>l.n>0).reduce((s,l)=>s+l.n,0), cout=cl.filter(l=>l.n<0).reduce((s,l)=>s-l.n,0);
   const notes=S.notes.filter(x=>x.t>=a&&x.t<b);
-  const val={days,D,T,pc:T?Math.round(D/T*100):0,full,bos,mini,cl,bl,cin,cout,notes};
+  const val={days,D,T,pc:T?Math.round(D/T*100):0,full,bos,mini,monster,cl,bl,cin,cout,notes};
   jdCache={key,val};return val;
 }
 const rBox=q=>`<div class="c nest"><small>${tx(q.type==='bos'?'r_bt':'r_mt')}</small>${q.reflection?`<p class="note" style="color:var(--ink)">“${esc(q.reflection)}”</p>`:`<p class="note">${tx('j_nonote')}</p>`}<button type="button" class="b s" data-a="refq" data-q="${q.id}">${tx(q.reflection?'j_editn':'j_write')}</button></div>`;
@@ -41,6 +42,10 @@ function story(){ // gabungkan seluruh data bulan terpilih menjadi prompt siap t
   if(P.learning.length)lines.push(tx('sy_learn')+': '+P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', '));
   if(P.skills.length)lines.push(tx('sy_skill')+': '+P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', '));
   lines.push('',tx('sy_cons'),j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'),'');
+  const chAktif=chapterAktif();
+  if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+(chAktif.why?' — '+chAktif.why:''),'');
+  if(Array.isArray(S.relik)&&S.relik.length)lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');
+  lines.push(tx('sy_mon',j.monster.length),'');
   lines.push(tx('sy_bos'));
   const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
   let bCut=0;while(bLines.length&&bLines.join('\n').length>4000){bLines.pop();bCut++}
@@ -80,26 +85,29 @@ function vJourney(){
       <div class="chart">${bars}</div><div class="ax"><small>1</small><small>${j.days.length}</small></div>
       <p class="note" style="margin:8px 0 0"><b id="cbd">${esc(dCap)}</b> · <small>${tx('j_tap')}</small></p></div>
       <div class="stats"><span><b>${j.full}</b><small>${tx('j_s1')}</small></span><span><b>${j.bos.length}</b><small>${tx('j_s2')}</small></span><span><b>${j.mini.length}</b><small>${tx('j_s3')}</small></span>
-      <span><b>+${j.cin}</b><small>${tx('j_s4')}</small></span><span><b>-${j.cout}</b><small>${tx('j_s5')}</small></span><span><b>${j.bl.length}</b><small>${tx('j_s6')}</small></span></div>`;
+      <span><b>${j.monster.length}</b><small>${tx('j_s7')}</small></span><span><b>+${j.cin}</b><small>${tx('j_s4')}</small></span><span><b>-${j.cout}</b><small>${tx('j_s5')}</small></span><span><b>${j.bl.length}</b><small>${tx('j_s6')}</small></span></div>`;
   }else if(jTab==='bos'){
-    body=j.bos.length?j.bos.map(q=>{const kids=S.quests.filter(x=>x.parentId===q.id);
-      return `<div class="c"><b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>
+    body=j.bos.length?j.bos.map(q=>{const kids=S.quests.filter(x=>x.parentId===q.id), tt=tautanInfo(q);
+      return `<div class="c">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon} ${esc(tt.label)}</span> `:''}<b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>
         ${photoView(q.photoIds)}${kids.length?`<p class="note">Mini Bos: ${kids.map(k=>esc(k.title)).join(', ')}</p>`:`<p class="note">${tx('j_nomini')}</p>`}${rBox(q)}</div>`}).join(''):`<p class="empty">${tx('j_nobos')}</p>`;
   }else if(jTab==='mini'){
-    body=j.mini.length?j.mini.map(q=>`<div class="c"><b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>${photoView(q.photoIds)}${rBox(q)}</div>`).join(''):`<p class="empty">${tx('j_nomn')}</p>`;
+    body=j.mini.length?j.mini.map(q=>{const tt=tautanInfo(q), kids=S.quests.filter(x=>x.parentId===q.id);
+      return `<div class="c">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon} ${esc(tt.label)}</span> `:''}<b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>${photoView(q.photoIds)}${kids.length?`<p class="note">${kids.map(k=>esc(k.title)).join(', ')}</p>`:''}${rBox(q)}</div>`}).join(''):`<p class="empty">${tx('j_nomn')}</p>`;
   }else if(jTab==='koin'){
     body=j.cl.length?`<div class="c"><p class="note" style="margin-top:0">${tx('j_inout',j.cin,j.cout)}${j.cl.length>80?' · '+tx('j_more',80,j.cl.length):''}</p>`+j.cl.slice(0,80).map(l=>`<div class="log"><span>${esc(l.why)}<small>${fmt(l.t)}</small></span><b class="${l.n>0?'in':'out'}">${l.n>0?'+':''}${l.n}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_nocoin')}</p>`;
   }else if(jTab==='shop'){
     body=j.bl.length?`<div class="c">${j.bl.length>80?`<p class="note" style="margin-top:0">${tx('j_more',80,j.bl.length)}</p>`:''}`+j.bl.slice(0,80).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_noshop')}</p>`;
   }else if(jTab==='labos'){
-    const L=S.labos, A=[...S.labosArchive].sort((a,b)=>(b.completedAt||b.archivedAt)-(a.completedAt||a.archivedAt));
+    const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
       +`<div class="acts"><button type="button" class="b s" data-a="labos">${tx('lb_open')}</button></div></div>`:'')
     +`<h3 class="sub">${tx('lb_arc')}</h3>`
-    +(A.length?A.map(a=>`<div class="c"><span class="t ${a.status==='completed'?'selesai':''}">${tx(a.status==='completed'?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt)}</small>`
-      +(a.why?`<p class="note" style="color:var(--ink)">${esc(a.why)}</p>`:'')+(a.futureScene?`<p class="note">“${esc(a.futureScene)}”</p>`:'')+photoView(a.photoIds)+`</div>`).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
+    +(A.length?A.map(a=>`<div class="c"><span class="t ${a.status==='completed'?'selesai':''}">${tx(a.status==='completed'?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
+      +(a.why?`<p class="note" style="color:var(--ink)">${esc(a.why)}</p>`:'')+(a.futureScene?`<p class="note">“${esc(a.futureScene)}”</p>`:'')
+      +((Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds))?`<p class="note">${tx('ch_sum',(a.bosIds||[]).length,(a.miniBosIds||[]).length,(a.relikIds||[]).length)}</p>`:'')
+      +photoView(a.photoIds)+`</div>`).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')}</b>
       <h3 class="sub">${tx('g_srct')}</h3><p class="note">${tx('g_src')}</p>

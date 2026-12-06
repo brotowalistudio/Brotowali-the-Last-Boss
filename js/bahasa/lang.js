@@ -104,6 +104,7 @@ j_s3::Mini Bos mandiri::Standalone Mini Bosses
 j_s4::koin masuk::coins in
 j_s5::koin keluar::coins out
 j_s6::hadiah dibeli::rewards bought
+j_s7::Monster selesai::Monsters completed
 j_nomini::Tanpa Mini Bos.::No Mini Bosses.
 j_nonote::Belum ada catatan.::No note yet.
 j_write::Tulis catatan::Write note
@@ -365,6 +366,28 @@ lb_arc::Arsip Babak Hidup (LABOS)::Life Chapters Archive (LABOS)
 lb_arc0::Belum ada babak yang diarsipkan.::No archived chapters yet.
 lb_st_c::Tercapai::Achieved
 lb_st_a::Diganti::Replaced
+rt_q_labos::Sudah menemukan alasan untuk terus maju?::Have you found a reason to keep moving forward?
+rt_q_relik::Sudah menemukan sesuatu yang ingin kamu lindungi?::Have you found something you want to protect?
+rt_set_labos::Tetapkan Ikrar LABOS::Set LABOS Vow
+rt_relik_t::Relik (Yang Dijaga)::Relics (What You Protect)
+rt_relik_slot::Slot Relik {0} (kosong)::Relic Slot {0} (empty)
+rt_add_relik::Isi Relik::Add Relic
+rl_new::Relik baru::New Relic
+rl_edit::Ubah Relik::Edit Relic
+rl_name::Nama Relik::Relic name
+rl_ph::Contoh: Kesehatan ibu, atau ketenangan keluarga::e.g. Mom's health, or family peace
+rl_alasan::Alasan terdalam: mengapa hal ini begitu berharga bagimu?::Deepest reason: why does this matter so much to you?
+rl_jaga::Yang dijaga agar tetap utuh::What is kept whole
+rl_need::Isi nama Relik dulu.::Enter the Relic name first.
+rl_max::Maksimal 3 Relik aktif.::Maximum 3 active Relics.
+rl_saved::Relik tersimpan.::Relic saved.
+rl_delq::Hapus Relik ini? Tautan quest ke Relik ini akan dilepas.::Delete this Relic? Quest links to this Relic will be cleared.
+rl_deleted::Relik dihapus.::Relic deleted.
+tt_lbl::Tautan emosional (tidak memengaruhi koin)::Emotional link (does not affect coins)
+tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
+tt_labos::LABOS::LABOS
+tt_relik::Relik::Relic
+ch_sum::{0} Bos · {1} Mini Bos · {2} Relik::{0} Bosses · {1} Mini Bosses · {2} Relics
 hz_daily::Ritual Harian::Daily Ritual
 hz_noit::Belum ada langkah di Daily Quest ini.::No steps in this Daily Quest yet.
 hz_nod::Belum ada Daily Quest.::No Daily Quest yet.
@@ -426,6 +449,9 @@ s_full::Kuota minggu ini habis::Weekly limit reached
 s_infl::Penyesuaian harga mingguan +{0}% (saldo rata-rata setara {1} hari pendapatan), terkunci sampai Minggu malam.::Weekly price adjustment +{0}% (average balance equals {1} days of earnings), locked until Sunday night.
 show_more::Tampilkan lebih banyak ({0} lagi)::Show more ({0} left)
 sy_cut::(Catatan yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older notes, {0} in total, were left out so the text stays within AI app input limits.)
+sy_labos::LABOS AKTIF::ACTIVE LABOS
+sy_relik::RELIK AKTIF::ACTIVE RELICS
+sy_mon::Monster selesai bulan ini: {0}::Monsters completed this month: {0}
 sy_qcut::(Quest yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older quests, {0} in total, were left out so the text stays within AI app input limits.)
 trimmed::Penyimpanan penuh: riwayat lama dipangkas.::Storage was full: old history was trimmed.
 bk_dot::Perlu cadangan data::Backup needed

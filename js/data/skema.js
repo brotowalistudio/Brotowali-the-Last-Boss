@@ -167,9 +167,10 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   }).filter(r=>r.nama.trim()).slice(0,R.maxRelik);
   const relikIds=new Set(o.relik.map(r=>r.id));
 
-  // 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
+  // 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif; labos & labosArchive hanya untuk pra-migrasi v1)
+  const isV1Raw=Number.isInteger(raw?.v)&&raw.v===1;
   let hasActiveChapter=false;
-  o.chapters=arr(o.chapters).filter(isO).map(ch=>{
+  o.chapters=arr(o.chapters).filter(ch=>isO(ch)&&s(ch.title).trim()).slice(0,200).map(ch=>{
     const t=n=>num(n)&&n>0?n:0;
     let status=['aktif','completed','archived'].includes(ch.status)?ch.status:'aktif';
     if(status==='aktif'){
@@ -177,6 +178,7 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       else hasActiveChapter=true;
     }
     const ph=cleanPhotoIds(ch.photoIds,3);
+    const idList=a=>[...new Set(arr(a).map(idc).filter(Boolean))].slice(0,500);
     return{
       id:dd(Sch,ch.id),
       title:sl(ch.title,120),
@@ -186,13 +188,21 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       status,
       archivedAt:status==='archived'?(t(ch.archivedAt)||Date.now()):t(ch.archivedAt),
       completedAt:status==='completed'?(t(ch.completedAt)||Date.now()):t(ch.completedAt),
+      ...(Array.isArray(ch.bosIds)?{bosIds:idList(ch.bosIds)}:{}),
+      ...(Array.isArray(ch.miniBosIds)?{miniBosIds:idList(ch.miniBosIds)}:{}),
+      ...(Array.isArray(ch.relikIds)?{relikIds:idList(ch.relikIds)}:{}),
       ...(ph.length?{photoIds:ph}:{})
     };
-  }).filter(ch=>ch.title.trim()).slice(0,200);
+  });
 
   const lbx=x=>{const n={id:idc(x.id)||uid(),title:sl(x.title,120),why:sl(x.why,600),futureScene:sl(x.futureScene,600),startedAt:num(x.startedAt)&&x.startedAt>0?x.startedAt:Date.now()},ph=cleanPhotoIds(x.photoIds,3);if(ph.length)n.photoIds=ph;return n};
-  o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
-  o.labosArchive=arr(o.labosArchive).filter(a=>isO(a)&&s(a.title).trim()).slice(0,200).map(a=>{const t=n=>num(n)&&n>0?n:0;return{...lbx(a),status:a.status==='completed'?'completed':'archived',archivedAt:t(a.archivedAt),completedAt:t(a.completedAt)}});
+  if(isV1Raw){
+    o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan hanya saat pra-migrasi v1)
+    o.labosArchive=arr(o.labosArchive).filter(a=>isO(a)&&s(a.title).trim()).slice(0,200).map(a=>{const t=n=>num(n)&&n>0?n:0;return{...lbx(a),status:a.status==='completed'?'completed':'archived',archivedAt:t(a.archivedAt),completedAt:t(a.completedAt)}});
+  }else{
+    o.labos=null;
+    o.labosArchive=[];
+  }
 
   const labosIds=new Set([
     ...o.chapters.map(ch=>ch.id),
@@ -201,7 +211,6 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   ]);
 
   // 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
-  const isV1Raw=Number.isInteger(raw?.v)&&raw.v===1;
   o.quests=arr(o.quests).filter(isO).map(q=>{
     const type=R.questTypes.includes(q.type)?q.type:'mini';
     const status=['belum','berjalan','selesai'].includes(q.status)?q.status:'belum';

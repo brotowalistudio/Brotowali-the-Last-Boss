@@ -71,6 +71,7 @@ js/
     tampil-inti.js
     tampil-profil.js
     tampil-quest.js
+    tampil-relik.js
     tampil-setelan.js
     tampil-shop.js
 index.html
@@ -78,6 +79,19 @@ index.html
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh Ruang Ritual dua kutub (LABOS & Relik) dan form Relik
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+</file>
 
 <file path="js/pet/pet.js">
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
@@ -209,6 +223,7 @@ const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 </file>
 
 <file path="js/tampilan/tampil-shop.js">
+// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
 function vShop(){ // Etalase: grid 2 kolom (kartu hadiah + tombol Beli); Riwayat: tab terpisah agar tidak memanjang ke bawah
 ⋮----
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
@@ -256,6 +271,8 @@ const norm=v=>
 // 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
 ⋮----
 // Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
+⋮----
+// Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
 ⋮----
 // 4. Gabungkan Shop & remapping shopIdMap
 ⋮----
@@ -620,6 +637,7 @@ const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasag
 </file>
 
 <file path="js/tampilan/tampil-inti.js">
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
 const hasData=(st=S)=>
 const bkAge=()=>
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
@@ -703,12 +721,15 @@ P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x=
 ⋮----
 // 1. Sanitasi Relik v2 (maksimal 3 item; nama <= 120, alasan <= 600, yangDijaga <= 600, foto <= 1 item)
 ⋮----
-// 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif)
+// 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif; labos & labosArchive hanya untuk pra-migrasi v1)
 ⋮----
 const t=n=>
 ⋮----
+const idList=a=>
+⋮----
 const lbx=x=>
-o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan untuk migrasi)
+⋮----
+o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 LABOS aktif (dipertahankan hanya saat pra-migrasi v1)
 ⋮----
 // 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
 ⋮----
@@ -751,6 +772,7 @@ const shp=a=>
 </file>
 
 <file path="js/tampilan/tampil-quest.js">
+// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
 function lbRead()
 function fsClear()
 function fsShow(o)
@@ -802,6 +824,8 @@ const row=(it,k)=>
 </file>
 
 <file path="js/logika/aksi.js">
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+⋮----
 case 'home':leave();tab='home';render();break; // tombol menu Beranda
 ⋮----
 if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
@@ -832,6 +856,12 @@ function leluhur(q)
 function bolehBerisi(tipeInduk, tipeAnak)
 // Memeriksa apakah menetapkan indukBaru sebagai induk dari q akan membentuk siklus
 function membuatSiklus(q, indukBaru)
+// Mengembalikan chapter berstatus 'aktif' sebagai LABOS aktif, atau null jika belum ada
+function chapterAktif(state=S)
+// Mengembalikan info tautan emosional quest (Mini Bos dalam Bos mewarisi tampilan induknya)
+function tautanInfo(q)
+// Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
+function tutupChapter(statusBaru,data)
 ⋮----
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 function addCoins(n,why)
@@ -961,6 +991,7 @@ const bad=v=>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-inti.js"></script>
 <script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/tampilan/tampil-relik.js"></script>
 <script src="js/tampilan/tampil-shop.js"></script>
 <script src="js/tampilan/tampil-profil.js"></script>
 <script src="js/tampilan/tampil-setelan.js"></script>

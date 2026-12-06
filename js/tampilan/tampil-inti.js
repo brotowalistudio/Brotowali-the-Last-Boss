@@ -1,3 +1,4 @@
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
 const hasData=(st=S)=>{
   if(!isO(st))return false;
   const d=DEF(),e=isO(st.economy)?st.economy:d.economy;
@@ -37,7 +38,7 @@ function render(){
   $('#coins').textContent=S.coins;$('#cu').textContent=tx('coin_u');$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='Last Boss';
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
   if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
-    const FV={notes:vFsNotes,labos:vFsLabos,quest:vFsQuest,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
+    const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,quest:vFsQuest,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
     $('#app').innerHTML=(FV[fs.k]||vFsQuest)();
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
@@ -70,12 +71,12 @@ function vHome(){
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
   const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
-  const bo=S.quests.filter(q=>q.type==='bos'&&q.status!=='selesai').sort((a,b)=>(b.status==='berjalan'?1:0)-(a.status==='berjalan'?1:0)||(b.linkedToLabos?1:0)-(a.linkedToLabos?1:0))[0];
+  const bo=S.quests.filter(q=>q.type==='bos'&&q.status!=='selesai').sort((a,b)=>(b.status==='berjalan'?1:0)-(a.status==='berjalan'?1:0)||(b.tautan?1:0)-(a.tautan?1:0))[0];
   let z3=`<section class="c"><div class="zt"><h3>${tx('hz_boss')}</h3>`;
   if(bo){
-    const[pn,pt]=prog(bo);
+    const[pn,pt]=prog(bo), tt=tautanInfo(bo);
     const steps=S.quests.filter(m=>m.type==='monster'&&!isMonsterDone(m)&&leluhur(m).some(a=>a.id===bo.id)).slice(0,3);
-    z3+=`<button type="button" class="b s" data-a="toq" data-f="bos" data-q="${bo.id}">${tx('hz_open')}</button></div><b class="bt">${bo.linkedToLabos&&S.labos?'<span class="lbm">✦</span>':''}${esc(bo.title)}</b> <small>${tx('q_prog',pn,pt,pt?Math.round(pn/pt*100):0)}</small><div class="bar"><i style="width:${pt?pn/pt*100:0}%"></i></div>${photoView(bo.photoIds)}`
+    z3+=`<button type="button" class="b s" data-a="toq" data-f="bos" data-q="${bo.id}">${tx('hz_open')}</button></div><b class="bt">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon}</span>`:''}${esc(bo.title)}</b> <small>${tx('q_prog',pn,pt,pt?Math.round(pn/pt*100):0)}</small><div class="bar"><i style="width:${pt?pn/pt*100:0}%"></i></div>${photoView(bo.photoIds)}`
       +(steps.length?`<h4 class="sub">${tx('hz_next')}</h4>`+steps.map(m=>`<label class="ck"><input type="checkbox" data-a="chk" data-q="${m.id}"><span>${esc(m.title)}</span><small class="tg">${m.minutes||15}${tx('d_min')}</small></label>`).join(''):`<p class="note">${tx(pt?'hz_nost':'hz_nost0')}</p>`)+`</section>`;
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;

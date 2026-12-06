@@ -121,6 +121,7 @@ function applyMerge(f){
   if(!Array.isArray(S.chapters))S.chapters=[];
   const chapterIdMap=new Map();
   const chIds=new Set(S.chapters.map(ch=>ch.id));
+  const addedChapters=[];
   let hasActiveChapter=S.chapters.some(ch=>ch.status==='aktif');
   (f.chapters||[]).forEach(ch=>{
     if(!isO(ch)||!norm(ch.title))return;
@@ -144,6 +145,7 @@ function applyMerge(f){
     chIds.add(nch.id);
     chapterIdMap.set(ch.id,nch.id);
     S.chapters.push(nch);
+    addedChapters.push(nch);
   });
 
   // Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
@@ -250,6 +252,13 @@ function applyMerge(f){
         nq.tautan=null;
       }
     }
+  });
+
+  // Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
+  addedChapters.forEach(nch=>{
+    if(Array.isArray(nch.bosIds))nch.bosIds=nch.bosIds.map(id=>questIdMap.get(id)||id).filter(id=>qById.has(id));
+    if(Array.isArray(nch.miniBosIds))nch.miniBosIds=nch.miniBosIds.map(id=>questIdMap.get(id)||id).filter(id=>qById.has(id));
+    if(Array.isArray(nch.relikIds))nch.relikIds=nch.relikIds.map(id=>relikIdMap.get(id)||id).filter(id=>rIds.has(id));
   });
 
   // 4. Gabungkan Shop & remapping shopIdMap

@@ -186,6 +186,7 @@ function migrasiV1keV2(state){
   }
 
   rawCopy.chapters=nextChapters;
+  rawCopy.labos=null;
   rawCopy.labosArchive=[];
 
   // 2. Penandaan Grandfather (aturanLama) secara rekursif & Migrasi Quest v1 -> v2

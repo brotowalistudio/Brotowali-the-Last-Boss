@@ -1,3 +1,4 @@
+// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
 function lbRead(){const g=id=>($('#'+id)?.value||'').trim();return{title:g('lbt'),why:g('lbw'),futureScene:g('lbs'),photoIds:[...(fs?.photoIds||[])]}}
 function fsClear(){const n=fsDepth;fsDepth=0;if(n>0){skip+=n;try{history.go(-n)}catch(e){skip=Math.max(0,skip-n)}}fsStack=[];fs=null;wantF=0}
 function fsShow(o){
@@ -21,6 +22,7 @@ function fsRead(){
   if(fs.k==='pfrows'){document.querySelectorAll('#app [data-pr]').forEach(el=>{const n=+el.dataset.n,f=el.dataset.pr;if(fs.rows[n]===undefined)return;if(f==='_')fs.rows[n]=el.value;else fs.rows[n][f]=el.value});return}
   const f=$('#fsf');if(!f)return;
   if(fs.k==='labos'){if($('#lbt'))lbd=lbRead();return}
+  if(fs.k==='relik'){const v=new FormData(f);fs.nama=String(v.get('nama')??fs.nama);fs.alasan=String(v.get('alasan')??fs.alasan);fs.yangDijaga=String(v.get('yangDijaga')??fs.yangDijaga);return}
   if(fs.k==='prof'){const v=new FormData(f);fs.name=String(v.get('n')??fs.name);fs.bio=String(v.get('b')??fs.bio);return}
   if(fs.k==='pedit'){const v=new FormData(f);fs.title=String(v.get('ti')??fs.title);if(fs.g==='skills'){fs.level=String(v.get('lv')??fs.level);fs.desc=String(v.get('ds')??fs.desc)}else{const tn=$('#tn');if(tn)fs.traitDraft=tn.value}return}
   if(fs.k==='quest'){const v=Object.fromEntries(new FormData(f)),d=fs.d;
@@ -28,9 +30,9 @@ function fsRead(){
     if(v.parent!==undefined)d.parent=v.parent;if(v.status!==undefined)d.status=v.status;
     if(v.minutes!==undefined)d.minutes=Number(v.minutes)||15;
     if(v.difficulty!==undefined)d.difficulty=v.difficulty;
-    if(f.elements.linked)d.linked=f.elements.linked.checked}}
+    if(v.tautan!==undefined)d.tautan=v.tautan}}
 function vFsLabos(){
-  const L=lbd||S.labos||{title:'',why:'',futureScene:''}, has=!!S.labos, conf=fs.conf;
+  const ch=chapterAktif(), L=lbd||ch||{title:'',why:'',futureScene:''}, has=!!ch, conf=fs.conf;
   return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('lb_t')}</h2></div>
   <p class="lbk" style="margin-top:14px">${tx('lb_k')}</p><p class="note">${tx('lb_sub')}</p>
   <label for="lbt">${tx('lb_name')}</label><input type="text" id="lbt" name="title" maxlength="120" value="${esc(L.title)}" placeholder="${esc(tx('lb_ph'))}">
@@ -53,7 +55,9 @@ function openQ(q,pre){
   const b=q||{type:defType,status:'belum',title:'',note:'',minutes:15,difficulty:'easy',...pre};
   const initMin=Number.isFinite(Number(b.minutes))&&Number(b.minutes)>0?Number(b.minutes):15;
   const initDif=['easy','medium','hard'].includes(b.difficulty)?b.difficulty:'easy';
-  fsShow({k:'quest',q:q||null,isNew,photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',linked:!!b.linkedToLabos,minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])]}})}
+  const chAktif=chapterAktif();
+  const initTautan=b.tautan&&b.tautan.jenis&&b.tautan.id?`${b.tautan.jenis}:${b.tautan.id}`:(b.linkedToLabos&&chAktif?`labos:${chAktif.id}`:'');
+  fsShow({k:'quest',q:q||null,isNew,photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',tautan:initTautan,minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])]}})}
 // Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
 function vFsQuest(){
   const{q,d,isNew}=fs, T=d.type, auto=fsAuto();
@@ -76,6 +80,11 @@ function vFsQuest(){
     :T==='elite'?['fs_steps_elite','fs_stepsp_elite','fs_stepsn_elite']
     :['fs_steps','fs_stepsp','fs_stepsd'];
   const opt=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v}</option>`).join('');
+  const bisaTautan=T==='bos'||(T==='mini'&&!parentVal);
+  const chAktif=chapterAktif();
+  const tautanOpts=[`<option value="">${tx('tt_mandiri')}</option>`];
+  if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
+  (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
   <label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
@@ -85,7 +94,7 @@ function vFsQuest(){
   ${T==='monster'?`<label for="fx_min">${tx('f_minutes')}</label><select id="fx_min" name="minutes" ${monsterLocked?'disabled':''}>${minOpts.map(m=>`<option value="${m}" ${curMin===m?'selected':''}>${m} ${tx('d_min')}</option>`).join('')}</select>
   <label for="fx_dif">${tx('f_diff')}</label><select id="fx_dif" name="difficulty" ${monsterLocked?'disabled':''}>${['easy','medium','hard'].map(df=>`<option value="${df}" ${curDif===df?'selected':''}>${tx('df_'+df)}</option>`).join('')}</select>${monsterLocked?`<small class="note">${tx('f_monster_lock')}</small>`:''}`:''}
   <label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}
-  ${T==='bos'?`<label class="ckr"><input type="checkbox" name="linked" ${d.linked?'checked':''}>${tx('lb_link')}</label>`:''}
+  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea><small class="note">${tx(stepKeys[2])}</small>`:''}
   <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 
@@ -98,8 +107,24 @@ function fsSubmit(e){
     if(!v.title){toast(tx('lb_need'));$('#lbt')?.focus();return}
     const next=commitPhotoList(fs.photoBase,cleanPhotoIds(v.photoIds,3));
     if(next.length)v.photoIds=next;else delete v.photoIds;
-    if(S.labos){Object.assign(S.labos,v);if(next.length)S.labos.photoIds=next;else delete S.labos.photoIds}else S.labos={id:uid(),...v,startedAt:Date.now()};
+    const ch=chapterAktif();
+    if(ch){Object.assign(ch,v);if(next.length)ch.photoIds=next;else delete ch.photoIds}
+    else{if(!Array.isArray(S.chapters))S.chapters=[];S.chapters.push({id:uid(),title:v.title,why:v.why,futureScene:v.futureScene,startedAt:Date.now(),status:'aktif',archivedAt:0,completedAt:0,...(next.length?{photoIds:next}:{})})}
     lbd=null;save();fsClose();toast(tx('lb_saved'));return}
+  if(fs.k==='relik'){
+    const nama=(fs.nama||'').trim();
+    if(!nama){toast(tx('rl_need'));$('#rl_n')?.focus();return}
+    if(!Array.isArray(S.relik))S.relik=[];
+    const next=commitPhotoList(fs.photoBase,cleanPhotoIds(fs.photoIds,1));
+    const alasan=(fs.alasan||'').trim().slice(0,600), yangDijaga=(fs.yangDijaga||'').trim().slice(0,600);
+    if(fs.id){
+      const r=S.relik.find(x=>x.id===fs.id);
+      if(r){r.nama=nama.slice(0,120);r.alasan=alasan;r.yangDijaga=yangDijaga;r.foto=next}
+    }else{
+      if(S.relik.length>=defaultRules().maxRelik){toast(tx('rl_max'));return}
+      S.relik.push({id:uid(),nama:nama.slice(0,120),alasan,yangDijaga,foto:next,createdAt:Date.now()});
+    }
+    save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){
     S.profile.name=fs.name.trim();S.profile.bio=fs.bio.trim();bioOpen=false;save();fsClose();return}
   if(fs.k==='pedit'){
@@ -131,7 +156,9 @@ function fsSubmit(e){
   const difficulty=f.type==='monster'?(monsterLocked?q.difficulty:(['easy','medium','hard'].includes(f.difficulty)?f.difficulty:'easy')):undefined;
   const maxPh=f.type==='bos'?2:f.type==='daily'?0:1;
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));
-  const v={title,note:f.note.trim(),type:f.type,status:fsAuto()?(q?q.status:'belum'):f.status,parentId,linkedToLabos:f.type==='bos'&&!!f.linked};
+  const rawTautan=String(f.tautan||'').match(/^(labos|relik):(.+)$/);
+  const tautan=(f.type==='bos'||(f.type==='mini'&&!parentId))&&rawTautan?{jenis:rawTautan[1],id:rawTautan[2]}:null;
+  const v={title,note:f.note.trim(),type:f.type,status:fsAuto()?(q?q.status:'belum'):f.status,parentId,tautan};
   if(f.type==='monster'){v.minutes=minutes;v.difficulty=difficulty;if(legacyMin&&minutes===legacyMin)v.legacy=true;else delete v.legacy}
   const was=isNew?'belum':q.status, oldType=isNew?v.type:q.type, oldP=isNew?null:q.parentId; let t=q;
   if(isNew){
@@ -266,11 +293,11 @@ function vCard(q,nest,children,ecoInfo){
       </div>`:''}
     </article>`;
   }
-  const kids=children?children.get(q.id)||[]:anakDari(q.id),[n,t]=prog(q,kids);
+  const kids=children?children.get(q.id)||[]:anakDari(q.id),[n,t]=prog(q,kids), tt=tautanInfo(q);
   const induk=level===0&&q.parentId?Q(q.parentId):null;
   return `<article class="c${level>0?' nest':''}"${indent}><button type="button" class="hd${open.has(q.id)?' hp':''}" data-a="tgl" data-q="${q.id}" aria-expanded="${open.has(q.id)}">
     <span class="t ${q.type}">${TP[q.type]}</span> <span class="t ${q.status}">${ST[q.status]}</span>
-    ${q.linkedToLabos&&S.labos?`<span class="lbm" role="img" aria-label="${tx('lb_link')}" title="${tx('lb_link')}">✦</span>`:''}<span class="ttl">${esc(q.title)}</span>
+    ${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}<span class="ttl">${esc(q.title)}</span>
     ${induk?`<small style="display:block;margin-top:2px">↑ [${TP[induk.type]}] ${esc(induk.title)}</small>`:''}
     <small>${tx('q_prog',n,t,t?Math.round(n/t*100):0)}${kids.length?tx('q_children',kids.length):''}</small>
     <span class="bar" style="display:block"><i style="width:${t?n/t*100:0}%"></i></span></button>

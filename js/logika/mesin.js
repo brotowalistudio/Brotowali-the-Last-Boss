@@ -37,6 +37,53 @@ function membuatSiklus(q, indukBaru){
   if(!targetInduk)return false;
   return leluhur(targetInduk).some(a=>a.id===qId);
 }
+// Mengembalikan chapter berstatus 'aktif' sebagai LABOS aktif, atau null jika belum ada
+function chapterAktif(state=S){
+  const list=state?.chapters;
+  if(!Array.isArray(list))return null;
+  return list.find(ch=>ch&&ch.status==='aktif')||null;
+}
+// Mengembalikan info tautan emosional quest (Mini Bos dalam Bos mewarisi tampilan induknya)
+function tautanInfo(q){
+  if(!q)return null;
+  const src=(q.type==='mini'&&q.parentId)?Q(q.parentId):q;
+  const t=src?.tautan;
+  if(!t||!t.id)return null;
+  if(t.jenis==='labos'){
+    const ch=(S.chapters||[]).find(c=>c&&c.id===t.id);
+    if(!ch)return null;
+    return{jenis:'labos',icon:'✦',label:ch.title};
+  }
+  if(t.jenis==='relik'){
+    const r=(S.relik||[]).find(x=>x&&x.id===t.id);
+    if(!r)return null;
+    return{jenis:'relik',icon:'◈',label:r.nama};
+  }
+  return null;
+}
+// Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
+function tutupChapter(statusBaru,data){
+  const ch=chapterAktif();
+  if(!ch)return null;
+  if(data){
+    if(typeof data.title==='string'&&data.title.trim())ch.title=data.title.trim().slice(0,120);
+    if(typeof data.why==='string')ch.why=data.why.trim().slice(0,600);
+    if(typeof data.futureScene==='string')ch.futureScene=data.futureScene.trim().slice(0,600);
+    if(Array.isArray(data.photoIds)){
+      if(data.photoIds.length)ch.photoIds=data.photoIds;
+      else delete ch.photoIds;
+    }
+  }
+  const st=statusBaru==='completed'?'completed':'archived';
+  const now=Date.now();
+  ch.status=st;
+  if(st==='completed'){ch.completedAt=now;ch.archivedAt=0}
+  else{ch.archivedAt=now;ch.completedAt=0}
+  ch.bosIds=S.quests.filter(q=>q.type==='bos'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id).map(q=>q.id);
+  ch.miniBosIds=S.quests.filter(q=>q.type==='mini'&&!q.parentId&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id).map(q=>q.id);
+  ch.relikIds=(S.relik||[]).map(r=>r.id);
+  return ch;
+}
 
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 function addCoins(n,why){S.coins=Math.min(MAXN,Math.max(0,S.coins+n));S.coinLog.unshift({t:Date.now(),n,why});S.coinLog.length=Math.min(S.coinLog.length,LOG_MAX)}

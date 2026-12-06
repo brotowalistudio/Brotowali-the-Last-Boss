@@ -1,3 +1,4 @@
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const d=b.dataset, q=Q(d.q);
@@ -13,14 +14,20 @@ document.addEventListener('click',e=>{
     case 'newm':openQ(null,{type:'monster'});break;
     case 'bkx':bkHide=true;render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
-    case 'labos':lbd=null;fsShow({k:'labos',photoIds:[...(S.labos?.photoIds||[])],photoBase:[...(S.labos?.photoIds||[])],photoAdded:[]});break;
+    case 'labos':lbd=null;fsShow({k:'ritual'});break;
+    case 'edlabos':{const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});break}
+    case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
+    case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
+    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
     case 'fsx':fsClose();break;
     case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;
     case 'lbn':fs.conf=null;render();break;
-    case 'lby':if(S.labos){const v=lbd||lbRead(), cur={...S.labos,...(v.title?v:{})};
-      const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(cur.photoIds,3));if(next.length)cur.photoIds=next;else delete cur.photoIds;
-      if(d.k==='capai'){S.labosArchive.unshift({...cur,status:'completed',completedAt:Date.now()});S.labos=null;lbd=null;save();fsClose();lbCele(cur.title)}
-      else{S.labosArchive.unshift({...cur,status:'archived',archivedAt:Date.now()});S.labos=null;lbd=null;if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[]}fs.conf=null;save();render()}}break;
+    case 'lby':{const ch=chapterAktif();if(ch){const v=lbd||lbRead();
+      const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(v.photoIds,3));
+      tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next});
+      lbd=null;
+      if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
+      else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}}break}
     case 'fst':{
       if(!fs||fs.k!=='quest'||fs.d.type===d.k)break;
       const qEdit=fs.q;

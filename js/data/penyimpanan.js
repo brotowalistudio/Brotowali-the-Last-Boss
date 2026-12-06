@@ -157,8 +157,8 @@ function abandonNoteEdit(){
   const keep=new Set((S.notes.find(n=>n.id===edit.id)?.photoIds)||[]);
   dropPhotos((edit.added||[]).filter(id=>!keep.has(id)))}
 function commitPhotoList(base,next){const drop=new Set([...(base||[]),...(fs?.photoAdded||[])]);next.forEach(id=>drop.delete(id));dropPhotos([...drop]);if(fs?.photoAdded)fs.photoAdded=fs.photoAdded.filter(id=>next.includes(id));return next}
-function maxBySlot(slot){if(slot==='labos')return 3;if(slot==='note-new'||slot==='note-edit')return 1;if(slot==='quest')return fs?.d?.type==='bos'?2:fs?.d?.type==='mini'?1:0;return 0}
-function draftBySlot(slot){if(slot==='labos')return fs;if(slot==='quest')return fs?.d;if(slot==='note-new')return nd;if(slot==='note-edit')return noteEdit;return null}
+function maxBySlot(slot){if(slot==='labos')return 3;if(slot==='relik'||slot==='note-new'||slot==='note-edit')return 1;if(slot==='quest')return fs?.d?.type==='bos'?2:fs?.d?.type==='mini'?1:0;return 0}
+function draftBySlot(slot){if(slot==='labos'||slot==='relik')return fs;if(slot==='quest')return fs?.d;if(slot==='note-new')return nd;if(slot==='note-edit')return noteEdit;return null}
 function photoEditor(slot,ids){
   const max=maxBySlot(slot);if(!max)return '';
   const list=ids||[], n=list.length, full=n>=max;
