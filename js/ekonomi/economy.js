@@ -48,11 +48,7 @@ const Economy = (() => {
       gmLockDays: 14,
       maxMinutes: 480,
       longThreshold: 60,
-      longMult: 1.25,
-      pinned: {
-        maxSlots: 1,
-        swapCooldownDays: 14
-      }
+      longMult: 1.25
     },
     inflation: {
       graceDays: 14,
@@ -335,44 +331,16 @@ const Economy = (() => {
     };
   }
 
-  // Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
-  function cekGantiHadiahTersemat(tanggalPasang, hariIni) {
-    if (!tanggalPasang) {
-      return { bolehGanti: true, sisaHari: 0 };
-    }
-
-    const utcPasang = parseTanggalUTC(tanggalPasang);
-    const utcNow = parseTanggalUTC(hariIni);
-    if (Number.isNaN(utcPasang) || Number.isNaN(utcNow)) {
-      return { bolehGanti: true, sisaHari: 0 };
-    }
-
-    const msPerHari = 86400000;
-    const selisihHari = Math.max(0, Math.round((utcNow - utcPasang) / msPerHari));
-    const jedaWajib = RULES.shop.pinned.swapCooldownDays;
-
-    if (selisihHari >= jedaWajib) {
-      return { bolehGanti: true, sisaHari: 0 };
-    }
-
-    return {
-      bolehGanti: false,
-      sisaHari: jedaWajib - selisihHari
-    };
-  }
-
-  // Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
-  function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian) {
+  // Menghitung Rasio Likuiditas (RL) dari saldo koin terhadap rata-rata pengeluaran harian
+  function hitungRL(saldoKoin, rataPengeluaranHarian) {
     const saldo = Math.max(0, Number(saldoKoin) || 0);
-    const tersemat = Math.max(0, Number(nilaiHadiahTersemat) || 0);
-    const saldoMengendap = Math.max(0, saldo - tersemat);
     const rataKeluar = Number(rataPengeluaranHarian) || 0;
 
     if (rataKeluar <= 0) {
-      return saldoMengendap <= 0 ? 0 : 999;
+      return saldo <= 0 ? 0 : 999;
     }
 
-    return saldoMengendap / rataKeluar;
+    return saldo / rataKeluar;
   }
 
   // Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
@@ -610,7 +578,7 @@ const Economy = (() => {
           ? totalKeluarJendela / riwayatPengeluaranAktif.length
           : 0;
 
-        const rl = hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian);
+        const rl = hitungRL(saldoKoin, rataPengeluaranHarian);
         const rlBulat = Math.round(rl * 100) / 100;
         rlTerakhir = rlBulat;
         riwayatRL.push(rlBulat);
@@ -673,7 +641,6 @@ const Economy = (() => {
     hitungBonusStreak,
     cairkanKoinMenunggu,
     hargaItemShop,
-    cekGantiHadiahTersemat,
     hitungRL,
     targetInflasiRL,
     evaluasiInflasi,

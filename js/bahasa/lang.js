@@ -491,18 +491,11 @@ bns_wait_refl::refleksi belum ditulis::reflection not written yet
 bns_wait_msg::Bonus menunggu: {0}::Bonus waiting: {0}
 s_infl_v2::Penyesuaian harga +{0}% (RL {1})::Price adjustment +{0}% (RL {1})
 s_eval_next::Evaluasi berikutnya dalam {0} hari aktif.::Next evaluation in {0} active days.
-s_info_tgl::Info inflasi & Hadiah Tersemat::Inflation & Pinned Reward info
+s_info_tgl::Info inflasi::Inflation info
 s_kurs_advice::Saldo mengendap cukup tinggi. Naikkan kurs dari {0}:1 ke {1}:1?::Idle balance is quite high. Raise rate from {0}:1 to {1}:1?
 s_kurs_accept::Naikkan ke {0}:1::Raise to {0}:1
 s_kurs_dismiss::Nanti saja::Not now
 s_kurs_updated::Kurs diperbarui ke {0}:1.::Rate updated to {0}:1.
-s_pin::Sematkan::Pin
-s_unpin::Lepas sematan::Unpin
-s_pinned_lbl::Tersemat::Pinned
-s_pinned::“{0}” disematkan.::“{0}” pinned.
-s_unpinned::Sematan dilepas.::Pin removed.
-s_pin_lock::Hadiah Tersemat baru bisa diganti dalam {0} hari lagi.::Pinned Reward can be changed in {0} more day(s).
-s_pin_info::Disematkan: {0} ({1} koin dikecualikan dari RL)::Pinned: {0} ({1} coins excluded from RL)
 gm_kurs2_warn::Kurs {0}:1 berarti sekitar {0} menit kerja memberi 1 menit istirahat (rasio kerja:istirahat {0}:1).::Rate {0}:1 means about {0} minutes of work grants 1 minute of rest (work:rest ratio {0}:1).
 m_start::Mulai::Start
 m_resume::Lanjutkan::Resume

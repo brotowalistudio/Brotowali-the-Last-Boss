@@ -128,7 +128,7 @@
   eq('V2.daily', V2.daily, { maxPriority: 5, priorityCoin: 20, nonPriorityCoin: 1 });
   eq('V2.streak', V2.streak, { missPenalty: 2, minLevel: 1, bonusPerDay: 0.05, maxBonus: 0.25 });
 
-  // Shop, Kurs GM, Hadiah Tersemat, & Inflasi RL
+  // Shop, Kurs GM, & Inflasi RL
   eq('V2.shop dasar & kurs', {
     kursOptions: V2.shop.kursOptions,
     defaultKurs: V2.shop.defaultKurs,
@@ -144,7 +144,6 @@
     longThreshold: 60,
     longMult: 1.25
   });
-  eq('V2.shop.pinned', V2.shop.pinned, { maxSlots: 1, swapCooldownDays: 14 });
   eq('V2.inflation', V2.inflation, {
     graceDays: 14,
     evalActiveDays: 2,
@@ -473,7 +472,7 @@
     salinanJadwal100
   );
 
-  // ===== FASE 1 — LANGKAH 1.7: Shop, Kuota Mingguan, Hadiah Tersemat, dan Inflasi RL =====
+  // ===== FASE 1 — LANGKAH 1.7: Shop, Kuota Mingguan, dan Inflasi RL =====
   eq('hargaItemShop(30, 3, 0) -> { hargaDasar: 90, hargaAkhir: 90 }',
     Economy.hargaItemShop(30, 3, 0),
     { hargaDasar: 90, hargaAkhir: 90 }
@@ -487,34 +486,54 @@
     { hargaDasar: 225, hargaAkhir: 270 }
   );
 
-  eq('cekGantiHadiahTersemat tanpa pin aktif -> boleh ganti langsung',
-    Economy.cekGantiHadiahTersemat(null, '2026-12-15'),
-    { bolehGanti: true, sisaHari: 0 }
-  );
-  eq('cekGantiHadiahTersemat hari ke-13 -> tertahan (sisaHari: 1)',
-    Economy.cekGantiHadiahTersemat('2026-12-01', '2026-12-14'),
-    { bolehGanti: false, sisaHari: 1 }
-  );
-  eq('cekGantiHadiahTersemat hari ke-14 -> boleh ganti',
-    Economy.cekGantiHadiahTersemat('2026-12-01', '2026-12-15'),
-    { bolehGanti: true, sisaHari: 0 }
-  );
-
-  eq('hitungRL mengecualikan saldo Hadiah Tersemat (2000 saldo - 1800 tersemat / 100 = 2)',
-    Economy.hitungRL(2000, 1800, 100),
-    2
-  );
-  eq('hitungRL tanpa Hadiah Tersemat pada saldo sama (2000 / 100 = 20)',
-    Economy.hitungRL(2000, 0, 100),
+  eq('hitungRL menghitung langsung dari saldo koin (2000 / 100 = 20)',
+    Economy.hitungRL(2000, 100),
     20
   );
-  eq('hitungRL aman saat rataPengeluaranHarian = 0 (mengendap -> 999, habis -> 0)', {
-    adaSaldoMengendap: Economy.hitungRL(500, 100, 0),
-    semuaTertabung: Economy.hitungRL(500, 500, 0)
+  eq('hitungRL aman saat rataPengeluaranHarian = 0 (ada saldo -> 999, saldo 0 -> 0)', {
+    adaSaldoMengendap: Economy.hitungRL(500, 0),
+    saldoNol: Economy.hitungRL(0, 0)
   }, {
     adaSaldoMengendap: 999,
-    semuaTertabung: 0
+    saldoNol: 0
   });
+
+  (() => {
+    const prevS = S;
+    try {
+      const t = today();
+      const history7 = Array.from({ length: 7 }, (_, i) => ({
+        date: dayShift(t, -i),
+        closingBalance: 400,
+        earnedCoins: 50,
+        completedMinutes: 30
+      }));
+      const legacy = fix({
+        v: 2,
+        coins: 400,
+        shop: [{ id: 's1', name: 'Istirahat', minutes: 15 }],
+        buyLog: [{ t: Date.now(), sid: 's1', name: 'Istirahat', price: 100 }],
+        economy: {
+          firstUsedAt: Date.now() - 10 * 86400000,
+          dailyBalanceHistory: history7,
+          pinId: 's1',
+          pinGantiAt: '2026-12-01'
+        }
+      });
+      S = legacy;
+      eq('fix() mereset pinId & pinGantiAt cadangan lama menjadi string kosong',
+        { pinId: legacy.economy.pinId, pinGantiAt: legacy.economy.pinGantiAt },
+        { pinId: '', pinGantiAt: '' }
+      );
+      S.economy.pinId = 's1'; // meski pinId tersisa di memori, calcRL() tetap tidak memotongnya
+      eq('calcRL() menghitung RL langsung dari saldo koin tanpa potongan Hadiah Tersemat',
+        calcRL(),
+        28
+      );
+    } finally {
+      S = prevS;
+    }
+  })();
 
   eq('targetInflasiRL masa tenggang hari ke-13 meski RL 50 -> 0%',
     Economy.targetInflasiRL(50, 13),
@@ -643,35 +662,11 @@
   );
 
   const profilList = ['minimal', 'ringan', 'sedang', 'intens'];
-  const rlTanpaPin = profilList.map(p => Economy.simulasiAmbangRL(p, { rasioTabung: 0.5, nilaiHadiahTersemat: 0, maksHari: 60 }));
-  const rlDenganPin = profilList.map(p => {
-    const harian = Economy.simulasiMingguan(p).rataKoinHarian;
-    const tabunganHarian = harian - Math.floor(harian * 0.5 + 0.5 + 1e-9);
-    return Economy.simulasiAmbangRL(p, {
-      rasioTabung: 0.5,
-      nilaiHadiahTersemat: 14 * tabunganHarian,
-      maksHari: 60
-    });
-  });
+  const rlSimulasi = profilList.map(p => Economy.simulasiAmbangRL(p, { rasioTabung: 0.5, nilaiHadiahTersemat: 0, maksHari: 60 }));
 
-  eq('simulasiAmbangRL tanpa Hadiah Tersemat: Saran Kurs aktif lebih awal daripada RL 21 di semua profil',
-    rlTanpaPin.every(r => r.hariSaranKurs !== null && r.hariRL21 !== null && r.hariSaranKurs < r.hariRL21 && r.hariRL21 < r.hariRL28 && r.hariRL28 < r.hariRL35),
+  eq('simulasiAmbangRL: Saran Kurs aktif lebih awal daripada RL 21 di semua profil',
+    rlSimulasi.every(r => r.hariSaranKurs !== null && r.hariRL21 !== null && r.hariSaranKurs < r.hariRL21 && r.hariRL21 < r.hariRL28 && r.hariRL28 < r.hariRL35),
     true
-  );
-
-  eq('simulasiAmbangRL dengan 1 Hadiah Tersemat (2 minggu tabungan) menggeser ambang RL 21/28/35 mundur +14 hari',
-    rlDenganPin.map((d, i) => ({
-      profil: d.namaProfil,
-      geserRL21: d.hariRL21 - rlTanpaPin[i].hariRL21,
-      geserRL28: d.hariRL28 - rlTanpaPin[i].hariRL28,
-      geserRL35: d.hariRL35 - rlTanpaPin[i].hariRL35
-    })),
-    [
-      { profil: 'minimal', geserRL21: 14, geserRL28: 14, geserRL35: 14 },
-      { profil: 'ringan', geserRL21: 14, geserRL28: 14, geserRL35: 14 },
-      { profil: 'sedang', geserRL21: 14, geserRL28: 14, geserRL35: 14 },
-      { profil: 'intens', geserRL21: 14, geserRL28: 14, geserRL35: 14 }
-    ]
   );
 
   // ===== FASE 1 (v0.4.0) — Versi, Skema Sesi Monster, & Mesin Pomodoro =====
@@ -1091,13 +1086,11 @@
   /* ===== TABEL RINGKASAN SIMULASI AMBANG RL (LANGKAH 1.8) ===== */
   const elSim = document.getElementById('simulasi-rl');
   const fmtHari = h => h === null ? '—' : `Hari ke-${h}`;
-  const buatBaris = (r, labelSkenario) => `
+  const buatBaris = r => `
     <tr>
       <td><strong>${r.namaProfil}</strong></td>
-      <td><span class="badge">${labelSkenario}</span></td>
       <td>${r.totalKoinMingguan.toLocaleString('id-ID')}</td>
       <td>${r.rataKoinHarian.toLocaleString('id-ID')}</td>
-      <td>${r.nilaiHadiahTersemat.toLocaleString('id-ID')}</td>
       <td>${fmtHari(r.hariSaranKurs)}</td>
       <td>${fmtHari(r.hariRL21)}</td>
       <td>${fmtHari(r.hariRL28)}</td>
@@ -1114,10 +1107,8 @@
         <thead>
           <tr>
             <th>Profil</th>
-            <th>Skenario</th>
             <th>Koin/Minggu</th>
             <th>Koin/Hari</th>
-            <th>Saldo Tersemat</th>
             <th>Saran Kurs</th>
             <th>RL 21 (10%)</th>
             <th>RL 28 (20%)</th>
@@ -1126,8 +1117,7 @@
           </tr>
         </thead>
         <tbody>
-          ${rlTanpaPin.map(r => buatBaris(r, 'Tanpa Tersemat')).join('')}
-          ${rlDenganPin.map(r => buatBaris(r, '1 Hadiah Tersemat')).join('')}
+          ${rlSimulasi.map(r => buatBaris(r)).join('')}
         </tbody>
       </table>
     </div>

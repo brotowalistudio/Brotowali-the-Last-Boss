@@ -1,4 +1,5 @@
 // @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
+// Mengecek apakah state memiliki data pengguna selain nilai bawaan
 const hasData=(st=S)=>{
   if(!isO(st))return false;
   const d=DEF(),e=isO(st.economy)?st.economy:d.economy;
@@ -16,7 +17,7 @@ const hasData=(st=S)=>{
     ||st.lang!==d.lang||JSON.stringify(st.theme)!==JSON.stringify(d.theme)||JSON.stringify(st.prefs)!==JSON.stringify(d.prefs)
     ||JSON.stringify(st.shop)!==JSON.stringify(d.shop)||(st.rules?.changedAt||0)>0||(st.rules?.perItem??d.rules.perItem)!==d.rules.perItem
     ||e.kursGM!==d.economy.kursGM||(e.gmLockUntil||0)>0||(e.currentInflationPct||0)>0
-    ||!!e.pinId||(e.streak?.n||0)>0
+    ||(e.streak?.n||0)>0
     ||(Array.isArray(e.dailyBalanceHistory)&&e.dailyBalanceHistory.some(h=>h.closingBalance>0||h.earnedCoins>0||h.completedMinutes>0))};
 const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5;
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan

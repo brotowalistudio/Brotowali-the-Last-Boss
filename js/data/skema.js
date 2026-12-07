@@ -134,7 +134,8 @@ const INDUK_BOLEH={
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
 const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kecewa'];
 // Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
-function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
+// Merapikan dan menormalisasi struktur state v2 (serta mereset pinId/pinGantiAt cadangan lama ke nilai kosong bawaan)
+function fix(raw){
   const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
   const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
@@ -436,8 +437,6 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   const shp=a=>arr(a).filter(isO).slice(0,60).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Sh,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim());
   const pg=isO(E.pendingGmConfig)&&arr(E.pendingGmConfig.shop).length?{kursGM:kg(E.pendingGmConfig.kursGM),shop:shp(E.pendingGmConfig.shop),at:ts(E.pendingGmConfig.at)}:null;
 
-  const rawPinId=typeof E.pinId==='string'?idc(E.pinId):'';
-  const validPinId=rawPinId&&shopIds.has(rawPinId)?rawPinId:'';
   const validStreak=isO(E.streak)&&dk(E.streak.last)?{last:E.streak.last,n:Math.max(R.streakMinLevel,ni(E.streak.n,9999))}:{last:'',n:0};
 
   o.economy={
@@ -457,8 +456,8 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
     maxSeen:dk(E.maxSeen)?E.maxSeen:'',
     hariAktif:ni(E.hariAktif,999999),
     siklusEval:ni(E.siklusEval,999999),
-    pinId:validPinId,
-    pinGantiAt:validPinId&&dk(E.pinGantiAt)?E.pinGantiAt:'',
+    pinId:'',
+    pinGantiAt:'',
     saranBeruntun:ni(E.saranBeruntun,999),
     migrasiV1Selesai:E.migrasiV1Selesai===true
   };

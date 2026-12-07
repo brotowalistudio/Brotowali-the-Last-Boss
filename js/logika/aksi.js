@@ -84,12 +84,6 @@ document.addEventListener('click',e=>{
     case 'sht':shTab=d.k;render();break;
     case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p)break;
       askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
-    case 'pin':{const E=ECO(), x=S.shop.find(s=>s.id===d.s);if(!x)break;
-      const cek=Economy.cekGantiHadiahTersemat(E.pinGantiAt,today());
-      if(E.pinId&&!cek.bolehGanti){toast(tx('s_pin_lock',cek.sisaHari));break}
-      if(E.pinId===x.id){E.pinId='';E.pinGantiAt='';toast(tx('s_unpinned'))}
-      else{E.pinId=x.id;E.pinGantiAt=today();toast(tx('s_pinned',x.name))}
-      save();render();break}
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}

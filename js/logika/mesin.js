@@ -532,9 +532,7 @@ const basePrice=x=>Economy.hargaItemShop(x.minutes,ECO().kursGM,0).hargaDasar;
 const price=x=>Economy.hargaItemShop(x.minutes,ECO().kursGM,ECO().currentInflationPct).hargaAkhir;
 const monK=k=>{const[y,m,d]=k.split('-').map(Number);return dayShift(k,-((new Date(y,m-1,d).getDay()+6)%7))}; // Senin pekan ini
 const monTs=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
-// Mengembalikan harga akhir Hadiah Tersemat saat ini untuk pengecualian perhitungan RL
-function nilaiHadiahTersemat(){const E=ECO();if(!E.pinId)return 0;const it=S.shop.find(x=>x.id===E.pinId);return it?price(it):0}
-// Menghitung Rasio Likuiditas (RL) melalui Economy.hitungRL dengan mengecualikan saldo Hadiah Tersemat
+// Menghitung Rasio Likuiditas (RL) langsung dari saldo koin terhadap rata-rata pengeluaran harian
 function calcRL(){
   const E=ECO(), H=[...E.dailyBalanceHistory].sort((a,b)=>a.date<b.date?-1:1), t=today(), f4=dayShift(t,-28);
   const w=clampN((Date.now()-E.firstUsedAt)/6048e5,1,4);
@@ -542,7 +540,7 @@ function calcRL(){
   const denom=Math.min(w*7,Math.max(4,activeDays));
   const totalBelanja=S.buyLog.filter(b=>b.t>=monTs(f4)).reduce((a,b)=>a+(Number(b.price)||0),0);
   const rataPengeluaran=totalBelanja/denom;
-  const rl=Economy.hitungRL(S.coins,nilaiHadiahTersemat(),rataPengeluaran);
+  const rl=Economy.hitungRL(S.coins,rataPengeluaran);
   return Number.isFinite(rl)?rl:0;
 }
 // Menghitung hari sejak aplikasi mulai digunakan

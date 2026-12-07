@@ -340,13 +340,8 @@ function applyMerge(f){
 
   Object.entries(f.dayLog||{}).forEach(([k,v])=>{if(!S.dayLog[k]||v.d>S.dayLog[k].d)S.dayLog[k]=v});
   if(f.economy?.migrasiV1Selesai)S.economy.migrasiV1Selesai=true;
-  if(!S.economy.pinId&&f.economy?.pinId){
-    const mappedPin=shopIdMap.get(f.economy.pinId)||f.economy.pinId;
-    if(sIds.has(mappedPin)){
-      S.economy.pinId=mappedPin;
-      S.economy.pinGantiAt=f.economy.pinGantiAt||today();
-    }
-  }
+  S.economy.pinId='';
+  S.economy.pinGantiAt='';
   S.v=2;
   S=fix(S);
 }
