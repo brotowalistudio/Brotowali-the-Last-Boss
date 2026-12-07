@@ -142,14 +142,12 @@ function selesaikanDanTampilkan(id){
   const q=Q(id);
   if(!q||q.type!=='monster')return;
   const coinsBefore=S.coins;
-  const waitBefore=(S.menunggu||[]).reduce((a,x)=>a+(Number(x.koin)||0),0);
   selesaikanMonster(id);
   tutupLayarFokus();
   evaluasiBonusMenunggu();
   save();render();askNext();
   const coinsGot=S.coins-coinsBefore;
-  const waitGot=(S.menunggu||[]).reduce((a,x)=>a+(Number(x.koin)||0),0)-waitBefore;
-  const msg=coinsGot>0&&waitGot>0?tx('pomo_done_mix',coinsGot,waitGot):waitGot>0?tx('pomo_done_wait',waitGot):tx('pomo_done',coinsGot);
+  const msg=tx('pomo_done',coinsGot);
   const dlg=$('#dlg');
   if(dlg&&!dlg.open){
     dlg.innerHTML=`<h2>${tx('pomo_done_title')}</h2><p><b>${esc(q.title)}</b></p><p class="note">${esc(msg)}</p><div class="acts"><button type="button" class="b p" data-a="close">${tx('pomo_ok')}</button></div>`;

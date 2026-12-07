@@ -326,8 +326,8 @@ function vCard(q,ecoInfo){
         <span class="t monster">${TP.monster}</span>
         <span class="mcard-title${done?' dn':''}">${esc(q.title)}</span>
         ${actBtn}
-        <button type="button" class="b s" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
-        <button type="button" class="b s" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}">✕</button>
+        <button type="button" class="b s mcard-sec" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
+        <button type="button" class="b s mcard-sec" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}">✕</button>
       </div>
       ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
     </article>`;

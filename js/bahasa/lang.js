@@ -43,7 +43,7 @@ st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
 newq::+ Quest baru::+ New quest
-q_empty::Belum ada quest di sini. Mulai dengan satu Bos, lalu tambahkan Mini Bos di dalamnya.::No quests here yet. Start with one Boss, then add Mini Bosses inside it.
+q_empty::Belum ada quest. Mulai dengan satu Bos atau Monster.::No quests yet. Start with a Boss or Monster.
 q_prog::{0}/{1} item ({2}%)::{0}/{1} items ({2}%)
 q_prog_n::{0}/{1} item::{0}/{1} items
 q_kids::, {0} Mini Bos::, {0} Mini Boss
@@ -76,10 +76,10 @@ r_mt::Catatan singkat::Quick note
 r_msg::{0} “{1}” selesai. {2}::{0} “{1}” is done. {2}
 r_qb::Apa yang kamu rasakan atau pelajari selama mengerjakannya?::What did you feel or learn while working on it?
 r_qm::Mau menambah catatan? Boleh dikosongkan.::Want to add a note? You can leave it empty.
-s_note::Tukar koin dengan hadiah. Isi Shop diatur di Pengaturan, bagian Aturan GM.::Trade coins for rewards. Shop items are set in Settings, under GM Rules.
+s_note::Tukar koin dengan hadiah.::Trade coins for rewards.
 s_price::{0} koin::{0} coins
 buy::Beli::Buy
-s_empty::Shop masih kosong. Tambahkan hadiah di Pengaturan, bagian Aturan GM.::The Shop is empty. Add rewards in Settings, under GM Rules.
+s_empty::Belum ada hadiah. Tambahkan di Pengaturan → Aturan GM.::No rewards yet. Add one in Settings → GM Rules.
 s_hist::Riwayat pembelian::Purchase history
 s_nohist::Belum ada pembelian.::No purchases yet.
 bought::Dibeli: {0}::Bought: {0}
@@ -120,7 +120,7 @@ j_nocoin::Belum ada koin bergerak bulan ini.::No coin movement this month.
 j_noshop::Belum ada hadiah yang dibeli bulan ini.::No rewards bought this month.
 g_head::Panduan Cerita Bulanku::My Month Story Guide
 g_srct::Sumber data otomatis::Automatic data sources
-g_src::Aplikasi merangkum data bulan yang dipilih secara otomatis dari <b>Profil</b> (identitas, karakteristik, skill), <b>persentase Daily Quest</b>, <b>Bos & Mini Bos yang ditaklukkan</b>, <b>catatan refleksi</b>, <b>Catatan Bebas</b>, serta <b>koin & hadiah</b>. Semuanya diproses lokal di perangkatmu tanpa mengirim data ke server.::The app automatically summarizes the selected month from your <b>Profile</b> (identity, characteristics, skills), <b>Daily Quest percentage</b>, <b>Bosses & Mini Bosses defeated</b>, <b>reflection notes</b>, <b>Free Notes</b>, plus <b>coins & rewards</b>. Everything is processed locally on your device and nothing is sent to a server.
+g_src::Merangkum data bulan terpilih secara lokal dari Profil, Quest, Catatan, dan Shop.::Summarizes the selected month locally from Profile, Quests, Notes, and Shop.
 g_how::Cara menggunakan::How to use
 g_s1::<b>Langkah 1:</b> Pilih Bulan & Tahun yang ingin diceritakan di bagian atas.::<b>Step 1:</b> Pick the Month & Year you want to tell about at the top.
 g_s2::<b>Langkah 2:</b> Tekan tombol <b>Salin Teks untuk AI</b> di bawah untuk menyalin seluruh perintah (prompt) beserta rangkuman datamu.::<b>Step 2:</b> Press the <b>Copy Text for AI</b> button below to copy the whole prompt together with your data summary.
@@ -158,7 +158,7 @@ n_jurnal::Jurnal::Journal
 n_refleksi::Refleksi::Reflection
 n_save::Simpan Catatan::Save Note
 n_list::Semua catatan::All notes
-n_empty::Belum ada catatan. Tulis apa pun yang terlintas, tanpa perlu judul.::No notes yet. Write whatever comes to mind, no title needed.
+n_empty::Belum ada catatan. Tulis apa pun yang terlintas.::No notes yet. Write whatever comes to mind.
 n_saved::Catatan disimpan::Note saved
 n_need::Tulis sesuatu dulu::Write something first
 n_del::Hapus catatan ini?::Delete this note?
@@ -179,7 +179,7 @@ p_sks::Total Keahlian::Total Skills
 p_char::Karakteristik::Characteristics
 p_charn::Gaya berpikir dan pemahaman. Ketuk kotak untuk melihat detail.::Thinking and understanding style. Tap a tile to see details.
 p_skn::Keahlian::Skills
-p_sknote::Bidang yang kamu kuasai. Titik menunjukkan tingkat penguasaan.::Fields you are good at. Dots show your level.
+p_sknote::Bidang yang kamu kuasai.::Fields you are skilled in.
 p_add::+ Tambah::+ Add
 p_untitled::Tanpa judul::Untitled
 p_traits::Kemampuan / ciri cara berpikir::Abilities / thinking traits
@@ -229,7 +229,7 @@ pf_petm::Mode Kehidupan Pet::Pet Life Mode
 pf_pm_full::Hidup (Penuh)::Lively (Full)
 pf_pm_micro::Tenang (Mikro Saja)::Calm (Micro Only)
 pf_pm_static::Diam (Statis)::Still (Static)
-pf_petmd::Hidup menampilkan napas, ekor, kedipan, dan arah pandang; Tenang menjaga napas, kedipan, dan ekspresi halus; Diam menahan pose tanpa gerak.::Lively shows breath, tail, blinking, and gaze; Calm keeps breath, blinking, and subtle expression; Still holds the pose without motion.
+pf_petmd::Atur tingkat animasi gerak pet.::Choose your pet's motion level.
 pf_petv::Warna Pet::Pet Color
 pf_petvd::Pilih tampilan warna bulu pet pendamping.::Choose the companion pet's fur color variant.
 pf_pv_light::Putih::Light
@@ -291,7 +291,7 @@ d_c1::Hapus quest ini beserta checklist-nya?::Delete this quest and its checklis
 d_c2::Hapus semua data? Ini tidak bisa dibatalkan.::Delete all data? This cannot be undone.
 imp_c::Data saat ini akan diganti dengan isi file. Lanjutkan?::Current data will be replaced by the file. Continue?
 imp_mode_t::Pilih Mode Impor::Choose Import Mode
-imp_mode_m::Timpa mengganti seluruh data saat ini dengan isi cadangan. Gabungkan menambahkan quest, catatan, profil, dan riwayat baru tanpa menghapus data yang sudah ada.::Overwrite replaces all current data with the backup. Merge adds new quests, notes, profile items, and history without deleting existing data.
+imp_mode_m::Timpa mengganti semua data; Gabungkan menambah data baru tanpa menghapus yang ada.::Overwrite replaces all data; Merge adds new items without deleting existing ones.
 imp_over::Timpa semua data::Overwrite all data
 imp_merge::Gabungkan data::Merge data
 imp_ok::Data berhasil diimpor::Data imported
@@ -302,7 +302,7 @@ th_bg::Latar belakang::Background
 th_ac::Warna aksen::Accent color
 th_acn::Dipakai untuk tombol utama, label Bos, dan pengurangan koin.::Used for primary buttons, Boss labels, and coin deductions.
 th_own::Pilih warna sendiri::Pick your own color
-th_note::Bulatan adalah pilihan cepat, kotak di ujung untuk warna sendiri. Pilihan warna tersimpan di browser dan ikut terekspor.::Circles are quick picks, the box at the end is for your own color. Your choice is saved in the browser and exported.
+th_note::Pilih warna cepat atau warna sendiri.::Pick a preset or custom color.
 th_reset::Kembalikan warna awal::Reset colors
 bg0::Krem::Cream
 bg1::Putih tulang::Ivory
@@ -344,7 +344,7 @@ jt_labos::Babak Hidup::Life Chapters
 lb_empty::Tetapkan 1 LABOS — Tujuan jangka panjang yang paling berarti bagimu::Set 1 LABOS — the long-term goal that matters most to you
 lb_k::RUANG RITUAL LABOS::LABOS RITUAL ROOM
 lb_t::Ikrar LABOS::LABOS Vow
-lb_sub::Satu tujuan besar yang ingin kamu perjuangkan. Pelan-pelan saja, tidak ada jawaban yang salah di sini.::One big goal worth fighting for. Take your time, there are no wrong answers here.
+lb_sub::Satu tujuan besar yang ingin kamu perjuangkan.::One big goal worth working toward.
 lb_name::Nama Last Boss::Last Boss name
 lb_ph::Contoh: Membahagiakan orang tua::e.g. Make my parents proud
 lb_why::Alasan terdalam: untuk siapa atau kenapa tujuan ini begitu berarti bagimu?::Your deepest reason: who or what makes this goal matter so much to you?
@@ -407,8 +407,8 @@ hz_monster::Monster Mandiri::Standalone Monsters
 hz_nomon::Belum ada Monster mandiri aktif.::No active standalone Monsters yet.
 atur::Atur::Arrange
 atur_done::Selesai::Done
-q_each2::Koin item = menit × pengali kesulitan (5–90). Atur menit dan kesulitan lewat mode Atur.::Item coins = minutes × difficulty multiplier (5–90). Set minutes and difficulty in Arrange mode.
-q_dly::Daily prioritas (maks. 5, tandai ★) memberi koin penuh; Daily lainnya 1 koin.::Priority Dailies (max 5, mark ★) give full coins; other Dailies give 1 coin.
+q_each2::Koin Monster = menit × pengali kesulitan.::Monster coins = minutes × difficulty multiplier.
+q_dly::Prioritas ★ (maks. 5) bernilai 20 koin; lainnya 1 koin.::Priority ★ (max 5) gives 20 coins; others give 1 coin.
 q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
 d_min::mnt::min
 df_easy::Mudah ×1::Easy ×1
@@ -421,14 +421,6 @@ star_max::Maksimal 5 Daily prioritas.::At most 5 priority Dailies.
 st_wait::Bonus streak menunggu 1 Monster tuntas hari ini.::Streak bonus is waiting for 1 completed Monster today.
 st_now::Streak aktif: +{0}% untuk Daily prioritas.::Streak active: +{0}% on priority Dailies.
 st_bonus::Bonus streak: ::Streak bonus: 
-esc_msg::{0} koin tertahan karena waktu hari ini melewati 10 jam.::{0} coins are held because today's time passed 10 hours.
-esc_btn::Tinjau Koin Tertahan ({0})::Review Held Coins ({0})
-esc_t::Koin Tertahan::Held Coins
-esc_n::Total waktu hari ini melewati 10 jam. Tinjau lalu konfirmasi bahwa semuanya wajar; tidak ada potongan.::Today's total passed 10 hours. Review and confirm it is fair; nothing is deducted.
-esc_tot::Total tertahan: {0} koin::Total held: {0} coins
-esc_ok::Konfirmasi Kewajaran::Confirm Fairness
-esc_done::Koin tertahan masuk ke saldo.::Held coins moved to your balance.
-esc_toast::{0} koin masuk Koin Menunggu::{0} coins scheduled as Waiting Coins
 cl_bonus::Bonus Mini Bos: ::Mini Boss bonus: 
 cl_div::Dividen Bos: ::Boss dividend: 
 cl_esc::Konfirmasi kewajaran koin tertahan::Held coins confirmed
@@ -487,18 +479,14 @@ fs_stepsn_elite::Tiap baris dimulai sebagai Monster 15 menit, mudah. Ubah durasi
 hn_note::Catatan::Notes
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
-dly_cap_reached::Batas koin Daily non-prioritas hari ini tercapai.::Today's non-priority Daily coin cap reached.
-esc_done_amt::{0} Koin Menunggu cair ke saldo.::{0} Waiting Coins released to your balance.
-esc_next_tomorrow_only::Cair besok: {0} koin::Releasing tomorrow: {0} coins
-esc_next_tomorrow::Cair besok: {0} koin (total menunggu: {1} koin)::Releasing tomorrow: {0} coins (total waiting: {1} coins)
-esc_next_date::Cair {0}: {1} koin (total menunggu: {2} koin)::Releasing {0}: {1} coins (total waiting: {2} coins)
 bns_min_dur::Durasi di bawah ambang minimal ({0}/{1} menit)::Duration below minimum threshold ({0}/{1} min)
 bns_wait_days::masa kerja {0} dari {1} hari::work span {0} of {1} days
 bns_wait_prereq::prasyarat belum tuntas::prerequisites not completed
 bns_wait_refl::refleksi belum ditulis::reflection not written yet
 bns_wait_msg::Bonus menunggu: {0}::Bonus waiting: {0}
 s_infl_v2::Penyesuaian harga +{0}% (RL {1})::Price adjustment +{0}% (RL {1})
-s_eval_next::harga ditinjau setelah {0} hari aktif lagi::prices reviewed after {0} more active day(s)
+s_eval_next::Evaluasi berikutnya dalam {0} hari aktif.::Next evaluation in {0} active days.
+s_info_tgl::Info inflasi & Hadiah Tersemat::Inflation & Pinned Reward info
 s_kurs_advice::Saldo mengendap cukup tinggi. Naikkan kurs dari {0}:1 ke {1}:1?::Idle balance is quite high. Raise rate from {0}:1 to {1}:1?
 s_kurs_accept::Naikkan ke {0}:1::Raise to {0}:1
 s_kurs_dismiss::Nanti saja::Not now
@@ -506,10 +494,10 @@ s_kurs_updated::Kurs diperbarui ke {0}:1.::Rate updated to {0}:1.
 s_pin::Sematkan::Pin
 s_unpin::Lepas sematan::Unpin
 s_pinned_lbl::Tersemat::Pinned
-s_pinned::“{0}” disematkan. Saldo sebesar harganya dikecualikan dari inflasi RL.::“{0}” pinned. Balance up to its price is excluded from RL inflation.
+s_pinned::“{0}” disematkan.::“{0}” pinned.
 s_unpinned::Sematan dilepas.::Pin removed.
 s_pin_lock::Hadiah Tersemat baru bisa diganti dalam {0} hari lagi.::Pinned Reward can be changed in {0} more day(s).
-s_pin_info::Hadiah Tersemat: {0} ({1} koin dikecualikan dari RL)::Pinned Reward: {0} ({1} coins excluded from RL)
+s_pin_info::Disematkan: {0} ({1} koin dikecualikan dari RL)::Pinned: {0} ({1} coins excluded from RL)
 gm_kurs2_warn::Kurs {0}:1 berarti sekitar {0} menit kerja memberi 1 menit istirahat (rasio kerja:istirahat {0}:1).::Rate {0}:1 means about {0} minutes of work grants 1 minute of rest (work:rest ratio {0}:1).
 m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
@@ -525,8 +513,6 @@ pomo_resume::Lanjut::Resume
 pomo_later::Lanjut Nanti::Continue Later
 pomo_paused_lbl::Dijeda::Paused
 pomo_done::Sesi fokus selesai! +{0} koin::Focus session complete! +{0} coins
-pomo_done_wait::Sesi fokus selesai! +{0} Koin Menunggu::Focus session complete! +{0} Waiting Coins
-pomo_done_mix::Sesi fokus selesai! +{0} koin (+{1} menunggu)::Focus session complete! +{0} coins (+{1} waiting)
 pomo_done_title::Sesi Selesai!::Session Complete!
 pomo_ok::Mantap::Awesome
 nav_add_child::+ Tambah::+ Add

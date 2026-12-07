@@ -413,91 +413,6 @@ async function onPhotoFile(input)
 function detachPhoto(slot,id)
 </file>
 
-<file path="js/ekonomi/economy.js">
-// @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
-/* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
-⋮----
-function deepFreeze(obj)
-⋮----
-// Pembulatan setengah ke atas (half-up) yang aman dari galat floating-point JS
-function roundHalfUp(n)
-⋮----
-// Mengurai string tanggal kalender 'YYYY-MM-DD' menjadi milidetik tengah malam UTC murni
-function parseTanggalUTC(tglStr)
-⋮----
-// Menambahkan sejumlah hari kalender ke string 'YYYY-MM-DD' secara aman di UTC
-function tambahHariUTC(tglStr, jumlahHari)
-⋮----
-// Menghitung koin Monster dengan pengali penuh sesuai tingkat kesulitannya tanpa batas kuota
-function koinMonster(menit, kesulitan, dalamKuota = true)
-⋮----
-// Menentukan pengali penuh dan koin tiap Monster dalam satu wadah tanpa memutasi array input atau batas kuota
-function tentukanPengali(daftarMonsterDalamWadah)
-⋮----
-// Menghitung bonus penyelesaian Mini Bos:
-// - Mode aturan lama v1 (opsi.aturanLama === true): 20% dari koinDasar, minimal 20, maksimal 300
-// - Mode default: RULES.bonus.mini.ratio (15%) dari koinDasar, maksimal RULES.bonus.mini.max (300)
-function bonusMini(koinDasar, opsi = {})
-⋮----
-// Fungsi pendamping eksplisit untuk bonus Mini Bos aturan lama v1
-function bonusMiniLama(koinDasar)
-⋮----
-// Menghitung dividen penyelesaian Bos (10% dari koinDasar + bonusMiniCair, batas atas 1500)
-function dividenBos(koinDasar, bonusMiniCair = 0)
-⋮----
-// Mengecek kelayakan pencairan bonus Mini Bos atau dividen Bos tanpa efek samping
-function cekBonus(jenis, syarat)
-⋮----
-// Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
-function hariBeruntun(streak, hariIni)
-⋮----
-// Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
-function rasioStreak(hariBeruntunSebelumnya)
-⋮----
-// Menghitung nominal koin bonus streak dari koin Daily Prioritas (hanya cair jika minimal 1 Monster tuntas)
-function hitungBonusStreak(koinDailyPrioritas, hariBeruntunSebelumnya, adaMonsterTuntas)
-⋮----
-// Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
-function cairkanKoinMenunggu(antreanMenunggu, hariIni)
-⋮----
-// Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
-function hargaItemShop(menit, kurs, persenInflasi = 0)
-⋮----
-// Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
-function cekGantiHadiahTersemat(tanggalPasang, hariIni)
-⋮----
-// Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
-function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian)
-⋮----
-// Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
-function targetInflasiRL(rl, hariSejakMulai)
-⋮----
-// Mengevaluasi perubahan inflasi RL secara asimetris (naik maks +10 poin/evaluasi, turun langsung ke target)
-function evaluasiInflasi(inflasiSaatIni, rlSaatIni, hariSejakMulai)
-⋮----
-// Mengecek apakah Saran Kurs (+1 tingkat) perlu ditampilkan setelah 2 evaluasi berturut-turut dengan RL >= 14
-function cekSaranKurs(riwayatRL, kursSaatIni)
-⋮----
-// Preset 4 profil pengguna untuk kalibrasi ekonomi mingguan (Bagian 4.7)
-function ambilPresetProfil(nama)
-⋮----
-// 2 Monster Sedang 30m/hari (90 koin/hari) × 7 hari = 630 koin/minggu
-⋮----
-// Kerja harian 180 menit (1 Sulit + 2 Sedang + 3 Mudah = 240) + 20 Daily prioritas + bonus Mini (36) + streak 4 hari (4) = 300/hari × 7 = 2.100 koin/minggu
-⋮----
-// Plafon penuh 600 menit/hari: 6×30m Sulit (360) + 12×30m Sedang (540) + 2×30m Mudah (60) = 960 dasar + 15% bonus Mini (144) = 1.104/hari × 7 = 7.728 koin/minggu
-⋮----
-// Default 'minimal': 1 Monster Mudah 15m/hari (15 koin/hari) × 7 hari = 105 koin/minggu
-⋮----
-// Menghitung simulasi pendapatan mingguan murni untuk preset ('minimal'|'ringan'|'sedang'|'intens') atau objek kustom
-function simulasiMingguan(profil)
-⋮----
-// Menyimulasikan perkembangan saldo, RL, Saran Kurs, dan inflasi evaluasi per 2 hari aktif untuk melihat ambang RL 21/28/35
-function simulasiAmbangRL(profil, opsi = {})
-⋮----
-function _ping()
-</file>
-
 <file path="js/ikon/ikon.js">
 // @tugas: Helper lokalisasi tx(), peta label tipe/status quest (TP, ST), dan ikon SVG
 const tx=(k,...a)=>
@@ -607,6 +522,91 @@ const remapRefId=id=>
 const mLog=(cur,inc)=>
 </file>
 
+<file path="js/ekonomi/economy.js">
+// @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
+/* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
+⋮----
+function deepFreeze(obj)
+⋮----
+// Pembulatan setengah ke atas (half-up) yang aman dari galat floating-point JS
+function roundHalfUp(n)
+⋮----
+// Mengurai string tanggal kalender 'YYYY-MM-DD' menjadi milidetik tengah malam UTC murni
+function parseTanggalUTC(tglStr)
+⋮----
+// Menambahkan sejumlah hari kalender ke string 'YYYY-MM-DD' secara aman di UTC
+function tambahHariUTC(tglStr, jumlahHari)
+⋮----
+// Menghitung koin Monster dengan pengali penuh sesuai tingkat kesulitannya tanpa batas kuota
+function koinMonster(menit, kesulitan, dalamKuota = true)
+⋮----
+// Menentukan pengali penuh dan koin tiap Monster dalam satu wadah tanpa memutasi array input atau batas kuota
+function tentukanPengali(daftarMonsterDalamWadah)
+⋮----
+// Menghitung bonus penyelesaian Mini Bos:
+// - Mode aturan lama v1 (opsi.aturanLama === true): 20% dari koinDasar, minimal 20, maksimal 300
+// - Mode default: RULES.bonus.mini.ratio (15%) dari koinDasar, maksimal RULES.bonus.mini.max (300)
+function bonusMini(koinDasar, opsi = {})
+⋮----
+// Fungsi pendamping eksplisit untuk bonus Mini Bos aturan lama v1
+function bonusMiniLama(koinDasar)
+⋮----
+// Menghitung dividen penyelesaian Bos (10% dari koinDasar + bonusMiniCair, batas atas 1500)
+function dividenBos(koinDasar, bonusMiniCair = 0)
+⋮----
+// Mengecek kelayakan pencairan bonus Mini Bos atau dividen Bos tanpa efek samping
+function cekBonus(jenis, syarat)
+⋮----
+// Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
+function hariBeruntun(streak, hariIni)
+⋮----
+// Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
+function rasioStreak(hariBeruntunSebelumnya)
+⋮----
+// Menghitung nominal koin bonus streak dari koin Daily Prioritas (hanya cair jika minimal 1 Monster tuntas)
+function hitungBonusStreak(koinDailyPrioritas, hariBeruntunSebelumnya, adaMonsterTuntas)
+⋮----
+// Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
+function cairkanKoinMenunggu(antreanMenunggu, hariIni)
+⋮----
+// Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
+function hargaItemShop(menit, kurs, persenInflasi = 0)
+⋮----
+// Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
+function cekGantiHadiahTersemat(tanggalPasang, hariIni)
+⋮----
+// Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
+function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian)
+⋮----
+// Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
+function targetInflasiRL(rl, hariSejakMulai)
+⋮----
+// Mengevaluasi perubahan inflasi RL secara asimetris (naik maks +10 poin/evaluasi, turun langsung ke target)
+function evaluasiInflasi(inflasiSaatIni, rlSaatIni, hariSejakMulai)
+⋮----
+// Mengecek apakah Saran Kurs (+1 tingkat) perlu ditampilkan setelah 2 evaluasi berturut-turut dengan RL >= 14
+function cekSaranKurs(riwayatRL, kursSaatIni)
+⋮----
+// Preset 4 profil pengguna untuk kalibrasi ekonomi mingguan (Bagian 4.7)
+function ambilPresetProfil(nama)
+⋮----
+// 2 Monster Sedang 30m/hari (90 koin/hari) × 7 hari = 630 koin/minggu
+⋮----
+// Kerja harian 180 menit (1 Sulit + 2 Sedang + 3 Mudah = 240) + 20 Daily prioritas + bonus Mini (36) + streak 4 hari (4) = 300/hari × 7 = 2.100 koin/minggu
+⋮----
+// Plafon penuh 600 menit/hari: 6×30m Sulit (360) + 12×30m Sedang (540) + 2×30m Mudah (60) = 960 dasar + 15% bonus Mini (144) = 1.104/hari × 7 = 7.728 koin/minggu
+⋮----
+// Default 'minimal': 1 Monster Mudah 15m/hari (15 koin/hari) × 7 hari = 105 koin/minggu
+⋮----
+// Menghitung simulasi pendapatan mingguan murni untuk preset ('minimal'|'ringan'|'sedang'|'intens') atau objek kustom
+function simulasiMingguan(profil)
+⋮----
+// Menyimulasikan perkembangan saldo, RL, Saran Kurs, dan inflasi evaluasi per 2 hari aktif untuk melihat ambang RL 21/28/35
+function simulasiAmbangRL(profil, opsi = {})
+⋮----
+function _ping()
+</file>
+
 <file path="js/tampilan/tampil-setelan.js">
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
 // Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
@@ -637,7 +637,7 @@ $('#rf').onsubmit=e=>
 
 <file path="js/tampilan/tampil-shop.js">
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop (Etalase dengan Hadiah Tersemat, info evaluasi inflasi, Saran Kurs, dan Riwayat)
+// Merender tampilan Shop dengan info inflasi & Hadiah Tersemat terlipat agar etalase tetap ringkas
 function vShop()
 ⋮----
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */

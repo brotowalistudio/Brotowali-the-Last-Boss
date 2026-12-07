@@ -1,5 +1,5 @@
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop (Etalase dengan Hadiah Tersemat, info evaluasi inflasi, Saran Kurs, dan Riwayat)
+// Merender tampilan Shop dengan info inflasi & Hadiah Tersemat terlipat agar etalase tetap ringkas
 function vShop(){
   const E=ECO(), inf=E.currentInflationPct;
   const interval=Economy.RULES.inflation.evalActiveDays;
@@ -8,14 +8,15 @@ function vShop(){
   const saran=Economy.cekSaranKurs(Array(E.saranBeruntun||0).fill(E.lastRL||0),E.kursGM);
   const saranBox=saran.tampilkanSaran?`<div class="c c-advice"><p class="note" style="margin-top:0">${tx('s_kurs_advice',E.kursGM,saran.kursDisarankan)}</p><div class="acts"><button type="button" class="b s" data-a="kurs_dismiss">${tx('s_kurs_dismiss')}</button><button type="button" class="b s p" data-a="kurs_up" data-k="${saran.kursDisarankan}">${tx('s_kurs_accept',saran.kursDisarankan)}</button></div></div>`:'';
   const pinItem=E.pinId?S.shop.find(x=>x.id===E.pinId):null;
-  const pinBox=pinItem?`<div class="c"><p class="note" style="margin:0">${tx('s_pin_info',esc(pinItem.name),price(pinItem))}</p></div>`:'';
+  const pinBox=pinItem?`<p class="note" style="margin:4px 0 0">${tx('s_pin_info',esc(pinItem.name),price(pinItem))}</p>`:'';
+  const infoFold=`<details class="info-fold"><summary>${tx('s_info_tgl')}</summary><div class="info-fold-body">${infBox}${pinBox}</div></details>`;
   const sub=`<div class="bar2">${[['etalase',tx('s_tab_e')],['riwayat',tx('s_tab_h',S.buyLog.length)]].map(([k,l])=>`<button type="button" class="b s ${shTab===k?'on':''}" data-a="sht" data-k="${k}" aria-pressed="${shTab===k}">${l}</button>`).join('')}</div>`;
   if(shTab==='riwayat'){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
-    return `<p class="note">${tx('s_note')}</p>${infBox}${saranBox}${sub}${hist}`;
+    return `<p class="note">${tx('s_note')}</p>${saranBox}${sub}${hist}`;
   }
   const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,isPin=E.pinId===x.id;return`<div class="sc${ok?' ok':''}"><div class="sch"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><b>${esc(x.name)}</b><div class="bar2" style="margin-top:auto"><button type="button" class="b s p" style="flex:1" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${tx('buy')}</button><button type="button" class="b s${isPin?' on':''}" data-a="pin" data-s="${x.id}" aria-pressed="${isPin}" title="${esc(tx(isPin?'s_unpin':'s_pin'))}">${tx(isPin?'s_pinned_lbl':'s_pin')}</button></div></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
-  return `<p class="note">${tx('s_note')}</p>${infBox}${saranBox}${pinBox}${sub}${grid}`}
+  return `<p class="note">${tx('s_note')}</p>${saranBox}${infoFold}${sub}${grid}`}
 
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
 const mRange=(y,m)=>[new Date(y,m,1).getTime(),new Date(y,m+1,1).getTime()];
