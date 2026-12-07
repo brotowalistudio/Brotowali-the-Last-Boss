@@ -91,6 +91,7 @@ function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;e
 </file>
 
 <file path="js/tampilan/tampil-profil.js">
+// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
 const NTAGS=['','ide','jurnal','refleksi'], NTGL={get ''(){return tx('n_tag0')},get ide()
 function vNotesList(){ // daftar catatan di luar form agar mengetik di kotak pencarian tidak kehilangan fokus
 ⋮----
@@ -99,6 +100,7 @@ function vFsNotes()
 /* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
 const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
 ⋮----
+// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
 function vProfile()
 ⋮----
 const card=g=>
@@ -1039,7 +1041,7 @@ const bad=v=>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span> <span id="cu"></span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
 </div></header>
 <div class="wrap"><div id="storage-alert" hidden></div></div>
 <main class="wrap" id="app"></main>

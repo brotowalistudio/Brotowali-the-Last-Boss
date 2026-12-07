@@ -74,14 +74,14 @@ function vFsQuest(){
   if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
   (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
-  ${fromParent?'':`<label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
+  ${(fromParent||!isNew||Boolean(fs.id))?'':`<label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
   <label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}
   ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
-  ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea><small class="note">${tx(stepKeys[2])}</small>`:''}
+  ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
 
 // Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
@@ -334,20 +334,20 @@ function vCard(q,ecoInfo){
     </article>`;
   }
   if(q.type==='daily'){
-    const[n,t]=prog(q);
-    return `<article class="c"><button type="button" class="hd${open.has(q.id)?' hp':''}" data-a="tgl" data-q="${q.id}" aria-expanded="${open.has(q.id)}">
-      <span class="t ${q.type}">${TP[q.type]}</span> <span class="t ${q.status}">${ST[q.status]}</span>
+    const[n,t]=prog(q), pct=t?Math.round(n/t*100):0;
+    return `<article class="c qcard"><button type="button" class="hd${open.has(q.id)?' hp':''}" data-a="tgl" data-q="${q.id}" aria-expanded="${open.has(q.id)}">
+      <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span><span class="t ${q.status}">${ST[q.status]}</span></span>
       <span class="ttl">${esc(q.title)}</span>
-      <small>${tx('q_prog',n,t,t?Math.round(n/t*100):0)}</small>
-      <span class="bar" style="display:block"><i style="width:${t?n/t*100:0}%"></i></span></button>
+      <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}</span><b class="qcard-pct">${pct}%</b></span>
+      <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
       ${open.has(q.id)?`<button type="button" class="b s at" data-a="atur" data-q="${q.id}" aria-pressed="${aturS.has(q.id)}">${tx(aturS.has(q.id)?'atur_done':'atur')}</button>`+vBody(q):''}</article>`;
   }
-  const kids=anakDari(q.id),[n,t]=prog(q,kids), tt=tautanInfo(q);
-  return `<article class="c"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
-    <span class="t ${q.type}">${TP[q.type]}</span> <span class="t ${q.status}">${ST[q.status]}</span>
-    ${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}<span class="ttl">${esc(q.title)}</span>
-    <small>${tx('q_prog',n,t,t?Math.round(n/t*100):0)}${kids.length?tx('q_children',kids.length):''}</small>
-    <span class="bar" style="display:block"><i style="width:${t?n/t*100:0}%"></i></span></button>
+  const kids=anakDari(q.id),[n,t]=prog(q,kids), pct=t?Math.round(n/t*100):0, tt=tautanInfo(q);
+  return `<article class="c qcard"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
+    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span><span class="t ${q.status}">${ST[q.status]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}</span>
+    <span class="ttl">${esc(q.title)}</span>
+    <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}${kids.length?tx('q_children',kids.length):''}</span><b class="qcard-pct">${pct}%</b></span>
+    <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
     ${photoView(q.photoIds)}</article>`}
 
 // Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian

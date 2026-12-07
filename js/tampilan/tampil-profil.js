@@ -1,3 +1,4 @@
+// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
 const NTAGS=['','ide','jurnal','refleksi'], NTGL={get ''(){return tx('n_tag0')},get ide(){return tx('n_ide')},get jurnal(){return tx('n_jurnal')},get refleksi(){return tx('n_refleksi')}};
 function vNotesList(){ // daftar catatan di luar form agar mengetik di kotak pencarian tidak kehilangan fokus
   const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>(nTagF==='all'||x.tag===nTagF)&&(!term||x.text.toLowerCase().includes(term)));
@@ -25,11 +26,12 @@ const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item
   personality:['p_pers','sparkles','sparkles',p=>[p.icon||DI.personality,[p.label,p.value].filter(Boolean).join(': ')]],
   hobbies:['p_hob','palette','palette',h=>[h.icon||DI.hobbies,h.name]],
   learning:['p_lrn','book','book',l=>[l.icon||DI.learning,`${l.topic} (${tx('ls_'+l.status)})`]]};
+// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
 function vProfile(){
   const P=S.profile, bos=S.quests.filter(q=>q.type==='bos'&&q.status==='selesai').length;
-  const card=g=>{const[tk,ic,,fn]=PF_G[g], L=P[g], it=L.slice(0,2).map(fn);
-    const body=it.length?`<div class="pcs pil">${it.map(([k,t])=>`<div class="pit">${ico(k)}<span>${esc(t)}</span></div>`).join('')}</div>`:`<small class="pcs">${tx('p_e_'+({characteristics:'char',skills:'skl',personality:'pers',hobbies:'hob',learning:'lrn'}[g]))}</small>`;
-    return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${L.length}</span></div>${body}<small class="pcm">${L.length>2?tx('p_more_n',L.length-2):''}</small></button>`};
+  const card=g=>{const[tk,ic,,fn]=PF_G[g], L=P[g], cnt=L.length;
+    const summary=cnt>0?`<div class="pcs-line">${L.slice(0,3).map(fn).map(([,t])=>esc(t)).join(' · ')}${cnt>3?` (+${cnt-3})`:''}</div>`:'';
+    return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${cnt}</span><span class="pc-arr" aria-hidden="true">›</span></div>${summary}</button>`};
   return `<div class="c"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
     <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p>
     <div class="bar2" style="margin-top:8px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>

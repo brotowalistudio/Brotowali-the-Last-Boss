@@ -45,6 +45,7 @@ st_selesai::Selesai::Done
 newq::+ Quest baru::+ New quest
 q_empty::Belum ada quest di sini. Mulai dengan satu Bos, lalu tambahkan Mini Bos di dalamnya.::No quests here yet. Start with one Boss, then add Mini Bosses inside it.
 q_prog::{0}/{1} item ({2}%)::{0}/{1} items ({2}%)
+q_prog_n::{0}/{1} item::{0}/{1} items
 q_kids::, {0} Mini Bos::, {0} Mini Boss
 q_each::Tiap item selesai memberi {0} koin.::Each completed item gives {0} coins.
 q_item::Isi item::Item text
@@ -465,8 +466,8 @@ fs_mini_new::Mini Bos baru::New Mini Boss
 fs_mini_edit::Ubah Mini Bos::Edit Mini Boss
 fs_daily_new::Daily Quest baru::New Daily Quest
 fs_daily_edit::Ubah Daily Quest::Edit Daily Quest
-fs_steps::Langkah (satu per baris, opsional)::Steps (one per line, optional)
-fs_stepsp::Contoh: Kerangka laporan::e.g. Outline the report
+fs_steps::Langkah awal::Initial steps
+fs_stepsp::Satu per baris (opsional). Contoh: Olahraga 15 menit::One per line (optional). e.g. 15-min workout
 fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
 fs_stepsd::Tiap langkah bernilai 10 koin. Ubah lewat tombol Atur di kartu.::Each step is worth 10 coins. Change it with the Arrange button on the card.
 q_add_mini::+ Mini Bos::+ Mini Boss
@@ -478,14 +479,14 @@ q_ph_elite::Tambah Monster cepat::Quick-add Monster
 f_parent_mini::Bagian dari Bos (opsional)::Part of a Boss (optional)
 f_parent_elite::Bagian dari Mini Bos (opsional)::Part of a Mini Boss (optional)
 f_parent_monster::Bagian dari wadah (Bos / Mini Bos / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
-fs_steps_bos::Daftar Mini Bos awal (satu per baris, opsional)::Initial Mini Bosses (one per line, optional)
-fs_stepsp_bos::Contoh: Riset materi bab 1::e.g. Research chapter 1
+fs_steps_bos::Mini Bos awal::Initial Mini Bosses
+fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset materi bab 1::One per line (optional). e.g. Research chapter 1
 fs_stepsn_bos::Tiap baris akan dibuat sebagai Mini Bos di dalam Bos ini.::Each line will be created as a Mini Boss inside this Boss.
-fs_steps_mini::Daftar Elite Monster awal (satu per baris, opsional)::Initial Elite Monsters (one per line, optional)
-fs_stepsp_mini::Contoh: Susun kerangka dan referensi::e.g. Draft outline and references
+fs_steps_mini::Elite Monster awal::Initial Elite Monsters
+fs_stepsp_mini::Satu per baris (opsional). Contoh: Susun kerangka dan referensi::One per line (optional). e.g. Draft outline and references
 fs_stepsn_mini::Tiap baris akan dibuat sebagai Elite Monster di dalam Mini Bos ini.::Each line will be created as an Elite Monster inside this Mini Boss.
-fs_steps_elite::Daftar Monster / langkah awal (satu per baris, opsional)::Initial Monsters / steps (one per line, optional)
-fs_stepsp_elite::Contoh: Baca 10 halaman pertama::e.g. Read the first 10 pages
+fs_steps_elite::Monster awal::Initial Monsters
+fs_stepsp_elite::Satu per baris (opsional). Contoh: Baca 10 halaman pertama::One per line (optional). e.g. Read the first 10 pages
 fs_stepsn_elite::Tiap baris dimulai sebagai Monster 15 menit, mudah. Ubah durasi & kesulitan pada barisnya.::Each line starts as a 15-minute easy Monster. Edit duration & difficulty on its row.
 hn_note::Catatan::Notes
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
