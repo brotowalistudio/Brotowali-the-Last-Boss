@@ -193,6 +193,11 @@ body[data-pet-mode="static"] .pet-sprite .expr-sleep path{animation:none!importa
 .chip{display:inline-flex;align-items:center;gap:2px;background:#E4EAE2;background:var(--chip-bg,#E4EAE2);border-radius:99px;padding:3px 4px 3px 12px;font-size:.88rem}
 .chip button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;color:var(--mut);font-size:.8rem}
 .chip button:focus-visible{outline:2px solid var(--pri)}
+.mood-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.mood-chip{min-height:36px;padding:6px 12px;border-radius:99px;touch-action:manipulation}
+.mood-chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.note-tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
+.nq-badge{background:var(--chip-bg,#E4EAE2);color:var(--pri);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:58vh;overflow:auto;margin:10px 0 4px;padding:2px}
 body.fsv .ig{max-height:none;overflow:visible}
 .ig:focus-visible{outline:none}

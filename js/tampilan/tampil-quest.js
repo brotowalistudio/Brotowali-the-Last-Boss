@@ -18,7 +18,7 @@ function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0
 function fsRead(){
   if(!fs)return;
   if(fs.noread){fs.noread=false;return}
-  if(fs.k==='notes'){const t=$('#nt'),g=$('#ntag');if(t)nd.text=t.value;if(g)nd.tag=NTAGS.includes(g.value)?g.value:'';return}
+  if(fs.k==='notes'){const t=$('#nt');if(t)nd.text=t.value;return}
   if(fs.k==='pfrows'){document.querySelectorAll('#app [data-pr]').forEach(el=>{const n=+el.dataset.n,f=el.dataset.pr;if(fs.rows[n]===undefined)return;if(f==='_')fs.rows[n]=el.value;else fs.rows[n][f]=el.value});return}
   const f=$('#fsf');if(!f)return;
   if(fs.k==='labos'){if($('#lbt'))lbd=lbRead();return}

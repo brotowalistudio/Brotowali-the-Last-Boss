@@ -284,10 +284,12 @@ function applyMerge(f){
   (f.notes||[]).forEach(x=>{
     if(!isO(x)||!norm(x.text))return;
     if(nIds.has(x.id))return;
-    const dupNote=S.notes.find(cur=>cur.t===x.t&&cur.tag===x.tag&&norm(cur.text)===norm(x.text));
+    const tags=Array.isArray(x.tags)?[...new Set(x.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
+    const linkedQuestId=x.linkedQuestId?(questIdMap.get(x.linkedQuestId)||x.linkedQuestId):'';
+    const dupNote=S.notes.find(cur=>cur.t===x.t&&(cur.tag||'')===(x.tag||'')&&eq([...(cur.tags||[])].sort(),[...tags].sort())&&norm(cur.text)===norm(x.text));
     if(dupNote)return;
     nIds.add(x.id);
-    S.notes.push({...x});
+    S.notes.push({...x,tags,linkedQuestId});
   });
   S.notes.sort((a,b)=>b.t-a.t);
 

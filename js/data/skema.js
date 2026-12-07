@@ -131,6 +131,8 @@ const INDUK_BOLEH={
   monster:['bos','mini','elite'],
   daily:[]
 };
+// Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
+const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kecewa'];
 // Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
 function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
   const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
@@ -397,7 +399,13 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
   o.dayLog=dl;
   o.lastDaily=dk(o.lastDaily)?o.lastDaily:'';
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
-  o.notes=arr(o.notes).filter(isO).map(x=>{const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tag:['ide','jurnal','refleksi'].includes(x.tag)?x.tag:'',text:sl(x.text,2000)};const ph=cleanPhotoIds(x.photoIds,1);if(ph.length)n.photoIds=ph;return n}).filter(x=>x.text.trim());
+  o.notes=arr(o.notes).filter(isO).map(x=>{
+    const tags=[...new Set(arr(x.tags).filter(t=>NOTE_MOODS.includes(t)))];
+    const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tags,linkedQuestId:idc(x.linkedQuestId),text:sl(x.text,2000)};
+    if(['ide','jurnal','refleksi'].includes(x.tag))n.tag=x.tag;
+    const ph=cleanPhotoIds(x.photoIds,1);if(ph.length)n.photoIds=ph;
+    return n;
+  }).filter(x=>x.text.trim());
   o.lang=o.lang==='en'?'en':'id';
   // Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
   o.v=isV1Raw?1:2;

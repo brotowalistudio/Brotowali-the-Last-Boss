@@ -152,10 +152,15 @@ sy_coin::KOIN DAN HADIAH::COINS AND REWARDS
 sy_coin1::Koin masuk {0}, keluar {1}. Hadiah dibeli: {2}::Coins in {0}, out {1}. Rewards bought: {2}
 sy_notes::CATATAN & IDE SPONTAN::NOTES & SPONTANEOUS IDEAS
 n_ph::Tulis ide mendadak, curhatan, atau pikiran spontan di sini...::Write a sudden idea, a vent, or a spontaneous thought here...
-n_tag0::Tanpa Tag::No Tag
-n_ide::Ide::Idea
-n_jurnal::Jurnal::Journal
-n_refleksi::Refleksi::Reflection
+n_mood_lbl::Suasana Hati (opsional)::Mood (optional)
+n_tenang::Tenang::Calm
+n_bingung::Bingung::Confused
+n_lelah::Lelah::Tired
+n_tertekan::Tertekan::Overwhelmed
+n_senang::Senang::Happy
+n_sedih::Sedih::Sad
+n_marah::Marah::Angry
+n_kecewa::Kecewa::Disappointed
 n_save::Simpan Catatan::Save Note
 n_list::Semua catatan::All notes
 n_empty::Belum ada catatan. Tulis apa pun yang terlintas.::No notes yet. Write whatever comes to mind.

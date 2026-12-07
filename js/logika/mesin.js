@@ -60,6 +60,25 @@ function tautanInfo(q){
   }
   return null;
 }
+// Mencari ID quest induk paling atas dari kandidat Monster aktif atau selesai hari ini sesuai prioritas.
+function cariIndukMonsterHariIni(){
+  if(!Array.isArray(S?.quests))return '';
+  const kandidat=S.quests.filter(q=>q&&q.type==='monster'&&(
+    q.statusSesi==='running'||
+    q.statusSesi==='paused'||
+    ((q.status==='selesai'||q.done===true)&&isTodayTs(q.doneAt))
+  ));
+  if(!kandidat.length)return '';
+  const prio=q=>q.statusSesi==='running'?0:q.statusSesi==='paused'?1:2;
+  kandidat.sort((a,b)=>{
+    const pa=prio(a), pb=prio(b);
+    if(pa!==pb)return pa-pb;
+    return (b.doneAt||0)-(a.doneAt||0);
+  });
+  const target=kandidat[0];
+  const anc=leluhur(target);
+  return anc.length?anc[anc.length-1].id:target.id;
+}
 // Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
 function tutupChapter(statusBaru,data){
   const ch=chapterAktif();

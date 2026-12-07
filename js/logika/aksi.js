@@ -98,19 +98,30 @@ document.addEventListener('click',e=>{
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
       const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
-      S.notes.unshift({id:uid(),t:Date.now(),tag:nd.tag,text:v,...(ph.length?{photoIds:ph}:{})});nd={text:'',tag:'',photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+      const tags=Array.isArray(nd.tags)?[...new Set(nd.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
+      const linked=cariIndukMonsterHariIni();
+      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:linked,text:v,...(ph.length?{photoIds:ph}:{})});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+    case 'ntog':{const ntEl=$('#nt');if(ntEl)nd.text=ntEl.value;
+      if(!Array.isArray(nd.tags))nd.tags=[];
+      if(nd.tags.includes(d.k))nd.tags=nd.tags.filter(t=>t!==d.k);
+      else if(NOTE_MOODS.includes(d.k))nd.tags=[...nd.tags,d.k];
+      render();break}
+    case 'entog':{if(!noteEdit)break;
+      if(noteEdit.tags.includes(d.k))noteEdit.tags=noteEdit.tags.filter(t=>t!==d.k);
+      else if(NOTE_MOODS.includes(d.k))noteEdit.tags.push(d.k);
+      const on=noteEdit.tags.includes(d.k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));break}
     case 'nft':nTagF=d.k;nLim=PAGE;render();break;
     case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
     case 'edn':{const x=S.notes.find(n=>n.id===d.i);if(!x)break;
       abandonNoteEdit();
-      noteEdit={id:x.id,photoIds:[...(x.photoIds||[])],base:[...(x.photoIds||[])],added:[],saved:false};
+      noteEdit={id:x.id,tags:Array.isArray(x.tags)?[...new Set(x.tags.filter(t=>NOTE_MOODS.includes(t)))]:[],photoIds:[...(x.photoIds||[])],base:[...(x.photoIds||[])],added:[],saved:false};
       $('#dlg').innerHTML=`<form id="enf" autocomplete="off"><h2>${tx('n_edit')}</h2>
-        <label for="ent">Tag</label><select id="ent">${NTAGS.map(k=>`<option value="${k}" ${x.tag===k?'selected':''}>${NTGL[k]}</option>`).join('')}</select>
+        <label>${tx('n_mood_lbl')}</label><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=noteEdit.tags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="entog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>
         <label for="enx">${tx('f_note')}</label><textarea id="enx" rows="4" maxlength="2000">${esc(x.text)}</textarea>
         ${photoEditor('note-edit',noteEdit.photoIds)}
         <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
       showD();$('#enf').onsubmit=ev=>{ev.preventDefault();const v=$('#enx').value.trim();if(!v){toast(tx('n_need'));$('#enx')?.focus();return}
-        x.text=v;x.tag=$('#ent').value;
+        x.text=v;x.tags=[...new Set((noteEdit?.tags||[]).filter(t=>NOTE_MOODS.includes(t)))];
         const next=cleanPhotoIds(noteEdit?.photoIds,1);
         dropPhotos((noteEdit?.base||[]).concat(noteEdit?.added||[]).filter(id=>!next.includes(id)));
         if(next.length)x.photoIds=next;else delete x.photoIds;
@@ -189,7 +200,6 @@ document.addEventListener('change',e=>{
       if(q.items.length&&q.items.every(i=>i.done))Pet.markProud()}
     syncAll(q);commit()}
   if(d.sel)selChange(el,d);
-  if(el.id==='ntag')nd.tag=el.value;
   if(el.id==='mo'){mo=+el.value;cbDay=0;render()}
   if(el.id==='yr'){yr=+el.value;cbDay=0;render()}
   if(el.id==='bgc'||el.id==='pric'){flushSave();render()}

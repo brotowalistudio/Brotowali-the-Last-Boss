@@ -40,7 +40,19 @@ function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr gan
   jdCache={key,val};return val;
 }
 const rBox=q=>`<div class="c nest"><small>${tx(q.type==='bos'?'r_bt':'r_mt')}</small>${q.reflection?`<p class="note" style="color:var(--ink)">“${esc(q.reflection)}”</p>`:`<p class="note">${tx('j_nonote')}</p>`}<button type="button" class="b s" data-a="refq" data-q="${q.id}">${tx(q.reflection?'j_editn':'j_write')}</button></div>`;
-function story(){ // gabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI
+// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
+function noteBadges(x){
+  const tags=Array.isArray(x?.tags)?x.tags.filter(k=>NOTE_MOODS.includes(k)):[];
+  const lq=x?.linkedQuestId?Q(x.linkedQuestId):null;
+  if(!tags.length&&!lq)return '';
+  return `<div class="note-tags">${tags.map(k=>`<span class="t">${tx('n_'+k)}</span>`).join('')}${lq?`<span class="t nq-badge" title="${esc(lq.title)}">⚑ ${esc(lq.title)}</span>`:''}</div>`;
+}
+// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
+function noteFilterBar(){
+  return `<div class="bar2">${['all',...NOTE_MOODS].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):tx('n_'+k)}</button>`).join('')}</div>`;
+}
+// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
+function story(){
   const j=jd(), P=S.profile, m=mName(mo);
   const lines=[tx('sy_intro',m,yr),'',tx('sy_prof')];
   if(P.name)lines.push(tx('sy_name')+': '+P.name);
@@ -66,7 +78,12 @@ function story(){ // gabungkan seluruh data bulan terpilih menjadi prompt siap t
   lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
   if(mCut)lines.push(tx('sy_qcut',mCut));
   lines.push('',tx('sy_coin'),tx('sy_coin1',j.cin,j.cout,j.bl.map(b=>b.name).join(', ')||tx('sy_none')));
-  const nLines=j.notes.map(x=>`- [${fmt(x.t)}${x.tag?', '+tx('n_'+x.tag):''}] ${x.text.replace(/\s+/g,' ').trim()}`);
+  const moodLbl=n=>{
+    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
+    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
+    return parts.join(', ');
+  };
+  const nLines=j.notes.map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
   let cut=0;
   while(nLines.length&&(lines.join('\n').length+nLines.join('\n').length+60)>STORY_MAX){nLines.pop();cut++}
   if(nLines.length){lines.push('',tx('sy_notes'),...nLines);if(cut)lines.push(tx('sy_cut',cut))}
@@ -81,7 +98,7 @@ function vJourney(){
   const mNames=tx('mn').split(',');
   const sel=`<div class="bar2"><select id="mo" aria-label="${tx('month')}">${mNames.map((n,i)=>`<option value="${i}" ${i===mo?'selected':''}>${n}</option>`).join('')}</select>
     <select id="yr" aria-label="${tx('year')}">${yrs.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${y}</option>`).join('')}</select></div>`;
-  const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
+  const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['catatan','jt_catatan','pen'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
   const bar=`<div class="jg" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}" aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div>`;
   let body='';
   if(jTab==='daily'){
@@ -106,6 +123,12 @@ function vJourney(){
     body=j.cl.length?`<div class="c"><p class="note" style="margin-top:0">${tx('j_inout',j.cin,j.cout)}${j.cl.length>80?' · '+tx('j_more',80,j.cl.length):''}</p>`+j.cl.slice(0,80).map(l=>`<div class="log"><span>${esc(l.why)}<small>${fmt(l.t)}</small></span><b class="${l.n>0?'in':'out'}">${l.n>0?'+':''}${l.n}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_nocoin')}</p>`;
   }else if(jTab==='shop'){
     body=j.bl.length?`<div class="c">${j.bl.length>80?`<p class="note" style="margin-top:0">${tx('j_more',80,j.bl.length)}</p>`:''}`+j.bl.slice(0,80).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_noshop')}</p>`;
+  }else if(jTab==='catatan'){
+    const filtered=j.notes.filter(x=>nTagF==='all'||(Array.isArray(x.tags)&&x.tags.includes(nTagF)));
+    const listHtml=filtered.length
+      ?filtered.map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}</div>`).join('')
+      :`<p class="empty">${tx(nTagF!=='all'?'n_nores':'n_empty')}</p>`;
+    body=noteFilterBar()+`<div style="margin-top:10px">${listHtml}</div>`;
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`

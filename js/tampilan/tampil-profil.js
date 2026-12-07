@@ -1,20 +1,23 @@
 // @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
-const NTAGS=['','ide','jurnal','refleksi'], NTGL={get ''(){return tx('n_tag0')},get ide(){return tx('n_ide')},get jurnal(){return tx('n_jurnal')},get refleksi(){return tx('n_refleksi')}};
-function vNotesList(){ // daftar catatan di luar form agar mengetik di kotak pencarian tidak kehilangan fokus
-  const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>(nTagF==='all'||x.tag===nTagF)&&(!term||x.text.toLowerCase().includes(term)));
+// Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
+function vNotesList(){
+  const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>(nTagF==='all'||(Array.isArray(x.tags)&&x.tags.includes(nTagF)))&&(!term||x.text.toLowerCase().includes(term)));
   if(!list.length)return '<p class="empty">'+tx(term||nTagF!=='all'?'n_nores':'n_empty')+'</p>';
-  return list.slice(0,nLim).map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small>${x.tag?`<span class="t">${NTGL[x.tag]}</span>`:''}</div><p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
+  return list.slice(0,nLim).map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
     <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
     +(list.length>nLim?`<button type="button" class="b s" data-a="nmore" style="width:100%;margin:4px 0 8px">${tx('show_more',list.length-nLim)}</button>`:'');
 }
+// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
 function vFsNotes(){
-  const opt=NTAGS.map(k=>`<option value="${k}" ${nd.tag===k?'selected':''}>${NTGL[k]}</option>`).join('');
+  const selTags=Array.isArray(nd.tags)?nd.tags:[];
+  const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
   return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')}</h2></div>
     <div class="c"><textarea id="nt" rows="3" maxlength="2000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${photoEditor('note-new',nd.photoIds)}
-    <div class="bar2"><select id="ntag" aria-label="Tag">${opt}</select><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
+    <label>${tx('n_mood_lbl')}</label>${moodPicker}
+    <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
-    <div class="bar2">${['all',...NTAGS].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):NTGL[k]}</button>`).join('')}</div>
+    ${noteFilterBar()}
     <div class="srch" style="margin-top:8px"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>
     <div id="nl">${vNotesList()}</div>`;
 }

@@ -39,6 +39,7 @@
 <script src="js/data/import/cadangan.js"></script>
 <script>
   let S = fix(DEF());
+  let rev = 0, shTab = 'etalase', jTab = 'daily', cbDay = 0, nTagF = 'all', mo = new Date().getMonth(), yr = new Date().getFullYear();
   let ask = [];
   let petProudCount = 0;
   let fokusTutupCount = 0;
@@ -52,6 +53,7 @@
   function askNext() {}
 </script>
 <script src="js/logika/mesin.js"></script>
+<script src="js/tampilan/tampil-shop.js"></script>
 <script>
 (() => {
   const daftar = [];
@@ -1009,6 +1011,79 @@
     m10: 10,
     m55: 55,
     m60: 60
+  });
+
+  // 4. Fase 3 Catatan: normalisasi multi-tag suasana hati, kompatibilitas tag lama, dan linkedQuestId di fix()
+  const fixNotes = fix({
+    notes: [
+      { id: 'n1', t: 1000, tags: ['tenang', 'bingung', 'tenang', 'tidak-valid'], linkedQuestId: 'bos-1', text: 'Catatan multi-mood' },
+      { id: 'n2', t: 2000, tag: 'ide', text: 'Catatan cadangan lama' },
+      { id: 'n3', t: 3000, text: 'Catatan tanpa label' }
+    ]
+  });
+  eq('fix() menormalisasi multi-tag suasana hati unik, tag lama, dan linkedQuestId', {
+    n1Tags: fixNotes.notes[0].tags,
+    n1Link: fixNotes.notes[0].linkedQuestId,
+    n2Tags: fixNotes.notes[1].tags,
+    n2LegacyTag: fixNotes.notes[1].tag,
+    n3Tags: fixNotes.notes[2].tags,
+    n3Link: fixNotes.notes[2].linkedQuestId
+  }, {
+    n1Tags: ['tenang', 'bingung'],
+    n1Link: 'bos-1',
+    n2Tags: [],
+    n2LegacyTag: 'ide',
+    n3Tags: [],
+    n3Link: ''
+  });
+
+  // 5. Fase 3 Catatan: jd() & story() menghitung catatan tanpa label maupun multi-label
+  const nowTs = Date.now();
+  S = fix({
+    lang: 'id',
+    notes: [
+      { id: 'ns1', t: nowTs, tags: [], text: 'Tanpa label tetap dihitung' },
+      { id: 'ns2', t: nowTs - 1000, tags: ['senang', 'tenang'], text: 'Dua suasana hati' }
+    ]
+  });
+  rev++;
+  mo = new Date(nowTs).getMonth();
+  yr = new Date(nowTs).getFullYear();
+  const jdRes = jd();
+  const storyRes = story();
+  eq('jd() dan story() menyertakan catatan tanpa label maupun multi-label', {
+    count: jdRes.notes.length,
+    hasUntagged: storyRes.includes('Tanpa label tetap dihitung'),
+    hasMultiMood: storyRes.includes('Senang, Tenang') && storyRes.includes('Dua suasana hati')
+  }, {
+    count: 2,
+    hasUntagged: true,
+    hasMultiMood: true
+  });
+
+  // 6. Fase 3 Catatan: cariIndukMonsterHariIni() menelusuri induk teratas Monster bersarang & mandiri
+  S = fix({
+    quests: [
+      { id: 'b-top', title: 'Bos Utama', type: 'bos', parentId: null },
+      { id: 'm-mid', title: 'Mini Bos', type: 'mini', parentId: 'b-top' },
+      { id: 'e-sub', title: 'Elite', type: 'elite', parentId: 'm-mid' },
+      { id: 'mon-nested', title: 'Monster Bersarang', type: 'monster', parentId: 'e-sub', statusSesi: 'running', waktuSelesai: nowTs + 60000 },
+      { id: 'mon-solo', title: 'Monster Mandiri', type: 'monster', parentId: null, status: 'selesai', done: true, doneAt: nowTs }
+    ]
+  });
+  const topNested = cariIndukMonsterHariIni();
+  S.quests.find(q => q.id === 'mon-nested').statusSesi = 'idle';
+  const topSolo = cariIndukMonsterHariIni();
+  S.quests = [];
+  const topEmpty = cariIndukMonsterHariIni();
+  eq('cariIndukMonsterHariIni() mengembalikan induk teratas bersarang, mandiri, atau kosong', {
+    topNested,
+    topSolo,
+    topEmpty
+  }, {
+    topNested: 'b-top',
+    topSolo: 'mon-solo',
+    topEmpty: ''
   });
 
   render();
