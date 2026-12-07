@@ -83,7 +83,7 @@ document.addEventListener('click',e=>{
     case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
     case 'sht':shTab=d.k;render();break;
     case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p)break;
-      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
+      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);catatJejakTahunan('shop',x);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
@@ -94,7 +94,7 @@ document.addEventListener('click',e=>{
       const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
       const tags=Array.isArray(nd.tags)?[...new Set(nd.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
       const linked=cariIndukMonsterHariIni();
-      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:linked,text:v,...(ph.length?{photoIds:ph}:{})});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:linked,text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
     case 'ntog':{const ntEl=$('#nt');if(ntEl)nd.text=ntEl.value;
       if(!Array.isArray(nd.tags))nd.tags=[];
       if(nd.tags.includes(d.k))nd.tags=nd.tags.filter(t=>t!==d.k);

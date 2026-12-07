@@ -57,6 +57,7 @@ const DEF=()=>{
     buyLog:[],
     lastDaily:'',
     dayLog:{},
+    yearlyStats:{},
     lastBackup:Date.now(),
     labos:null,
     labosArchive:[],
@@ -133,6 +134,33 @@ const INDUK_BOLEH={
 };
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
 const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kecewa'];
+// Menormalisasi entri statistik tahunan satu tahun kalender agar aman dari data cadangan lama atau tidak valid.
+function normYearStats(yr,raw){
+  const s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  const src=isO(raw)?raw:{};
+  const activeDays=Array.from(new Set(arr(src.activeDays).filter(d=>dk(d)&&d.startsWith(yr+'-')))).sort();
+  const moodCounts={};
+  if(isO(src.moodCounts)){
+    for(const m of NOTE_MOODS){
+      const c=Math.min(MAXN,Math.max(0,Math.round(Number(src.moodCounts[m]))));
+      if(Number.isFinite(c)&&c>0)moodCounts[m]=c;
+    }
+  }
+  const completedChapters=Array.from(new Set(arr(src.completedChapters).map(x=>sl(x,120).trim()).filter(Boolean))).slice(0,200);
+  const completedBosses=Array.from(new Set(arr(src.completedBosses).map(x=>sl(x,120).trim()).filter(Boolean))).slice(0,500);
+  const rewardMap=new Map();
+  arr(src.favoriteRewards).filter(isO).forEach(x=>{
+    const name=sl(x.name,80).trim();
+    const count=Math.min(MAXN,Math.max(0,Math.round(Number(x.count))));
+    if(!name||!Number.isFinite(count)||count<=0)return;
+    const key=name.toLowerCase();
+    const cur=rewardMap.get(key);
+    if(cur)cur.count=Math.min(MAXN,cur.count+count);
+    else rewardMap.set(key,{name,count});
+  });
+  const favoriteRewards=[...rewardMap.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name)).slice(0,100);
+  return{activeDays,moodCounts,completedChapters,completedBosses,favoriteRewards};
+}
 // Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
 // Merapikan dan menormalisasi struktur state v2 (serta mereset pinId/pinGantiAt cadangan lama ke nilai kosong bawaan)
 function fix(raw){
@@ -398,6 +426,14 @@ function fix(raw){
   if(isO(o.dayLog))for(const[k,v]of Object.entries(o.dayLog))if(dk(k)&&isO(v)&&Number.isInteger(v.t)&&Number.isInteger(v.d)&&v.t>0&&v.d>=0&&v.d<=v.t)dlEntries.push([k,{t:v.t,d:v.d}]);
   dlEntries.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).slice(-730).forEach(([k,v])=>{dl[k]=v}); // simpan maksimal 730 hari terbaru (2 tahun) agar tidak tumbuh tanpa batas
   o.dayLog=dl;
+  const ys={};
+  if(isO(o.yearlyStats)){
+    for(const[yr,val]of Object.entries(o.yearlyStats)){
+      if(!/^\d{4}$/.test(yr)||!isO(val))continue;
+      ys[yr]=normYearStats(yr,val);
+    }
+  }
+  o.yearlyStats=ys;
   o.lastDaily=dk(o.lastDaily)?o.lastDaily:'';
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{

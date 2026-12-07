@@ -100,7 +100,128 @@ function tutupChapter(statusBaru,data){
   ch.bosIds=S.quests.filter(q=>q.type==='bos'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id).map(q=>q.id);
   ch.miniBosIds=S.quests.filter(q=>q.type==='mini'&&!q.parentId&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id).map(q=>q.id);
   ch.relikIds=(S.relik||[]).map(r=>r.id);
+  if(st==='completed')catatJejakTahunan('chapter',ch,ch.completedAt);
   return ch;
+}
+
+// Memperbarui objek yearlyStats target untuk satu kejadian berdasarkan jenis dan timestamp.
+function rekamEntriTahunan(targetMap,jenis,payload,ts=Date.now()){
+  if(!isO(targetMap))return null;
+  const dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  let tahun='',tgl='';
+  if(dk(ts)){
+    tgl=ts;tahun=ts.slice(0,4);
+  }else{
+    const d=new Date(Number.isFinite(Number(ts))&&Number(ts)>0?Number(ts):Date.now());
+    tahun=String(d.getFullYear());
+    tgl=tahun+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  }
+  if(!isO(targetMap[tahun]))targetMap[tahun]={activeDays:[],moodCounts:{},completedChapters:[],completedBosses:[],favoriteRewards:[]};
+  const entri=targetMap[tahun];
+  const tambahHari=()=>{if(!entri.activeDays.includes(tgl))entri.activeDays.push(tgl)};
+  if(jenis==='monster'||jenis==='daily'){
+    tambahHari();
+  }else if(jenis==='catatan'||jenis==='note'){
+    tambahHari();
+    const tags=Array.isArray(payload)?payload:(Array.isArray(payload?.tags)?payload.tags:[]);
+    for(const m of new Set(tags)){
+      if(NOTE_MOODS.includes(m))entri.moodCounts[m]=(entri.moodCounts[m]||0)+1;
+    }
+  }else if(jenis==='bos'||jenis==='mini'||jenis==='boss'){
+    const judul=String(typeof payload==='string'?payload:(payload?.title||'')).trim().slice(0,120);
+    if(judul&&!entri.completedBosses.includes(judul)&&entri.completedBosses.length<500)entri.completedBosses.push(judul);
+  }else if(jenis==='chapter'){
+    const judul=String(typeof payload==='string'?payload:(payload?.title||'')).trim().slice(0,120);
+    if(judul&&!entri.completedChapters.includes(judul)&&entri.completedChapters.length<200)entri.completedChapters.push(judul);
+  }else if(jenis==='shop'){
+    const nama=String(typeof payload==='string'?payload:(payload?.name||'')).trim().slice(0,80);
+    if(nama){
+      const key=nama.toLowerCase();
+      const ada=entri.favoriteRewards.find(r=>r.name.toLowerCase()===key);
+      if(ada)ada.count+=1;
+      else entri.favoriteRewards.push({name:nama,count:1});
+      entri.favoriteRewards.sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+      if(entri.favoriteRewards.length>100)entri.favoriteRewards.length=100;
+    }
+  }
+  return entri;
+}
+
+// Mencatat jejak tahunan ke S.yearlyStats secara inkremental tanpa mengubah saldo koin atau riwayat lain.
+function catatJejakTahunan(jenis,payload,ts=Date.now()){
+  if(!S)return null;
+  if(!isO(S.yearlyStats))S.yearlyStats={};
+  return rekamEntriTahunan(S.yearlyStats,jenis,payload,ts);
+}
+
+// Mengisi ulang yearlyStats secara murni dari jejak historis saat entri tahun berjalan masih kosong.
+function isiUlangJejakTahunan(state){
+  if(!isO(state))return state;
+  const tahunIni=String(new Date().getFullYear());
+  const ys=isO(state.yearlyStats)?state.yearlyStats:{};
+  const entriKosong=e=>!isO(e)||(!(Array.isArray(e.activeDays)&&e.activeDays.length)&&!(isO(e.moodCounts)&&Object.keys(e.moodCounts).length)&&!(Array.isArray(e.completedChapters)&&e.completedChapters.length)&&!(Array.isArray(e.completedBosses)&&e.completedBosses.length)&&!(Array.isArray(e.favoriteRewards)&&e.favoriteRewards.length));
+  if(!entriKosong(ys[tahunIni]))return state;
+
+  const hasil={};
+  const tahunSudahAda=new Set();
+  for(const[yr,val]of Object.entries(ys)){
+    if(/^\d{4}$/.test(yr)&&!entriKosong(val)){
+      tahunSudahAda.add(yr);
+      hasil[yr]={
+        activeDays:[...(val.activeDays||[])],
+        moodCounts:{...(val.moodCounts||{})},
+        completedChapters:[...(val.completedChapters||[])],
+        completedBosses:[...(val.completedBosses||[])],
+        favoriteRewards:(val.favoriteRewards||[]).map(r=>({...r}))
+      };
+    }
+  }
+  const dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  const bolehIsiTahun=yr=>/^\d{4}$/.test(yr)&&!tahunSudahAda.has(yr);
+  const tsTahun=t=>{const n=Number(t);return Number.isFinite(n)&&n>0?String(new Date(n).getFullYear()):''};
+
+  (Array.isArray(state.quests)?state.quests:[]).forEach(q=>{
+    if(!isO(q))return;
+    if(q.type==='monster'&&(q.done===true||q.status==='selesai')){
+      const tgl=dk(q.selesai)?q.selesai:(dk(q.paidDay)?q.paidDay:null);
+      const yr=tgl?tgl.slice(0,4):tsTahun(q.doneAt);
+      if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,'monster',q,tgl||q.doneAt);
+    }else if((q.type==='bos'||q.type==='mini')&&q.status==='selesai'){
+      const tgl=dk(q.selesai)?q.selesai:null;
+      const yr=tgl?tgl.slice(0,4):tsTahun(q.doneAt);
+      if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,q.type,q,tgl||q.doneAt);
+    }
+  });
+
+  (Array.isArray(state.chapters)?state.chapters:[]).forEach(ch=>{
+    if(!isO(ch)||ch.status!=='completed')return;
+    const tRef=Number(ch.completedAt)>0?ch.completedAt:ch.createdAt;
+    const yr=tsTahun(tRef);
+    if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,'chapter',ch,tRef);
+  });
+
+  (Array.isArray(state.notes)?state.notes:[]).forEach(n=>{
+    if(!isO(n))return;
+    const yr=tsTahun(n.t);
+    if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,'catatan',n,n.t);
+  });
+
+  (Array.isArray(state.buyLog)?state.buyLog:[]).forEach(b=>{
+    if(!isO(b))return;
+    const yr=tsTahun(b.t);
+    if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,'shop',b,b.t);
+  });
+
+  if(isO(state.dayLog)){
+    for(const[tgl,val]of Object.entries(state.dayLog)){
+      if(!dk(tgl)||!isO(val)||!(Number(val.d)>0))continue;
+      const yr=tgl.slice(0,4);
+      if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,'daily',null,tgl);
+    }
+  }
+
+  for(const entri of Object.values(hasil))entri.activeDays.sort();
+  return{...state,yearlyStats:hasil};
 }
 
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
@@ -292,7 +413,7 @@ function upd(x) {
 }
 function syncTodayLog(){ // rekaman hari berjalan diperbarui langsung (centang, uncheck, tambah, hapus item Daily)
   const L=S.quests.filter(q=>q.type==='daily').flatMap(q=>q.items), k=today();
-  if(L.length)S.dayLog[k]={t:L.length,d:L.filter(i=>i.done).length};else delete S.dayLog[k]}
+  if(L.length){const d=L.filter(i=>i.done).length;S.dayLog[k]={t:L.length,d};if(d>0)catatJejakTahunan('daily')}else delete S.dayLog[k]}
 // Memperbarui quest x beserta seluruh leluhurnya hingga akar dan menyinkronkan log harian
 function syncAll(x) {
   if (!x) return;
@@ -379,6 +500,7 @@ function payDaily(it){
   }
   it.got=v;
   earn(v,tx('cl_chk')+it.text,0,'daily',it.id);
+  catatJejakTahunan('daily');
   toast('+'+v+' '+tx('coin_u'));
   if(full)settleStreak(1);
 }
@@ -469,6 +591,7 @@ function selesaikanMonster(id){
   syncAll(q);
   if(!q.doneAt)q.doneAt=Date.now();
   if(!q.selesai)q.selesai=today();
+  catatJejakTahunan('monster',q,q.doneAt);
   if(typeof Pet!=='undefined'&&Pet&&typeof Pet.markProud==='function')Pet.markProud();
   fokusMonsterId=null;
   if(typeof tutupLayarFokus==='function')tutupLayarFokus();
@@ -591,6 +714,7 @@ function done(x) {
   if (!x || x.type === 'daily') return;
   x.doneAt = Date.now();
   x.selesai = today();
+  if (x.type === 'bos' || x.type === 'mini') catatJejakTahunan(x.type, x, x.doneAt);
   Pet.markProud();
   if (x.type === 'mini' && !x.bonusSnapshotPaid && !x.bonusState) {
     const b = hitungBonusMini(x);

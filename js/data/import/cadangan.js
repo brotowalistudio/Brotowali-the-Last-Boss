@@ -339,6 +339,30 @@ function applyMerge(f){
   });
 
   Object.entries(f.dayLog||{}).forEach(([k,v])=>{if(!S.dayLog[k]||v.d>S.dayLog[k].d)S.dayLog[k]=v});
+  if(!isO(S.yearlyStats))S.yearlyStats={};
+  Object.entries(f.yearlyStats||{}).forEach(([yr,inc])=>{
+    if(!/^\d{4}$/.test(yr)||!isO(inc))return;
+    const cur=isO(S.yearlyStats[yr])?S.yearlyStats[yr]:{activeDays:[],moodCounts:{},completedChapters:[],completedBosses:[],favoriteRewards:[]};
+    const activeDays=Array.from(new Set([...(cur.activeDays||[]),...(inc.activeDays||[])])).sort();
+    const completedChapters=Array.from(new Set([...(cur.completedChapters||[]),...(inc.completedChapters||[])]));
+    const completedBosses=Array.from(new Set([...(cur.completedBosses||[]),...(inc.completedBosses||[])]));
+    const moodCounts={...(cur.moodCounts||{})};
+    for(const m of NOTE_MOODS){
+      const nextVal=Math.max(Number(moodCounts[m])||0,Number(inc.moodCounts?.[m])||0);
+      if(nextVal>0)moodCounts[m]=nextVal;
+    }
+    const rewardMap=new Map();
+    [...(cur.favoriteRewards||[]),...(inc.favoriteRewards||[])].forEach(r=>{
+      if(!isO(r)||typeof r.name!=='string')return;
+      const name=r.name.trim();
+      const count=Math.max(0,Math.round(Number(r.count)||0));
+      if(!name||count<=0)return;
+      const key=name.toLowerCase();
+      const prev=rewardMap.get(key);
+      if(!prev||count>prev.count)rewardMap.set(key,{name:prev?prev.name:name,count});
+    });
+    S.yearlyStats[yr]={activeDays,moodCounts,completedChapters,completedBosses,favoriteRewards:[...rewardMap.values()]};
+  });
   if(f.economy?.migrasiV1Selesai)S.economy.migrasiV1Selesai=true;
   S.economy.pinId='';
   S.economy.pinGantiAt='';

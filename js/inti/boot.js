@@ -1,3 +1,4 @@
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
 // Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
 async function boot(){
   if(booting)return;
@@ -39,6 +40,7 @@ async function boot(){
     }
 
     S=fix(mg(stored));
+    S=isiUlangJejakTahunan(S);
 
     const stale=await BTLBDB.photoKeys()||[];
     storageReady=true;bootFailed=false;
