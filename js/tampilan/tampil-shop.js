@@ -1,5 +1,5 @@
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop (Etalase dengan Hadiah Tersemat, kuota mingguan, info evaluasi inflasi, Saran Kurs, dan Riwayat)
+// Merender tampilan Shop (Etalase dengan Hadiah Tersemat, info evaluasi inflasi, Saran Kurs, dan Riwayat)
 function vShop(){
   const E=ECO(), inf=E.currentInflationPct;
   const interval=Economy.RULES.inflation.evalActiveDays;
@@ -14,7 +14,7 @@ function vShop(){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
     return `<p class="note">${tx('s_note')}</p>${infBox}${saranBox}${sub}${hist}`;
   }
-  const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),lim=wkLimit(x),lf=wkLeft(x),ok=S.coins>=p&&lf>0,isPin=E.pinId===x.id;return`<div class="sc${ok?' ok':''}"><div class="sch"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><b>${esc(x.name)}</b><small class="scm">${Number.isFinite(lim)?tx('s_quota',lf,lim):tx('s_nolim')}</small><div class="bar2" style="margin-top:auto"><button type="button" class="b s p" style="flex:1" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${lf<=0?tx('s_full'):tx('buy')}</button><button type="button" class="b s${isPin?' on':''}" data-a="pin" data-s="${x.id}" aria-pressed="${isPin}" title="${esc(tx(isPin?'s_unpin':'s_pin'))}">${tx(isPin?'s_pinned_lbl':'s_pin')}</button></div></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
+  const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,isPin=E.pinId===x.id;return`<div class="sc${ok?' ok':''}"><div class="sch"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><b>${esc(x.name)}</b><div class="bar2" style="margin-top:auto"><button type="button" class="b s p" style="flex:1" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${tx('buy')}</button><button type="button" class="b s${isPin?' on':''}" data-a="pin" data-s="${x.id}" aria-pressed="${isPin}" title="${esc(tx(isPin?'s_unpin':'s_pin'))}">${tx(isPin?'s_pinned_lbl':'s_pin')}</button></div></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   return `<p class="note">${tx('s_note')}</p>${infBox}${saranBox}${pinBox}${sub}${grid}`}
 
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */

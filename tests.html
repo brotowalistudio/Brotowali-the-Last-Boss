@@ -115,19 +115,15 @@
   eq('Economy._ping() terhubung dengan benar', Economy._ping(), 'pong');
 
   // Monster & Pengali
-  eq('V2.monster.minutes & legacyMinutes', { m: V2.monster.minutes, l: V2.monster.legacyMinutes }, { m: [15, 25, 30, 45], l: [5, 10] });
-  eq('V2.monster.mult', V2.monster.mult, { easy: 1, medium: 1.5, hard: 2, hardOverflow: 1.5 });
-  eq('V2.monster.hardQuota', V2.monster.hardQuota, { ratio: 0.3, minItems: 3 });
-
-  // Plafon Harian & Koin Menunggu
-  eq('V2.dailyCap & V2.escrow', { cap: V2.dailyCap.minutes, escrow: V2.escrow }, { cap: 600, escrow: { days: 4, portion: 0.25 } });
+  eq('V2.monster.minutes & legacyMinutes', { m: V2.monster.minutes, l: V2.monster.legacyMinutes }, { m: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], l: [] });
+  eq('V2.monster.mult', V2.monster.mult, { easy: 1, medium: 1.5, hard: 2 });
 
   // Bonus Mini Bos & Dividen Bos
   eq('V2.bonus.mini', V2.bonus.mini, { ratio: 0.15, max: 300, minPaidMinutes: 120, minWorkDays: 3 });
   eq('V2.bonus.bos', V2.bonus.bos, { ratio: 0.10, max: 1500, minPaidMinutes: 600, minWorkDays: 14 });
 
   // Daily Quest & Streak
-  eq('V2.daily', V2.daily, { maxPriority: 5, nonPriorityCoin: 1, maxNonPriorityDaily: 10 });
+  eq('V2.daily', V2.daily, { maxPriority: 5, priorityCoin: 20, nonPriorityCoin: 1 });
   eq('V2.streak', V2.streak, { missPenalty: 2, minLevel: 1, bonusPerDay: 0.05, maxBonus: 0.25 });
 
   // Shop, Kurs GM, Hadiah Tersemat, & Inflasi RL
@@ -146,10 +142,7 @@
     longThreshold: 60,
     longMult: 1.25
   });
-  eq('V2.shop.weeklyQuota & pinned', { q: V2.shop.weeklyQuota, p: V2.shop.pinned }, {
-    q: { shortMaxMinutes: 45, shortLimit: 14, mediumMaxMinutes: 480, mediumLimit: 3, longLimit: 1 },
-    p: { maxSlots: 1, swapCooldownDays: 14 }
-  });
+  eq('V2.shop.pinned', V2.shop.pinned, { maxSlots: 1, swapCooldownDays: 14 });
   eq('V2.inflation', V2.inflation, {
     graceDays: 14,
     evalActiveDays: 2,
@@ -163,22 +156,22 @@
   });
 
   // Verifikasi Deep Freeze (Immutability)
-  try { V2.dailyCap.minutes = 999; } catch (_) {}
-  try { V2.monster.minutes.push(60); } catch (_) {}
+  try { V2.daily.priorityCoin = 999; } catch (_) {}
+  try { V2.monster.minutes.push(65); } catch (_) {}
   try { V2.bonus.bos.max = 5000; } catch (_) {}
   eq('V2 bersifat immutable (deep frozen)', {
     frozenRoot: Object.isFrozen(V2),
     frozenNested: Object.isFrozen(V2.bonus.bos),
     frozenArray: Object.isFrozen(V2.monster.minutes),
-    capUnchanged: V2.dailyCap.minutes,
+    dailyPriUnchanged: V2.daily.priorityCoin,
     arrLenUnchanged: V2.monster.minutes.length,
     bosMaxUnchanged: V2.bonus.bos.max
   }, {
     frozenRoot: true,
     frozenNested: true,
     frozenArray: true,
-    capUnchanged: 600,
-    arrLenUnchanged: 4,
+    dailyPriUnchanged: 20,
+    arrLenUnchanged: 12,
     bosMaxUnchanged: 1500
   });
 
@@ -199,20 +192,10 @@
   eq('koinMonster(45, medium, true) = 68 (half-up dari 67.5)', Economy.koinMonster(45, 'medium', true), 68);
   eq('koinMonster(45, hard, true) = 90', Economy.koinMonster(45, 'hard', true), 90);
 
-  eq('koinMonster(15, hard, false) = 23 (overflow ke medium)', Economy.koinMonster(15, 'hard', false), 23);
-  eq('koinMonster(30, hard, false) = 45 (overflow ke medium)', Economy.koinMonster(30, 'hard', false), 45);
+  eq('koinMonster(15, hard, false) = 30 (selalu pengali penuh 2x tanpa kuota)', Economy.koinMonster(15, 'hard', false), 30);
+  eq('koinMonster(30, hard, false) = 60 (selalu pengali penuh 2x tanpa kuota)', Economy.koinMonster(30, 'hard', false), 60);
 
-  // ===== FASE 1 — LANGKAH 1.2: Kuota Sulit per Wadah =====
-  eq('kuotaSulit(0) = 0', Economy.kuotaSulit(0), 0);
-  eq('kuotaSulit(2) = 0 (batas bawah minimal anak)', Economy.kuotaSulit(2), 0);
-  eq('kuotaSulit(3) = 1 (mulai dapat 1 kuota)', Economy.kuotaSulit(3), 1);
-  eq('kuotaSulit(6) = 1 (batas atas kuota 1)', Economy.kuotaSulit(6), 1);
-  eq('kuotaSulit(7) = 2 (batas bawah kuota 2)', Economy.kuotaSulit(7), 2);
-  eq('kuotaSulit(9) = 2 (batas atas kuota 2)', Economy.kuotaSulit(9), 2);
-  eq('kuotaSulit(10) = 3 (batas bawah kuota 3)', Economy.kuotaSulit(10), 3);
-  eq('kuotaSulit(13) = 3 (batas atas kuota 3)', Economy.kuotaSulit(13), 3);
-  eq('kuotaSulit(14) = 4 (batas bawah kuota 4)', Economy.kuotaSulit(14), 4);
-
+  // ===== FASE 1 — LANGKAH 1.2: Pengali Penuh Monster Tanpa Batas Kuota =====
   const inputWadah = [
     { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard' },
     { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy' },
@@ -222,11 +205,11 @@
   const salinanPembanding = JSON.parse(JSON.stringify(inputWadah));
   const hasilPengali = Economy.tentukanPengali(inputWadah);
 
-  eq('tentukanPengali: hard ke-1 dalam kuota (2x), hard ke-2 & ke-3 turun ke 1.5x', hasilPengali, [
+  eq('tentukanPengali: semua Monster hard selalu memperoleh pengali penuh 2x tanpa batas kuota', hasilPengali, [
     { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 60 },
     { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy', dalamKuota: true, pengali: 1, koin: 15 },
-    { id: 'm3', judul: 'Tulis Spesifikasi', menit: 30, kesulitan: 'hard', dalamKuota: false, pengali: 1.5, koin: 45 },
-    { id: 'm4', judul: 'Uji Edge Case', menit: 25, kesulitan: 'hard', dalamKuota: false, pengali: 1.5, koin: 38 }
+    { id: 'm3', judul: 'Tulis Spesifikasi', menit: 30, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 60 },
+    { id: 'm4', judul: 'Uji Edge Case', menit: 25, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 50 }
   ]);
 
   eq('tentukanPengali tidak memutasi array maupun objek input asli', {
@@ -442,94 +425,13 @@
     3
   );
 
-  // ===== FASE 1 — LANGKAH 1.6: Plafon Harian dan Koin Menunggu =====
-  eq('hitungPlafonHarian di bawah 600 menit (500 + 45 = 545) -> 100% koinLangsung',
-    Economy.hitungPlafonHarian(500, 45, 68),
-    {
-      koinLangsung: 68,
-      koinMenunggu: 0,
-      menitDalamPlafon: 45,
-      menitLewatPlafon: 0,
-      totalMenitBaru: 545
-    }
-  );
-
-  eq('hitungPlafonHarian tepat menyentuh batas 600 menit (570 + 30 = 600) -> 100% koinLangsung',
-    Economy.hitungPlafonHarian(570, 30, 45),
-    {
-      koinLangsung: 45,
-      koinMenunggu: 0,
-      menitDalamPlafon: 30,
-      menitLewatPlafon: 0,
-      totalMenitBaru: 600
-    }
-  );
-
-  eq('hitungPlafonHarian memotong batas 600 menit (580 + 40 = 620, 60 koin) -> 30 langsung, 30 menunggu',
-    Economy.hitungPlafonHarian(580, 40, 60),
-    {
-      koinLangsung: 30,
-      koinMenunggu: 30,
-      menitDalamPlafon: 20,
-      menitLewatPlafon: 20,
-      totalMenitBaru: 620
-    }
-  );
-
-  const hasilPotongGanjil = Economy.hitungPlafonHarian(585, 30, 45);
-  eq('hitungPlafonHarian konservasi bilangan bulat saat memotong batas (23 + 22 = 45)',
-    {
-      koinLangsung: hasilPotongGanjil.koinLangsung,
-      koinMenunggu: hasilPotongGanjil.koinMenunggu,
-      totalKoinUtuh: hasilPotongGanjil.koinLangsung + hasilPotongGanjil.koinMenunggu === 45
-    },
-    {
-      koinLangsung: 23,
-      koinMenunggu: 22,
-      totalKoinUtuh: true
-    }
-  );
-
-  eq('hitungPlafonHarian saat sudah lewat 600 menit (610 + 30 = 640, 45 koin) -> 0 langsung, 45 menunggu',
-    Economy.hitungPlafonHarian(610, 30, 45),
-    {
-      koinLangsung: 0,
-      koinMenunggu: 45,
-      menitDalamPlafon: 0,
-      menitLewatPlafon: 30,
-      totalMenitBaru: 640
-    }
-  );
-
-  const jadwal100 = Economy.jadwalkanKoinMenunggu(100, '2026-12-02');
-  eq('jadwalkanKoinMenunggu(100, "2026-12-02") -> 4 cicilan @ 25 koin',
-    jadwal100,
-    [
-      { tanggalCair: '2026-12-03', koin: 25, hariKe: 1, tanggalAsal: '2026-12-02' },
-      { tanggalCair: '2026-12-04', koin: 25, hariKe: 2, tanggalAsal: '2026-12-02' },
-      { tanggalCair: '2026-12-05', koin: 25, hariKe: 3, tanggalAsal: '2026-12-02' },
-      { tanggalCair: '2026-12-06', koin: 25, hariKe: 4, tanggalAsal: '2026-12-02' }
-    ]
-  );
-
-  const jadwal103 = Economy.jadwalkanKoinMenunggu(103, '2026-12-02');
-  const totalCicilan103 = jadwal103.reduce((acc, item) => acc + item.koin, 0);
-  eq('jadwalkanKoinMenunggu(103, "2026-12-02") -> 4 cicilan [25, 25, 25, 28] dengan total persis 103',
-    {
-      rincianKoin: jadwal103.map(x => x.koin),
-      totalKoin: totalCicilan103
-    },
-    {
-      rincianKoin: [25, 25, 25, 28],
-      totalKoin: 103
-    }
-  );
-
-  eq('jadwalkanKoinMenunggu(0, "2026-12-02") -> []', Economy.jadwalkanKoinMenunggu(0, '2026-12-02'), []);
-  eq('jadwalkanKoinMenunggu lintas pergantian tahun ("2026-12-30" -> "2027-01-03")',
-    Economy.jadwalkanKoinMenunggu(40, '2026-12-30').map(x => x.tanggalCair),
-    ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']
-  );
+  // ===== FASE 1 — LANGKAH 1.6: Pencairan Sisa Koin Menunggu (Kompatibilitas Cadangan Lama) =====
+  const jadwal100 = [
+    { tanggalCair: '2026-12-03', koin: 25, hariKe: 1, tanggalAsal: '2026-12-02' },
+    { tanggalCair: '2026-12-04', koin: 25, hariKe: 2, tanggalAsal: '2026-12-02' },
+    { tanggalCair: '2026-12-05', koin: 25, hariKe: 3, tanggalAsal: '2026-12-02' },
+    { tanggalCair: '2026-12-06', koin: 25, hariKe: 4, tanggalAsal: '2026-12-02' }
+  ];
 
   const salinanJadwal100 = JSON.parse(JSON.stringify(jadwal100));
   const cairHari1 = Economy.cairkanKoinMenunggu(jadwal100, '2026-12-03');
@@ -581,27 +483,6 @@
   eq('hargaItemShop(60, 3, 20) -> { hargaDasar: 225, hargaAkhir: 270 } (+20% inflasi)',
     Economy.hargaItemShop(60, 3, 20),
     { hargaDasar: 225, hargaAkhir: 270 }
-  );
-
-  eq('kuotaMingguanShop batas perbatasan (44m->14, 45m->3, 479m->3, 480m->1)', {
-    m44: Economy.kuotaMingguanShop(44),
-    m45: Economy.kuotaMingguanShop(45),
-    m479: Economy.kuotaMingguanShop(479),
-    m480: Economy.kuotaMingguanShop(480)
-  }, {
-    m44: 14,
-    m45: 3,
-    m479: 3,
-    m480: 1
-  });
-
-  eq('cekKuotaShop(60, 2) -> masih boleh beli 1 kali lagi',
-    Economy.cekKuotaShop(60, 2),
-    { bolehBeli: true, sisaKuota: 1, kuotaMaks: 3 }
-  );
-  eq('cekKuotaShop(60, 3) -> kuota habis',
-    Economy.cekKuotaShop(60, 3),
-    { bolehBeli: false, sisaKuota: 0, kuotaMaks: 3 }
   );
 
   eq('cekGantiHadiahTersemat tanpa pin aktif -> boleh ganti langsung',
@@ -1040,6 +921,94 @@
     statusSesi: 'idle',
     sisaDetik: 0,
     waktuSelesai: 0
+  });
+
+  /* ===== PENGUJIAN FASE 1 (v0.1.1) — Tanpa Plafon 600m, Daily 20/1, Durasi Monster 5-60m ===== */
+  // 1. payMonster tanpa plafon 600 menit: 100% koin masuk langsung ke saldo aktif
+  S = fix({
+    quests: [
+      { id: 'mon-600', title: 'Monster Plafon', type: 'monster', menit: 60, kesulitan: 'hard' }
+    ]
+  });
+  S.economy.dailyBalanceHistory = [{ date: today(), earnedCoins: 0, completedMinutes: 610, closingBalance: 0 }];
+  const mon600 = Q('mon-600');
+  mon600.done = true;
+  mon600.status = 'selesai';
+  payMonster(mon600);
+  eq('payMonster di atas 600 menit langsung masuk 100% ke saldo aktif tanpa Koin Menunggu', {
+    coins: S.coins,
+    menungguLen: S.menunggu.length,
+    completedMinutes: tEntry().completedMinutes
+  }, {
+    coins: Economy.koinMonster(60, 'hard', true),
+    menungguLen: 0,
+    completedMinutes: 670
+  });
+
+  // 2. Daily Quest otomatis 20 koin (star/pri) & 1 koin (non-star), plus normItems menjaga got lama
+  S = fix({
+    quests: [
+      {
+        id: 'dly-1',
+        title: 'Daily Uji',
+        type: 'daily',
+        items: [
+          { id: 'di-star', text: 'Prioritas', star: true, coins: 10 },
+          { id: 'di-biasa', text: 'Biasa', star: false, coins: 30 },
+          { id: 'di-lama', text: 'Sudah Dibayar', star: false, paid: true, pri: false, got: 15, coins: 15 }
+        ]
+      }
+    ]
+  });
+  const dqUji = Q('dly-1');
+  normItems(dqUji);
+  const diStar = dqUji.items.find(i => i.id === 'di-star');
+  const diBiasa = dqUji.items.find(i => i.id === 'di-biasa');
+  const diLama = dqUji.items.find(i => i.id === 'di-lama');
+  const prUji = prio();
+  const dvStarSebelum = dv(diStar, prUji);
+  const dvBiasaSebelum = dv(diBiasa, prUji);
+  diStar.done = true; diStar.paid = true; payDaily(diStar);
+  diBiasa.done = true; diBiasa.paid = true; payDaily(diBiasa);
+  eq('Daily Quest otomatis 20 koin (★) & 1 koin (tanpa ★), serta got lama tetap terjaga', {
+    dvStarSebelum,
+    dvBiasaSebelum,
+    starGot: diStar.got,
+    starPri: diStar.pri,
+    biasaGot: diBiasa.got,
+    biasaPri: diBiasa.pri,
+    lamaGot: diLama.got,
+    lamaCoins: diLama.coins
+  }, {
+    dvStarSebelum: 20,
+    dvBiasaSebelum: 1,
+    starGot: 20,
+    starPri: true,
+    biasaGot: 1,
+    biasaPri: false,
+    lamaGot: 15,
+    lamaCoins: 1
+  });
+
+  // 3. Durasi Monster 5 dan 10 menit diizinkan untuk semua Monster tanpa legacy:true
+  const fixDurasi = fix({
+    quests: [
+      { id: 'm-5', title: 'Monster 5m', type: 'monster', menit: 5, kesulitan: 'easy' },
+      { id: 'm-10', title: 'Monster 10m', type: 'monster', menit: 10, kesulitan: 'medium' },
+      { id: 'm-55', title: 'Monster 55m', type: 'monster', menit: 55, kesulitan: 'hard' },
+      { id: 'm-60', title: 'Monster 60m', type: 'monster', menit: 60, kesulitan: 'easy' }
+    ]
+  });
+  eq('fix() mengizinkan durasi kelipatan 5 menit (5, 10, 55, 60) tanpa legacy:true', {
+    m5: fixDurasi.quests.find(q => q.id === 'm-5').menit,
+    m10: fixDurasi.quests.find(q => q.id === 'm-10').menit,
+    m55: fixDurasi.quests.find(q => q.id === 'm-55').menit,
+    m60: fixDurasi.quests.find(q => q.id === 'm-60').menit
+  }, {
+    m5: 5,
+    m10: 10,
+    m55: 55,
+    m60: 60
   });
 
   render();

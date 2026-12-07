@@ -10,10 +10,8 @@ function defaultRules(){
   const bonus=RULES.bonus&&typeof RULES.bonus==='object'?RULES.bonus:{};
   const streak=RULES.streak&&typeof RULES.streak==='object'?RULES.streak:{};
   const inflation=RULES.inflation&&typeof RULES.inflation==='object'?RULES.inflation:{};
-  const baseMonsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[15,25,30,45];
-  const monsterMinutes=baseMonsterMinutes.includes(60)?baseMonsterMinutes:[...baseMonsterMinutes,60];
-  const monsterLegacyMinutes=Array.isArray(monster.legacyMinutes)&&monster.legacyMinutes.length?[...monster.legacyMinutes]:[5,10];
-  const validMinutes=[...monsterMinutes,...monsterLegacyMinutes];
+  const monsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[5,10,15,20,25,30,35,40,45,50,55,60];
+  const monsterLegacyMinutes=[];
   const kursOptions=Array.isArray(shop.kursOptions)&&shop.kursOptions.length?[...shop.kursOptions]:[2,3,4,5];
   return{
     kursOptions,
@@ -26,17 +24,16 @@ function defaultRules(){
     maxRelik:3,
     maxInflationPct:Number.isFinite(inflation.maxPct)?Math.round(inflation.maxPct):100,
     inflationStepPct:Number.isFinite(inflation.stepPct)?Math.round(inflation.stepPct):10,
-    dailyMinCoins:10,
-    dailyMaxCoins:30,
-    dailyDefaultCoins:10,
-    maxDailyPriority:Number.isFinite(daily.maxPriority)?Math.round(daily.maxPriority):3,
+    dailyPriorityCoin:Number.isFinite(daily.priorityCoin)?Math.round(daily.priorityCoin):20,
+    dailyNonPriorityCoin:Number.isFinite(daily.nonPriorityCoin)?Math.round(daily.nonPriorityCoin):1,
+    maxDailyPriority:Number.isFinite(daily.maxPriority)?Math.round(daily.maxPriority):5,
     streakMinLevel:Number.isFinite(streak.minLevel)?Math.round(streak.minLevel):1,
     monsterMinutes,
     monsterLegacyMinutes,
-    monsterDefaultMinutes:monsterMinutes[0]||15,
+    monsterDefaultMinutes:monsterMinutes.includes(15)?15:(monsterMinutes[0]||15),
     monsterDifficulties:['easy','medium','hard'],
-    itemMinutes:validMinutes.length?validMinutes:[5,10,15,25,30,45],
-    itemDefaultMinutes:monsterMinutes[0]||15,
+    itemMinutes:monsterMinutes,
+    itemDefaultMinutes:monsterMinutes.includes(15)?15:(monsterMinutes[0]||15),
     maxMiniBonus:bonus.mini&&Number.isFinite(bonus.mini.max)?Math.round(bonus.mini.max):300,
     maxBosDividend:bonus.bos&&Number.isFinite(bonus.bos.max)?Math.round(bonus.bos.max):1500,
     questTypes:['bos','mini','elite','monster','daily'],
@@ -110,13 +107,14 @@ function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data ter
     for(const k of Object.keys(s)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;o[k]=k in d?merge(d[k],s[k]):s[k]}
     return o}
   return s!==undefined&&s!==null&&typeof s===typeof d?s:d}
-const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
+const MINS=[5,10,15,20,25,30,35,40,45,50,55,60], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
 const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=3; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
+// Menyelaraskan properti item quest mengikuti tipe quest dan aturan koin Daily otomatis (20/1) tanpa mengubah got item terbayar.
 function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
   const R=defaultRules();
   q.items.forEach(i=>{
-    if(q.type==='daily'){i.coins=clampN(Math.round(Number(i.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins);i.star=i.star===true;i.pri=i.paid&&i.pri===true;i.sb=i.paid&&i.sb===true;delete i.minutes;delete i.difficulty;delete i.paidDay;
-      if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
+    if(q.type==='daily'){i.star=i.star===true;i.pri=i.paid&&i.pri===true;i.sb=i.paid&&i.sb===true;i.coins=(i.star||i.pri)?R.dailyPriorityCoin:R.dailyNonPriorityCoin;delete i.minutes;delete i.difficulty;delete i.paidDay;
+      if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?R.dailyPriorityCoin:R.dailyNonPriorityCoin)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
     else{i.minutes=R.itemMinutes.includes(i.minutes)?i.minutes:R.itemDefaultMinutes;i.difficulty=['easy','medium','hard'].includes(i.difficulty)?i.difficulty:'easy';delete i.coins;delete i.star;delete i.pri;delete i.sb;delete i.got;
       if(!(i.paid&&typeof i.paidDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.paidDay)))delete i.paidDay}})}
 function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
@@ -238,13 +236,13 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
       rawTautan={jenis:'relik',id:idc(q.relicId)};
     }
 
-    // Validasi khusus tipe monster: kesulitan, menit (5/10 hanya lolos jika legacy === true), dan state sesi fokus
+    // Validasi khusus tipe monster: kesulitan, menit (kelipatan 5 dari 5-60 untuk semua Monster), dan state sesi fokus
     let monsterFields={};
     if(type==='monster'){
       const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
       const kesulitan=R.monsterDifficulties.includes(rawDif)?rawDif:'easy';
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
-      const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:(legacy&&R.monsterLegacyMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes);
+      const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes;
       let statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
       const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,Math.round(q.sisaDetik)):0;
       const waktuSelesai=statusSesi==='running'&&num(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0;
@@ -261,6 +259,7 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
     const cleanItems=arr(q.items).filter(isO).map(it=>{
       const isStar=type==='daily'&&it.star===true&&starUsed<R.maxDailyPriority;
       if(isStar)starUsed++;
+      const isPri=type==='daily'&&it.paid&&it.pri===true;
       return{...it,
         id:dd(Si,it.id),
         text:sl(it.text,200),
@@ -268,7 +267,7 @@ function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data ment
         paid:!!it.paid,
         minutes:R.itemMinutes.includes(it.minutes)?it.minutes:R.itemDefaultMinutes,
         difficulty:R.monsterDifficulties.includes(it.difficulty)?it.difficulty:'easy',
-coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins),
+        coins:(isStar||isPri)?R.dailyPriorityCoin:R.dailyNonPriorityCoin,
         star:isStar,
         pri:it.pri===true,
         sb:it.sb===true,

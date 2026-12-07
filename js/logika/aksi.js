@@ -66,7 +66,7 @@ document.addEventListener('click',e=>{
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
     case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
     case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});break;
-    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
+    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;it.coins=it.star?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin;save();render()}}break;
     case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
     case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
@@ -82,7 +82,7 @@ document.addEventListener('click',e=>{
     case 'impo':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,false);break}
     case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
     case 'sht':shTab=d.k;render();break;
-    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p||wkLeft(x)<=0)break;
+    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p)break;
       askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
     case 'pin':{const E=ECO(), x=S.shop.find(s=>s.id===d.s);if(!x)break;
       const cek=Economy.cekGantiHadiahTersemat(E.pinGantiAt,today());
@@ -204,7 +204,7 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   const q=Q(e.target.dataset.q), inp=e.target.querySelector('input'), v=inp.value.trim();
   if(!q||!v||q.type!=='daily')return;
-  q.items.push({id:uid(),text:v,done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false});
+  q.items.push({id:uid(),text:v,done:false,paid:false,coins:Economy.RULES.daily.nonPriorityCoin,star:false,pri:false,sb:false,aturanLama:false});
   inp.value='';
   syncAll(q);commit();
 });

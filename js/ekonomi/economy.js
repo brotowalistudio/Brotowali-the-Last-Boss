@@ -9,25 +9,13 @@ const Economy = (() => {
 
   const RULES = deepFreeze({
     monster: {
-      minutes: [15, 25, 30, 45],
-      legacyMinutes: [5, 10],
+      minutes: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
+      legacyMinutes: [],
       mult: {
         easy: 1,
         medium: 1.5,
-        hard: 2,
-        hardOverflow: 1.5
-      },
-      hardQuota: {
-        ratio: 0.3,
-        minItems: 3
+        hard: 2
       }
-    },
-    dailyCap: {
-      minutes: 600
-    },
-    escrow: {
-      days: 4,
-      portion: 0.25
     },
     bonus: {
       mini: {
@@ -45,8 +33,8 @@ const Economy = (() => {
     },
     daily: {
       maxPriority: 5,
-      nonPriorityCoin: 1,
-      maxNonPriorityDaily: 10
+      priorityCoin: 20,
+      nonPriorityCoin: 1
     },
     streak: {
       missPenalty: 2,
@@ -61,13 +49,6 @@ const Economy = (() => {
       maxMinutes: 480,
       longThreshold: 60,
       longMult: 1.25,
-      weeklyQuota: {
-        shortMaxMinutes: 45,
-        shortLimit: 14,
-        mediumMaxMinutes: 480,
-        mediumLimit: 3,
-        longLimit: 1
-      },
       pinned: {
         maxSlots: 1,
         swapCooldownDays: 14
@@ -119,7 +100,8 @@ const Economy = (() => {
     return `${tahun}-${bulan}-${hari}`;
   }
 
-  function koinMonster(menit, kesulitan, dalamKuota) {
+  // Menghitung koin Monster dengan pengali penuh sesuai tingkat kesulitannya tanpa batas kuota
+  function koinMonster(menit, kesulitan, dalamKuota = true) {
     const m = Math.max(0, Number(menit) || 0);
     const multMap = RULES.monster.mult;
     let pengali = multMap.easy;
@@ -127,53 +109,33 @@ const Economy = (() => {
     if (kesulitan === 'medium') {
       pengali = multMap.medium;
     } else if (kesulitan === 'hard') {
-      pengali = dalamKuota === true ? multMap.hard : multMap.hardOverflow;
+      pengali = multMap.hard;
     }
 
     return roundHalfUp(m * pengali);
   }
 
-  // Menghitung kuota maksimal Monster 'hard' dalam satu wadah (Mini Bos, Bos, atau wadah harian Monster mandiri)
-  function kuotaSulit(jumlahAnak) {
-    const n = Math.max(0, Math.floor(Number(jumlahAnak) || 0));
-    const { ratio, minItems } = RULES.monster.hardQuota;
-    if (n < minItems) return 0;
-    return Math.max(1, Math.floor(n * ratio + 1e-9));
-  }
-
-  // Menentukan status kuota, pengali, dan koin tiap Monster dalam satu wadah tanpa memutasi array input.
-  // Catatan domain: Monster mandiri (tanpa induk) nantinya dikelompokkan menjadi satu wadah per hari di Fase 5.
+  // Menentukan pengali penuh dan koin tiap Monster dalam satu wadah tanpa memutasi array input atau batas kuota
   function tentukanPengali(daftarMonsterDalamWadah) {
     const daftar = Array.isArray(daftarMonsterDalamWadah) ? daftarMonsterDalamWadah : [];
-    const batasKuota = kuotaSulit(daftar.length);
     const multMap = RULES.monster.mult;
-    let terpakai = 0;
 
     return daftar.map(item => {
       const menit = item && (item.menit !== undefined ? item.menit : item.minutes);
       const kesulitan = (item && (item.kesulitan !== undefined ? item.kesulitan : item.difficulty)) || 'easy';
 
-      let dalamKuota = true;
       let pengali = multMap.easy;
-
       if (kesulitan === 'medium') {
         pengali = multMap.medium;
       } else if (kesulitan === 'hard') {
-        if (terpakai < batasKuota) {
-          dalamKuota = true;
-          pengali = multMap.hard;
-          terpakai += 1;
-        } else {
-          dalamKuota = false;
-          pengali = multMap.hardOverflow;
-        }
+        pengali = multMap.hard;
       }
 
-      const koin = koinMonster(menit, kesulitan, dalamKuota);
+      const koin = koinMonster(menit, kesulitan, true);
 
       return {
         ...item,
-        dalamKuota,
+        dalamKuota: true,
         pengali,
         koin
       };
@@ -321,74 +283,6 @@ const Economy = (() => {
     return roundHalfUp(koin * rasioStreak(hariBeruntunSebelumnya));
   }
 
-  // Memisahkan koin tugas menjadi koinLangsung dan koinMenunggu berdasarkan plafon harian 600 menit
-  function hitungPlafonHarian(menitTerpakaiHariIni, menitTugas, koinTugas) {
-    const plafon = RULES.dailyCap.minutes;
-    const terpakai = Math.max(0, Number(menitTerpakaiHariIni) || 0);
-    const durasi = Math.max(0, Number(menitTugas) || 0);
-    const koin = Math.max(0, roundHalfUp(Number(koinTugas) || 0));
-    const totalMenitBaru = terpakai + durasi;
-
-    if (totalMenitBaru <= plafon) {
-      return {
-        koinLangsung: koin,
-        koinMenunggu: 0,
-        menitDalamPlafon: durasi,
-        menitLewatPlafon: 0,
-        totalMenitBaru
-      };
-    }
-
-    if (terpakai >= plafon) {
-      return {
-        koinLangsung: 0,
-        koinMenunggu: koin,
-        menitDalamPlafon: 0,
-        menitLewatPlafon: durasi,
-        totalMenitBaru
-      };
-    }
-
-    const menitDalamPlafon = plafon - terpakai;
-    const menitLewatPlafon = durasi - menitDalamPlafon;
-    const proporsiDalam = durasi > 0 ? (menitDalamPlafon / durasi) : 0;
-    const koinLangsung = Math.min(koin, Math.max(0, roundHalfUp(koin * proporsiDalam)));
-    const koinMenunggu = koin - koinLangsung;
-
-    return {
-      koinLangsung,
-      koinMenunggu,
-      menitDalamPlafon,
-      menitLewatPlafon,
-      totalMenitBaru
-    };
-  }
-
-  // Menjadwalkan pencairan Koin Menunggu menjadi 4 cicilan harian (25% per hari) untuk H+1 s.d. H+4
-  function jadwalkanKoinMenunggu(jumlahKoin, tanggalAsal) {
-    const total = Math.floor(Number(jumlahKoin) || 0);
-    if (total <= 0) return [];
-    if (Number.isNaN(parseTanggalUTC(tanggalAsal))) return [];
-
-    const { days, portion } = RULES.escrow;
-    const cicilanDasar = Math.floor(total * portion + 1e-9);
-    let teralokasi = 0;
-    const jadwal = [];
-
-    for (let hariKe = 1; hariKe <= days; hariKe++) {
-      const koinHariIni = hariKe < days ? cicilanDasar : (total - teralokasi);
-      teralokasi += koinHariIni;
-      jadwal.push({
-        tanggalCair: tambahHariUTC(tanggalAsal, hariKe),
-        koin: koinHariIni,
-        hariKe,
-        tanggalAsal
-      });
-    }
-
-    return jadwal;
-  }
-
   // Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
   function cairkanKoinMenunggu(antreanMenunggu, hariIni) {
     const antrean = Array.isArray(antreanMenunggu) ? antreanMenunggu : [];
@@ -438,26 +332,6 @@ const Economy = (() => {
     return {
       hargaDasar,
       hargaAkhir
-    };
-  }
-
-  // Menentukan batas kuota pembelian mingguan item Shop berdasarkan durasi menitnya
-  function kuotaMingguanShop(menit) {
-    const m = Math.max(0, Number(menit) || 0);
-    const { shortMaxMinutes, shortLimit, mediumMaxMinutes, mediumLimit, longLimit } = RULES.shop.weeklyQuota;
-    if (m < shortMaxMinutes) return shortLimit;
-    if (m < mediumMaxMinutes) return mediumLimit;
-    return longLimit;
-  }
-
-  // Mengecek ketersediaan kuota mingguan item Shop
-  function cekKuotaShop(menit, sudahBeliMingguIni = 0) {
-    const kuotaMaks = kuotaMingguanShop(menit);
-    const sudahBeli = Math.max(0, Math.floor(Number(sudahBeliMingguIni) || 0));
-    return {
-      bolehBeli: sudahBeli < kuotaMaks,
-      sisaKuota: Math.max(0, kuotaMaks - sudahBeli),
-      kuotaMaks
     };
   }
 
@@ -788,8 +662,7 @@ const Economy = (() => {
 
   return {
     RULES,
-   koinMonster,
-    kuotaSulit,
+    koinMonster,
     tentukanPengali,
     bonusMini,
     bonusMiniLama,
@@ -798,12 +671,8 @@ const Economy = (() => {
     hariBeruntun,
     rasioStreak,
     hitungBonusStreak,
-    hitungPlafonHarian,
-    jadwalkanKoinMenunggu,
     cairkanKoinMenunggu,
     hargaItemShop,
-    kuotaMingguanShop,
-    cekKuotaShop,
     cekGantiHadiahTersemat,
     hitungRL,
     targetInflasiRL,

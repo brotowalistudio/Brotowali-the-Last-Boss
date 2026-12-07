@@ -428,13 +428,10 @@ function parseTanggalUTC(tglStr)
 // Menambahkan sejumlah hari kalender ke string 'YYYY-MM-DD' secara aman di UTC
 function tambahHariUTC(tglStr, jumlahHari)
 ⋮----
-function koinMonster(menit, kesulitan, dalamKuota)
+// Menghitung koin Monster dengan pengali penuh sesuai tingkat kesulitannya tanpa batas kuota
+function koinMonster(menit, kesulitan, dalamKuota = true)
 ⋮----
-// Menghitung kuota maksimal Monster 'hard' dalam satu wadah (Mini Bos, Bos, atau wadah harian Monster mandiri)
-function kuotaSulit(jumlahAnak)
-⋮----
-// Menentukan status kuota, pengali, dan koin tiap Monster dalam satu wadah tanpa memutasi array input.
-// Catatan domain: Monster mandiri (tanpa induk) nantinya dikelompokkan menjadi satu wadah per hari di Fase 5.
+// Menentukan pengali penuh dan koin tiap Monster dalam satu wadah tanpa memutasi array input atau batas kuota
 function tentukanPengali(daftarMonsterDalamWadah)
 ⋮----
 // Menghitung bonus penyelesaian Mini Bos:
@@ -460,23 +457,11 @@ function rasioStreak(hariBeruntunSebelumnya)
 // Menghitung nominal koin bonus streak dari koin Daily Prioritas (hanya cair jika minimal 1 Monster tuntas)
 function hitungBonusStreak(koinDailyPrioritas, hariBeruntunSebelumnya, adaMonsterTuntas)
 ⋮----
-// Memisahkan koin tugas menjadi koinLangsung dan koinMenunggu berdasarkan plafon harian 600 menit
-function hitungPlafonHarian(menitTerpakaiHariIni, menitTugas, koinTugas)
-⋮----
-// Menjadwalkan pencairan Koin Menunggu menjadi 4 cicilan harian (25% per hari) untuk H+1 s.d. H+4
-function jadwalkanKoinMenunggu(jumlahKoin, tanggalAsal)
-⋮----
 // Mencairkan seluruh cicilan Koin Menunggu yang telah jatuh tempo (tanggalCair <= hariIni) tanpa mutasi
 function cairkanKoinMenunggu(antreanMenunggu, hariIni)
 ⋮----
 // Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
 function hargaItemShop(menit, kurs, persenInflasi = 0)
-⋮----
-// Menentukan batas kuota pembelian mingguan item Shop berdasarkan durasi menitnya
-function kuotaMingguanShop(menit)
-⋮----
-// Mengecek ketersediaan kuota mingguan item Shop
-function cekKuotaShop(menit, sudahBeliMingguIni = 0)
 ⋮----
 // Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
 function cekGantiHadiahTersemat(tanggalPasang, hariIni)
@@ -652,7 +637,7 @@ $('#rf').onsubmit=e=>
 
 <file path="js/tampilan/tampil-shop.js">
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop (Etalase dengan Hadiah Tersemat, kuota mingguan, info evaluasi inflasi, Saran Kurs, dan Riwayat)
+// Merender tampilan Shop (Etalase dengan Hadiah Tersemat, info evaluasi inflasi, Saran Kurs, dan Riwayat)
 function vShop()
 ⋮----
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
@@ -732,11 +717,12 @@ const fmt=t=>
 function isO(v)
 function merge(d,s){ // deep merge aman: struktur bawaan (d) dilengkapi data tersimpan (s); tipe yang tidak cocok dibuang
 ⋮----
-const MINS=[5,10,15,25,30,45], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
+const MINS=[5,10,15,20,25,30,35,40,45,50,55,60], clampN=(v,a,b)=>Math.min(b,Math.max(a,v)); // time-box baku (menit)
 const LOG_MAX=2500, MAXN=999999999, PAGE=25, STORY_MAX=12000, BK_DAYS=14, RLV=3; // LOG_MAX = batas riwayat koin dan pembelian; MAXN = batas atas angka; PAGE = item per halaman; STORY_MAX = batas teks AI; BK_DAYS = jeda pengingat cadangan; RLV = versi rumus inflasi
+// Menyelaraskan properti item quest mengikuti tipe quest dan aturan koin Daily otomatis (20/1) tanpa mengubah got item terbayar.
 function normItems(q){ // properti item mengikuti tipe quest: Daily (coins, star, pri, sb, got) atau proyek (minutes, difficulty, paidDay); dipakai saat memuat data dan saat tipe quest diubah
 ⋮----
-if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?i.coins:1)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
+if(i.paid){const g=Math.round(Number(i.got));i.got=g>=1?Math.min(g,999):(i.pri?R.dailyPriorityCoin:R.dailyNonPriorityCoin)}else delete i.got} // got = koin yang benar-benar cair, dipakai pratinjau
 ⋮----
 function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, penanda yang tidak relevan dibuang
 ⋮----
@@ -767,7 +753,7 @@ o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 L
 ⋮----
 // Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
 ⋮----
-// Validasi khusus tipe monster: kesulitan, menit (5/10 hanya lolos jika legacy === true), dan state sesi fokus
+// Validasi khusus tipe monster: kesulitan, menit (kelipatan 5 dari 5-60 untuk semua Monster), dan state sesi fokus
 ⋮----
 isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'||(type==='monster'&&(monsterFields.statusSesi!=='idle'||Boolean(q.doneAt)||q.done===true||q.paid===true))), // quest lama yang sudah jalan atau monster yang pernah dimulai ikut terkunci
 ⋮----
@@ -843,16 +829,15 @@ function vQuestDetail(q)
 // Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
 function vQuest()
 ⋮----
-// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+// Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
 function hitungInfoMonsterWadah(daftarMonster)
 ⋮----
 // Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
 function vCard(q,ecoInfo)
 ⋮----
-// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
+// Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
 function vBody(q)
 ⋮----
-cO=c=>
 const row=(it,k)=>
 </file>
 
@@ -944,7 +929,7 @@ function earn(n,why,mins,jenis,refId)
 // Memperbarui maxSeen dan mencairkan cicilan Koin Menunggu yang jatuh tempo lewat Economy.cairkanKoinMenunggu
 function prosesKoinMenunggu()
 const dItems=()=>
-// Mengembalikan set ID item Daily yang mendapat jatah prioritas hari ini
+// Mengembalikan set ID item Daily berbintang atau sudah prioritas hari ini hingga batas maksimal harian
 function prio()
 // Menghitung rasio bonus streak saat ini menggunakan Economy.rasioStreak dan Economy.hariBeruntun
 function sNow()
@@ -952,9 +937,9 @@ function sNow()
 const act15=()=>
 // Mencairkan bonus streak untuk Daily prioritas jika hari ini ada minimal 1 Monster tuntas
 function settleStreak(late)
-// Membayar item Daily Quest dengan batas prioritas dan batas harian non-prioritas dari Economy.RULES.daily
+// Membayar item Daily Quest dengan nilai otomatis 20 koin (prioritas ★) atau 1 koin (non-prioritas) tanpa batas harian non-prioritas
 function payDaily(it)
-// Membayar quest Monster tuntas sekali dengan plafon 600 menit, penjadwalan Koin Menunggu, ledger, dan streak
+// Membayar quest Monster tuntas sekali secara penuh (100% koin sesuai tingkat kesulitan) ke saldo aktif beserta ledger dan streak
 function payMonster(q)
 // Memulai sesi fokus Monster, mengunci menit dan kesulitan jika belum terkunci, serta mengatur timer berjalan
 function mulaiMonster(id,menit,kesulitan)
@@ -976,12 +961,8 @@ function evaluasiBonusMenunggu()
 const basePrice=x=>
 // Menghitung harga akhir item Shop termasuk inflasi aktif menggunakan Economy.hargaItemShop
 const price=x=>
-// Menghitung batas kuota pembelian mingguan item Shop dari Economy.kuotaMingguanShop
-const wkLimit=x=>
 const monK=k=>{const[y,m,d]=k.split('-').map(Number);return dayShift(k,-((new Date(y,m-1,d).getDay()+6)%7))}; // Senin pekan ini
 const monTs=k=>
-// Menghitung sisa kuota pembelian mingguan item Shop melalui Economy.cekKuotaShop
-const wkLeft=x=>
 // Mengembalikan harga akhir Hadiah Tersemat saat ini untuk pengecualian perhitungan RL
 function nilaiHadiahTersemat()
 // Menghitung Rasio Likuiditas (RL) melalui Economy.hitungRL dengan mengecualikan saldo Hadiah Tersemat
@@ -992,15 +973,14 @@ function hariSejakMulaiApp()
 function turunkanInflasiJikaSaldoTurun()
 // Mengevaluasi inflasi RL setiap 2 hari aktif melalui Economy.evaluasiInflasi dan mencatat Saran Kurs
 function evalMonday()
-// Menangani perubahan pilihan pada kartu Daily atau pengaturan kurs GM
+// Menangani perubahan pilihan pada item quest proyek atau pengaturan kurs GM
 function selChange(el,d)
 const starB=(q,it)=>
+// Mengembalikan nilai koin statis item Daily (got jika sudah dibayar, 20 jika prioritas, 1 jika non-prioritas)
 const dv=(it,pr)=>
 const dRow=(q,it,pr)=>
 // Merender catatan status bonus streak di kartu Daily Quest
 function stNote()
-// Merender kartu netral jadwal pencairan Koin Menunggu di Beranda dan Quest tanpa tombol/warna peringatan
-function escBar()
 // Menandai quest non-Daily selesai dengan tanggal selesai serta antrean bonus dan refleksi
 function done(x)
 const dayShift=(k,n)=>

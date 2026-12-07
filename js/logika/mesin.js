@@ -316,8 +316,8 @@ function prosesKoinMenunggu(){
   return 0;
 }
 const dItems=()=>S.quests.filter(q=>q.type==='daily').flatMap(q=>q.items);
-// Mengembalikan set ID item Daily yang mendapat jatah prioritas hari ini
-function prio(){const L=dItems(),maxP=Economy.RULES.daily.maxPriority,ids=new Set(L.filter(i=>i.pri).slice(0,maxP).map(i=>i.id));for(const i of L.filter(i=>i.star)){if(ids.size>=maxP)break;ids.add(i.id)}for(const i of L){if(ids.size>=maxP)break;ids.add(i.id)}return ids}
+// Mengembalikan set ID item Daily berbintang atau sudah prioritas hari ini hingga batas maksimal harian
+function prio(){const L=dItems(),maxP=Economy.RULES.daily.maxPriority,ids=new Set(L.filter(i=>i.pri).slice(0,maxP).map(i=>i.id));for(const i of L.filter(i=>i.star)){if(ids.size>=maxP)break;ids.add(i.id)}return ids}
 // Menghitung rasio bonus streak saat ini menggunakan Economy.rasioStreak dan Economy.hariBeruntun
 function sNow(){
   const s=ECO().streak, t=today();
@@ -345,59 +345,39 @@ function settleStreak(late){
     if(late)setTimeout(()=>toast(m),900);else toast(m);
   }
 }
-// Membayar item Daily Quest dengan batas prioritas dan batas harian non-prioritas dari Economy.RULES.daily
+// Membayar item Daily Quest dengan nilai otomatis 20 koin (prioritas ★) atau 1 koin (non-prioritas) tanpa batas harian non-prioritas
 function payDaily(it){
   prosesKoinMenunggu();
   const RD=Economy.RULES.daily;
   const full=prio().has(it.id)&&dItems().filter(i=>i.pri).length<RD.maxPriority;
-  const nonPriPaidToday=dItems().filter(i=>i.paid&&!i.pri).reduce((a,i)=>a+(Number(i.got)||0),0);
-  const v=full?it.coins:(nonPriPaidToday<RD.maxNonPriorityDaily?RD.nonPriorityCoin:0);
+  const v=full?RD.priorityCoin:RD.nonPriorityCoin;
   if(full){
     it.pri=true;
+    it.coins=RD.priorityCoin;
     ECO().streak=Economy.hariBeruntun(ECO().streak,today());
+  }else{
+    it.coins=RD.nonPriorityCoin;
   }
   it.got=v;
-  if(v>0){
-    earn(v,tx('cl_chk')+it.text,0,'daily',it.id);
-    toast('+'+v+' '+tx('coin_u'));
-  }else{
-    toast(tx('dly_cap_reached'));
-  }
+  earn(v,tx('cl_chk')+it.text,0,'daily',it.id);
+  toast('+'+v+' '+tx('coin_u'));
   if(full)settleStreak(1);
 }
-// Membayar quest Monster tuntas sekali dengan plafon 600 menit, penjadwalan Koin Menunggu, ledger, dan streak
+// Membayar quest Monster tuntas sekali secara penuh (100% koin sesuai tingkat kesulitan) ke saldo aktif beserta ledger dan streak
 function payMonster(q){
   if(!q||q.type!=='monster'||q.done!==true||q.paid)return;
   prosesKoinMenunggu();
-  const wadah=q.parentId
-    ?S.quests.filter(k=>k.type==='monster'&&k.parentId===q.parentId)
-    :S.quests.filter(k=>k.type==='monster'&&!k.parentId);
-  const payload=wadah.map(m=>{const mnt=m.menit!==undefined?m.menit:(m.minutes||15);const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
-  const hasil=Economy.tentukanPengali(payload);
-  const idx=wadah.findIndex(m=>m.id===q.id);
-  const info=idx>=0?hasil[idx]:null;
-  const dalamKuota=info?info.dalamKuota!==false:true;
   const mnt=Number(q.menit!==undefined?q.menit:q.minutes)||15;
   const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   const dif=['easy','medium','hard'].includes(rawDif)?rawDif:'easy';
-  const koin=Economy.koinMonster(mnt,dif,dalamKuota);
+  const koin=Economy.koinMonster(mnt,dif);
   q.paid=true;
   q.paidDay=today();
   const h=tEntry();
-  const plafon=Economy.hitungPlafonHarian(h.completedMinutes,mnt,koin);
-  h.completedMinutes=plafon.totalMenitBaru;
-  if(plafon.koinLangsung>0)earn(plafon.koinLangsung,tx('cl_chk')+q.title,mnt,'monster',q.id);
-  if(plafon.koinMenunggu>0){
-    const jadwal=Economy.jadwalkanKoinMenunggu(plafon.koinMenunggu,today());
-    if(!Array.isArray(S.menunggu))S.menunggu=[];
-    S.menunggu.push(...jadwal);
-  }
-  if(plafon.koinLangsung>0&&plafon.koinMenunggu>0){
-    toast('+'+plafon.koinLangsung+' '+tx('coin_u')+' · '+tx('esc_toast',plafon.koinMenunggu));
-  }else if(plafon.koinLangsung>0){
-    toast('+'+plafon.koinLangsung+' '+tx('coin_u'));
-  }else if(plafon.koinMenunggu>0){
-    toast(tx('esc_toast',plafon.koinMenunggu));
+  h.completedMinutes+=mnt;
+  if(koin>0){
+    earn(koin,tx('cl_chk')+q.title,mnt,'monster',q.id);
+    toast('+'+koin+' '+tx('coin_u'));
   }
   ECO().actDay=today();
   settleStreak(1);
@@ -409,7 +389,7 @@ function mulaiMonster(id,menit,kesulitan){
   const R=defaultRules();
   if(!isLocked(q)){
     const rawMin=Number(menit!==undefined?menit:(q.menit!==undefined?q.menit:q.minutes));
-    const validMin=R.monsterMinutes.includes(rawMin)?rawMin:(q.legacy&&R.monsterLegacyMinutes.includes(rawMin)?rawMin:(R.monsterMinutes.includes(Number(q.menit))?Number(q.menit):R.monsterDefaultMinutes));
+    const validMin=R.monsterMinutes.includes(rawMin)?rawMin:(R.monsterMinutes.includes(Number(q.menit))?Number(q.menit):R.monsterDefaultMinutes);
     const rawDif=kesulitan!==undefined?kesulitan:(q.kesulitan!==undefined?q.kesulitan:q.difficulty);
     const validDif=R.monsterDifficulties.includes(rawDif)?rawDif:(R.monsterDifficulties.includes(q.kesulitan)?q.kesulitan:'easy');
     q.menit=validMin;
@@ -531,12 +511,8 @@ function evaluasiBonusMenunggu(){
 const basePrice=x=>Economy.hargaItemShop(x.minutes,ECO().kursGM,0).hargaDasar;
 // Menghitung harga akhir item Shop termasuk inflasi aktif menggunakan Economy.hargaItemShop
 const price=x=>Economy.hargaItemShop(x.minutes,ECO().kursGM,ECO().currentInflationPct).hargaAkhir;
-// Menghitung batas kuota pembelian mingguan item Shop dari Economy.kuotaMingguanShop
-const wkLimit=x=>Economy.kuotaMingguanShop(x.minutes);
 const monK=k=>{const[y,m,d]=k.split('-').map(Number);return dayShift(k,-((new Date(y,m-1,d).getDay()+6)%7))}; // Senin pekan ini
 const monTs=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
-// Menghitung sisa kuota pembelian mingguan item Shop melalui Economy.cekKuotaShop
-const wkLeft=x=>Economy.cekKuotaShop(x.minutes,S.buyLog.filter(b=>b.sid===x.id&&b.t>=monTs(monK(today()))).length).sisaKuota;
 // Mengembalikan harga akhir Hadiah Tersemat saat ini untuk pengecualian perhitungan RL
 function nilaiHadiahTersemat(){const E=ECO();if(!E.pinId)return 0;const it=S.shop.find(x=>x.id===E.pinId);return it?price(it):0}
 // Menghitung Rasio Likuiditas (RL) melalui Economy.hitungRL dengan mengecualikan saldo Hadiah Tersemat
@@ -580,32 +556,19 @@ function evalMonday(){
   save();
   return true;
 }
-// Menangani perubahan pilihan pada kartu Daily atau pengaturan kurs GM
+// Menangani perubahan pilihan pada item quest proyek atau pengaturan kurs GM
 function selChange(el,d){const q=Q(d.q),it=q&&q.items.find(i=>i.id===d.i),R=defaultRules();
   if(d.sel==='gkurs'){if(draft&&!locked())draft.kurs=el.value;return}
   if(!it)return;
-  if(d.sel==='icoin'&&q.type==='daily')it.coins=clampN(Math.round(+el.value)||R.dailyDefaultCoins,R.dailyMinCoins,R.dailyMaxCoins);
-  else if(q.type!=='daily'&&!isLk(q)){if(d.sel==='imin'&&MINS.includes(+el.value))it.minutes=+el.value;if(d.sel==='idif'&&R.monsterDifficulties.includes(el.value))it.difficulty=el.value}
+  if(q.type!=='daily'&&!isLk(q)){if(d.sel==='imin'&&MINS.includes(+el.value))it.minutes=+el.value;if(d.sel==='idif'&&R.monsterDifficulties.includes(el.value))it.difficulty=el.value}
   else toast(tx('q_lock'));
   save();render()}
 const starB=(q,it)=>`<button type="button" class="b s st${it.star?' on':''}" data-a="star" data-q="${q.id}" data-i="${it.id}" aria-pressed="${!!it.star}" aria-label="${esc(tx(it.star?'star_on':'star_off'))}">${it.star?'★':'☆'}</button>`;
-const dv=(it,pr)=>it.paid?(it.got!==undefined?it.got:(it.pri?it.coins:1)):(pr.has(it.id)?it.coins:Economy.RULES.daily.nonPriorityCoin);
+// Mengembalikan nilai koin statis item Daily (got jika sudah dibayar, 20 jika prioritas, 1 jika non-prioritas)
+const dv=(it,pr)=>it.paid?(it.got!==undefined?it.got:(it.pri?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin)):(pr.has(it.id)?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin);
 const dRow=(q,it,pr)=>`<div class="drw"><label class="ck"><input type="checkbox" data-a="chk" data-q="${q.id}" data-i="${it.id}" ${it.done?'checked':''}><span class="${it.done?'dn':''}">${esc(it.text)}</span><small class="tg">+${dv(it,pr)}</small></label>${starB(q,it)}</div>`;
 // Merender catatan status bonus streak di kartu Daily Quest
 function stNote(){const r=sNow();return r>0&&dItems().some(i=>i.done&&i.pri&&!i.sb)&&!act15()?`<p class="note">${tx('st_wait')}</p>`:r>0?`<p class="note">${tx('st_now',Math.round(r*100))}</p>`:''}
-// Merender kartu netral jadwal pencairan Koin Menunggu di Beranda dan Quest tanpa tombol/warna peringatan
-function escBar(){
-  if(!Array.isArray(S.menunggu)||!S.menunggu.length)return '';
-  const total=S.menunggu.reduce((a,x)=>a+(Number(x.koin)||0),0);
-  if(total<=0)return '';
-  const minDate=S.menunggu.reduce((m,x)=>!m||x.tanggalCair<m?x.tanggalCair:m,'');
-  const koinBerikutnya=S.menunggu.filter(x=>x.tanggalCair===minDate).reduce((a,x)=>a+(Number(x.koin)||0),0);
-  const besok=dayShift(today(),1);
-  const teks=minDate===besok
-    ?(koinBerikutnya===total?tx('esc_next_tomorrow_only',koinBerikutnya):tx('esc_next_tomorrow',koinBerikutnya,total))
-    :tx('esc_next_date',minDate,koinBerikutnya,total);
-  return `<div class="c c-waiting" role="status"><p class="note" style="margin:0">${teks}</p></div>`;
-}
 // Menandai quest non-Daily selesai dengan tanggal selesai serta antrean bonus dan refleksi
 function done(x) {
   if (!x || x.type === 'daily') return;

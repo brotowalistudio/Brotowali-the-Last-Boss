@@ -111,7 +111,7 @@ function vHome(){
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
   }
-  return '<div class="home">'+escBar()+bk+z1+z2+z3+'</div>'}
+  return '<div class="home">'+bk+z1+z2+z3+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup

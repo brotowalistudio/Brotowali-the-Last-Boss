@@ -409,7 +409,6 @@ atur::Atur::Arrange
 atur_done::Selesai::Done
 q_each2::Koin item = menit × pengali kesulitan (5–90). Atur menit dan kesulitan lewat mode Atur.::Item coins = minutes × difficulty multiplier (5–90). Set minutes and difficulty in Arrange mode.
 q_dly::Daily prioritas (maks. 5, tandai ★) memberi koin penuh; Daily lainnya 1 koin.::Priority Dailies (max 5, mark ★) give full coins; other Dailies give 1 coin.
-q_hardfull::Kuota Sulit proyek ini sudah penuh; item Sulit lainnya dihitung ×1,5.::This project's Hard quota is full; extra Hard items count as ×1.5.
 q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
 d_min::mnt::min
 df_easy::Mudah ×1::Easy ×1
@@ -446,9 +445,6 @@ gm_pend::Perubahan terjadwal, berlaku {0}.::Scheduled change, effective {0}.
 gm_minerr::Durasi hadiah harus bilangan bulat 1–480 menit.::Reward duration must be a whole number from 1 to 480 minutes.
 gm_scheduled::Perubahan dijadwalkan untuk Senin depan.::Change scheduled for next Monday.
 s_min::{0} menit::{0} min
-s_quota::Sisa minggu ini: {0}/{1}::Left this week: {0}/{1}
-s_nolim::Tanpa batas mingguan::No weekly limit
-s_full::Kuota minggu ini habis::Weekly limit reached
 s_infl::Penyesuaian harga mingguan +{0}% (saldo rata-rata setara {1} hari pendapatan), terkunci sampai Minggu malam.::Weekly price adjustment +{0}% (average balance equals {1} days of earnings), locked until Sunday night.
 show_more::Tampilkan lebih banyak ({0} lagi)::Show more ({0} left)
 sy_cut::(Catatan yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older notes, {0} in total, were left out so the text stays within AI app input limits.)

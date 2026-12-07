@@ -203,7 +203,7 @@ function openMonsterStartModal(q){
   pickMin=R.monsterMinutes.includes(curM)?curM:25;
   const curD=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   pickDif=R.monsterDifficulties.includes(curD)?curD:'easy';
-  const mins=[15,25,30,45,60];
+  const mins=R.monsterMinutes;
   const difs=['easy','medium','hard'];
   $('#dlg').innerHTML=`<div class="mpick">
     <h2>${tx('m_pick_title')}</h2>
@@ -287,11 +287,11 @@ function vQuestDetail(q){
 
 // Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
 function vQuest(){
-  return escBar()+`<div class="fgrid">${['all','bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s ${filter===k?'on':''}" data-a="flt" data-k="${k}" aria-pressed="${filter===k}">${tx('f_'+k)}</button>`).join('')}</div>
+  return `<div class="fgrid">${['all','bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s ${filter===k?'on':''}" data-a="flt" data-k="${k}" aria-pressed="${filter===k}">${tx('f_'+k)}</button>`).join('')}</div>
   <div class="srch" style="margin-top:10px"><input type="text" id="qs" maxlength="60" value="${esc(qSearch)}" placeholder="${esc(tx('q_search'))}" aria-label="${esc(tx('q_search'))}" autocomplete="off"><button type="button" class="x" id="qsx" data-a="qsx" aria-label="${esc(tx('q_clear'))}" ${qSearch?'':'hidden'}>✕</button></div>
   <div id="ql">${vQList()}</div>`}
 
-// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+// Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
 function hitungInfoMonsterWadah(daftarMonster){
   const map=new Map();
   if(!Array.isArray(daftarMonster)||!daftarMonster.length)return map;
@@ -302,10 +302,9 @@ function hitungInfoMonsterWadah(daftarMonster){
     const asal=daftarMonster[idx]||item;
     const mnt=Number(asal.menit!==undefined?asal.menit:asal.minutes)||15;
     const dif=asal.kesulitan!==undefined?asal.kesulitan:(asal.difficulty||'easy');
-    const dalamKuota=item.dalamKuota!==false;
-    const multVal=Number.isFinite(item.pengali)?item.pengali:(Number.isFinite(item.multiplier)?item.multiplier:(dif==='hard'?(dalamKuota?2:1.5):(dif==='medium'?1.5:1)));
-    const koinVal=Number.isFinite(item.koin)?item.koin:(typeof Economy!=='undefined'&&Economy&&typeof Economy.koinMonster==='function'?Economy.koinMonster(mnt,dif,dalamKuota):Math.round(clampN(mnt*multVal,5,90)));
-    if(asal.id)map.set(asal.id,{pengali:multVal,koin:koinVal,dalamKuota});
+    const multVal=Number.isFinite(item.pengali)?item.pengali:(Number.isFinite(item.multiplier)?item.multiplier:(dif==='hard'?2:(dif==='medium'?1.5:1)));
+    const koinVal=Number.isFinite(item.koin)?item.koin:(typeof Economy!=='undefined'&&Economy&&typeof Economy.koinMonster==='function'?Economy.koinMonster(mnt,dif):Math.round(mnt*multVal));
+    if(asal.id)map.set(asal.id,{pengali:multVal,koin:koinVal});
   });
   return map;
 }
@@ -350,14 +349,12 @@ function vCard(q,ecoInfo){
     <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
     ${photoView(q.photoIds)}</article>`}
 
-// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
+// Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
 function vBody(q){
   const d=`data-q="${q.id}"`, at=aturS.has(q.id), L=q.items.length, pr=prio();
-  const opt=(a,c,f)=>a.map(v=>`<option value="${v}" ${v==c?'selected':''}>${f(v)}</option>`).join(''),
-    cO=c=>opt([...new Set([10,15,20,25,30,c])].sort((a,b)=>a-b),c,v=>v+' '+tx('coin_u'));
   const row=(it,k)=>at?`<div class="ir"><div class="row"><input type="text" class="${it.done?'dn':''}" maxlength="200" value="${esc(it.text)}" data-a="ren" ${d} data-i="${it.id}" aria-label="${tx('q_item')}"></div>
     <div class="row irr"><div class="irl"><input type="checkbox" data-a="chk" ${d} data-i="${it.id}" ${it.done?'checked':''}>
-    <select data-sel="icoin" ${d} data-i="${it.id}" aria-label="${esc(tx('dq_val'))}">${cO(it.coins)}</select>${starB(q,it)}</div>
+    <small class="tg">+${dv(it,pr)}</small>${starB(q,it)}</div>
     <div class="irb"><button type="button" class="b s" data-a="mv" data-d="-1" ${d} data-i="${it.id}" ${k?'':'disabled'} aria-label="${tx('up')}">▲</button>
     <button type="button" class="b s" data-a="mv" data-d="1" ${d} data-i="${it.id}" ${k<L-1?'':'disabled'} aria-label="${tx('down')}">▼</button>
     <button type="button" class="b s" data-a="deli" ${d} data-i="${it.id}" aria-label="${tx('deli')}">✕</button></div></div></div>`
