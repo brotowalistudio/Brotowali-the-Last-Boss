@@ -256,50 +256,6 @@ markProud()
 markFocus()
 </file>
 
-<file path="js/tampilan/tampil-profil.js">
-// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
-// Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
-function vNotesList()
-// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
-function vFsNotes()
-⋮----
-/* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
-const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
-⋮----
-// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
-function vProfile()
-⋮----
-const card=g=>
-⋮----
-function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
-⋮----
-function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
-⋮----
-const hay=r=>
-⋮----
-function openPcat(g)
-function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
-⋮----
-function openPview(g,id)
-function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
-⋮----
-function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
-⋮----
-function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
-⋮----
-function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
-⋮----
-function vFsPicon()
-⋮----
-const{grp,cur}=fs, tile=k=>
-⋮----
-function openPfRows(g)
-function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
-const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
-⋮----
-/* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
-</file>
-
 <file path="js/data/migrasi.js">
 // @tugas: Migrasi state antarversi skema dan validasi invarian migrasi
 function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
@@ -344,6 +300,113 @@ const hitungKoinV1Item=(itemsList,targetItem)=>
 ⋮----
 // Menerapkan migrasi berurutan pada state hingga mencapai SCHEMA_VERSION tanpa mengubah input.
 function migrasiState(state)
+</file>
+
+<file path="js/ikon/ikon.js">
+// @tugas: Helper lokalisasi tx(), peta label tipe/status quest (TP, ST), dan ikon SVG
+const tx=(k,...a)=>
+// Peta label tampilan untuk lima tipe quest (bos, mini, elite, monster, daily)
+const TP={get bos()
+const ST={get belum()
+const loc=()=>
+const LV=['Pemula','Menengah','Mahir']; // nilai tersimpan tetap Indonesia (kompatibel dengan data lama); tampilan lewat tx('lv_0..2')
+⋮----
+/* Pembantu monogram vektor 4 huruf MBTI (tajam di ukuran 24x24 piksel dengan bingkai sesuai 4 kelompok temperamen) */
+const mbtiSvg=code=>
+⋮----
+const gl=(ch,x)=>
+⋮----
+/* kognitif dan karakteristik */
+⋮----
+/* skill dan bidang keahlian */
+⋮----
+/* ikon lama Kepribadian (dipertahankan untuk kompatibilitas data versi sebelumnya) */
+⋮----
+/* 12 Zodiak (glif astrologi klasik) */
+⋮----
+/* 9 Enneagram (angka 1-9 dalam bingkai lingkaran) */
+⋮----
+/* 16 MBTI (monogram 4 huruf tajam di 24x24 dengan variasi bingkai 4 temperamen) */
+⋮----
+/* ikon khusus Sedang dipelajari */
+⋮----
+/* ikon khusus Hobi */
+⋮----
+/* ikon menu bawah (tidak masuk pemilih ikon profil) */
+⋮----
+const hasI=k=>
+const ico=k=>
+const PERS_GRP=[ // 3 sistem Kepribadian (total 37 ikon): [kunci sub-judul, daftar kunci ikon]
+⋮----
+const IG={ // urutan di pemilih ikon: kog = Karakteristik (termasuk ikon sifat umum), skl = Keahlian, pers = 37 ikon Kepribadian, lrn = Sedang dipelajari, hob = Hobi
+⋮----
+const IGK={personality:'pers',learning:'lrn',hobbies:'hob'}, DI={personality:'sparkles',hobbies:'palette',learning:'book'}; // kunci daftar ikon dan ikon bawaan tiap grup baris
+⋮----
+const icl=k=>
+⋮----
+function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sendiri ada di IndexedDB
+⋮----
+/* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
+</file>
+
+<file path="js/tampilan/tampil-profil.js">
+// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
+// Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
+function vNotesList()
+// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
+function vFsNotes()
+⋮----
+/* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
+const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
+⋮----
+// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
+function vProfile()
+⋮----
+const card=g=>
+⋮----
+function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
+⋮----
+function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
+⋮----
+const hay=r=>
+⋮----
+function openPcat(g)
+function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
+⋮----
+function openPview(g,id)
+function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
+⋮----
+function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
+⋮----
+function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
+⋮----
+function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
+⋮----
+function vFsPicon()
+⋮----
+const{grp,cur}=fs, tile=k=>
+⋮----
+function openPfRows(g)
+function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
+const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
+⋮----
+/* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
+</file>
+
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+⋮----
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
 </file>
 
 <file path="js/data/penyimpanan.js">
@@ -413,113 +476,32 @@ async function onPhotoFile(input)
 function detachPhoto(slot,id)
 </file>
 
-<file path="js/ikon/ikon.js">
-// @tugas: Helper lokalisasi tx(), peta label tipe/status quest (TP, ST), dan ikon SVG
-const tx=(k,...a)=>
-// Peta label tampilan untuk lima tipe quest (bos, mini, elite, monster, daily)
-const TP={get bos()
-const ST={get belum()
-const loc=()=>
-const LV=['Pemula','Menengah','Mahir']; // nilai tersimpan tetap Indonesia (kompatibel dengan data lama); tampilan lewat tx('lv_0..2')
+<file path="js/tampilan/tampil-setelan.js">
+// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
+// Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
+function vSettings()
 ⋮----
-/* Pembantu monogram vektor 4 huruf MBTI (tajam di ukuran 24x24 piksel dengan bingkai sesuai 4 kelompok temperamen) */
-const mbtiSvg=code=>
+const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>
 ⋮----
-const gl=(ch,x)=>
+/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
 ⋮----
-/* kognitif dan karakteristik */
+const rgb=h=>
+const hex=a=>
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
+const lum=h=>
+function applyTheme()
 ⋮----
-/* skill dan bidang keahlian */
+const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
 ⋮----
-/* ikon lama Kepribadian (dipertahankan untuk kompatibilitas data versi sebelumnya) */
+/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
+function askNext()
 ⋮----
-/* 12 Zodiak (glif astrologi klasik) */
+$('#dlg').oncancel=e=>
 ⋮----
-/* 9 Enneagram (angka 1-9 dalam bingkai lingkaran) */
+$('#rf').onsubmit=e=>
 ⋮----
-/* 16 MBTI (monogram 4 huruf tajam di 24x24 dengan variasi bingkai 4 temperamen) */
-⋮----
-/* ikon khusus Sedang dipelajari */
-⋮----
-/* ikon khusus Hobi */
-⋮----
-/* ikon menu bawah (tidak masuk pemilih ikon profil) */
-⋮----
-const hasI=k=>
-const ico=k=>
-const PERS_GRP=[ // 3 sistem Kepribadian (total 37 ikon): [kunci sub-judul, daftar kunci ikon]
-⋮----
-const IG={ // urutan di pemilih ikon: kog = Karakteristik (termasuk ikon sifat umum), skl = Keahlian, pers = 37 ikon Kepribadian, lrn = Sedang dipelajari, hob = Hobi
-⋮----
-const IGK={personality:'pers',learning:'lrn',hobbies:'hob'}, DI={personality:'sparkles',hobbies:'palette',learning:'book'}; // kunci daftar ikon dan ikon bawaan tiap grup baris
-⋮----
-const icl=k=>
-⋮----
-function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sendiri ada di IndexedDB
-⋮----
-/* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
-</file>
-
-<file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
-⋮----
-// Membuka layar penuh form pembuatan atau pengubahan Relik
-function openRelik(r)
-⋮----
-// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
-function vFsRelik()
-⋮----
-// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
-function vFsRitual()
-⋮----
-// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
-function vFsReliks()
-</file>
-
-<file path="js/data/import/cadangan.js">
-// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
-// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
-function validasiInvarianState(state)
-⋮----
-// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
-async function imp(raw)
-⋮----
-// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-⋮----
-async function remapImportedPhotos(candidate)
-⋮----
-const swap=list=>
-const remapEntity=ent=>
-⋮----
-async function importCandidate(candidate,merge)
-⋮----
-// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
-function applyMerge(f)
-⋮----
-const eq=(a,b)=>
-const norm=v=>
-⋮----
-// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
-⋮----
-// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
-⋮----
-// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
-⋮----
-// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
-⋮----
-// Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
-⋮----
-// Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
-⋮----
-// 4. Gabungkan Shop & remapping shopIdMap
-⋮----
-// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
-⋮----
-// 6. Gabungkan Profil
-⋮----
-// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
-const remapRefId=id=>
-const mLog=(cur,inc)=>
+/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
 </file>
 
 <file path="js/ekonomi/economy.js">
@@ -572,11 +554,8 @@ function cairkanKoinMenunggu(antreanMenunggu, hariIni)
 // Menghitung harga dasar dan harga akhir item Shop dengan premi durasi panjang (>= 60m) & inflasi RL
 function hargaItemShop(menit, kurs, persenInflasi = 0)
 ⋮----
-// Mengecek apakah Hadiah Tersemat sudah melewati masa kunci 14 hari untuk diganti
-function cekGantiHadiahTersemat(tanggalPasang, hariIni)
-⋮----
-// Menghitung Rasio Likuiditas (RL) dengan mengecualikan saldo yang ditabung untuk Hadiah Tersemat
-function hitungRL(saldoKoin, nilaiHadiahTersemat, rataPengeluaranHarian)
+// Menghitung Rasio Likuiditas (RL) dari saldo koin terhadap rata-rata pengeluaran harian
+function hitungRL(saldoKoin, rataPengeluaranHarian)
 ⋮----
 // Menghitung target persentase inflasi RL (0% saat masa tenggang < 14 hari atau RL < 21, naik +10% tiap 7 hari RL, maks 100%)
 function targetInflasiRL(rl, hariSejakMulai)
@@ -607,37 +586,61 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
-<file path="js/tampilan/tampil-setelan.js">
-// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
-// Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
-function vSettings()
+<file path="js/data/import/cadangan.js">
+// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
+// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
+function validasiInvarianState(state)
 ⋮----
-const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>
+// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
+async function imp(raw)
 ⋮----
-/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
+// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
 ⋮----
-const rgb=h=>
-const hex=a=>
-const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
-const lum=h=>
-function applyTheme()
+async function remapImportedPhotos(candidate)
 ⋮----
-const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
+const swap=list=>
+const remapEntity=ent=>
 ⋮----
-/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
-// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
-function askNext()
+async function importCandidate(candidate,merge)
 ⋮----
-$('#dlg').oncancel=e=>
+// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
+function applyMerge(f)
 ⋮----
-$('#rf').onsubmit=e=>
+const eq=(a,b)=>
+const norm=v=>
 ⋮----
-/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
+// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
+⋮----
+// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
+⋮----
+// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
+⋮----
+// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
+⋮----
+// Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
+⋮----
+// Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
+⋮----
+// 4. Gabungkan Shop & remapping shopIdMap
+⋮----
+// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
+⋮----
+// 6. Gabungkan Profil
+⋮----
+// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
+const remapRefId=id=>
+const mLog=(cur,inc)=>
+</file>
+
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
 <file path="js/tampilan/tampil-shop.js">
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop dengan info inflasi & Hadiah Tersemat terlipat agar etalase tetap ringkas
+// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
 function vShop()
 ⋮----
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
@@ -661,10 +664,44 @@ function vJourney()
 /* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
 </file>
 
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+<file path="js/tampilan/tampil-inti.js">
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
+// Mengecek apakah state memiliki data pengguna selain nilai bawaan
+const hasData=(st=S)=>
+const bkAge=()=>
+function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
+function render()
 ⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
+⋮----
+if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
+⋮----
+const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
+function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
+// Memformat jumlah detik menjadi string hitung mundur MM:SS
+function fmtMMSS(sec)
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m)
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
+function vHome()
+⋮----
+const isMonsterDone=m=>
+⋮----
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock()
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock()
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus()
+// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
+function selesaikanDanTampilkan(id)
+// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
+function tickPomoOverlay()
+// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
+function syncPomoSession()
+⋮----
+/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
 
 <file path="js/data/skema.js">
@@ -699,7 +736,8 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
 ⋮----
 // Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
-function fix(raw){ // rapikan struktur data v2 sekaligus aman menerima data mentah v1; string dipotong sesuai maxlength input
+// Merapikan dan menormalisasi struktur state v2 (serta mereset pinId/pinGantiAt cadangan lama ke nilai kosong bawaan)
+function fix(raw)
 ⋮----
 const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
 dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()
@@ -759,66 +797,6 @@ const kg=v=>
 const shp=a=>
 </file>
 
-<file path="js/tampilan/tampil-inti.js">
-// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
-const hasData=(st=S)=>
-const bkAge=()=>
-function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
-// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
-function render()
-⋮----
-return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
-⋮----
-if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
-⋮----
-const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
-function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string hitung mundur MM:SS
-function fmtMMSS(sec)
-// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
-function vMonsterActionRow(m)
-// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
-function vHome()
-⋮----
-const isMonsterDone=m=>
-⋮----
-// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
-async function acquireWakeLock()
-// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
-function releaseWakeLock()
-// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
-function tutupLayarFokus()
-// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
-function selesaikanDanTampilkan(id)
-// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
-function tickPomoOverlay()
-// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
-function syncPomoSession()
-⋮----
-/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
-</file>
-
-<file path="js/logika/aksi.js">
-// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
-⋮----
-case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
-⋮----
-showD();$('#enf').onsubmit=ev=>
-⋮----
-const done=()=>
-const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
-⋮----
-i.onchange=async()=>
-⋮----
-if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
-⋮----
-/* ===== 14. JALANKAN ===== */
-⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
 <file path="js/tampilan/tampil-quest.js">
 // @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
 function lbRead()
@@ -871,6 +849,27 @@ function vBody(q)
 const row=(it,k)=>
 </file>
 
+<file path="js/logika/aksi.js">
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+⋮----
+case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+⋮----
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
+⋮----
+showD();$('#enf').onsubmit=ev=>
+⋮----
+const done=()=>
+const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
+⋮----
+i.onchange=async()=>
+⋮----
+if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
+⋮----
+/* ===== 14. JALANKAN ===== */
+⋮----
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+</file>
+
 <file path="js/bahasa/lang.js">
 // @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
@@ -892,8 +891,11 @@ function membuatSiklus(q, indukBaru)
 function chapterAktif(state=S)
 // Mengembalikan info tautan emosional quest (menelusuri leluhur hingga ke akar jika quest berada dalam induk)
 function tautanInfo(q)
-// Mencari 1 ID quest induk paling atas dari Monster yang sedang berjalan/dijeda atau selesai hari ini.
+// Mencari ID quest induk paling atas dari kandidat Monster aktif atau selesai hari ini sesuai prioritas.
 function cariIndukMonsterHariIni()
+⋮----
+const prio=q=>
+⋮----
 // Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
 function tutupChapter(statusBaru,data)
 ⋮----
@@ -974,9 +976,7 @@ const basePrice=x=>
 const price=x=>
 const monK=k=>{const[y,m,d]=k.split('-').map(Number);return dayShift(k,-((new Date(y,m-1,d).getDay()+6)%7))}; // Senin pekan ini
 const monTs=k=>
-// Mengembalikan harga akhir Hadiah Tersemat saat ini untuk pengecualian perhitungan RL
-function nilaiHadiahTersemat()
-// Menghitung Rasio Likuiditas (RL) melalui Economy.hitungRL dengan mengecualikan saldo Hadiah Tersemat
+// Menghitung Rasio Likuiditas (RL) langsung dari saldo koin terhadap rata-rata pengeluaran harian
 function calcRL()
 // Menghitung hari sejak aplikasi mulai digunakan
 function hariSejakMulaiApp()
