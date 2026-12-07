@@ -33,8 +33,8 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: js/**/*, index.html, js/**/*, index.html
-- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css, backup/**, fixtures/**, docs/**, tests.html, style.css
+- Only files matching these patterns are included: js/**/*, index.html
+- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Content has been compressed - code blocks are separated by ⋮---- delimiter
@@ -88,50 +88,6 @@ function closeC(run)
 const hp=s=>
 function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-</file>
-
-<file path="js/tampilan/tampil-profil.js">
-// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
-const NTAGS=['','ide','jurnal','refleksi'], NTGL={get ''(){return tx('n_tag0')},get ide()
-function vNotesList(){ // daftar catatan di luar form agar mengetik di kotak pencarian tidak kehilangan fokus
-⋮----
-function vFsNotes()
-⋮----
-/* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
-const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
-⋮----
-// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
-function vProfile()
-⋮----
-const card=g=>
-⋮----
-function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
-⋮----
-function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
-⋮----
-const hay=r=>
-⋮----
-function openPcat(g)
-function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
-⋮----
-function openPview(g,id)
-function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
-⋮----
-function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
-⋮----
-function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
-⋮----
-function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
-⋮----
-function vFsPicon()
-⋮----
-const{grp,cur}=fs, tile=k=>
-⋮----
-function openPfRows(g)
-function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
-const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
-⋮----
-/* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
 </file>
 
 <file path="js/inti/boot.js">
@@ -298,6 +254,50 @@ const motionChanged = () =>
 ⋮----
 markProud()
 markFocus()
+</file>
+
+<file path="js/tampilan/tampil-profil.js">
+// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
+const NTAGS=['','ide','jurnal','refleksi'], NTGL={get ''(){return tx('n_tag0')},get ide()
+function vNotesList(){ // daftar catatan di luar form agar mengetik di kotak pencarian tidak kehilangan fokus
+⋮----
+function vFsNotes()
+⋮----
+/* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
+const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
+⋮----
+// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
+function vProfile()
+⋮----
+const card=g=>
+⋮----
+function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
+⋮----
+function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
+⋮----
+const hay=r=>
+⋮----
+function openPcat(g)
+function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
+⋮----
+function openPview(g,id)
+function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
+⋮----
+function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
+⋮----
+function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
+⋮----
+function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
+⋮----
+function vFsPicon()
+⋮----
+const{grp,cur}=fs, tile=k=>
+⋮----
+function openPfRows(g)
+function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
+const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
+⋮----
+/* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
 </file>
 
 <file path="js/data/migrasi.js">
@@ -714,64 +714,6 @@ function syncPomoSession()
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
 
-<file path="js/tampilan/tampil-quest.js">
-// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
-function lbRead()
-function fsClear()
-function fsShow(o)
-function fsPop()
-⋮----
-const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
-function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
-// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
-function fsRead()
-function vFsLabos()
-// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
-const fsAuto=()=>
-// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
-function openQ(q,pre)
-// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
-function vFsQuest()
-⋮----
-const opt=(o,cur)=>
-⋮----
-// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
-function fsSubmit(e)
-function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
-⋮----
-// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
-const currentNavId=()=>
-// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
-function openMonsterStartModal(q)
-// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
-function vQList()
-⋮----
-const cards=L=>
-⋮----
-// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
-function vQuestDetail(q)
-⋮----
-// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
-function vQuest()
-⋮----
-// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
-function hitungInfoMonsterWadah(daftarMonster)
-⋮----
-// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
-function vCard(q,ecoInfo)
-⋮----
-// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
-function vBody(q)
-⋮----
-cO=c=>
-const row=(it,k)=>
-</file>
-
-<file path="js/bahasa/lang.js">
-// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
-/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
-</file>
-
 <file path="js/data/skema.js">
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
@@ -859,6 +801,64 @@ const tsOk=(v,capMs)=>
 const kg=v=>
 ⋮----
 const shp=a=>
+</file>
+
+<file path="js/tampilan/tampil-quest.js">
+// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
+function lbRead()
+function fsClear()
+function fsShow(o)
+function fsPop()
+⋮----
+const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
+function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
+function fsRead()
+function vFsLabos()
+// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
+const fsAuto=()=>
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
+function openQ(q,pre)
+// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
+function vFsQuest()
+⋮----
+const opt=(o,cur)=>
+⋮----
+// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
+function fsSubmit(e)
+function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
+⋮----
+// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
+const currentNavId=()=>
+// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
+function openMonsterStartModal(q)
+// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
+function vQList()
+⋮----
+const cards=L=>
+⋮----
+// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
+function vQuestDetail(q)
+⋮----
+// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
+function vQuest()
+⋮----
+// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+function hitungInfoMonsterWadah(daftarMonster)
+⋮----
+// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
+function vCard(q,ecoInfo)
+⋮----
+// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
+function vBody(q)
+⋮----
+cO=c=>
+const row=(it,k)=>
+</file>
+
+<file path="js/bahasa/lang.js">
+// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/logika/aksi.js">
