@@ -1,3 +1,4 @@
+// @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
 const Economy = (() => {
   function deepFreeze(obj) {
@@ -43,7 +44,7 @@ const Economy = (() => {
       }
     },
     daily: {
-      maxPriority: 3,
+      maxPriority: 5,
       nonPriorityCoin: 1,
       maxNonPriorityDaily: 10
     },

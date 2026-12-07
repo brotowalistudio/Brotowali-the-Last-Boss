@@ -1,5 +1,5 @@
 // @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-shell-v7';
+const CACHE_NAME = 'btlb-shell-v8';
 const SHELL_FILES = [
   './',
   './index.html',

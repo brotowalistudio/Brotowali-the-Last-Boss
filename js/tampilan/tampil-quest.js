@@ -46,53 +46,47 @@ const fsAuto=()=>{const{q,d,isNew}=fs,T=d.type;
   const hasSteps=!!(d.steps&&d.steps.trim());
   const hasKids=!isNew&&!!q&&(anakDari(q.id).length>0||prog(q)[1]>0);
   return hasSteps||hasKids};
-// Membuka layar penuh form pembuatan atau pengubahan quest untuk kelima tipe
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
 function openQ(q,pre){
   const isNew=!q;
+  const parentObj=isNew&&pre?.parentId?Q(pre.parentId):null;
+  const fromParent=Boolean(isNew&&pre?.parentId);
+  const lockedType=parentObj?(parentObj.type==='bos'?'mini':parentObj.type==='mini'?'elite':'monster'):null;
   const defType=!pre&&['bos','mini','elite','monster','daily'].includes(filter)?filter:'mini';
-  const b=q||{type:defType,status:'belum',title:'',note:'',minutes:15,difficulty:'easy',...pre};
+  const b=q||{type:lockedType||defType,status:'belum',title:'',note:'',minutes:15,difficulty:'easy',...pre,...(lockedType?{type:lockedType}:{})};
   const initMin=Number.isFinite(Number(b.minutes))&&Number(b.minutes)>0?Number(b.minutes):15;
   const initDif=['easy','medium','hard'].includes(b.difficulty)?b.difficulty:'easy';
   const chAktif=chapterAktif();
   const initTautan=b.tautan&&b.tautan.jenis&&b.tautan.id?`${b.tautan.jenis}:${b.tautan.id}`:(b.linkedToLabos&&chAktif?`labos:${chAktif.id}`:'');
-  fsShow({k:'quest',q:q||null,isNew,photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',tautan:initTautan,minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])]}})}
-// Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
+  fsShow({k:'quest',q:q||null,isNew,fromParent,photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',tautan:initTautan,minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])]}})}
+// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest(){
-  const{q,d,isNew}=fs, T=d.type, auto=fsAuto();
+  const{q,d,isNew,fromParent}=fs, T=d.type, auto=fsAuto();
   const stVal=auto?(T==='daily'&&(!q||!q.items?.length)?'belum':(q?q.status:'belum')):d.status;
-  const bisaInduk=T==='mini'||T==='elite'||T==='monster';
-  const jalurInduk=k=>[...leluhur(k)].reverse().map(a=>a.title).concat(k.title).join(' › ');
-  const kandidatInduk=bisaInduk?S.quests
-    .filter(k=>(!q||(k.id!==q.id&&!membuatSiklus(q,k)))&&bolehBerisi(k.type,T))
-    .map(k=>({item:k,label:`[${TP[k.type]}] ${jalurInduk(k)}`}))
-    .sort((a,b)=>a.label.localeCompare(b.label,loc())):[];
-  const parentVal=kandidatInduk.some(x=>x.item.id===d.parent)?d.parent:'';
-  const parentLbl=T==='mini'?'f_parent_mini':T==='elite'?'f_parent_elite':'f_parent_monster';
   const stepKeys=T==='bos'?['fs_steps_bos','fs_stepsp_bos','fs_stepsn_bos']
     :T==='mini'?['fs_steps_mini','fs_stepsp_mini','fs_stepsn_mini']
     :T==='elite'?['fs_steps_elite','fs_stepsp_elite','fs_stepsn_elite']
     :['fs_steps','fs_stepsp','fs_stepsd'];
   const opt=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${cur===k?'selected':''}>${v}</option>`).join('');
-  const bisaTautan=T==='bos'||(T==='mini'&&!parentVal);
+  const bisaTautan=!d.parent&&['bos','mini','elite','monster'].includes(T);
   const chAktif=chapterAktif();
   const tautanOpts=[`<option value="">${tx('tt_mandiri')}</option>`];
   if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
   (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
-  <label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>
+  ${fromParent?'':`<label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
-  ${bisaInduk?`<label for="fx_p">${tx(parentLbl)}</label><select id="fx_p" name="parent"><option value="">${tx('none')}</option>${kandidatInduk.map(x=>`<option value="${x.item.id}" ${parentVal===x.item.id?'selected':''}>${esc(x.label)}</option>`).join('')}</select>`:''}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
   <label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}
   ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea><small class="note">${tx(stepKeys[2])}</small>`:''}
-  <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+  <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
 
 // Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
 function fsSubmit(e){
-  e.preventDefault();if(!fs)return;fsRead();
+  if(e)e.preventDefault();if(!fs)return null;fsRead();
   if(fs.k==='labos'){
     if(fs.conf)return;const v=lbd||lbRead();
     v.photoIds=[...(fs.photoIds||[])];
@@ -135,16 +129,16 @@ function fsSubmit(e){
       .filter(r=>g==='hobbies'?r.name:g==='personality'?r.label||r.value:r.topic);
     save();fsClose();return}
   const q=fs.q, isNew=fs.isNew, f=fs.d, title=f.title.trim();
-  if(!title){toast(tx('f_need'));$('#fx_t')?.focus();return}
+  if(!title){toast(tx('f_need'));$('#fx_t')?.focus();return null}
   const hasCheckedChild=!isNew&&q&&(q.isLocked===true||prog(q)[0]>0||anakDari(q.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(q.items)&&q.items.some(i=>i.done)));
-  if(!isNew&&q&&f.type!==q.type&&hasCheckedChild){f.type=q.type;toast(tx('f_type_locked'));render();return}
+  if(!isNew&&q&&f.type!==q.type&&hasCheckedChild){f.type=q.type;toast(tx('f_type_locked'));render();return null}
   const kandidatInduk=f.parent?Q(f.parent):null;
   const parentId=(kandidatInduk&&bolehBerisi(kandidatInduk.type,f.type)&&(isNew||(kandidatInduk.id!==q.id&&!membuatSiklus(q,kandidatInduk))))?kandidatInduk.id:null;
   const monsterLocked=!isNew&&q&&q.type==='monster'&&isLocked(q);
   const maxPh=f.type==='bos'?2:f.type==='daily'?0:1;
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));
   const rawTautan=String(f.tautan||'').match(/^(labos|relik):(.+)$/);
-  const tautan=(f.type==='bos'||(f.type==='mini'&&!parentId))&&rawTautan?{jenis:rawTautan[1],id:rawTautan[2]}:null;
+  const tautan=(!parentId&&['bos','mini','elite','monster'].includes(f.type))&&rawTautan?{jenis:rawTautan[1],id:rawTautan[2]}:null;
   const v={title,note:f.note.trim(),type:f.type,status:fsAuto()?(q?q.status:'belum'):f.status,parentId,tautan};
   if(f.type==='monster'&&!isNew&&q&&q.type==='monster'){
     v.menit=q.menit!==undefined?q.menit:(q.minutes||15);
@@ -193,7 +187,7 @@ function fsSubmit(e){
   syncTodayLog();
   if(t.type!=='daily'&&t.status!=='belum')t.isLocked=true;
   if(isNew&&(t.type==='bos'||t.type==='mini'||t.type==='elite'))Pet.markFocus();
-  save();fsClose()}
+  save();fsClose();return t}
 function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
   const c=['var(--honey)','var(--pri)','var(--sage)'];
   $('#dlg').innerHTML=`<div class="cele"><div class="spk" aria-hidden="true">${Array.from({length:14},(_,k)=>`<i style="left:${(k*7+3)%96}%;animation-delay:${(k%6)*.4}s;background:${c[k%3]}"></i>`).join('')}</div>${ico('award')}<h2>${tx('lb_cele')}</h2><p><b>${esc(title)}</b></p><p class="note">${tx('lb_celem')}</p></div><div class="acts"><button type="button" class="b p" data-a="close">${tx('lb_go')}</button></div>`;

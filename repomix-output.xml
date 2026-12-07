@@ -33,8 +33,8 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: js/**/*, index.html
-- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css
+- Only files matching these patterns are included: js/**/*, index.html, js/**/*, index.html
+- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css, backup/**, fixtures/**, docs/**, tests.html, style.css
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Content has been compressed - code blocks are separated by ⋮---- delimiter
@@ -133,6 +133,7 @@ const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 </file>
 
 <file path="js/ekonomi/economy.js">
+// @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
 ⋮----
 function deepFreeze(obj)
@@ -397,22 +398,6 @@ markProud()
 markFocus()
 </file>
 
-<file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
-⋮----
-// Membuka layar penuh form pembuatan atau pengubahan Relik
-function openRelik(r)
-⋮----
-// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
-function vFsRelik()
-⋮----
-// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
-function vFsRitual()
-⋮----
-// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
-function vFsReliks()
-</file>
-
 <file path="js/data/migrasi.js">
 // @tugas: Migrasi state antarversi skema dan validasi invarian migrasi
 function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
@@ -573,6 +558,22 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+⋮----
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
+</file>
+
 <file path="js/data/import/cadangan.js">
 // @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
 // Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
@@ -725,12 +726,10 @@ function fsRead()
 function vFsLabos()
 // Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
 const fsAuto=()=>
-// Membuka layar penuh form pembuatan atau pengubahan quest untuk kelima tipe
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
 function openQ(q,pre)
-// Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
+// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest()
-⋮----
-const jalurInduk=k=>
 ⋮----
 const opt=(o,cur)=>
 ⋮----
@@ -830,7 +829,7 @@ isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='sele
 ⋮----
 // 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
 ⋮----
-// 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
+// 5. Finalisasi Tautan (hanya untuk quest mandiri bos/mini/elite/monster dengan target id valid di labos atau relik)
 ⋮----
 if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.isFinite(q.doneAt)&&q.doneAt>0))q.doneAt=Date.now(); // quest selesai wajib punya tanggal selesai agar muncul di arsip Perjalanan (Daily tidak memakai doneAt)
 ⋮----
@@ -865,7 +864,7 @@ const shp=a=>
 ⋮----
 case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
 ⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
 ⋮----
 showD();$('#enf').onsubmit=ev=>
 ⋮----
@@ -895,7 +894,7 @@ function bolehBerisi(tipeInduk, tipeAnak)
 function membuatSiklus(q, indukBaru)
 // Mengembalikan chapter berstatus 'aktif' sebagai LABOS aktif, atau null jika belum ada
 function chapterAktif(state=S)
-// Mengembalikan info tautan emosional quest (Mini Bos dalam Bos mewarisi tampilan induknya)
+// Mengembalikan info tautan emosional quest (menelusuri leluhur hingga ke akar jika quest berada dalam induk)
 function tautanInfo(q)
 // Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
 function tutupChapter(statusBaru,data)
@@ -1040,7 +1039,7 @@ const bad=v=>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb ttre" id="relik-btn" data-a="relik" title="Relik">Relik</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span> <span id="cu"></span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span> <span id="cu"></span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
 </div></header>
 <div class="wrap"><div id="storage-alert" hidden></div></div>
 <main class="wrap" id="app"></main>

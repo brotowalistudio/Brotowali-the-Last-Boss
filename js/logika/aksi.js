@@ -30,7 +30,7 @@ document.addEventListener('click',e=>{
       if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
       else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}}break}
     case 'fst':{
-      if(!fs||fs.k!=='quest'||fs.d.type===d.k)break;
+      if(!fs||fs.k!=='quest'||fs.fromParent||fs.d.type===d.k)break;
       const qEdit=fs.q;
       const terkunci=!fs.isNew&&qEdit&&(qEdit.isLocked===true||prog(qEdit)[0]>0||anakDari(qEdit.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(qEdit.items)&&qEdit.items.some(i=>i.done)));
       if(terkunci){toast(tx('f_type_locked'));break}
@@ -46,6 +46,7 @@ document.addEventListener('click',e=>{
     case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
     case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
     case 'mstart':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai')openMonsterStartModal(q);break;
+    case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
     case 'mpmin':{pickMin=Number(d.m)||25;document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mgo':{closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
@@ -65,11 +66,11 @@ document.addEventListener('click',e=>{
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
     case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
     case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});break;
-    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=3){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
+    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;save();render()}}break;
     case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
     case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
-      if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(3).forEach(x=>{x.pri=false}); // jaga maks 3 prioritas terpakai jika jumlah item berubah
+      if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
       syncAll(q);commit()}break;
     case 'skip':ask.shift();closeD();askNext();break;
     case 'close':closeD();break;

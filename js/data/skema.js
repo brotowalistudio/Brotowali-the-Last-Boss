@@ -325,11 +325,11 @@ coins:clampN(Math.round(Number(it.coins))||R.dailyDefaultCoins,R.dailyMinCoins,R
     q.parentId=parent.id;
   });
 
-  // 5. Finalisasi Tautan (hanya untuk bos / mini mandiri dengan target id valid di labos atau relik)
+  // 5. Finalisasi Tautan (hanya untuk quest mandiri bos/mini/elite/monster dengan target id valid di labos atau relik)
   o.quests.forEach(q=>{
     const t=q._rawTautan;
     delete q._rawTautan;
-    const bolehBertaut=(q.type==='bos'||q.type==='mini')&&q.parentId===null;
+    const bolehBertaut=['bos','mini','elite','monster'].includes(q.type)&&q.parentId===null;
     if(!bolehBertaut||!t){q.tautan=null;return}
     if(t.jenis==='labos'&&labosIds.has(t.id))q.tautan={jenis:'labos',id:t.id};
     else if(t.jenis==='relik'&&relikIds.has(t.id))q.tautan={jenis:'relik',id:t.id};

@@ -37,7 +37,7 @@ function render(){
   document.documentElement.lang=S.lang;
   document.body.dataset.petMode=S.prefs.petMode||'full';
   $('#coins').textContent=S.coins;$('#cu').textContent=tx('coin_u');$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='Last Boss';
-  const rb=$('#relik-btn');if(rb){rb.textContent=tx('tt_relik');rb.title=tx('tt_relik');}
+  const rb=$('#relik-btn');if(rb){rb.textContent=tx('hdr_relik');rb.title=tx('hdr_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
   if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
     const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,reliks:vFsReliks,quest:vFsQuest,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};

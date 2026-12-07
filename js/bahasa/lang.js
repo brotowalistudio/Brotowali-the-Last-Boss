@@ -388,6 +388,7 @@ tt_lbl::Tautan emosional (tidak memengaruhi koin)::Emotional link (does not affe
 tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
 tt_labos::LABOS::LABOS
 tt_relik::Relik::Relic
+hdr_relik::RELIC::RELIC
 ch_sum::{0} Bos · {1} Mini Bos · {2} Relik::{0} Bosses · {1} Mini Bosses · {2} Relics
 hz_daily::Ritual Harian::Daily Ritual
 hz_noit::Belum ada langkah di Daily Quest ini.::No steps in this Daily Quest yet.
@@ -406,7 +407,7 @@ hz_nomon::Belum ada Monster mandiri aktif.::No active standalone Monsters yet.
 atur::Atur::Arrange
 atur_done::Selesai::Done
 q_each2::Koin item = menit × pengali kesulitan (5–90). Atur menit dan kesulitan lewat mode Atur.::Item coins = minutes × difficulty multiplier (5–90). Set minutes and difficulty in Arrange mode.
-q_dly::Daily prioritas (maks. 3, tandai ★) memberi koin penuh; Daily lainnya 1 koin.::Priority Dailies (max 3, mark ★) give full coins; other Dailies give 1 coin.
+q_dly::Daily prioritas (maks. 5, tandai ★) memberi koin penuh; Daily lainnya 1 koin.::Priority Dailies (max 5, mark ★) give full coins; other Dailies give 1 coin.
 q_hardfull::Kuota Sulit proyek ini sudah penuh; item Sulit lainnya dihitung ×1,5.::This project's Hard quota is full; extra Hard items count as ×1.5.
 q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
 d_min::mnt::min
@@ -416,7 +417,7 @@ df_hard::Sulit ×2::Hard ×2
 dq_val::Koin Daily::Daily coins
 star_on::Prioritas hari ini (ketuk untuk lepas)::Today's priority (tap to remove)
 star_off::Jadikan prioritas::Make priority
-star_max::Maksimal 3 Daily prioritas.::At most 3 priority Dailies.
+star_max::Maksimal 5 Daily prioritas.::At most 5 priority Dailies.
 st_wait::Bonus streak menunggu 1 Monster tuntas hari ini.::Streak bonus is waiting for 1 completed Monster today.
 st_now::Streak aktif: +{0}% untuk Daily prioritas.::Streak active: +{0}% on priority Dailies.
 st_bonus::Bonus streak: ::Streak bonus: 

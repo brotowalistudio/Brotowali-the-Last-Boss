@@ -43,11 +43,10 @@ function chapterAktif(state=S){
   if(!Array.isArray(list))return null;
   return list.find(ch=>ch&&ch.status==='aktif')||null;
 }
-// Mengembalikan info tautan emosional quest (Mini Bos dalam Bos mewarisi tampilan induknya)
+// Mengembalikan info tautan emosional quest (menelusuri leluhur hingga ke akar jika quest berada dalam induk)
 function tautanInfo(q){
   if(!q)return null;
-  const src=(q.type==='mini'&&q.parentId)?Q(q.parentId):q;
-  const t=src?.tautan;
+  const t=[...leluhur(q)].reverse().concat(q).find(x=>x?.tautan?.id)?.tautan;
   if(!t||!t.id)return null;
   if(t.jenis==='labos'){
     const ch=(S.chapters||[]).find(c=>c&&c.id===t.id);
