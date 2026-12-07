@@ -14,8 +14,9 @@ document.addEventListener('click',e=>{
     case 'newm':openQ(null,{type:'monster'});break;
     case 'bkx':bkHide=true;render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
-    case 'labos':lbd=null;fsShow({k:'ritual'});break;
+    case 'labos':
     case 'edlabos':{const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});break}
+    case 'relik':lbd=null;fsShow({k:'reliks'});break;
     case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
     case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;

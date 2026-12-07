@@ -398,7 +398,7 @@ markFocus()
 </file>
 
 <file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh Ruang Ritual dua kutub (LABOS & Relik) dan form Relik
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
 ⋮----
 // Membuka layar penuh form pembuatan atau pengubahan Relik
 function openRelik(r)
@@ -408,52 +408,9 @@ function vFsRelik()
 ⋮----
 // Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
 function vFsRitual()
-</file>
-
-<file path="js/data/import/cadangan.js">
-// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
-// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
-function validasiInvarianState(state)
 ⋮----
-// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
-async function imp(raw)
-⋮----
-// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-⋮----
-async function remapImportedPhotos(candidate)
-⋮----
-const swap=list=>
-const remapEntity=ent=>
-⋮----
-async function importCandidate(candidate,merge)
-⋮----
-// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
-function applyMerge(f)
-⋮----
-const eq=(a,b)=>
-const norm=v=>
-⋮----
-// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
-⋮----
-// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
-⋮----
-// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
-⋮----
-// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
-⋮----
-// Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
-⋮----
-// Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
-⋮----
-// 4. Gabungkan Shop & remapping shopIdMap
-⋮----
-// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
-⋮----
-// 6. Gabungkan Profil
-⋮----
-// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
-const remapRefId=id=>
-const mLog=(cur,inc)=>
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
 </file>
 
 <file path="js/data/migrasi.js">
@@ -616,10 +573,56 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
+<file path="js/data/import/cadangan.js">
+// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
+// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
+function validasiInvarianState(state)
+⋮----
+// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
+async function imp(raw)
+⋮----
+// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
+⋮----
+async function remapImportedPhotos(candidate)
+⋮----
+const swap=list=>
+const remapEntity=ent=>
+⋮----
+async function importCandidate(candidate,merge)
+⋮----
+// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
+function applyMerge(f)
+⋮----
+const eq=(a,b)=>
+const norm=v=>
+⋮----
+// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
+⋮----
+// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
+⋮----
+// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
+⋮----
+// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
+⋮----
+// Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
+⋮----
+// Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
+⋮----
+// 4. Gabungkan Shop & remapping shopIdMap
+⋮----
+// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
+⋮----
+// 6. Gabungkan Profil
+⋮----
+// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
+const remapRefId=id=>
+const mLog=(cur,inc)=>
+</file>
+
 <file path="js/inti/konfig.js">
 // @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
 ⋮----
-const KEY='labos.v1', OLD_KEY='rasagame.v1', LOCK_DAYS=14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
 <file path="js/tampilan/tampil-setelan.js">
@@ -674,6 +677,7 @@ function vJourney()
 const hasData=(st=S)=>
 const bkAge=()=>
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
 function render()
 ⋮----
 return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
@@ -705,6 +709,66 @@ function tickPomoOverlay()
 function syncPomoSession()
 ⋮----
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
+</file>
+
+<file path="js/tampilan/tampil-quest.js">
+// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
+function lbRead()
+function fsClear()
+function fsShow(o)
+function fsPop()
+⋮----
+const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
+function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
+function fsRead()
+function vFsLabos()
+// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
+const fsAuto=()=>
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk kelima tipe
+function openQ(q,pre)
+// Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
+function vFsQuest()
+⋮----
+const jalurInduk=k=>
+⋮----
+const opt=(o,cur)=>
+⋮----
+// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
+function fsSubmit(e)
+function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
+⋮----
+// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
+const currentNavId=()=>
+// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
+function openMonsterStartModal(q)
+// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
+function vQList()
+⋮----
+const cards=L=>
+⋮----
+// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
+function vQuestDetail(q)
+⋮----
+// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
+function vQuest()
+⋮----
+// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+function hitungInfoMonsterWadah(daftarMonster)
+⋮----
+// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
+function vCard(q,ecoInfo)
+⋮----
+// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
+function vBody(q)
+⋮----
+cO=c=>
+const row=(it,k)=>
+</file>
+
+<file path="js/bahasa/lang.js">
+// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/data/skema.js">
@@ -794,66 +858,6 @@ const tsOk=(v,capMs)=>
 const kg=v=>
 ⋮----
 const shp=a=>
-</file>
-
-<file path="js/tampilan/tampil-quest.js">
-// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
-function lbRead()
-function fsClear()
-function fsShow(o)
-function fsPop()
-⋮----
-const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
-function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
-// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
-function fsRead()
-function vFsLabos()
-// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
-const fsAuto=()=>
-// Membuka layar penuh form pembuatan atau pengubahan quest untuk kelima tipe
-function openQ(q,pre)
-// Merender form layar penuh quest dengan pemilih 5 tipe, jalur induk hierarkis, dan daftar anak per tingkat
-function vFsQuest()
-⋮----
-const jalurInduk=k=>
-⋮----
-const opt=(o,cur)=>
-⋮----
-// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
-function fsSubmit(e)
-function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
-⋮----
-// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
-const currentNavId=()=>
-// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
-function openMonsterStartModal(q)
-// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
-function vQList()
-⋮----
-const cards=L=>
-⋮----
-// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
-function vQuestDetail(q)
-⋮----
-// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
-function vQuest()
-⋮----
-// Menghitung peta pengali dan nilai koin setiap Monster dalam satu induk menggunakan Economy
-function hitungInfoMonsterWadah(daftarMonster)
-⋮----
-// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
-function vCard(q,ecoInfo)
-⋮----
-// Merender isi kartu Daily Quest terbuka dengan kotak centang dan form tambah langkah harian
-function vBody(q)
-⋮----
-cO=c=>
-const row=(it,k)=>
-</file>
-
-<file path="js/bahasa/lang.js">
-// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
-/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/logika/aksi.js">
@@ -1036,7 +1040,7 @@ const bad=v=>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span> <span id="cu"></span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb ttre" id="relik-btn" data-a="relik" title="Relik">Relik</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span> <span id="cu"></span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
 </div></header>
 <div class="wrap"><div id="storage-alert" hidden></div></div>
 <main class="wrap" id="app"></main>

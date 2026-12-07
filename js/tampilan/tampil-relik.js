@@ -1,4 +1,4 @@
-// @tugas: Tampilan layar penuh Ruang Ritual dua kutub (LABOS & Relik) dan form Relik
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
 
 // Membuka layar penuh form pembuatan atau pengubahan Relik
 function openRelik(r){
@@ -47,4 +47,20 @@ function vFsRitual(){
   return `<div class="lbf"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('lb_k')}</h2></div>
   <p class="lbk" style="margin-top:14px">${tx('tt_labos')}</p><p class="note">${tx('rt_q_labos')}</p>${labosHtml}
   <p class="lbk" style="margin-top:18px">${tx('rt_relik_t')}</p><p class="note">${tx('rt_q_relik')}</p>${slots.join('')}</div>`;
+}
+
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks(){
+  const reliks=Array.isArray(S.relik)?S.relik:[];
+  const slots=[];
+  for(let i=0;i<3;i++){
+    const r=reliks[i];
+    if(r){
+      slots.push(`<div class="c relik-slot"><b style="display:block">◈ ${esc(r.nama)}</b>${r.alasan?`<p class="note" style="color:var(--ink)">${esc(r.alasan)}</p>`:''}${r.yangDijaga?`<p class="note">“${esc(r.yangDijaga)}”</p>`:''}${photoView(r.foto)}<div class="acts"><button type="button" class="b s" data-a="edrelik" data-i="${esc(r.id)}">${tx('edit')}</button></div></div>`);
+    }else{
+      slots.push(`<div class="c relik-slot empty"><p class="note" style="margin-top:0">${tx('rt_relik_slot',i+1)}</p><div class="acts"><button type="button" class="b s" data-a="newrelik">${tx('rt_add_relik')}</button></div></div>`);
+    }
+  }
+  return `<div class="lbf"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('rt_relik_t')}</h2></div>
+  <p class="note">${tx('rt_q_relik')}</p>${slots.join('')}</div>`;
 }

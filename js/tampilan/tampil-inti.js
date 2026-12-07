@@ -20,6 +20,7 @@ const hasData=(st=S)=>{
     ||(Array.isArray(e.dailyBalanceHistory)&&e.dailyBalanceHistory.some(h=>h.closingBalance>0||h.earnedCoins>0||h.completedMinutes>0))};
 const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5;
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
 function render(){
   updateStorageAlert();
   if(bootFailed){
@@ -36,9 +37,10 @@ function render(){
   document.documentElement.lang=S.lang;
   document.body.dataset.petMode=S.prefs.petMode||'full';
   $('#coins').textContent=S.coins;$('#cu').textContent=tx('coin_u');$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='Last Boss';
+  const rb=$('#relik-btn');if(rb){rb.textContent=tx('tt_relik');rb.title=tx('tt_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
   if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
-    const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,quest:vFsQuest,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
+    const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,reliks:vFsReliks,quest:vFsQuest,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
     $('#app').innerHTML=(FV[fs.k]||vFsQuest)();
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
@@ -88,11 +90,12 @@ function vHome(){
   const bk=old?`<div class="c" role="status"><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}">${Pet.markup()}</button>`;
-  const zr=`<button type="button" class="c hcard" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hch">${ico('pen')}<b>${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg">${S.notes.length}</span>`:''}</span>`
-    +(lastN?`<span class="hcb">${esc(lastN.text)}</span><span class="hcf">${fmt(lastN.t)}</span>`
-    :`<span class="hcb" style="color:var(--mut)">${tx('n_ph')}</span><span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)+`</button>`;
+  const zr=`<div class="hright"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hnote-top"><span class="hch">${ico('pen')}<b>${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg">${S.notes.length}</span>`:''}</span>`
+    +(lastN?`<span class="hcb">${esc(lastN.text)}</span>`:`<span class="hcb" style="color:var(--mut)">${tx('n_ph')}</span>`)
+    +`</span><span class="hnote-bot">`
+    +(lastN?`<span class="hcf">${fmt(lastN.t)}</span>`:`<span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)
+    +`</span></button><button type="button" class="b p home-madd-btn" data-a="newm" aria-label="${esc(tx('home_add_m'))}">+</button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
-  const mAdd=`<div class="home-madd"><button type="button" class="b p home-madd-btn" data-a="newm" aria-label="${esc(tx('home_add_m'))}">+</button></div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items), dn=all.filter(i=>i.done).length, pr=prio(), sn=stNote();
   const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')}</h3>${all.length?`<small>${dn}/${all.length}</small>`:''}</div>${sn}`
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
@@ -108,7 +111,7 @@ function vHome(){
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
   }
-  return '<div class="home">'+escBar()+bk+z1+mAdd+z2+z3+'</div>'}
+  return '<div class="home">'+escBar()+bk+z1+z2+z3+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
