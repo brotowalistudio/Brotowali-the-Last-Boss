@@ -91,6 +91,7 @@ function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;e
 </file>
 
 <file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
 // Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
 async function boot()
 ⋮----
@@ -735,6 +736,11 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
 ⋮----
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
 ⋮----
+// Menormalisasi entri statistik tahunan satu tahun kalender agar aman dari data cadangan lama atau tidak valid.
+function normYearStats(yr,raw)
+⋮----
+const s=v=>
+⋮----
 // Menormalisasi state mentah v1 atau v2 agar memenuhi skema terkini termasuk default sesi fokus Monster.
 // Merapikan dan menormalisasi struktur state v2 (serta mereset pinId/pinGantiAt cadangan lama ke nilai kosong bawaan)
 function fix(raw)
@@ -898,6 +904,24 @@ const prio=q=>
 ⋮----
 // Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
 function tutupChapter(statusBaru,data)
+⋮----
+// Memperbarui objek yearlyStats target untuk satu kejadian berdasarkan jenis dan timestamp.
+function rekamEntriTahunan(targetMap,jenis,payload,ts=Date.now())
+⋮----
+const dk=v=>
+⋮----
+const tambahHari=()=>
+⋮----
+// Mencatat jejak tahunan ke S.yearlyStats secara inkremental tanpa mengubah saldo koin atau riwayat lain.
+function catatJejakTahunan(jenis,payload,ts=Date.now())
+⋮----
+// Mengisi ulang yearlyStats secara murni dari jejak historis saat entri tahun berjalan masih kosong.
+function isiUlangJejakTahunan(state)
+⋮----
+const entriKosong=e=>
+⋮----
+const bolehIsiTahun=yr=>
+const tsTahun=t=>
 ⋮----
 /* ===== 7. LOGIKA INTI: koin, status, reset harian, kunci GM ===== */
 // Menambah atau mengurangi saldo koin, mencatat coinLog, dan menyelaraskan closingBalance hari ini
