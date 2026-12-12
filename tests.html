@@ -38,7 +38,7 @@
 <script src="js/data/migrasi.js"></script>
 <script src="js/data/import/cadangan.js"></script>
 <script>
-  let S = fix(DEF());
+  let S = fix(DEF()), draft = null;
   let rev = 0, shTab = 'etalase', jTab = 'daily', cbDay = 0, nTagF = 'all', mo = new Date().getMonth(), yr = new Date().getFullYear();
   let ask = [];
   let petProudCount = 0;
@@ -51,6 +51,7 @@
   function save() {}
   function render() {}
   function askNext() {}
+  function askConfirm(message, fn) { fn(); }
 </script>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-shop.js"></script>
@@ -677,12 +678,16 @@
     quests: [
       { id: 'm-baru', title: 'Monster Baru', type: 'monster' },
       { id: 'm-run', title: 'Monster Berjalan', type: 'monster', statusSesi: 'running', sisaDetik: 420.4, waktuSelesai: 1700000000000 },
+      { id: 'm-countup', title: 'Monster Hitung Naik', type: 'monster', modeSesi: 'countup', statusSesi: 'running', sisaDetik: 12.75, waktuMulai: Date.now() - 5000 },
+      { id: 'm-countup-bad', title: 'Monster Tanpa Timestamp', type: 'monster', modeSesi: 'countup', statusSesi: 'running', sisaDetik: 12.75, waktuMulai: 0 },
       { id: 'm-pause', title: 'Monster Dijeda', type: 'monster', statusSesi: 'paused', sisaDetik: -10, waktuSelesai: 1700000000000 },
       { id: 'm-bad', title: 'Monster Status Invalid', type: 'monster', statusSesi: 'aneh', sisaDetik: 'abc', waktuSelesai: 999 }
     ]
   });
   const qBaru = stateFix.quests.find(q => q.id === 'm-baru');
   const qRun = stateFix.quests.find(q => q.id === 'm-run');
+  const qCountup = stateFix.quests.find(q => q.id === 'm-countup');
+  const qCountupBad = stateFix.quests.find(q => q.id === 'm-countup-bad');
   const qPause = stateFix.quests.find(q => q.id === 'm-pause');
   const qBad = stateFix.quests.find(q => q.id === 'm-bad');
 
@@ -691,6 +696,8 @@
     kesulitan: qBaru.kesulitan,
     sisaDetik: qBaru.sisaDetik,
     waktuSelesai: qBaru.waktuSelesai,
+    waktuMulai: qBaru.waktuMulai,
+    modeSesi: qBaru.modeSesi,
     statusSesi: qBaru.statusSesi,
     isLocked: qBaru.isLocked
   }, {
@@ -698,6 +705,8 @@
     kesulitan: 'easy',
     sisaDetik: 0,
     waktuSelesai: 0,
+    waktuMulai: 0,
+    modeSesi: 'countdown',
     statusSesi: 'idle',
     isLocked: false
   });
@@ -708,10 +717,28 @@
     statusSesi: qRun.statusSesi,
     isLocked: qRun.isLocked
   }, {
-    sisaDetik: 420,
+    sisaDetik: 420.4,
     waktuSelesai: 1700000000000,
     statusSesi: 'running',
     isLocked: true
+  });
+
+  eq('fix() mempertahankan sesi hitung naik dan memulihkan sesi tanpa timestamp sebagai jeda', {
+    mode: qCountup.modeSesi,
+    status: qCountup.statusSesi,
+    elapsed: qCountup.sisaDetik,
+    hasStart: qCountup.waktuMulai > 0,
+    invalidStatus: qCountupBad.statusSesi,
+    invalidStart: qCountupBad.waktuMulai,
+    invalidElapsed: qCountupBad.sisaDetik
+  }, {
+    mode: 'countup',
+    status: 'running',
+    elapsed: 12.75,
+    hasStart: true,
+    invalidStatus: 'paused',
+    invalidStart: 0,
+    invalidElapsed: 12.75
   });
 
   eq('Monster paused mereset waktuSelesai menjadi 0, sisaDetik >= 0, dan tetap terkunci', {
@@ -785,10 +812,12 @@
 
   // Simulasikan 5 detik berlalu sebelum jedaMonster
   m1.waktuSelesai = Date.now() + 1495 * 1000;
+  const activeCountdownSeconds = durasiAktifMonster(m1);
   jedaMonster('mon-1');
   eq('Setelah jedaMonster: statusSesi paused, waktuSelesai 0, sisaDetik tersimpan, koin belum masuk & doneAt kosong', {
     statusSesi: m1.statusSesi,
     waktuSelesai: m1.waktuSelesai,
+    activeCountdownNear: Math.abs(activeCountdownSeconds - 5) < 0.1,
     sisaDetikValid: m1.sisaDetik >= 1494 && m1.sisaDetik <= 1496,
     coins: S.coins,
     doneAt: m1.doneAt ?? null,
@@ -796,6 +825,7 @@
   }, {
     statusSesi: 'paused',
     waktuSelesai: 0,
+    activeCountdownNear: true,
     sisaDetikValid: true,
     coins: 0,
     doneAt: null,
@@ -872,6 +902,44 @@
   // Panggil selesaikanMonster lagi tidak boleh membayar dua kali
   selesaikanMonster('mon-1');
   eq('Memanggil selesaikanMonster kedua kali tidak menggandakan koin', S.coins, koinSetelahSelesai1);
+
+  S = fix({ quests: [{ id: 'mon-countup', title: 'Monster Stopwatch', type: 'monster' }] });
+  const mc = Q('mon-countup');
+  mulaiMonster('mon-countup', null, 'hard', 'countup');
+  const countupStart = mc.waktuMulai;
+  const elapsedAtTest = durasiAktifMonster(mc, countupStart + 65000);
+  mc.waktuMulai = Date.now() - 65500;
+  jedaMonster('mon-countup');
+  const accumulated = mc.sisaDetik;
+  lanjutkanMonster('mon-countup');
+  mc.waktuMulai = Date.now() - 60000;
+  const activeMinutes = Math.floor(durasiAktifMonster(mc) / 60);
+  selesaikanMonster('mon-countup', activeMinutes);
+  eq('Count-up akurat saat jeda/lanjut dan selesai membayar berdasarkan menit aktif dibulatkan ke bawah', {
+    mode: mc.modeSesi,
+    elapsedAtTest,
+    pausedElapsedNear: Math.abs(accumulated - 65.5) < 0.2,
+    actualMinutes: mc.menitSelesai,
+    coins: S.coins,
+    zeroMinuteCoins: Economy.koinMonster(0, 'hard')
+  }, {
+    mode: 'countup',
+    elapsedAtTest: 65,
+    pausedElapsedNear: true,
+    actualMinutes: 2,
+    coins: Economy.koinMonster(2, 'hard'),
+    zeroMinuteCoins: 0
+  });
+  S = fix({ quests: [{ id: 'mon-zero', title: 'Monster Kurang Semenit', type: 'monster' }] });
+  mulaiMonster('mon-zero', null, 'easy', 'countup');
+  selesaikanMonster('mon-zero', 0);
+  eq('Penyelesaian langsung di bawah semenit tetap tersimpan sebagai tuntas tanpa koin', {
+    done: Q('mon-zero').done,
+    paid: Q('mon-zero').paid,
+    minutes: Q('mon-zero').menitSelesai,
+    earned: Q('mon-zero').koinSelesai,
+    coins: S.coins
+  }, { done: true, paid: true, minutes: 0, earned: 0, coins: 0 });
 
   /* ===== PENGUJIAN KOMPATIBILITAS CADANGAN v0.3.1 (FASE 3 v0.4.0) ===== */
   const cadanganV031 = {
@@ -1034,8 +1102,14 @@
 
   // 5. Fase 3 Catatan: jd() & story() menghitung catatan tanpa label maupun multi-label
   const nowTs = Date.now();
+  const storyYear = String(new Date(nowTs).getFullYear()), storyMonth = pad(new Date(nowTs).getMonth() + 1);
   S = fix({
     lang: 'id',
+    dayLog: {
+      [storyYear + '-' + storyMonth + '-03']: { t: 2, d: 1 },
+      [storyYear + '-' + storyMonth + '-08']: { t: 5, d: 4 },
+      [storyYear + '-' + storyMonth + '-10']: { t: 0, d: 0 }
+    },
     notes: [
       { id: 'ns1', t: nowTs, tags: [], text: 'Tanpa label tetap dihitung' },
       { id: 'ns2', t: nowTs - 1000, tags: ['senang', 'tenang'], text: 'Dua suasana hati' }
@@ -1054,6 +1128,20 @@
     count: 2,
     hasUntagged: true,
     hasMultiMood: true
+  });
+  const dayLine1 = `- ${storyYear}-${storyMonth}-03: 1/2 item selesai (50%)`;
+  const dayLine2 = `- ${storyYear}-${storyMonth}-08: 4/5 item selesai (80%)`;
+  const dayLineZero = `- ${storyYear}-${storyMonth}-10: 0/0 item selesai (0%)`;
+  eq('story() merinci Daily per tanggal berurutan dan total nol menghasilkan 0%, bukan NaN', {
+    lines: [storyRes.includes(dayLine1), storyRes.includes(dayLine2), storyRes.includes(dayLineZero)],
+    sorted: storyRes.indexOf(dayLine1) < storyRes.indexOf(dayLine2) && storyRes.indexOf(dayLine2) < storyRes.indexOf(dayLineZero),
+    monthlyTotal: storyRes.includes('71%'),
+    hasNaN: storyRes.includes('NaN%')
+  }, {
+    lines: [true, true, true],
+    sorted: true,
+    monthlyTotal: true,
+    hasNaN: false
   });
 
   // 6. Fase 3 Catatan: cariIndukMonsterHariIni() menelusuri induk teratas Monster bersarang & mandiri
@@ -1211,6 +1299,25 @@
     completedChapters: ['Ch 1', 'Ch 2'],
     completedBosses: ['Bos A', 'Bos B'],
     favoriteRewards: [{ name: 'Kopi', count: 4 }, { name: 'Teh', count: 1 }]
+  });
+
+  S = fix(DEF());
+  draft = { kurs: S.economy.kursGM, shop: S.shop.map(x => ({ ...x })) };
+  const shopPreview = { textContent: '' };
+  const shopRow = { querySelector: () => shopPreview };
+  updateGmShopDraft({ dataset: { a: 'sn', n: '0' }, value: 'Hadiah baru', closest: () => shopRow });
+  updateGmShopDraft({ dataset: { a: 'sp', n: '0' }, value: '20', closest: () => shopRow });
+  gmSave();
+  eq('Input nama dan menit GM memperbarui draf/pratinjau serta benar-benar menyimpan shop', {
+    name: S.shop[0].name,
+    minutes: S.shop[0].minutes,
+    preview: shopPreview.textContent.includes('20'),
+    saved: draft === null
+  }, {
+    name: 'Hadiah baru',
+    minutes: 20,
+    preview: true,
+    saved: true
   });
 
   render();

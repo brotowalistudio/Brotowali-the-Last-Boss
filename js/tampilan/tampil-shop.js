@@ -60,7 +60,12 @@ function story(){
   if(P.hobbies.length)lines.push(tx('sy_hob')+': '+P.hobbies.map(h=>h.name).join(', '));
   if(P.learning.length)lines.push(tx('sy_learn')+': '+P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', '));
   if(P.skills.length)lines.push(tx('sy_skill')+': '+P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', '));
-  lines.push('',tx('sy_cons'),j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'),'');
+  lines.push('',tx('sy_cons'),j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
+  j.days.filter(x=>x.r).forEach(({i,r})=>{
+    const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
+    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
+  });
+  lines.push('');
   const chAktif=chapterAktif();
   if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+(chAktif.why?' — '+chAktif.why:''),'');
   if(Array.isArray(S.relik)&&S.relik.length)lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');

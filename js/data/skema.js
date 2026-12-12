@@ -267,7 +267,7 @@ function fix(raw){
       rawTautan={jenis:'relik',id:idc(q.relicId)};
     }
 
-    // Validasi khusus tipe monster: kesulitan, menit (kelipatan 5 dari 5-60 untuk semua Monster), dan state sesi fokus
+    // Validasi khusus Monster termasuk mode timer count-up serta timestamp aktif sesi.
     let monsterFields={};
     if(type==='monster'){
       const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
@@ -275,10 +275,16 @@ function fix(raw){
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
       const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes;
       let statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
-      const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,Math.round(q.sisaDetik)):0;
-      const waktuSelesai=statusSesi==='running'&&num(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0;
-      if(statusSesi==='running'&&waktuSelesai<=0)statusSesi='idle';
-      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,statusSesi};
+      const modeSesi=['countdown','countup'].includes(q.modeSesi)?q.modeSesi:'countdown';
+      const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,q.sisaDetik):0;
+      let waktuSelesai=modeSesi==='countdown'&&statusSesi==='running'&&num(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0;
+      let waktuMulai=modeSesi==='countup'&&statusSesi==='running'&&num(q.waktuMulai)&&q.waktuMulai>0?Math.round(q.waktuMulai):0;
+      if(statusSesi==='running'&&modeSesi==='countdown'&&waktuSelesai<=0)statusSesi='idle';
+      if(statusSesi==='running'&&modeSesi==='countup'&&waktuMulai<=0)statusSesi='paused';
+      if(statusSesi!=='running'){waktuSelesai=0;waktuMulai=0}
+      const menitSelesai=num(q.menitSelesai)&&q.menitSelesai>=0?Math.min(MAXN,Math.floor(q.menitSelesai)):undefined;
+      const koinSelesai=num(q.koinSelesai)&&q.koinSelesai>=0?cap(Math.round(q.koinSelesai)):undefined;
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai};
     }
 
     const canBonus=type==='mini'||type==='bos';
@@ -331,7 +337,7 @@ function fix(raw){
     delete cleanQ.chapterId;
     delete cleanQ.relikId;
     delete cleanQ.relicId;
-    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.statusSesi}
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai}
     delete cleanQ.difficulty;
     delete cleanQ.minutes;
 
@@ -423,7 +429,7 @@ function fix(raw){
   o.coinLog=arr(o.coinLog).filter(l=>isO(l)&&num(l.t)&&num(l.n)).map(l=>({t:l.t,n:Math.round(l.n),why:sl(l.why,260)})).slice(0,LOG_MAX);
   o.buyLog=arr(o.buyLog).filter(l=>isO(l)&&num(l.t)&&num(l.price)).map(l=>({t:l.t,sid:idc(l.sid),name:sl(l.name,80),price:cap(Math.max(0,Math.round(l.price)))})).slice(0,LOG_MAX);
   const dl={}, dlEntries=[];
-  if(isO(o.dayLog))for(const[k,v]of Object.entries(o.dayLog))if(dk(k)&&isO(v)&&Number.isInteger(v.t)&&Number.isInteger(v.d)&&v.t>0&&v.d>=0&&v.d<=v.t)dlEntries.push([k,{t:v.t,d:v.d}]);
+  if(isO(o.dayLog))for(const[k,v]of Object.entries(o.dayLog))if(dk(k)&&isO(v)&&Number.isInteger(v.t)&&Number.isInteger(v.d)&&v.t>=0&&v.d>=0&&v.d<=v.t)dlEntries.push([k,{t:v.t,d:v.d}]);
   dlEntries.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).slice(-730).forEach(([k,v])=>{dl[k]=v}); // simpan maksimal 730 hari terbaru (2 tahun) agar tidak tumbuh tanpa batas
   o.dayLog=dl;
   const ys={};

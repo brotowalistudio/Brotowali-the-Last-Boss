@@ -505,13 +505,16 @@ function payDaily(it){
   if(full)settleStreak(1);
 }
 // Membayar quest Monster tuntas sekali secara penuh (100% koin sesuai tingkat kesulitan) ke saldo aktif beserta ledger dan streak
-function payMonster(q){
+function payMonster(q,minutesOverride){
   if(!q||q.type!=='monster'||q.done!==true||q.paid)return;
   prosesKoinMenunggu();
-  const mnt=Number(q.menit!==undefined?q.menit:q.minutes)||15;
+  const rawMinutes=minutesOverride===undefined?Number(q.menit!==undefined?q.menit:q.minutes)||15:Number(minutesOverride);
+  const mnt=Number.isFinite(rawMinutes)?Math.max(0,Math.floor(rawMinutes)):0;
   const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   const dif=['easy','medium','hard'].includes(rawDif)?rawDif:'easy';
   const koin=Economy.koinMonster(mnt,dif);
+  q.menitSelesai=mnt;
+  q.koinSelesai=koin;
   q.paid=true;
   q.paidDay=today();
   const h=tEntry();
@@ -523,13 +526,28 @@ function payMonster(q){
   ECO().actDay=today();
   settleStreak(1);
 }
-// Memulai sesi fokus Monster, mengunci menit dan kesulitan jika belum terkunci, serta mengatur timer berjalan
-function mulaiMonster(id,menit,kesulitan){
+// Menghitung total detik aktif Monster dari deadline hitung mundur atau timestamp sesi hitung naik.
+function durasiAktifMonster(q,now=Date.now()){
+  if(!q||q.type!=='monster')return 0;
+  if(q.modeSesi==='countup'){
+    const accumulated=Math.max(0,Number(q.sisaDetik)||0);
+    const started=Number(q.waktuMulai)||0;
+    return accumulated+(q.statusSesi==='running'&&started>0?Math.max(0,(now-started)/1000):0);
+  }
+  const minutes=Number(q.menit!==undefined?q.menit:q.minutes),target=Number.isFinite(minutes)&&minutes>0?minutes*60:0;
+  const remaining=q.statusSesi==='running'&&Number(q.waktuSelesai)>0
+    ?Math.max(0,(Number(q.waktuSelesai)-now)/1000)
+    :q.statusSesi==='paused'?Math.max(0,Number(q.sisaDetik)||0):0;
+  return Math.max(0,target-Math.min(target,remaining));
+}
+// Memulai sesi hitung mundur atau hitung naik dan mengunci kesulitan serta durasi target bila dipilih.
+function mulaiMonster(id,menit,kesulitan,mode='countdown'){
   const q=typeof id==='object'&&id!==null?id:Q(id);
   if(!q||q.type!=='monster'||q.done===true||q.status==='selesai'||q.paid)return null;
   const R=defaultRules();
+  const modeSesi=mode==='countup'?'countup':'countdown';
   if(!isLocked(q)){
-    const rawMin=Number(menit!==undefined?menit:(q.menit!==undefined?q.menit:q.minutes));
+    const rawMin=Number(menit!==undefined&&menit!==null?menit:(q.menit!==undefined?q.menit:q.minutes));
     const validMin=R.monsterMinutes.includes(rawMin)?rawMin:(R.monsterMinutes.includes(Number(q.menit))?Number(q.menit):R.monsterDefaultMinutes);
     const rawDif=kesulitan!==undefined?kesulitan:(q.kesulitan!==undefined?q.kesulitan:q.difficulty);
     const validDif=R.monsterDifficulties.includes(rawDif)?rawDif:(R.monsterDifficulties.includes(q.kesulitan)?q.kesulitan:'easy');
@@ -539,31 +557,45 @@ function mulaiMonster(id,menit,kesulitan){
   const durasi=Number(q.menit!==undefined?q.menit:q.minutes)||R.monsterDefaultMinutes;
   q.isLocked=true;
   if(!q.mulaiKerja)q.mulaiKerja=today();
-  q.sisaDetik=Math.max(0,Math.round(durasi*60));
-  q.waktuSelesai=Date.now()+durasi*60000;
+  q.modeSesi=modeSesi;
+  q.sisaDetik=modeSesi==='countup'?0:Math.max(0,Math.round(durasi*60));
+  q.waktuMulai=modeSesi==='countup'?Date.now():0;
+  q.waktuSelesai=modeSesi==='countdown'?Date.now()+durasi*60000:0;
   q.statusSesi='running';
   return q;
 }
-// Menjeda sesi fokus Monster yang sedang berjalan dengan menyimpan sisaDetik dan mereset waktuSelesai
+// Menjeda sesi dan menyimpan detik akumulasi untuk hitung naik atau sisa waktu untuk hitung mundur.
 function jedaMonster(id){
   const q=typeof id==='object'&&id!==null?id:Q(id);
   if(!q||q.type!=='monster')return null;
   if(q.statusSesi==='running'){
-    const sisaMs=Number(q.waktuSelesai)>0?Math.max(0,Number(q.waktuSelesai)-Date.now()):(Number(q.sisaDetik)||0)*1000;
-    q.sisaDetik=Math.max(0,Math.ceil(sisaMs/1000));
+    if(q.modeSesi==='countup'){
+      const started=Number(q.waktuMulai)||0;
+      q.sisaDetik=Math.min(MAXN,Math.max(0,(Number(q.sisaDetik)||0)+(started>0?Math.max(0,(Date.now()-started)/1000):0)));
+      q.waktuMulai=0;
+    }else{
+      const sisaMs=Number(q.waktuSelesai)>0?Math.max(0,Number(q.waktuSelesai)-Date.now()):(Number(q.sisaDetik)||0)*1000;
+      q.sisaDetik=Math.max(0,sisaMs/1000);
+    }
     q.waktuSelesai=0;
     q.statusSesi='paused';
   }
   return q;
 }
-// Melanjutkan sesi fokus Monster yang dijeda dari sisaDetik tersimpan dengan menghitung waktuSelesai baru
+// Melanjutkan sesi hitung naik dari timestamp baru atau hitung mundur dari deadline baru.
 function lanjutkanMonster(id){
   const q=typeof id==='object'&&id!==null?id:Q(id);
   if(!q||q.type!=='monster'||q.done===true||q.status==='selesai')return null;
   if(q.statusSesi==='paused'){
     const sisa=Math.max(0,Number(q.sisaDetik)||0);
     q.sisaDetik=sisa;
-    q.waktuSelesai=Date.now()+sisa*1000;
+    if(q.modeSesi==='countup'){
+      q.waktuMulai=Date.now();
+      q.waktuSelesai=0;
+    }else{
+      q.waktuMulai=0;
+      q.waktuSelesai=Date.now()+sisa*1000;
+    }
     q.statusSesi='running';
   }
   return q;
@@ -577,17 +609,18 @@ function lanjutNantiMonster(id){
   if(typeof tutupLayarFokus==='function')tutupLayarFokus();
   return q;
 }
-// Menyelesaikan sesi fokus Monster, membayar koin sekali, memperbarui progres induk hingga akar, dan memanggil Pet.markProud()
-function selesaikanMonster(id){
+// Menyelesaikan sesi fokus Monster dan membayar penuh atau berdasarkan menit aktif yang dibulatkan ke bawah.
+function selesaikanMonster(id,minutesOverride){
   const q=typeof id==='object'&&id!==null?id:Q(id);
   if(!q||q.type!=='monster')return null;
   q.sisaDetik=0;
+  q.waktuMulai=0;
   q.waktuSelesai=0;
   q.statusSesi='idle';
   q.done=true;
   q.isLocked=true;
   if(!q.mulaiKerja)q.mulaiKerja=today();
-  payMonster(q);
+  payMonster(q,minutesOverride);
   syncAll(q);
   if(!q.doneAt)q.doneAt=Date.now();
   if(!q.selesai)q.selesai=today();
@@ -772,8 +805,30 @@ function resetUI(){
   resetPhotoUrls();clearTimeout(qSearchTimer);clearTimeout(nSearchTimer);qSearchTimer=0;nSearchTimer=0;
   open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
+// Memperbarui draf nama/menit hadiah dan pratinjau harga tanpa merender ulang input yang sedang diketik.
+function updateGmShopDraft(el){
+  if(!draft||!Array.isArray(draft.shop)||locked())return;
+  const index=Number(el.dataset.n),item=draft.shop[index];
+  if(!Number.isInteger(index)||!item)return;
+  if(el.dataset.a==='sn'){
+    item.name=el.value;
+    return;
+  }
+  if(el.dataset.a!=='sp')return;
+  item.minutes=el.value;
+  const R=defaultRules(),raw=Number(item.minutes),minutes=Math.round(raw),kurs=clampN(Math.round(+draft.kurs)||ECO().kursGM,R.minKurs,R.maxKurs);
+  const valid=String(item.minutes).trim()!==''&&Number.isInteger(raw)&&minutes>=1&&minutes<=R.maxShopMinutes;
+  const price=valid?Economy.hargaItemShop(minutes,kurs,0).hargaDasar:0;
+  const preview=el.closest('.gmr')?.querySelector('[data-shop-preview]');
+  if(preview)preview.textContent=valid?`${tx('s_min',minutes)} · ${tx('s_price',price)}`:'';
+}
 // Memvalidasi dan menyimpan pengaturan GM langsung dengan kunci 14 hari tanpa pendingGmConfig
 function gmSave(){
+  if(!draft||!Array.isArray(draft.shop))return;
+  document.querySelectorAll('.gmr [data-a="sn"],.gmr [data-a="sp"]').forEach(el=>{
+    const item=draft.shop[Number(el.dataset.n)];
+    if(item)item[el.dataset.a==='sn'?'name':'minutes']=el.value;
+  });
   const R=defaultRules();
   const bad=v=>{const n=Number(v);return String(v??'').trim()===''||!Number.isInteger(n)||n<1||n>R.maxShopMinutes};
   if(draft.shop.some(x=>!x.name.trim())){toast(tx('gm_noname'));return}

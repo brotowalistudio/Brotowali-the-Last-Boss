@@ -5,7 +5,7 @@ document.addEventListener('click',e=>{
   if(d.a==='reloadApp'){location.reload();return}
   if(bootFailed){if(d.a==='retrydb')boot();return}
   switch(d.a){
-    case 'retrySave':save();break;
+    case 'retrySave':retrySave();break;
     case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
     case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
@@ -50,6 +50,12 @@ document.addEventListener('click',e=>{
     case 'mpmin':{pickMin=Number(d.m)||25;document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mgo':{closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
+    case 'mfree':{closeD();if(mulaiMonster(d.q,null,pickDif,'countup')){fokusMonsterId=d.q;save();render()}break}
+    case 'mfinish':{
+      if(!q||q.type!=='monster'||!['running','paused'].includes(q.statusSesi))break;
+      const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>selesaikanDanTampilkan(q.id,minutes);
+      if(minutes<1)askConfirm(tx('pomo_finish_short'),finish,tx('pomo_finish_now'));else finish();
+      break}
     case 'mresume':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'){lanjutkanMonster(q.id);fokusMonsterId=q.id;save();render()}break;
     case 'mpause':if(q&&q.type==='monster'){jedaMonster(q.id);save();render()}break;
     case 'mlater':if(q&&q.type==='monster'){lanjutNantiMonster(q.id);save();render()}break;
@@ -218,6 +224,7 @@ document.addEventListener('change',e=>{
 
 document.addEventListener('input',e=>{
   const el=e.target, d=el.dataset;
+  if(d.a==='sn'||d.a==='sp'){updateGmShopDraft(el);return}
   if(!d.themeColor)return;
   syncThemeColor(el,false);
 });

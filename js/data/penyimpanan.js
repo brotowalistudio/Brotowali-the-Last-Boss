@@ -46,11 +46,17 @@ function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
   updateStorageAlert();
   console.error('BTLB storage/migration failure',error);
   toast(tx('savefail'))}
-function save(){
-  if(!storageReady||importing||bootFailed||storageFailed||appOutdated)return;
+function save(forceRetry=false){
+  if(!storageReady||importing||bootFailed||appOutdated||((storageFailed||saveFailed)&&!(forceRetry&&storageFailureType==='state')))return;
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
   queueWrite(()=>BTLBDB.putState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure)}
+
+// Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
+function retrySave(){
+  clearTimeout(stT);stT=0;
+  save(true);
+}
 
 let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
 function saveSoon(){if(appOutdated)return;clearTimeout(stT);stT=setTimeout(()=>{stT=0;save()},300)}
@@ -100,6 +106,17 @@ function allPhotoIds(s){
   (s.notes||[]).forEach(n=>itemPhotoIds(n).forEach(id=>set.add(id)));
   (s.relik||[]).forEach(r=>itemPhotoIds(r).forEach(id=>set.add(id)));
   return set}
+async function updateDataSize(){
+  const el=$('#data-size');if(!el)return;
+  try{
+    const stateBytes=new Blob([JSON.stringify(S)]).size;
+    const photos=await Promise.all([...allPhotoIds(S)].map(id=>BTLBDB.getPhoto(id)));
+    const photoBytes=photos.reduce((sum,blob)=>sum+(blob instanceof Blob?blob.size:0),0);
+    if($('#data-size')===el)el.textContent=tx('d_sz',((stateBytes+photoBytes)/1024).toFixed(1));
+  }catch(error){
+    if($('#data-size')===el)el.textContent=tx('d_sz_fail');
+    console.error('BTLB data size estimate failed',error)}
+}
 function blobBase64(blob){return new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onload=()=>{const result=String(reader.result||''),i=result.indexOf(',');if(i<0)reject(new Error('Invalid photo data'));else resolve(result.slice(i+1))};

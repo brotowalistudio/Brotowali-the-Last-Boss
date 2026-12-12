@@ -66,7 +66,7 @@ function render(){
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession()}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string hitung mundur MM:SS
+// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
 function fmtMMSS(sec){
   const s=Math.max(0,Math.ceil(Number(sec)||0));
   return pad(Math.floor(s/60))+':'+pad(s%60);
@@ -75,11 +75,11 @@ function fmtMMSS(sec){
 function vMonsterActionRow(m){
   const done=typeof m.done==='boolean'?m.done:m.status==='selesai';
   if(done){
-    const mnt=Number(m.menit!==undefined?m.menit:m.minutes)||15;
+    const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(Number(m.menit!==undefined?m.menit:m.minutes)||15);
     return `<div class="mrow"><span class="mrow-t dn">${esc(m.title)}</span><small class="tg">${mnt}${tx('d_min')}</small></div>`;
   }
   const paused=m.statusSesi==='paused';
-  const rem=paused?`<small class="tg">${tx('m_paused_rem',fmtMMSS(m.sisaDetik||0))}</small>`:'';
+  const rem=paused?`<small class="tg">${tx(m.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(m.sisaDetik||0))}</small>`:'';
   const btn=paused
     ?`<button type="button" class="b s p" data-a="mresume" data-q="${m.id}">${tx('m_resume')}</button>`
     :`<button type="button" class="b s p" data-a="mstart" data-q="${m.id}">${tx('m_start')}</button>`;
@@ -138,12 +138,12 @@ function tutupLayarFokus(){
   if(ov){ov.hidden=true;ov.innerHTML=''}
   document.body.classList.remove('pomo-lock');
 }
-// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
-function selesaikanDanTampilkan(id){
+// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
+function selesaikanDanTampilkan(id,minutesOverride){
   const q=Q(id);
   if(!q||q.type!=='monster')return;
   const coinsBefore=S.coins;
-  selesaikanMonster(id);
+  selesaikanMonster(id,minutesOverride);
   tutupLayarFokus();
   evaluasiBonusMenunggu();
   save();render();askNext();
@@ -157,23 +157,27 @@ function selesaikanDanTampilkan(id){
     toast(msg);
   }
 }
-// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
+// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
 function tickPomoOverlay(){
   if(!fokusMonsterId)return;
   const q=Q(fokusMonsterId);
   if(!q||q.done||q.status==='selesai'){tutupLayarFokus();return}
   if(q.statusSesi==='running'){
+    const el=$('#pomo-time');
+    if(q.modeSesi==='countup'){
+      if(el)el.textContent=fmtMMSS(Math.floor(durasiAktifMonster(q)));
+      return;
+    }
     const sisaMs=Number(q.waktuSelesai)-Date.now();
     if(sisaMs<=0){selesaikanDanTampilkan(q.id);return}
-    const el=$('#pomo-time');
     if(el)el.textContent=fmtMMSS(Math.ceil(sisaMs/1000));
   }
 }
-// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
+// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
 function syncPomoSession(){
   const runningQ=S.quests.find(q=>q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='running');
   if(runningQ){
-    if(Date.now()>=Number(runningQ.waktuSelesai)){
+    if(runningQ.modeSesi!=='countup'&&Date.now()>=Number(runningQ.waktuSelesai)){
       selesaikanDanTampilkan(runningQ.id);
       return;
     }
@@ -187,18 +191,23 @@ function syncPomoSession(){
     return;
   }
   const isRun=q.statusSesi==='running';
-  const sisa=isRun?Math.max(0,Math.ceil((Number(q.waktuSelesai)-Date.now())/1000)):Math.max(0,Number(q.sisaDetik)||0);
-  if(isRun&&sisa<=0){selesaikanDanTampilkan(q.id);return}
+  const isCountup=q.modeSesi==='countup';
+  const elapsed=isCountup?durasiAktifMonster(q):0;
+  const sisa=isCountup
+    ?Math.floor(elapsed)
+    :isRun?Math.max(0,Math.ceil((Number(q.waktuSelesai)-Date.now())/1000)):Math.max(0,Number(q.sisaDetik)||0);
+  if(isRun&&!isCountup&&sisa<=0){selesaikanDanTampilkan(q.id);return}
   const dif=q.kesulitan||q.difficulty||'easy';
   const difKey='df_s_'+( ['easy','medium','hard'].includes(dif)?dif:'easy' );
   document.body.classList.add('pomo-lock');
   ov.hidden=false;
   ov.innerHTML=`<div class="pomo-box">
-    <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
+    <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${isCountup?`<span class="t">${tx('pomo_countup')}</span>`:''}${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
     <h2 class="pomo-title">${esc(q.title)}</h2>
     <div class="pomo-time" id="pomo-time" aria-live="off">${fmtMMSS(sisa)}</div>
     <div class="pomo-acts">
       <button type="button" class="b p pomo-btn" data-a="${isRun?'mpause':'mresume'}" data-q="${q.id}">${tx(isRun?'pomo_pause':'pomo_resume')}</button>
+      <button type="button" class="b pomo-btn" data-a="mfinish" data-q="${q.id}">${tx('pomo_finish_now')}</button>
       <button type="button" class="b pomo-btn" data-a="mlater" data-q="${q.id}">${tx('pomo_later')}</button>
     </div>
   </div>`;

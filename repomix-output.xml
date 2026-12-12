@@ -90,23 +90,6 @@ function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} //
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
 </file>
 
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
-⋮----
-// Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
-</file>
-
 <file path="js/inti/db.js">
 /* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
 ⋮----
@@ -350,6 +333,23 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
+⋮----
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+</file>
+
 <file path="js/tampilan/tampil-profil.js">
 // @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
 // Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
@@ -424,9 +424,12 @@ function queueWrite(write)
 function updateStorageAlert()
 function clearStorageFailure(type)
 function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
-function save()
+function save(forceRetry=false)
 ⋮----
 rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
+⋮----
+// Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
+function retrySave()
 ⋮----
 let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
 function saveSoon()
@@ -438,6 +441,7 @@ function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca l
 ⋮----
 function itemPhotoIds(item)
 function allPhotoIds(s)
+async function updateDataSize()
 function blobBase64(blob)
 ⋮----
 reader.onload=()=>
@@ -475,34 +479,6 @@ image.onerror=()=>
 function trackAdded(id)
 async function onPhotoFile(input)
 function detachPhoto(slot,id)
-</file>
-
-<file path="js/tampilan/tampil-setelan.js">
-// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
-// Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
-function vSettings()
-⋮----
-const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>
-⋮----
-/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
-⋮----
-const rgb=h=>
-const hex=a=>
-const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
-const lum=h=>
-function applyTheme()
-⋮----
-const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
-⋮----
-/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
-// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
-function askNext()
-⋮----
-$('#dlg').oncancel=e=>
-⋮----
-$('#rf').onsubmit=e=>
-⋮----
-/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
 </file>
 
 <file path="js/ekonomi/economy.js">
@@ -585,6 +561,35 @@ function simulasiMingguan(profil)
 function simulasiAmbangRL(profil, opsi = {})
 ⋮----
 function _ping()
+</file>
+
+<file path="js/tampilan/tampil-setelan.js">
+// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
+// Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
+function vSettings()
+⋮----
+const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>
+⋮----
+/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
+⋮----
+const rgb=h=>
+const hex=a=>
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
+const lum=h=>
+// Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
+function applyTheme()
+⋮----
+const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
+⋮----
+/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
+function askNext()
+⋮----
+$('#dlg').oncancel=e=>
+⋮----
+$('#rf').onsubmit=e=>
+⋮----
+/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
 </file>
 
 <file path="js/data/import/cadangan.js">
@@ -680,7 +685,7 @@ if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.
 ⋮----
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string hitung mundur MM:SS
+// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
 function fmtMMSS(sec)
 // Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
 function vMonsterActionRow(m)
@@ -695,14 +700,66 @@ async function acquireWakeLock()
 function releaseWakeLock()
 // Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
 function tutupLayarFokus()
-// Menyelesaikan Monster fokus yang waktunya habis, menyimpan state, dan menampilkan ringkasan perolehan koin
-function selesaikanDanTampilkan(id)
-// Memperbarui angka hitung mundur di overlay fokus dan memicu penyelesaian otomatis saat waktu habis
+// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
+function selesaikanDanTampilkan(id,minutesOverride)
+// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
 function tickPomoOverlay()
-// Memeriksa sesi Monster berjalan setelah render/buka ulang aplikasi dan merender overlay fokus bila aktif
+// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
 function syncPomoSession()
 ⋮----
 /* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
+</file>
+
+<file path="js/tampilan/tampil-quest.js">
+// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
+function lbRead()
+function fsClear()
+function fsShow(o)
+function fsPop()
+⋮----
+const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
+function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
+function fsRead()
+function vFsLabos()
+// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
+const fsAuto=()=>
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
+function openQ(q,pre)
+// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
+function vFsQuest()
+⋮----
+const opt=(o,cur)=>
+⋮----
+// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
+function fsSubmit(e)
+function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
+⋮----
+// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
+const currentNavId=()=>
+// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
+function openMonsterStartModal(q)
+// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
+function vQList()
+⋮----
+const cards=L=>
+⋮----
+// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
+function vQuestDetail(q)
+⋮----
+// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
+function vQuest()
+⋮----
+// Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+function hitungInfoMonsterWadah(daftarMonster)
+⋮----
+// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
+function vCard(q,ecoInfo)
+⋮----
+// Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
+function vBody(q)
+⋮----
+const row=(it,k)=>
 </file>
 
 <file path="js/data/skema.js">
@@ -767,7 +824,7 @@ o.labos=isO(o.labos)&&s(o.labos.title).trim()?lbx(o.labos):null; // maksimal 1 L
 ⋮----
 // Ekstraksi tautan v2 atau migrasi dari properti lama (linkedToLabos / chapterId / relikId)
 ⋮----
-// Validasi khusus tipe monster: kesulitan, menit (kelipatan 5 dari 5-60 untuk semua Monster), dan state sesi fokus
+// Validasi khusus Monster termasuk mode timer count-up serta timestamp aktif sesi.
 ⋮----
 isLocked:type!=='daily'&&(q.isLocked===true||status==='berjalan'||status==='selesai'||(type==='monster'&&(monsterFields.statusSesi!=='idle'||Boolean(q.doneAt)||q.done===true||q.paid===true))), // quest lama yang sudah jalan atau monster yang pernah dimulai ikut terkunci
 ⋮----
@@ -803,62 +860,17 @@ const kg=v=>
 const shp=a=>
 </file>
 
-<file path="js/tampilan/tampil-quest.js">
-// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
-function lbRead()
-function fsClear()
-function fsShow(o)
-function fsPop()
-⋮----
-const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
-function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
-// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
-function fsRead()
-function vFsLabos()
-// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
-const fsAuto=()=>
-// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
-function openQ(q,pre)
-// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
-function vFsQuest()
-⋮----
-const opt=(o,cur)=>
-⋮----
-// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
-function fsSubmit(e)
-function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
-⋮----
-// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
-const currentNavId=()=>
-// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
-function openMonsterStartModal(q)
-// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
-function vQList()
-⋮----
-const cards=L=>
-⋮----
-// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
-function vQuestDetail(q)
-⋮----
-// Merender tampilan utama tab Quest dengan 6 tombol filter dan kotak pencarian
-function vQuest()
-⋮----
-// Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
-function hitungInfoMonsterWadah(daftarMonster)
-⋮----
-// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
-function vCard(q,ecoInfo)
-⋮----
-// Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
-function vBody(q)
-⋮----
-const row=(it,k)=>
+<file path="js/bahasa/lang.js">
+// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/logika/aksi.js">
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
 ⋮----
 case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+⋮----
+const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
 ⋮----
 if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
 ⋮----
@@ -869,16 +881,12 @@ const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebV
 ⋮----
 i.onchange=async()=>
 ⋮----
-if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
+// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+function syncThemeColor(el,finalize)
 ⋮----
 /* ===== 14. JALANKAN ===== */
 ⋮----
 if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
-<file path="js/bahasa/lang.js">
-// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
-/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/logika/mesin.js">
@@ -977,17 +985,19 @@ function settleStreak(late)
 // Membayar item Daily Quest dengan nilai otomatis 20 koin (prioritas ★) atau 1 koin (non-prioritas) tanpa batas harian non-prioritas
 function payDaily(it)
 // Membayar quest Monster tuntas sekali secara penuh (100% koin sesuai tingkat kesulitan) ke saldo aktif beserta ledger dan streak
-function payMonster(q)
-// Memulai sesi fokus Monster, mengunci menit dan kesulitan jika belum terkunci, serta mengatur timer berjalan
-function mulaiMonster(id,menit,kesulitan)
-// Menjeda sesi fokus Monster yang sedang berjalan dengan menyimpan sisaDetik dan mereset waktuSelesai
+function payMonster(q,minutesOverride)
+// Menghitung total detik aktif Monster dari deadline hitung mundur atau timestamp sesi hitung naik.
+function durasiAktifMonster(q,now=Date.now())
+// Memulai sesi hitung mundur atau hitung naik dan mengunci kesulitan serta durasi target bila dipilih.
+function mulaiMonster(id,menit,kesulitan,mode='countdown')
+// Menjeda sesi dan menyimpan detik akumulasi untuk hitung naik atau sisa waktu untuk hitung mundur.
 function jedaMonster(id)
-// Melanjutkan sesi fokus Monster yang dijeda dari sisaDetik tersimpan dengan menghitung waktuSelesai baru
+// Melanjutkan sesi hitung naik dari timestamp baru atau hitung mundur dari deadline baru.
 function lanjutkanMonster(id)
 // Menjeda sesi jika berjalan lalu menutup layar fokus aktif tanpa menandai Monster selesai atau mencairkan koin
 function lanjutNantiMonster(id)
-// Menyelesaikan sesi fokus Monster, membayar koin sekali, memperbarui progres induk hingga akar, dan memanggil Pet.markProud()
-function selesaikanMonster(id)
+// Menyelesaikan sesi fokus Monster dan membayar penuh atau berdasarkan menit aktif yang dibulatkan ke bawah.
+function selesaikanMonster(id,minutesOverride)
 // Mengevaluasi dan mencairkan dividen Bos lewat Economy.cekBonus dan Economy.dividenBos
 function payBosDiv(p)
 // Mengevaluasi dan mencairkan bonus Mini Bos jika seluruh syarat Economy.cekBonus terpenuhi
@@ -1034,6 +1044,8 @@ function resetUI()
 ⋮----
 open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
+// Memperbarui draf nama/menit hadiah dan pratinjau harga tanpa merender ulang input yang sedang diketik.
+function updateGmShopDraft(el)
 // Memvalidasi dan menyimpan pengaturan GM langsung dengan kunci 14 hari tanpa pendingGmConfig
 function gmSave()
 ⋮----

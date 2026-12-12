@@ -145,17 +145,21 @@ function fsSubmit(e){
     v.kesulitan=q.kesulitan!==undefined?q.kesulitan:(q.difficulty||'easy');
     v.sisaDetik=Number(q.sisaDetik)||0;
     v.waktuSelesai=Number(q.waktuSelesai)||0;
+    v.waktuMulai=Number(q.waktuMulai)||0;
     v.statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
+    v.modeSesi=['countdown','countup'].includes(q.modeSesi)?q.modeSesi:'countdown';
+    if(Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0)v.menitSelesai=q.menitSelesai;
+    if(Number.isInteger(q.koinSelesai)&&q.koinSelesai>=0)v.koinSelesai=q.koinSelesai;
   }
   const was=isNew?'belum':q.status, oldType=isNew?v.type:q.type, oldP=isNew?null:q.parentId; let t=q;
   if(isNew){
     t={id:uid(),items:[],aturanLama:false,...v};
-    if(t.type==='monster'){t.menit=15;t.kesulitan='easy';t.sisaDetik=0;t.waktuSelesai=0;t.statusSesi='idle';t.done=t.status==='selesai';t.paid=false}
+    if(t.type==='monster'){t.menit=15;t.kesulitan='easy';t.sisaDetik=0;t.waktuSelesai=0;t.waktuMulai=0;t.statusSesi='idle';t.modeSesi='countdown';t.done=t.status==='selesai';t.paid=false}
     S.quests.unshift(t);
   }else{
     if(oldType!==v.type)anakDari(q.id).forEach(k=>{if(!bolehBerisi(v.type,k.type))k.parentId=null});
     Object.assign(q,v);
-    if(t.type!=='monster'){delete t.menit;delete t.kesulitan;delete t.sisaDetik;delete t.waktuSelesai;delete t.statusSesi;delete t.minutes;delete t.difficulty;delete t.done;delete t.paid;delete t.legacy}
+    if(t.type!=='monster'){delete t.menit;delete t.kesulitan;delete t.sisaDetik;delete t.waktuSelesai;delete t.waktuMulai;delete t.statusSesi;delete t.modeSesi;delete t.menitSelesai;delete t.koinSelesai;delete t.minutes;delete t.difficulty;delete t.done;delete t.paid;delete t.legacy}
     else if(!monsterLocked){t.done=t.status==='selesai';if(typeof t.paid!=='boolean')t.paid=false;if(!t.statusSesi)t.statusSesi='idle';if(!Number.isFinite(t.sisaDetik))t.sisaDetik=0;if(!Number.isFinite(t.waktuSelesai))t.waktuSelesai=0}
     if(t.type!=='mini')t.aturanLama=false;
   }
@@ -213,7 +217,7 @@ function openMonsterStartModal(q){
     <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
     <label>${tx('m_pick_dif')}</label>
     <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
-    <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button></div>
+    <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button></div>
   </div>`;
   showD();
 }
@@ -295,15 +299,15 @@ function vQuest(){
 function hitungInfoMonsterWadah(daftarMonster){
   const map=new Map();
   if(!Array.isArray(daftarMonster)||!daftarMonster.length)return map;
-  const payload=daftarMonster.map(m=>{const mnt=m.menit!==undefined?m.menit:(m.minutes||15);const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
+  const payload=daftarMonster.map(m=>{const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(m.menit!==undefined?m.menit:(m.minutes||15));const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
   const hasEco=typeof Economy!=='undefined'&&Economy&&typeof Economy.tentukanPengali==='function';
   const hasil=hasEco?Economy.tentukanPengali(payload):payload;
   hasil.forEach((item,idx)=>{
     const asal=daftarMonster[idx]||item;
-    const mnt=Number(asal.menit!==undefined?asal.menit:asal.minutes)||15;
+    const mnt=Number.isInteger(asal.menitSelesai)&&asal.menitSelesai>=0?asal.menitSelesai:(Number(asal.menit!==undefined?asal.menit:asal.minutes)||15);
     const dif=asal.kesulitan!==undefined?asal.kesulitan:(asal.difficulty||'easy');
     const multVal=Number.isFinite(item.pengali)?item.pengali:(Number.isFinite(item.multiplier)?item.multiplier:(dif==='hard'?2:(dif==='medium'?1.5:1)));
-    const koinVal=Number.isFinite(item.koin)?item.koin:(typeof Economy!=='undefined'&&Economy&&typeof Economy.koinMonster==='function'?Economy.koinMonster(mnt,dif):Math.round(mnt*multVal));
+    const koinVal=Number.isFinite(asal.koinSelesai)?asal.koinSelesai:(Number.isFinite(item.koin)?item.koin:(typeof Economy!=='undefined'&&Economy&&typeof Economy.koinMonster==='function'?Economy.koinMonster(mnt,dif):Math.round(mnt*multVal)));
     if(asal.id)map.set(asal.id,{pengali:multVal,koin:koinVal});
   });
   return map;
@@ -314,12 +318,13 @@ function vCard(q,ecoInfo){
   if(q.type==='monster'){
     const done=typeof q.done==='boolean'?q.done:q.status==='selesai';
     const paused=!done&&q.statusSesi==='paused';
-    const mnt=Number(q.menit!==undefined?q.menit:q.minutes)||15;
+    const targetMinutes=Number(q.menit!==undefined?q.menit:q.minutes)||15;
+    const mnt=done&&Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0?q.menitSelesai:targetMinutes;
     const info=done?((ecoInfo&&ecoInfo.get(q.id))||hitungInfoMonsterWadah([q]).get(q.id)||{pengali:1,koin:15}):null;
     const actBtn=done
       ?`<small class="tg">${mnt}${tx('d_min')} · +${info.koin}</small>`
       :(paused
-        ?`<small class="tg">${tx('m_paused_rem',fmtMMSS(q.sisaDetik||0))}</small><button type="button" class="b s p" data-a="mresume" data-q="${q.id}">${tx('m_resume')}</button>`
+        ?`<small class="tg">${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}</small><button type="button" class="b s p" data-a="mresume" data-q="${q.id}">${tx('m_resume')}</button>`
         :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}">${tx('m_start')}</button>`);
     return `<article class="c mcard">
       <div class="row mcard-row">

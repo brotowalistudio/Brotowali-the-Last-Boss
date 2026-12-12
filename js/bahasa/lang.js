@@ -140,6 +140,7 @@ sy_learn::Sedang dipelajari::Currently learning
 sy_skill::Keahlian::Skills
 sy_cons::KONSISTENSI DAILY QUEST::DAILY QUEST CONSISTENCY
 sy_cons1::{0}% ({1} dari {2} item selesai dalam {3} hari tercatat)::{0}% ({1} of {2} items done over {3} recorded days)
+sy_cons_day::- {0}: {1}/{2} item selesai ({3}%)::- {0}: {1}/{2} items completed ({3}%)
 sy_norec::Belum ada rekaman bulan ini::No records this month
 sy_bos::BOS DITAKLUKKAN::BOSSES DEFEATED
 sy_bos1::- {0} ({1}). Mini Bos: {2}. Refleksi: {3}::- {0} ({1}). Mini Bosses: {2}. Reflection: {3}
@@ -258,18 +259,18 @@ gm_conf::Setelah disimpan, aturan terkunci {0} hari. Lanjutkan?::Once saved, the
 gm_saved::Aturan disimpan::Rules saved
 gm_locked::Aturan masih terkunci::Rules are still locked
 d_t::Cadangan data::Data backup
-d_n::Semua data tersimpan di browser ini. Ekspor untuk cadangan atau pindah perangkat.::All data is stored in this browser. Export to back up or move devices.
+d_n::Semua data tersimpan di perangkat ini. Ekspor untuk cadangan atau pindah perangkat.::All data is stored on this device. Export to back up or move devices.
 d_exp::Ekspor data::Export data
 d_exp_sh::Unduhan langsung tidak didukung; membuka menu berbagi...::Direct download unsupported; opening share menu...
 d_exp_cp::Unduhan langsung tidak didukung; JSON disalin ke papan klip::Direct download unsupported; JSON copied to clipboard
 d_bkfail::Cadangan foto tidak lengkap atau gagal diproses. Periksa penyimpanan lalu coba lagi.::Photo backup is incomplete or could not be processed. Check storage and try again.
-db_failed::Penyimpanan lokal tidak dapat dibaca. Data lama tidak akan ditimpa. Periksa izin/ruang penyimpanan browser, lalu coba lagi.::Local storage could not be read. Existing data will not be overwritten. Check browser storage permissions/space, then retry.
+db_failed::Penyimpanan perangkat tidak dapat dibaca. Data lama tidak akan ditimpa. Periksa izin atau ruang penyimpanan perangkat, lalu coba lagi.::Device storage could not be read. Existing data will not be overwritten. Check device storage permissions or available space, then retry.
 db_title::Data belum dapat dibuka::Data could not be opened
 db_retry::Coba lagi::Retry
 db_wait::Menyimpan data impor secara aman…::Saving imported data safely…
-save_recovery::Perubahan terbaru belum tersimpan. Periksa ruang penyimpanan browser. Data masih tersedia di layar; coba simpan lagi atau ekspor cadangan sebelum menutup halaman.::Recent changes have not been saved. Check browser storage space. The data is still available on screen; retry saving or export a backup before closing the page.
+save_recovery::Perubahan terbaru belum tersimpan. Periksa ruang penyimpanan perangkat. Data masih tersedia di layar; coba simpan lagi atau ekspor cadangan sebelum menutup aplikasi.::Recent changes have not been saved. Check the device's available storage. Your data is still available on screen; try saving again or export a backup before closing the app.
 save_retry::Coba simpan lagi::Retry save
-photo_storage_recovery::Penyimpanan foto gagal. Periksa ruang browser, lalu pilih ulang foto yang gagal diunggah.::Photo storage failed. Check browser storage space, then select the failed photo again.
+photo_storage_recovery::Penyimpanan foto gagal. Periksa ruang penyimpanan perangkat, lalu pilih ulang foto yang gagal disimpan.::Photo storage failed. Check the device's available storage, then select the photo that failed to save again.
 d_imp::Impor data::Import data
 d_pj::Tempel JSON::Paste JSON
 d_pjh::Tempel teks cadangan JSON di sini::Paste JSON backup text here
@@ -506,11 +507,16 @@ m_pick_sub::Pilih durasi dan kesulitan sebelum timer dimulai.::Choose duration a
 m_pick_min::Durasi fokus::Focus duration
 m_pick_dif::Tingkat kesulitan::Difficulty
 m_pick_go::Mulai Fokus::Start Focus
+m_pick_free_start::Langsung Mulai::Start Without a Timer
 f_monster_later::Durasi dan tingkat kesulitan dipilih saat sesi fokus dimulai.::Duration and difficulty are chosen when starting a focus session.
 pomo_pause::Jeda::Pause
 pomo_resume::Lanjut::Resume
 pomo_later::Lanjut Nanti::Continue Later
 pomo_paused_lbl::Dijeda::Paused
+pomo_countup::Stopwatch::Stopwatch
+pomo_finish_now::Langsung Selesai::Finish Now
+pomo_finish_short::Durasi aktif belum mencapai 1 menit, jadi koin yang didapat 0. Tetap selesaikan Monster ini?::Active time is under 1 minute, so no coins will be earned. Finish this Monster anyway?
+m_paused_elapsed::Waktu aktif {0}::Active time {0}
 pomo_done::Sesi fokus selesai! +{0} koin::Focus session complete! +{0} coins
 pomo_done_title::Sesi Selesai!::Session Complete!
 pomo_ok::Mantap::Awesome
