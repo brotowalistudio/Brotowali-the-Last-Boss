@@ -128,7 +128,8 @@ dialog h2{margin-top:0}
 .pet-sprite[data-expression="sleep"] .expr-sleep,
 .pet-sprite[data-expression="pet"] .expr-pet,
 .pet-sprite[data-expression="care"] .expr-care{display:inline}
-.pet-sprite[data-expression="care"] #pet-cheeks{opacity:.75}
+.pet-sprite[data-expression="focus"] #pet-cheeks{opacity:0}
+.pet-sprite[data-expression="care"] #pet-cheeks{opacity:.2}
 .pet-sprite[data-expression="sleep"] #pet-cheeks{opacity:.42}
 .pet-sprite[data-expression="proud"] #pet-cheeks,
 .pet-sprite[data-expression="pet"] #pet-cheeks{opacity:.95}
@@ -457,6 +458,9 @@ body.pomo-lock{overflow:hidden}
 .pomo-ov{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto}
 .pomo-ov[hidden]{display:none}
 .pomo-box{width:min(460px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pomo-pet{width:112px;height:82px;flex:none;margin:-8px 0 -12px;padding:0;border:0;border-radius:12px;background:transparent;cursor:pointer}
+.pomo-pet .pet-sprite{width:100%;height:100%;max-width:none;margin:0}
+.pomo-pet:focus-visible{outline:2px solid var(--pri);outline-offset:3px}
 .pomo-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .pomo-title{margin:0;font-size:clamp(1.2rem,5vw,1.65rem);overflow-wrap:anywhere;max-width:100%}
 .pomo-time{font-size:clamp(3.2rem,18vw,5.4rem);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.03em;line-height:1.05;color:var(--pri)}

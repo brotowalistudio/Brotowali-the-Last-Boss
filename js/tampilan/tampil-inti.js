@@ -137,6 +137,7 @@ function tutupLayarFokus(){
   const ov=$('#pomo-ov');
   if(ov){ov.hidden=true;ov.innerHTML=''}
   document.body.classList.remove('pomo-lock');
+  if($('#pet'))Pet.start();else Pet.stop();
 }
 // Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
 function selesaikanDanTampilkan(id,minutesOverride){
@@ -204,6 +205,7 @@ function syncPomoSession(){
   ov.innerHTML=`<div class="pomo-box">
     <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${isCountup?`<span class="t">${tx('pomo_countup')}</span>`:''}${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
     <h2 class="pomo-title">${esc(q.title)}</h2>
+    <button type="button" class="pomo-pet pet-btn" aria-label="${esc(tx('pet_a'))}">${Pet.markup()}</button>
     <div class="pomo-time" id="pomo-time" aria-live="off">${fmtMMSS(sisa)}</div>
     <div class="pomo-acts">
       <button type="button" class="b p pomo-btn" data-a="${isRun?'mpause':'mresume'}" data-q="${q.id}">${tx(isRun?'pomo_pause':'pomo_resume')}</button>
@@ -211,6 +213,7 @@ function syncPomoSession(){
       <button type="button" class="b pomo-btn" data-a="mlater" data-q="${q.id}">${tx('pomo_later')}</button>
     </div>
   </div>`;
+  Pet.start();
   clearInterval(pomoTimerId);pomoTimerId=0;
   if(isRun){
     acquireWakeLock();

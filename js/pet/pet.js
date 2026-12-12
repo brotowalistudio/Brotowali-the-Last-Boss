@@ -2,7 +2,7 @@
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
    Seluruh warna dikontrol melalui CSS Custom Properties pada .pet-sprite[data-variant="light|dark"]. */
    const Pet = (() => {
-    const PROUD_MS = 20 * 60 * 1000, FOCUS_MS = 5 * 60 * 1000, POKE_MS = 1800, IDLE_MS = 3 * 60 * 1000;
+    const PROUD_MS = 5 * 60 * 1000, POKE_MS = 1800, IDLE_MS = 3 * 60 * 1000;
     const O = {
       rig: [120, 200],
       tail: [56, 152],
@@ -59,12 +59,17 @@
       return S.quests.some(q => q.type === 'daily' && Array.isArray(q.items) && q.items.some(i => !i.done));
     }
   
+    function focusOverlayOpen(){
+      const overlay = document.getElementById('pomo-ov');
+      return !!overlay && !overlay.hidden;
+    }
+
     // Menentukan mood aktif pet berdasarkan prioritas interaksi, pencapaian, waktu malam, atau diam
     function mood(now){
       if (pokeStart && now < pokeStart + POKE_MS) return 'pet';
+      if (focusOverlayOpen()) return 'focus';
       const st = (typeof S !== 'undefined' && S.pet) || {};
       if (st.proudUntil > now) return 'proud';
-      if (st.focusUntil > now) return 'focus';
       const h = new Date(now).getHours();
       if (h >= 21 && h <= 23 && dailyPending()) return 'care';
       if (h >= 22 || h < 5 || now - lastInput > IDLE_MS) return 'sleep';
@@ -282,22 +287,9 @@
           <path
             d="${dVisor}"
             fill="var(--pet-visor-bg, #0B0D10)"
-            stroke="var(--pet-visor-rim, #060709)"
+            stroke="var(--pet-visor-bg, #0B0D10)"
             stroke-width="3"
           />
-          <path
-            d="${dVisor}"
-            fill="none"
-            stroke="var(--pet-fur-outline, #6E7684)"
-            stroke-width="2.6"
-          />
-          <g clip-path="url(#pet-visor-clip)">
-            <!-- Kilau lengkung halus (glossy highlight) di bagian kanan atas wajah -->
-            <path
-              d="M118 73 C139 73, 157 83, 165 99 C166.5 102, 163 104, 160.5 101.5 C151 90, 136 82, 118 80.5 C114.5 80.2, 114.5 73, 118 73 Z"
-              fill="var(--pet-visor-glare, rgba(255, 255, 255, 0.14))"
-            />
-          </g>
         </g>
 
         <!-- 6. #pet-face: Pipi merona redup, titik hidung tengah & seluruh ekspresi simetris -->
@@ -338,20 +330,14 @@
 
               <!-- EKSPRESI 2: FOCUS (Pet.markFocus) — Mata bulat berbinar simetris + titik hidung -->
               <g class="expr-group expr-focus">
-                <ellipse cx="95" cy="116" rx="10" ry="11.5" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <circle cx="91.5" cy="111.5" r="3.2" fill="var(--pet-visor-bg, #0B0D10)"/>
-                <circle cx="98.5" cy="119.5" r="1.7" fill="var(--pet-visor-bg, #0B0D10)"/>
-
-                <ellipse cx="145" cy="116" rx="10" ry="11.5" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <circle cx="141.5" cy="111.5" r="3.2" fill="var(--pet-visor-bg, #0B0D10)"/>
-                <circle cx="148.5" cy="119.5" r="1.7" fill="var(--pet-visor-bg, #0B0D10)"/>
-
-                <ellipse cx="120" cy="128" rx="4.2" ry="2.8" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M83 102 L104 107.5 C106 116, 103.5 126.5, 94.5 126.5 C85 126.5, 81.5 116, 83 102 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M157 102 L136 107.5 C134 116, 136.5 126.5, 145.5 126.5 C155 126.5, 158.5 116, 157 102 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <ellipse cx="120" cy="129.5" rx="4.2" ry="2.8" fill="var(--pet-face-glow, #FFFFFF)"/>
                 <path
-                  d="M113 135 Q120 133 127 135"
+                  d="M113 136 Q120 141.5 127 136"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.6"
+                  stroke-width="3.5"
                   stroke-linecap="round"
                 />
               </g>
@@ -412,28 +398,18 @@
 
               <!-- EKSPRESI 5: CARE (Malam hari belum selesai daily) — Mata lembut peduli & senyum hangat -->
               <g class="expr-group expr-care">
+                <path d="M104 101 C97 101, 88 104, 82 108 C81 113, 81 119, 82 124 Q94 121, 105 125 C106 119, 106 110, 104 101 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M105 101 Q93 102.5 80 108.5" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M81 124.5 Q94 120.5 106 125" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M136 101 C143 101, 152 104, 158 108 C159 113, 159 119, 158 124 Q146 121, 135 125 C134 119, 134 110, 136 101 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M135 101 Q147 102.5 160 108.5" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M159 124.5 Q146 120.5 134 125" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <ellipse cx="120" cy="129.5" rx="4.2" ry="2.8" fill="var(--pet-face-glow, #FFFFFF)"/>
                 <path
-                  d="M84 109 Q95 104 104 108"
+                  d="M114 139 Q120 134 126 139"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.2"
-                  stroke-linecap="round"
-                />
-                <ellipse cx="95" cy="118" rx="7.6" ry="8.2" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <path
-                  d="M156 109 Q145 104 136 108"
-                  fill="none"
-                  stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.2"
-                  stroke-linecap="round"
-                />
-                <ellipse cx="145" cy="118" rx="7.6" ry="8.2" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <ellipse cx="120" cy="127" rx="3.4" ry="2.2" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <path
-                  d="M113 133 Q120 137.5 127 133"
-                  fill="none"
-                  stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.2"
+                  stroke-width="3.5"
                   stroke-linecap="round"
                 />
               </g>
@@ -605,7 +581,8 @@
     }
   
     function bind(){
-      const svg = document.getElementById('pet');
+      const svg = document.querySelector('#pomo-ov:not([hidden]) .pet-sprite')
+        || document.querySelector('#pet');
       if (!svg){ svgEl = null; part = {}; return false; }
       if (svg === svgEl && part.body) return true;
       svgEl = svg;
@@ -865,7 +842,7 @@
       const nextHour = new Date(now);
       nextHour.setMinutes(0, 0, 0);
       nextHour.setHours(nextHour.getHours() + 1);
-      const deadlines = [st.proudUntil, st.focusUntil, lastInput + IDLE_MS, nextHour.getTime()];
+      const deadlines = [st.proudUntil, lastInput + IDLE_MS, nextHour.getTime()];
       if (pokeStart) deadlines.push(pokeStart + POKE_MS);
       const next = Math.min(...deadlines.filter(t => t > now));
       staticTimer = setTimeout(() => {
@@ -1017,6 +994,8 @@
       poke,
       setVariant,
       markProud(){ stamp('proudUntil', PROUD_MS); },
-      markFocus(){ stamp('focusUntil', FOCUS_MS); }
+      markFocus(){
+        if (focusOverlayOpen() && running) draw(Date.now());
+      }
     };
   })();

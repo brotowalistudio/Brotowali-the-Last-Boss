@@ -105,7 +105,7 @@ function askNext(){
     ask.shift();closeD();save();render();askNext();
   };
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();Pet.stop()}else if(storageReady&&tab==='home'&&!fs)Pet.start()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushSave();Pet.stop()}else if(storageReady&&!fs&&(tab==='home'||$('#pomo-ov:not([hidden])')))Pet.start()});
 window.addEventListener('pagehide',flushSave);
 
 /* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
