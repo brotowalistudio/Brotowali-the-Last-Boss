@@ -47,7 +47,9 @@ label{display:block;margin:12px 0 4px;font-weight:600;font-size:.9rem}
 .sws{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
 .sw.sel{outline:3px solid var(--ink);outline-offset:2px}
-input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer}
+.theme-custom{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px}
+input[type=color]{position:relative;z-index:1;flex:none;width:44px;height:38px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--field);cursor:pointer;pointer-events:auto}
+.sws input.theme-hex{width:104px;min-width:0;padding:6px 8px;font: .82rem/1.2 ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
 
 /* ===== 4. KARTU QUEST ===== */
 .hd{all:unset;display:block;width:100%;cursor:pointer}

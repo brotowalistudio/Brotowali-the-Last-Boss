@@ -1,5 +1,5 @@
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
-// Merender halaman Pengaturan sesuai sub-tab aktif (pref, gm, tema, data)
+// Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings(){
   const sub=`<div class="bar2">${[['pref','set_pref'],['gm','set_gm'],['tema','set_th'],['data','set_data']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
   if(setTab==='pref'){
@@ -29,9 +29,9 @@ function vSettings(){
   }
   if(setTab==='tema'){
     const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>a.map(([c,n])=>`<button type="button" class="sw ${cur.toLowerCase()===c.toLowerCase()?'sel':''}" data-a="${t}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
-    return sub+`<div class="c"><b>${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<input type="color" id="bgc" value="${bg}" aria-label="${tx('th_own')}"></div>
+    return sub+`<div class="c"><b>${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<span class="theme-custom"><input type="color" id="bgc" data-theme-color="bg" value="${bg}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="bghex" data-theme-color="bg" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${bg}" aria-label="${tx('th_hex')}"></span></div>
       <b style="display:block;margin-top:16px">${tx('th_ac')}</b><small>${tx('th_acn')}</small>
-      <div class="sws">${sw(PRIS,pri,'pri')}<input type="color" id="pric" value="${pri}" aria-label="${tx('th_own')}"></div>
+      <div class="sws">${sw(PRIS,pri,'pri')}<span class="theme-custom"><input type="color" id="pric" data-theme-color="pri" value="${pri}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="prihex" data-theme-color="pri" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${pri}" aria-label="${tx('th_hex')}"></span></div>
       <p class="note" style="margin-top:14px">${tx('th_note')}</p>
       <button type="button" class="b s" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></div>`;
   }
@@ -50,6 +50,7 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
 const lum=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+// Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
 function applyTheme(){
   const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>r.setProperty(k,v);
   s('--bg',bg);s('--pri',pri);
@@ -76,7 +77,7 @@ function applyTheme(){
   s('--sel-ink',dark?'#B9E3C6':'#285237');
   s('--chip-bg',mix(bg,pri,dark?.25:.14));
   s('--hc-act',mix(bg,pri,dark?.2:.1));
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',bg);
 }
 
 /* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */

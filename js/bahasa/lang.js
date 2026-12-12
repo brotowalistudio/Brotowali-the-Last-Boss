@@ -307,6 +307,7 @@ th_bg::Latar belakang::Background
 th_ac::Warna aksen::Accent color
 th_acn::Dipakai untuk tombol utama, label Bos, dan pengurangan koin.::Used for primary buttons, Boss labels, and coin deductions.
 th_own::Pilih warna sendiri::Pick your own color
+th_hex::Kode warna Hex::Hex color code
 th_note::Pilih warna cepat atau warna sendiri.::Pick a preset or custom color.
 th_reset::Kembalikan warna awal::Reset colors
 bg0::Krem::Cream

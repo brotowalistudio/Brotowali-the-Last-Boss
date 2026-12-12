@@ -184,6 +184,23 @@ document.addEventListener('click',e=>{
   }
 });
 
+// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+function syncThemeColor(el,finalize){
+  const key=el.dataset.themeColor;
+  if(!['bg','pri'].includes(key))return;
+  const value=el.value.trim();
+  if(!/^#[0-9a-f]{6}$/i.test(value)){
+    if(finalize){el.value=S.theme[key];flushSave();render()}
+    return;
+  }
+  const color=value.toLowerCase(), picker=$(`#${key==='bg'?'bgc':'pric'}`), hexInput=$(`#${key==='bg'?'bghex':'prihex'}`);
+  S.theme[key]=color;
+  if(picker&&picker!==el)picker.value=color;
+  if(hexInput&&hexInput!==el)hexInput.value=color;
+  applyTheme();
+  if(finalize){flushSave();render()}else saveSoon();
+}
+
 document.addEventListener('change',e=>{
   const el=e.target, d=el.dataset;
   if(el.classList?.contains('phfile')){onPhotoFile(el);return}
@@ -196,12 +213,17 @@ document.addEventListener('change',e=>{
   if(d.sel)selChange(el,d);
   if(el.id==='mo'){mo=+el.value;cbDay=0;render()}
   if(el.id==='yr'){yr=+el.value;cbDay=0;render()}
-  if(el.id==='bgc'||el.id==='pric'){flushSave();render()}
+  if(d.themeColor){syncThemeColor(el,true);return}
+});
+
+document.addEventListener('input',e=>{
+  const el=e.target, d=el.dataset;
+  if(!d.themeColor)return;
+  syncThemeColor(el,false);
 });
 
 document.addEventListener('focusout',e=>{
   const el=e.target, d=el.dataset;
-  if(el.id==='bgc'||el.id==='pric'){flushSave();render()} // segarkan tombol "Kembalikan warna awal" setelah color picker ditutup
   if(d?.a==='ren'&&!el.value.trim()){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it)el.value=it.text}});
 document.addEventListener('submit',e=>{
   if(!e.target.matches('form.row'))return;
