@@ -1363,6 +1363,26 @@
     typeof CalendarProvider.connect,typeof CalendarProvider.disconnect,
     typeof CalendarProvider.syncTaskReminder,typeof CalendarProvider.removeReminder
   ],['function','function','function','function']);
+  let syncedAccountArgs=null;
+  AccountManager.configureProvider({
+    async connect(){return null},
+    async loadState(){return null},
+    async syncState(...args){syncedAccountArgs=args;return{saved:true}},
+    async disconnect(){}
+  });
+  S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'}});
+  AccountManager.syncNow().then(()=>{
+    eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',{
+      uid:syncedAccountArgs?.[0],
+      ownerUid:syncedAccountArgs?.[1]?.ownerUid,
+      profileName:syncedAccountArgs?.[2]?.name,
+      bestWeeklyWs:syncedAccountArgs?.[1]?.account?.bestWeeklyWs
+    },{uid:'user-contract',ownerUid:'user-contract',profileName:'Pengguna Uji',bestWeeklyWs:4});
+    render();
+  }).catch(error=>{
+    eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',error.message,'sinkronisasi berhasil');
+    render();
+  });
 
   render();
 

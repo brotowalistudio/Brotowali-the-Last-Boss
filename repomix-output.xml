@@ -33,8 +33,8 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: js/**/*, index.html, js/**/*, index.html, docs/RULES.md
-- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css, backup/**, fixtures/**, tests.html, style.css
+- Only files matching these patterns are included: js/**/*, index.html
+- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Content has been compressed - code blocks are separated by ⋮---- delimiter
@@ -63,6 +63,8 @@ js/
     db.js
     kalender-sync.js
     konfig.js
+    supabase-adapter.js
+    supabase-config.js
     weekly-ws.js
   logika/
     aksi.js
@@ -77,11 +79,67 @@ js/
     tampil-relik.js
     tampil-setelan.js
     tampil-shop.js
+  vendor/
+    supabase.min.js
 index.html
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="js/inti/supabase-adapter.js">
+// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
+⋮----
+// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
+function createClient()
+⋮----
+// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
+function getNativeGooglePlugin()
+⋮----
+// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
+async function initializeNativeGoogle()
+⋮----
+// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
+async function connect()
+⋮----
+// Membaca profil dan snapshot state milik UID dari tabel Supabase.
+async function loadState(uid)
+⋮----
+// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
+async function syncState(uid,snapshot,profile)
+⋮----
+// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
+async function disconnect()
+⋮----
+// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
+async function restoreSession(session)
+⋮----
+// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
+async function recoverSession()
+⋮----
+// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
+function startRecovery()
+</file>
+
+<file path="js/inti/supabase-config.js">
+// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
+</file>
+
+<file path="js/vendor/supabase.min.js">
+/**
+ * Skipped minification because the original files appears to be already minified.
+ * Original file: /npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var supabase=(function(e){function t(e,t)
+`),()=>this.onerror(`timeout`),t=>{!t||t.status!==200?(this.awaitingBatchAck=!1,this.onerror(t&&t.status),this.closeAndRetry(1011,`internal server error`,!1)):n<e.length?this.batchSend(e,n):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(e,t,n)
+⋮----
+});`],{type:`application/javascript`});t=URL.createObjectURL(e)}return t}_initializeOptions(e)
+\r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
+⋮----
+Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
+</file>
 
 <file path="js/inti/akun.js">
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
@@ -107,7 +165,11 @@ const mergeList=(key,fn)=>
 async function flushAccountState()
 // Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
 async function switchAccount(user,{cloudState=null,strategy=null}={})
-// Inicia login OAuth pelo adapter e solicita decisão quando há dados guest e cloud conflitantes.
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user)
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user)
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
 async function loginGoogleAccount()
 // Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
 async function syncAccountNow()
@@ -159,95 +221,6 @@ function closeC(run)
 const hp=s=>
 function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-</file>
-
-<file path="js/inti/db.js">
-/* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
-⋮----
-const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
-⋮----
-const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
-const ownerKey = uid =>
-const photoKey = (id, uid) =>
-⋮----
-const cloneValue = val =>
-⋮----
-function open()
-⋮----
-req.onupgradeneeded = () =>
-req.onsuccess = () =>
-⋮----
-db.onversionchange = () =>
-⋮----
-req.onerror = () =>
-⋮----
-function request(store, mode, fn)
-⋮----
-const run = base =>
-⋮----
-tx.oncomplete = () =>
-tx.onerror = () =>
-tx.onabort = () =>
-⋮----
-// Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
-function loadState()
-⋮----
-function putState(data)
-⋮----
-// Menulis state aktif dan salinan owner akun dalam satu transaksi IndexedDB tanpa menaikkan versi DB.
-function persistState(data)
-⋮----
-// Membaca state lokal yang dipartisi berdasarkan UID tanpa menyentuh state aktif.
-function loadOwnerState(uid)
-⋮----
-// Menyimpan snapshot owner akun tanpa mengubah state aktif.
-function putOwnerState(uid, data)
-⋮----
-// Menghapus snapshot lokal akun saat pengguna meminta penghapusan seluruh data perangkat.
-function deleteOwnerState(uid)
-⋮----
-// Membaca salinan state awal yang disimpan sebelum migrasi.
-function getMigrationSnapshot()
-⋮----
-// Transaksi atomik tunggal:
-// 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiState):
-//    baca 'app_state' -> simpan structuredClone ke 'snapshot-migrasi' (jika belum ada) ->
-//    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
-// 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
-//    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
-function atomicUpdate(stateOrMutator, photosOrOptions, maybeOptions)
-⋮----
-const failAndAbort = err =>
-⋮----
-const onReadDone = () =>
-⋮----
-// Salin state mentah dengan structuredClone sebelum dimutasi/dimigrasi
-⋮----
-// Jalankan mutator/migrasi (termasuk cekInvarianState) di dalam transaksi yang sama
-⋮----
-// Simpan ke 'snapshot-migrasi' HANYA jika belum ada agar salinan awal tetap utuh
-⋮----
-// Tulis hasil migrasi v2 ke kunci aktif 'app_state'
-⋮----
-// Bersihkan kunci lama 'main' bila data berasal dari fallback tersebut
-⋮----
-reqActive.onerror = () =>
-reqLegacy.onerror = () =>
-reqSnap.onerror = () =>
-⋮----
-req.onsuccess=event=>
-⋮----
-getState: loadState, // Alias agar pemanggil lama tetap kompatibel
-⋮----
-putPhoto(id, blob, uid)
-putPhotos(entries)
-getPhoto(id, uid)
-photoBytes(ids)
-delPhotos(ids, uid)
-photoKeys(uid)
-clearPhotos(uid)
-⋮----
-s.openCursor().onsuccess=e=>
 </file>
 
 <file path="js/data/migrasi.js">
@@ -343,21 +316,93 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
+<file path="js/inti/db.js">
+/* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
 ⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
+⋮----
+const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
+const ownerKey = uid =>
+const photoKey = (id, uid) =>
+⋮----
+const cloneValue = val =>
+⋮----
+function open()
+⋮----
+req.onupgradeneeded = () =>
+req.onsuccess = () =>
+⋮----
+db.onversionchange = () =>
+⋮----
+req.onerror = () =>
+⋮----
+function request(store, mode, fn)
+⋮----
+const run = base =>
+⋮----
+tx.oncomplete = () =>
+tx.onerror = () =>
+tx.onabort = () =>
+⋮----
+// Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
+function loadState()
+⋮----
+function putState(data)
+⋮----
+// Menulis state aktif dan salinan owner akun dalam satu transaksi IndexedDB tanpa menaikkan versi DB.
+function persistState(data)
+⋮----
+// Membaca state lokal yang dipartisi berdasarkan UID tanpa menyentuh state aktif.
+function loadOwnerState(uid)
+⋮----
+// Menyimpan snapshot owner akun tanpa mengubah state aktif.
+function putOwnerState(uid, data)
+⋮----
+// Menghapus snapshot lokal akun saat pengguna meminta penghapusan seluruh data perangkat.
+function deleteOwnerState(uid)
+⋮----
+// Membaca salinan state awal yang disimpan sebelum migrasi.
+function getMigrationSnapshot()
 ⋮----
 // Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+// 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiState):
+//    baca 'app_state' -> simpan structuredClone ke 'snapshot-migrasi' (jika belum ada) ->
+//    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
+// 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
+//    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
+function atomicUpdate(stateOrMutator, photosOrOptions, maybeOptions)
 ⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+const failAndAbort = err =>
 ⋮----
-dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+const onReadDone = () =>
 ⋮----
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+// Salin state mentah dengan structuredClone sebelum dimutasi/dimigrasi
+⋮----
+// Jalankan mutator/migrasi (termasuk cekInvarianState) di dalam transaksi yang sama
+⋮----
+// Simpan ke 'snapshot-migrasi' HANYA jika belum ada agar salinan awal tetap utuh
+⋮----
+// Tulis hasil migrasi v2 ke kunci aktif 'app_state'
+⋮----
+// Bersihkan kunci lama 'main' bila data berasal dari fallback tersebut
+⋮----
+reqActive.onerror = () =>
+reqLegacy.onerror = () =>
+reqSnap.onerror = () =>
+⋮----
+req.onsuccess=event=>
+⋮----
+getState: loadState, // Alias agar pemanggil lama tetap kompatibel
+⋮----
+putPhoto(id, blob, uid)
+putPhotos(entries)
+getPhoto(id, uid)
+photoBytes(ids)
+delPhotos(ids, uid)
+photoKeys(uid)
+clearPhotos(uid)
+⋮----
+s.openCursor().onsuccess=e=>
 </file>
 
 <file path="js/pet/pet.js">
@@ -501,81 +546,21 @@ function vFsRitual()
 function vFsReliks()
 </file>
 
-<file path="js/data/penyimpanan.js">
-// @tugas: State global, penyimpanan, dan pengelolaan foto lokal
-const mg=raw=>
-var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
 ⋮----
-function isDbClosingError(error)
-function markAppOutdated()
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
 ⋮----
-// rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
-let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
-function queueWrite(write)
-function updateStorageAlert()
-function clearStorageFailure(type)
-function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
-// Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
-function save(forceRetry=false)
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
 ⋮----
-rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
 ⋮----
-// Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
-function retrySave()
+dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
 ⋮----
-let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
-function saveSoon()
-function flushSave()
-let S=fix(DEF()), tab='home', nd={text:'',tags:[]}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
-let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
-⋮----
-function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
-⋮----
-function itemPhotoIds(item)
-function allPhotoIds(s)
-// Menghitung ukuran state dan foto pada namespace tamu atau akun aktif.
-async function updateDataSize()
-function blobBase64(blob)
-⋮----
-reader.onload=()=>
-reader.onerror=()=>
-⋮----
-function base64Blob(data,type)
-// Membuat cadangan state skema terkini beserta foto yang dirujuknya.
-async function backupJSON()
-// Membersihkan foto yatim hanya dari namespace state aktif.
-function gcPhotos()
-function revokePhoto(id)
-function resetPhotoUrls()
-// Menghapus foto tertentu dari namespace pemilik aktif tanpa menyentuh akun lain.
-function dropPhotos(ids)
-function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
-⋮----
-function abandonNoteEdit()
-function commitPhotoList(base,next)
-function maxBySlot(slot)
-function draftBySlot(slot)
-function photoEditor(slot,ids)
-function photoView(ids)
-// Memuat Blob foto hanya dari namespace pemilik state yang sedang aktif.
-function hydratePhotos(root)
-function refreshPhotoBox(slot)
-function compressPhoto(file)
-⋮----
-const encode=(source,width,height)=>
-⋮----
-const fromDataUrl=()=>
-⋮----
-const fallback=()=>
-⋮----
-const cleanup=()=>
-image.onload=()=>
-image.onerror=()=>
-⋮----
-function trackAdded(id)
-// Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
-async function onPhotoFile(input)
-function detachPhoto(slot,id)
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
 <file path="js/ekonomi/economy.js">
@@ -660,6 +645,83 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
+<file path="js/data/penyimpanan.js">
+// @tugas: State global, penyimpanan, dan pengelolaan foto lokal
+const mg=raw=>
+var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
+⋮----
+function isDbClosingError(error)
+function markAppOutdated()
+⋮----
+// rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
+let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
+function queueWrite(write)
+function updateStorageAlert()
+function clearStorageFailure(type)
+function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
+// Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
+function save(forceRetry=false)
+⋮----
+rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
+⋮----
+// Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
+function retrySave()
+⋮----
+let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
+function saveSoon()
+function flushSave()
+let S=fix(DEF()), tab='home', nd={text:'',tags:[]}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
+let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
+⋮----
+function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
+⋮----
+function itemPhotoIds(item)
+function allPhotoIds(s)
+// Menghitung ukuran state dan foto pada namespace tamu atau akun aktif.
+async function updateDataSize()
+function blobBase64(blob)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
+function base64Blob(data,type)
+// Membuat cadangan state skema terkini beserta foto yang dirujuknya.
+async function backupJSON()
+// Membersihkan foto yatim hanya dari namespace state aktif.
+function gcPhotos()
+function revokePhoto(id)
+function resetPhotoUrls()
+// Menghapus foto tertentu dari namespace pemilik aktif tanpa menyentuh akun lain.
+function dropPhotos(ids)
+function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
+⋮----
+function abandonNoteEdit()
+function commitPhotoList(base,next)
+function maxBySlot(slot)
+function draftBySlot(slot)
+function photoEditor(slot,ids)
+function photoView(ids)
+// Memuat Blob foto hanya dari namespace pemilik state yang sedang aktif.
+function hydratePhotos(root)
+function refreshPhotoBox(slot)
+function compressPhoto(file)
+⋮----
+const encode=(source,width,height)=>
+⋮----
+const fromDataUrl=()=>
+⋮----
+const fallback=()=>
+⋮----
+const cleanup=()=>
+image.onload=()=>
+image.onerror=()=>
+⋮----
+function trackAdded(id)
+// Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
+async function onPhotoFile(input)
+function detachPhoto(slot,id)
+</file>
+
 <file path="js/data/import/cadangan.js">
 // @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
 // Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
@@ -707,6 +769,12 @@ const remapRefId=id=>
 const mLog=(cur,inc)=>
 </file>
 
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
 <file path="js/tampilan/tampil-setelan.js">
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
 // Merender kartu akun, sinkronisasi, harga Lifetime Premium, dan status kesiapan Google Calendar.
@@ -736,12 +804,6 @@ $('#dlg').oncancel=e=>
 $('#rf').onsubmit=e=>
 ⋮----
 /* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
-</file>
-
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
 <file path="js/tampilan/tampil-shop.js">
@@ -967,6 +1029,8 @@ const shp=a=>
 
 <file path="js/logika/aksi.js">
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
+function showAccountConflict(result)
 ⋮----
 case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
 ⋮----
@@ -1026,6 +1090,9 @@ if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.
 <script src="js/data/penyimpanan.js"></script>
 <script src="js/inti/weekly-ws.js"></script>
 <script src="js/inti/akun.js"></script>
+<script src="js/vendor/supabase.min.js"></script>
+<script src="js/inti/supabase-config.js"></script>
+<script src="js/inti/supabase-adapter.js"></script>
 <script src="js/inti/kalender-sync.js"></script>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-inti.js"></script>

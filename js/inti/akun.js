@@ -11,6 +11,7 @@ let accountProvider={
 };
 let accountProviderConfigured=false;
 let pendingAccountConflict=null;
+const accountLoginTasks=new Map();
 // Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
 function configureAccountProvider(provider){
   const methods=['connect','loadState','syncState','disconnect'];
@@ -143,11 +144,56 @@ async function switchAccount(user,{cloudState=null,strategy=null}={}){
   await flushAccountState();
   if(typeof render==='function')render();
   return{needsResolution:false,state:S}}
-// Inicia login OAuth pelo adapter e solicita decisão quando há dados guest e cloud conflitantes.
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user){
+  const wrapped=loaded&&typeof loaded==='object'&&Object.prototype.hasOwnProperty.call(loaded,'state');
+  const profile=wrapped&&loaded.profile&&typeof loaded.profile==='object'?loaded.profile:{};
+  const cloudState=wrapped?loaded.state:loaded;
+  if(!cloudState||typeof cloudState!== 'object'){
+    if(!profile.id)return null;
+    return fix({...DEF(),account:{
+      uid:user.uid,
+      email:typeof user.email==='string'?user.email:null,
+      displayName:typeof profile.display_name==='string'?profile.display_name.trim():typeof user.displayName==='string'?user.displayName:null,
+      bestWeeklyWs:Number(profile.best_weekly_ws)||0,
+      currentWeeklyWs:Number(profile.current_weekly_ws)||0
+    }});
+  }
+  const account=cloudState.account&&typeof cloudState.account==='object'?cloudState.account:{};
+  return fix({...cloudState,account:{
+    ...account,
+    uid:user.uid,
+    email:typeof user.email==='string'?user.email:null,
+    displayName:typeof profile.display_name==='string'&&profile.display_name.trim()
+      ?profile.display_name.trim()
+      :typeof user.displayName==='string'?user.displayName:null,
+    bestWeeklyWs:Number(profile.best_weekly_ws)||Number(account.bestWeeklyWs)||0,
+    currentWeeklyWs:Number(profile.current_weekly_ws)||Number(account.currentWeeklyWs)||0
+  }});
+}
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user){
+  const uid=typeof user?.uid==='string'?user.uid.trim():'';
+  if(!uid)throw new TypeError('Akun harus memiliki UID yang valid.');
+  if(accountLoginTasks.has(uid))return accountLoginTasks.get(uid);
+  const task=(async()=>{
+    const loaded=await accountProvider.loadState(uid);
+    const cloudState=hydrateCloudAccount(loaded,user);
+    const result=await switchAccount(user,{cloudState});
+    if(result.needsResolution)pendingAccountConflict=result;
+    return result;
+  })();
+  accountLoginTasks.set(uid,task);
+  try{
+    return await task;
+  }finally{
+    accountLoginTasks.delete(uid);
+  }
+}
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
 async function loginGoogleAccount(){
   const user=await accountProvider.connect();
-  const cloudState=await accountProvider.loadState(user.uid);
-  return switchAccount(user,{cloudState})}
+  return completeAccountLogin(user)}
 // Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
 async function syncAccountNow(){
   if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid)throw new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
@@ -156,7 +202,7 @@ async function syncAccountNow(){
   evaluateAccountWeeklyWs();
   save();
   await flushAccountState();
-  const result=await accountProvider.syncState(accountClone(S));
+  const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
   S.account.lastSyncAt=Date.now();
   save();
   await flushAccountState();
@@ -170,7 +216,7 @@ async function logoutAccount(){
   save();
   await flushAccountState();
   if(accountProviderConfigured){
-    await accountProvider.syncState(accountClone(S));
+    await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
     await accountProvider.disconnect();
   }
   S=fix(DEF());
@@ -195,5 +241,5 @@ function evaluateAccountWeeklyWs(now=new Date()){
   });
   return changed}
 const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
-  syncNow:syncAccountNow,logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
+  completeLogin:completeAccountLogin,syncNow:syncAccountNow,logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   hasData:hasAccountData,mergeStates:mergeAccountStates};

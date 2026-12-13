@@ -1,4 +1,10 @@
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
+function showAccountConflict(result){
+  pendingAccountConflict=result;
+  $('#dlg').innerHTML=`<h2>${tx('acc_conflict_title')}</h2><p class="cm">${tx('acc_conflict_message')}</p><div class="acts"><button type="button" class="b" data-a="account-conflict-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="account-resolve" data-mode="merge">${tx('acc_merge')}</button><button type="button" class="b p" data-a="account-resolve" data-mode="replace">${tx('acc_replace')}</button></div>`;
+  showD();
+}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const d=b.dataset, q=Q(d.q);
@@ -147,12 +153,7 @@ document.addEventListener('click',e=>{
     case 'account-login':(async()=>{
       try{
         const result=await AccountManager.loginGoogle();
-        if(result.needsResolution){
-          pendingAccountConflict=result;
-          $('#dlg').innerHTML=`<h2>${tx('acc_conflict_title')}</h2><p class="cm">${tx('acc_conflict_message')}</p><div class="acts"><button type="button" class="b" data-a="account-conflict-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="account-resolve" data-mode="merge">${tx('acc_merge')}</button><button type="button" class="b p" data-a="account-resolve" data-mode="replace">${tx('acc_replace')}</button></div>`;
-          showD();
-          return;
-        }
+        if(result.needsResolution){showAccountConflict(result);return}
         render();
       }catch(error){console.error('BTLB account sign-in failed',error);toast(tx('acc_login_error'))}
     })();break;

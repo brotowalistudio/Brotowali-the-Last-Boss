@@ -55,6 +55,7 @@ async function boot(){
   }finally{
     booting=false;
     if(bootFailed)render();
+    window.dispatchEvent(new Event('btlb:boot-complete'));
   }
 }
 boot().catch(e=>{

@@ -1,5 +1,16 @@
 {
   "appId": "com.brotowali.btlb",
   "appName": "BTLB",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      },
+      "logLevel": 1
+    }
+  }
 }
