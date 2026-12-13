@@ -42,7 +42,7 @@ async function boot(){
     S=fix(mg(stored));
     S=isiUlangJejakTahunan(S);
 
-    const stale=await BTLBDB.photoKeys()||[];
+    const stale=await BTLBDB.photoKeys(S.ownerUid||null)||[];
     storageReady=true;bootFailed=false;
     clearStorageFailure('state');
     applyTheme();dailyReset();render();

@@ -144,6 +144,49 @@ document.addEventListener('click',e=>{
     case 'pfra':{const r=d.g==='hobbies'?{name:'',icon:''}:d.g==='personality'?{label:'',value:'',icon:''}:{topic:'',status:'sedang',icon:''};fs.rows.push(r);render();$('#app [data-pr]:last-of-type')?.focus();break}
     case 'pfrd':fs.rows.splice(+d.n,1);render();break;
     case 'st':if(d.k!=='gm')draft=null;setTab=d.k;render();break;
+    case 'account-login':(async()=>{
+      try{
+        const result=await AccountManager.loginGoogle();
+        if(result.needsResolution){
+          pendingAccountConflict=result;
+          $('#dlg').innerHTML=`<h2>${tx('acc_conflict_title')}</h2><p class="cm">${tx('acc_conflict_message')}</p><div class="acts"><button type="button" class="b" data-a="account-conflict-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="account-resolve" data-mode="merge">${tx('acc_merge')}</button><button type="button" class="b p" data-a="account-resolve" data-mode="replace">${tx('acc_replace')}</button></div>`;
+          showD();
+          return;
+        }
+        render();
+      }catch(error){console.error('BTLB account sign-in failed',error);toast(tx('acc_login_error'))}
+    })();break;
+    case 'account-resolve':(async()=>{
+      const conflict=pendingAccountConflict;
+      if(!conflict||!['merge','replace'].includes(d.mode))return;
+      try{
+        await AccountManager.switchAccount(conflict.user,{cloudState:conflict.cloudState,strategy:d.mode});
+        pendingAccountConflict=null;
+        closeD();
+        render();
+      }catch(error){console.error('BTLB account conflict resolution failed',error);toast(tx('acc_login_error'))}
+    })();break;
+    case 'account-conflict-cancel':pendingAccountConflict=null;closeD();break;
+    case 'account-sync':(async()=>{
+      try{await AccountManager.syncNow();toast(tx('acc_sync_done'))}
+      catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
+    })();break;
+    case 'account-logout':askConfirm(tx('acc_logout_confirm'),()=>{
+      (async()=>{
+        try{await AccountManager.logout();toast(tx('acc_logout_done'))}
+        catch(error){console.error('BTLB account logout failed',error);toast(tx('acc_sync_failed'))}
+      })();
+    },tx('acc_logout'));break;
+    case 'gcal-connect':(async()=>{
+      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
+      try{await CalendarProvider.connect();S.account.gcalConnected=true;save();render()}
+      catch(error){console.error('BTLB Google Calendar connection failed',error);toast(tx('acc_login_error'))}
+    })();break;
+    case 'gcal-disconnect':(async()=>{
+      if(!S.account?.isPremium)return;
+      try{await CalendarProvider.disconnect();S.account.gcalConnected=false;save();render()}
+      catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(tx('acc_login_error'))}
+    })();break;
     case 'lang':S.lang=d.k;save();render();break;
     case 'petm':{
       S.prefs.petMode=d.k;
@@ -186,7 +229,21 @@ document.addEventListener('click',e=>{
       else{await navigator.clipboard.writeText(t);S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'))}
     }catch(e){if(e?.name!=='AbortError')toast(tx('d_bkfail'))}})();break;
     case 'pji':{const v=($('#pj')?.value||'').trim();if(v)imp(v);else toast(tx('imp_bad'));break}
-    case 'zero':if(appOutdated){markAppOutdated();break}askConfirm(tx('d_c2'),()=>{if(appOutdated)return;S=DEF();applyTheme();resetUI();BTLBDB.clearPhotos();save();render()});break;
+    case 'zero':{
+      if(appOutdated){markAppOutdated();break}
+      askConfirm(tx('d_c2'),()=>{
+        if(appOutdated)return;
+        const ownerUid=S.ownerUid||null;
+        (async()=>{
+          try{
+            if(ownerUid)await BTLBDB.deleteOwnerState(ownerUid);
+            await BTLBDB.clearPhotos(ownerUid);
+            S=DEF();applyTheme();resetUI();save();render();
+          }catch(error){reportStorageFailure(error)}
+        })();
+      });
+      break;
+    }
   }
 });
 

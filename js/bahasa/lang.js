@@ -526,4 +526,31 @@ home_add_m::Tambah Monster mandiri::Add standalone Monster
 df_s_easy::Mudah::Easy
 df_s_medium::Sedang::Medium
 df_s_hard::Sulit::Hard
+acc_head::Akun & Sinkronisasi Cloud::Account & Cloud Sync
+acc_guest::Mode Tamu::Guest Mode
+acc_connected::Terhubung sebagai {0}::Connected as {0}
+acc_google::Masuk dengan Google::Sign in with Google
+acc_sync::Sinkronkan Sekarang::Sync Now
+acc_logout::Keluar::Log Out
+acc_logout_confirm::State akun akan disimpan dan cache aktif dibersihkan untuk kembali ke Mode Tamu. Lanjutkan?::Your account state will be saved and the active cache cleared to return to Guest Mode. Continue?
+acc_logout_done::Keluar. Perangkat kembali ke Mode Tamu bersih.::Signed out. This device is back in a clean Guest Mode.
+acc_login_error::Login akun gagal. Coba lagi setelah layanan tersedia.::Account sign-in failed. Try again when the service is available.
+acc_sync_failed::Sinkronisasi gagal; state lokal tetap disimpan.::Sync failed; local state remains saved.
+acc_sync_done::Sinkronisasi selesai.::Sync complete.
+acc_sync_guest::Sinkronisasi memerlukan akun yang terhubung.::Sync requires a connected account.
+acc_oauth_unavailable::Google OAuth belum dikonfigurasi. Data offline tetap tersedia.::Google OAuth is not configured yet. Offline data remains available.
+acc_conflict_title::Pilih data akun::Choose account data
+acc_conflict_message::Data akun yang tersimpan sudah ada. Gabungkan data tamu tanpa menjumlahkan saldo koin (untuk mencegah duplikasi), atau ganti dengan data akun.::Saved account data already exists. Merge guest data without adding coin balances (to avoid duplicates), or replace it with account data.
+acc_merge::Gabungkan data tamu::Merge guest data
+acc_replace::Gunakan data akun::Use account data
+acc_premium_title::BTLB Lifetime Premium ($2.00 USD)::BTLB Lifetime Premium ($2.00 USD)
+acc_ws_record::Rekor WS Mingguan: {0}::Best Weekly WS: {0}
+acc_discount::Diskon aktif: {0}%::Active discount: {0}%
+acc_price::Harga Lifetime: \${0} USD::Lifetime price: \${0} USD
+acc_calendar::Sinkronisasi & Pengingat Otomatis Google Calendar::Google Calendar Sync & Automatic Reminders
+acc_calendar_locked::Terkunci untuk akun gratis. Siap diaktifkan untuk akun Premium.::Locked for free accounts. Ready to enable for Premium accounts.
+acc_calendar_ready::Siap dihubungkan ke Google Calendar.::Ready to connect to Google Calendar.
+acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
+acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar
+acc_last_sync::Sinkron terakhir: {0}::Last sync: {0}
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

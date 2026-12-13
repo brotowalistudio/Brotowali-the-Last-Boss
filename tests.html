@@ -32,11 +32,14 @@
 
 <script src="js/ekonomi/economy.js"></script>
 <script src="js/inti/konfig.js"></script>
+<script src="js/inti/weekly-ws.js"></script>
 <script src="js/bahasa/lang.js"></script>
 <script src="js/ikon/ikon.js"></script>
 <script src="js/data/skema.js"></script>
 <script src="js/data/migrasi.js"></script>
 <script src="js/data/import/cadangan.js"></script>
+<script src="js/inti/akun.js"></script>
+<script src="js/inti/kalender-sync.js"></script>
 <script>
   let S = fix(DEF()), draft = null;
   let rev = 0, shTab = 'etalase', jTab = 'daily', cbDay = 0, nTagF = 'all', mo = new Date().getMonth(), yr = new Date().getFullYear();
@@ -1319,6 +1322,47 @@
     preview: true,
     saved: true
   });
+
+  const wsWeekOne={},wsWeekTwo={};
+  for(let day=8;day<=12;day++)wsWeekOne[`2026-06-${String(day).padStart(2,'0')}`]={t:1,d:1};
+  for(let day=1;day<=5;day++)wsWeekTwo[`2026-06-0${day}`]={t:1,d:1};
+  const weeklyResult=WeeklyWS.evaluate({...wsWeekOne,...wsWeekTwo},{currentWeeklyWs:0,bestWeeklyWs:0},new Date(2026,5,15,12));
+  eq('Weekly WS bertambah untuk minggu dengan minimal lima Daily selesai 100%',{
+    current:weeklyResult.currentWeeklyWs,best:weeklyResult.bestWeeklyWs,through:weeklyResult.weeklyWsEvaluatedThrough
+  },{current:2,best:2,through:'2026-06-08'});
+  const brokenWeek=WeeklyWS.evaluate({...wsWeekOne,'2026-06-12':{t:1,d:0}},
+    {currentWeeklyWs:3,bestWeeklyWs:5,weeklyWsEvaluatedThrough:'2026-06-01'},new Date(2026,5,15,12));
+  eq('Weekly WS terputus jika ada Daily belum selesai dan rekor tertinggi tetap',{
+    current:brokenWeek.currentWeeklyWs,best:brokenWeek.bestWeeklyWs
+  },{current:0,best:5});
+  eq('Diskon Lifetime Premium bertambah 10% per rekor WS dan dibatasi 50%',[
+    WeeklyWS.lifetimePrice(0),WeeklyWS.lifetimePrice(1),WeeklyWS.lifetimePrice(5),WeeklyWS.lifetimePrice(9)
+  ],[
+    {basePrice:2,discountPct:0,price:2},
+    {basePrice:2,discountPct:10,price:1.8},
+    {basePrice:2,discountPct:50,price:1},
+    {basePrice:2,discountPct:50,price:1}
+  ]);
+  const accountSchema=fix({ownerUid:'user-1',account:{email:'a@example.com',bestWeeklyWs:4,currentWeeklyWs:2,isPremium:true},
+    quests:[{id:'calendar-q',title:'Reminder',type:'daily',gcalEventId:'event-1',reminderTime:1800000000000,
+      items:[{id:'calendar-item',text:'Task',gcalEventId:'event-2',reminderTime:1800000001000}]}]});
+  eq('Skema akun menjaga owner dan field Google Calendar quest/item',{
+    ownerUid:accountSchema.ownerUid,uid:accountSchema.account.uid,premium:accountSchema.account.isPremium,
+    best:accountSchema.account.bestWeeklyWs,event:accountSchema.quests[0].gcalEventId,
+    reminder:accountSchema.quests[0].reminderTime,itemEvent:accountSchema.quests[0].items[0].gcalEventId
+  },{ownerUid:'user-1',uid:'user-1',premium:true,best:4,event:'event-1',
+    reminder:1800000000000,itemEvent:'event-2'});
+  const accountMerged=AccountManager.mergeStates(
+    {ownerUid:'user-1',account:{bestWeeklyWs:3},coins:20,quests:[{id:'same',title:'Cloud',type:'daily',status:'belum',items:[]}]},
+    {coins:30,quests:[{id:'same',title:'Guest',type:'daily',status:'selesai',items:[]},{id:'guest-only',title:'Guest only',type:'daily',items:[]}]}
+  );
+  eq('Resolusi merge mempertahankan quest unik dan progres, dengan saldo non-aditif', {
+    coins:accountMerged.coins,quests:accountMerged.quests.map(q=>[q.id,q.title,q.status]).sort()
+  },{coins:30,quests:[['guest-only','Guest only','belum'],['same','Cloud','selesai']]});
+  eq('CalendarProvider mengekspos kontrak empat metode',[
+    typeof CalendarProvider.connect,typeof CalendarProvider.disconnect,
+    typeof CalendarProvider.syncTaskReminder,typeof CalendarProvider.removeReminder
+  ],['function','function','function','function']);
 
   render();
 

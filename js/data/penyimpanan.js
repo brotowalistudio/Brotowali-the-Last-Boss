@@ -46,11 +46,12 @@ function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
   updateStorageAlert();
   console.error('BTLB storage/migration failure',error);
   toast(tx('savefail'))}
+// Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
 function save(forceRetry=false){
   if(!storageReady||importing||bootFailed||appOutdated||((storageFailed||saveFailed)&&!(forceRetry&&storageFailureType==='state')))return;
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
-  queueWrite(()=>BTLBDB.putState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure)}
+  queueWrite(()=>BTLBDB.persistState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure)}
 
 // Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
 function retrySave(){
@@ -106,11 +107,13 @@ function allPhotoIds(s){
   (s.notes||[]).forEach(n=>itemPhotoIds(n).forEach(id=>set.add(id)));
   (s.relik||[]).forEach(r=>itemPhotoIds(r).forEach(id=>set.add(id)));
   return set}
+// Menghitung ukuran state dan foto pada namespace tamu atau akun aktif.
 async function updateDataSize(){
   const el=$('#data-size');if(!el)return;
   try{
+    const ownerUid=S.ownerUid||null;
     const stateBytes=new Blob([JSON.stringify(S)]).size;
-    const photos=await Promise.all([...allPhotoIds(S)].map(id=>BTLBDB.getPhoto(id)));
+    const photos=await Promise.all([...allPhotoIds(S)].map(id=>BTLBDB.getPhoto(id,ownerUid)));
     const photoBytes=photos.reduce((sum,blob)=>sum+(blob instanceof Blob?blob.size:0),0);
     if($('#data-size')===el)el.textContent=tx('d_sz',((stateBytes+photoBytes)/1024).toFixed(1));
   }catch(error){
@@ -130,25 +133,29 @@ function base64Blob(data,type){
 // Membuat cadangan state skema terkini beserta foto yang dirujuknya.
 async function backupJSON(){
   const rawCopy=JSON.parse(JSON.stringify(S));
+  rawCopy.ownerUid=null;
+  rawCopy.account={...(rawCopy.account||{}),uid:null,email:null,displayName:null,isPremium:false,premiumType:null,lastSyncAt:null,gcalConnected:false};
   const state=rawCopy.v===SCHEMA_VERSION?fix(rawCopy):migrasiState(rawCopy);
   const photos={};
   for(const id of allPhotoIds(state)){
-    const blob=await BTLBDB.getPhoto(id);
+    const blob=await BTLBDB.getPhoto(id,S.ownerUid||null);
     if(!(blob instanceof Blob))throw new Error('Missing photo: '+id);
     photos[id]={type:blob.type||'image/jpeg',data:await blobBase64(blob)};
   }
   return JSON.stringify({format:'btlb-backup',version:SCHEMA_VERSION,state,photos},null,2)}
+// Membersihkan foto yatim hanya dari namespace state aktif.
 function gcPhotos(){
   if(appOutdated)return Promise.resolve();
+  const ownerUid=S.ownerUid||null;
   const keep=allPhotoIds(S);
   for(const id of photoUrls.keys())if(!keep.has(id))revokePhoto(id);
-  return BTLBDB.photoKeys().then(keys=>{
+  return BTLBDB.photoKeys(ownerUid).then(keys=>{
     const live=allPhotoIds(S),pending=new Set([
       ...(fs?.photoAdded||[]),...(fs?.photoIds||[]),...(fs?.d?.photoIds||[]),
       ...(Array.isArray(fs?.foto)?fs.foto:[]),...(Array.isArray(fs?.r?.foto)?fs.r.foto:[]),
       ...(noteEdit?.photoIds||[]),...(noteEdit?.added||[]),...(nd.photoIds||[])
     ]);
-    return BTLBDB.delPhotos((keys||[]).filter(id=>!live.has(id)&&!pending.has(id)))
+    return BTLBDB.delPhotos((keys||[]).filter(id=>!live.has(id)&&!pending.has(id)),ownerUid)
   }).catch(error=>console.error('BTLB photo cleanup failed',error))}
 function revokePhoto(id){
   photoLoads.delete(id);
@@ -157,10 +164,11 @@ function resetPhotoUrls(){
   photoGeneration++;
   photoUrls.forEach(url=>URL.revokeObjectURL(url));
   photoUrls.clear();photoLoads.clear()}
+// Menghapus foto tertentu dari namespace pemilik aktif tanpa menyentuh akun lain.
 function dropPhotos(ids){
   const list=[...new Set(ids||[])].filter(Boolean);list.forEach(revokePhoto);
   if(appOutdated)return Promise.resolve();
-  return BTLBDB.delPhotos(list)}
+  return BTLBDB.delPhotos(list,S.ownerUid||null)}
 function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
   if(!closing)return;
   const keep=allPhotoIds(S), ids=new Set(closing.photoAdded||[]);
@@ -184,6 +192,7 @@ function photoEditor(slot,ids){
 function photoView(ids){
   const list=(ids||[]).filter(Boolean);if(!list.length)return '';
   return `<div class="phs phview">${list.map(id=>`<button type="button" class="ph" data-a="phopen" data-ph="${esc(id)}" aria-label="${esc(tx('ph_open'))}"><img data-phsrc="${esc(id)}" alt=""></button>`).join('')}</div>`}
+// Memuat Blob foto hanya dari namespace pemilik state yang sedang aktif.
 function hydratePhotos(root){
   (root||document).querySelectorAll('img[data-phsrc]').forEach(img=>{
     const id=img.dataset.phsrc;if(!id)return;
@@ -191,7 +200,7 @@ function hydratePhotos(root){
     if(photoLoads.has(id))return;
     const generation=photoGeneration;
     let load;
-    load=BTLBDB.getPhoto(id).then(blob=>{
+    load=BTLBDB.getPhoto(id,S.ownerUid||null).then(blob=>{
       if(generation!==photoGeneration||photoLoads.get(id)!==load)return;
       const targets=[...document.querySelectorAll('img[data-phsrc]')].filter(el=>el.dataset.phsrc===id);
       if(!targets.length)return;
@@ -246,9 +255,10 @@ function compressPhoto(file){
     bitmap.close?.();return blob;
   },error=>{bitmap.close?.();throw error})).catch(()=>fallback())}
 function trackAdded(id){if(noteEdit)noteEdit.added.push(id);else if(fs)(fs.photoAdded||(fs.photoAdded=[])).push(id)}
+// Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
 async function onPhotoFile(input){
   if(appOutdated){markAppOutdated();return}
-  const slot=input.dataset.slot, draft=draftBySlot(slot), max=maxBySlot(slot), file=input.files&&input.files[0];
+  const slot=input.dataset.slot, draft=draftBySlot(slot), max=maxBySlot(slot), file=input.files&&input.files[0], ownerUid=S.ownerUid||null;
   input.value='';
   if(!draft||!file||max<1)return;
   if(!draft.photoIds)draft.photoIds=[];
@@ -257,10 +267,11 @@ async function onPhotoFile(input){
   try{
     blob=await compressPhoto(file);
     const id=uid();
-    await BTLBDB.putPhoto(id,blob);
+    await BTLBDB.putPhoto(id,blob,ownerUid);
     stored=true;
+    if(ownerUid!==(S.ownerUid||null)){await BTLBDB.delPhotos([id],ownerUid);return}
     const url=URL.createObjectURL(blob);photoUrls.set(id,url);
-    if(draft.photoIds.length>=max){revokePhoto(id);await BTLBDB.delPhotos([id]);return}
+    if(draft.photoIds.length>=max){revokePhoto(id);await BTLBDB.delPhotos([id],ownerUid);return}
     draft.photoIds.push(id);trackAdded(id);
     clearStorageFailure('photo');
     if(slot==='note-edit')refreshPhotoBox(slot);else render();

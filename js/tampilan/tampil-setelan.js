@@ -1,4 +1,27 @@
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
+// Merender kartu akun, sinkronisasi, harga Lifetime Premium, dan status kesiapan Google Calendar.
+function vAccountSettings(){
+  const account=S.account||DEFAULT_ACCOUNT,connected=!!S.ownerUid,identity=account.displayName||account.email||account.uid||'';
+  const price=WeeklyWS.lifetimePrice(account.bestWeeklyWs),lastSync=account.lastSyncAt
+    ?new Date(account.lastSyncAt).toLocaleString(loc(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+  const calendar=account.isPremium
+    ?`<button type="button" class="b s" data-a="${account.gcalConnected?'gcal-disconnect':'gcal-connect'}">${tx(account.gcalConnected?'acc_calendar_disconnect':'acc_calendar_connect')}</button><p class="note">${tx('acc_calendar_ready')}</p>`
+    :`<p class="note">${tx('acc_calendar_locked')}</p>`;
+  return`<div class="c"><b>${tx('acc_head')}</b>
+      <p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
+      <p class="note">${tx('acc_last_sync',lastSync)}</p>
+      <div class="bar2">
+        <button type="button" class="b p" data-a="account-login" ${connected?'disabled':''}>${tx('acc_google')}</button>
+        <button type="button" class="b" data-a="account-sync" ${connected?'':'disabled'}>${tx('acc_sync')}</button>
+        <button type="button" class="b" data-a="account-logout" ${connected?'':'disabled'}>${tx('acc_logout')}</button>
+      </div>
+    </div>
+    <div class="c"><b>${tx('acc_premium_title')}</b>
+      <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)}</p>
+      <p class="note">${tx('acc_discount',price.discountPct)}</p>
+      <p class="note">${tx('acc_price',price.price.toFixed(2))}</p>
+      <b>${tx('acc_calendar')}</b>${calendar}
+    </div>`}
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings(){
   const sub=`<div class="bar2">${[['pref','set_pref'],['gm','set_gm'],['tema','set_th'],['data','set_data']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
@@ -12,7 +35,7 @@ function vSettings(){
       <div id="pf-petvar-row"${pm==='off'?' hidden':''}>
         <label>${tx('pf_petv')}</label><small>${tx('pf_petvd')}</small>
         <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
-      </div></div>`;
+      </div></div>${vAccountSettings()}`;
   }
   if(setTab==='gm'){
     const R=defaultRules(), lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}), E=ECO();

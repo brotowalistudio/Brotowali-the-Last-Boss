@@ -58,9 +58,12 @@ js/
   ikon/
     ikon.js
   inti/
+    akun.js
     boot.js
     db.js
+    kalender-sync.js
     konfig.js
+    weekly-ws.js
   logika/
     aksi.js
     mesin.js
@@ -80,6 +83,74 @@ index.html
 <files>
 This section contains the contents of the repository's files.
 
+<file path="js/inti/akun.js">
+// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+⋮----
+async connect()
+async loadState()
+async syncState()
+async disconnect()
+⋮----
+// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
+function configureAccountProvider(provider)
+const accountClone=value=>
+// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
+function hasAccountData(state)
+// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
+function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
+// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
+function mergeAccountStates(cloudState,guestState)
+⋮----
+const mergeList=(key,fn)=>
+⋮----
+// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
+async function flushAccountState()
+// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+async function switchAccount(user,{cloudState=null,strategy=null}={})
+// Inicia login OAuth pelo adapter e solicita decisão quando há dados guest e cloud conflitantes.
+async function loginGoogleAccount()
+// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
+async function syncAccountNow()
+// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+async function logoutAccount()
+// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
+function evaluateAccountWeeklyWs(now=new Date())
+</file>
+
+<file path="js/inti/kalender-sync.js">
+// @tugas: Kontrak adapter Google Calendar untuk koneksi, sinkronisasi pengingat, dan penghapusan acara
+⋮----
+async connect()
+async disconnect()
+async syncTaskReminder()
+async removeReminder()
+⋮----
+// Menolak sinkronisasi kalender sebelum akun Premium aktif agar placeholder tidak membuka akses bagi akun gratis.
+function requirePremiumCalendar()
+// Mendaftarkan adapter kalender yang memenuhi seluruh kontrak tanpa mengikat aplikasi pada Google API.
+function configureCalendarProvider(provider)
+⋮----
+connect(...args)
+disconnect(...args)
+syncTaskReminder(...args)
+removeReminder(...args)
+</file>
+
+<file path="js/inti/weekly-ws.js">
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+⋮----
+const dayDate=value=>
+const dateKey=date=>
+// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
+function weekStart(value)
+// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
+function isValidWeek(dayLog,start)
+// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
+function evaluate(dayLog,account,now=new Date())
+// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+function lifetimePrice(bestWeeklyWs)
+</file>
+
 <file path="js/tampilan/dialog.js">
 function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
 ⋮----
@@ -96,6 +167,8 @@ function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;e
 const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
 ⋮----
 const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
+const ownerKey = uid =>
+const photoKey = (id, uid) =>
 ⋮----
 const cloneValue = val =>
 ⋮----
@@ -120,6 +193,18 @@ tx.onabort = () =>
 function loadState()
 ⋮----
 function putState(data)
+⋮----
+// Menulis state aktif dan salinan owner akun dalam satu transaksi IndexedDB tanpa menaikkan versi DB.
+function persistState(data)
+⋮----
+// Membaca state lokal yang dipartisi berdasarkan UID tanpa menyentuh state aktif.
+function loadOwnerState(uid)
+⋮----
+// Menyimpan snapshot owner akun tanpa mengubah state aktif.
+function putOwnerState(uid, data)
+⋮----
+// Menghapus snapshot lokal akun saat pengguna meminta penghapusan seluruh data perangkat.
+function deleteOwnerState(uid)
 ⋮----
 // Membaca salinan state awal yang disimpan sebelum migrasi.
 function getMigrationSnapshot()
@@ -150,15 +235,19 @@ reqActive.onerror = () =>
 reqLegacy.onerror = () =>
 reqSnap.onerror = () =>
 ⋮----
+req.onsuccess=event=>
+⋮----
 getState: loadState, // Alias agar pemanggil lama tetap kompatibel
 ⋮----
-putPhoto(id, blob)
+putPhoto(id, blob, uid)
 putPhotos(entries)
-getPhoto(id)
+getPhoto(id, uid)
 photoBytes(ids)
-delPhotos(ids)
-photoKeys()
-clearPhotos()
+delPhotos(ids, uid)
+photoKeys(uid)
+clearPhotos(uid)
+⋮----
+s.openCursor().onsuccess=e=>
 </file>
 
 <file path="js/data/migrasi.js">
@@ -426,6 +515,7 @@ function queueWrite(write)
 function updateStorageAlert()
 function clearStorageFailure(type)
 function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
+// Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
 function save(forceRetry=false)
 ⋮----
 rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
@@ -443,6 +533,7 @@ function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca l
 ⋮----
 function itemPhotoIds(item)
 function allPhotoIds(s)
+// Menghitung ukuran state dan foto pada namespace tamu atau akun aktif.
 async function updateDataSize()
 function blobBase64(blob)
 ⋮----
@@ -452,9 +543,11 @@ reader.onerror=()=>
 function base64Blob(data,type)
 // Membuat cadangan state skema terkini beserta foto yang dirujuknya.
 async function backupJSON()
+// Membersihkan foto yatim hanya dari namespace state aktif.
 function gcPhotos()
 function revokePhoto(id)
 function resetPhotoUrls()
+// Menghapus foto tertentu dari namespace pemilik aktif tanpa menyentuh akun lain.
 function dropPhotos(ids)
 function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
 ⋮----
@@ -464,6 +557,7 @@ function maxBySlot(slot)
 function draftBySlot(slot)
 function photoEditor(slot,ids)
 function photoView(ids)
+// Memuat Blob foto hanya dari namespace pemilik state yang sedang aktif.
 function hydratePhotos(root)
 function refreshPhotoBox(slot)
 function compressPhoto(file)
@@ -479,6 +573,7 @@ image.onload=()=>
 image.onerror=()=>
 ⋮----
 function trackAdded(id)
+// Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
 async function onPhotoFile(input)
 function detachPhoto(slot,id)
 </file>
@@ -575,6 +670,7 @@ async function imp(raw)
 ⋮----
 // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
 ⋮----
+// Memetakan foto impor ke ID unik dalam namespace pemilik aktif tanpa membaca foto akun lain.
 async function remapImportedPhotos(candidate)
 ⋮----
 const swap=list=>
@@ -613,6 +709,8 @@ const mLog=(cur,inc)=>
 
 <file path="js/tampilan/tampil-setelan.js">
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
+// Merender kartu akun, sinkronisasi, harga Lifetime Premium, dan status kesiapan Google Calendar.
+function vAccountSettings()
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings()
 ⋮----
@@ -926,6 +1024,9 @@ if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.
 <script src="js/data/skema.js"></script>
 <script src="js/data/migrasi.js"></script>
 <script src="js/data/penyimpanan.js"></script>
+<script src="js/inti/weekly-ws.js"></script>
+<script src="js/inti/akun.js"></script>
+<script src="js/inti/kalender-sync.js"></script>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-inti.js"></script>
 <script src="js/tampilan/tampil-quest.js"></script>
@@ -1090,8 +1191,7 @@ const dayShift=(k,n)=>
 // Menjalankan pencairan Koin Menunggu, evaluasi inflasi, evaluasi bonus menunggu, dan reset Daily saat ganti hari
 function dailyReset()
 ⋮----
-const dq=S.quests.filter(q=>q.type==='daily'), L=dq.flatMap(q=>q.items); // rekam hasil hari yang baru berakhir
-if(L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length}; // hanya hari terakhir yang dibuka dicatat; hari vakum tetap "tanpa data" agar konsistensi bulanan tidak anjlok
+// Rekam hanya hari terakhir yang dibuka; hari vakum tetap "tanpa data".
 ⋮----
 S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari

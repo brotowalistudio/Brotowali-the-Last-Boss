@@ -32,7 +32,7 @@ async function imp(raw){try{
   if(wrapped&&o.version===1&&rawStateVer>SCHEMA_VERSION)throw new Error(tx('imp_bad'));
 
   // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-  const versionedSource={...source,v:rawStateVer};
+  const versionedSource={...source,v:rawStateVer,ownerUid:S.ownerUid||null,account:S.account};
   const migrated=rawStateVer<SCHEMA_VERSION?migrasiState(versionedSource):versionedSource;
   const f=fix(mg(migrated));
   validasiInvarianState(f);
@@ -56,8 +56,9 @@ async function imp(raw){try{
   toast(e&&typeof e.message==='string'&&e.message.startsWith('Migrasi dibatalkan')?e.message:tx('imp_bad'));
 }}
 
+// Memetakan foto impor ke ID unik dalam namespace pemilik aktif tanpa membaca foto akun lain.
 async function remapImportedPhotos(candidate){
-  const {state,photos}=candidate, blobs=new Map(photos), remapped=[], idMap=new Map(), existing=new Set(await BTLBDB.photoKeys());
+  const {state,photos}=candidate, blobs=new Map(photos), remapped=[], idMap=new Map(), existing=new Set(await BTLBDB.photoKeys(S.ownerUid||null));
   const swap=list=>(list||[]).map(id=>{
     if(!blobs.has(id))return id;
     if(!idMap.has(id)){
@@ -105,7 +106,7 @@ async function importCandidate(candidate,merge){
     else{state.economy.dailyBalanceHistory.push({date:today(),closingBalance:state.coins,earnedCoins:0,completedMinutes:0});state.economy.dailyBalanceHistory=state.economy.dailyBalanceHistory.slice(-90)}
     const activeIds=allPhotoIds(state);
     const photosToWrite=candidate.photos.filter(([id])=>activeIds.has(id));
-    await queueWrite(()=>BTLBDB.atomicUpdate(state,photosToWrite,{replacePhotos:!merge}));
+    await queueWrite(()=>BTLBDB.atomicUpdate(state,photosToWrite,{replacePhotos:!merge,ownerUid:state.ownerUid||null}));
     S=next;rev++;clearStorageFailure('state');
     if(!merge){resetUI();applyTheme()}
     await gcPhotos();render();toast(tx(merge?'imp_merge_ok':'imp_ok'));

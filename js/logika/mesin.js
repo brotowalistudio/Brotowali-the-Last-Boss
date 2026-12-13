@@ -777,10 +777,12 @@ function dailyReset(){
   const cair=prosesKoinMenunggu();
   const ev=evalMonday();
   const bns=evaluasiBonusMenunggu();
-  if(!S.lastDaily){S.lastDaily=today();save();return ev||cair>0||bns}
-  if(today()<=S.lastDaily){if(cair>0||bns)save();return ev||cair>0||bns}
-  const dq=S.quests.filter(q=>q.type==='daily'), L=dq.flatMap(q=>q.items); // rekam hasil hari yang baru berakhir
-  if(L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length}; // hanya hari terakhir yang dibuka dicatat; hari vakum tetap "tanpa data" agar konsistensi bulanan tidak anjlok
+  const dq=S.quests.filter(q=>q.type==='daily'), L=dq.flatMap(q=>q.items);
+  if(S.lastDaily&&today()>S.lastDaily&&L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length};
+  const wsChanged=typeof AccountManager!=='undefined'&&AccountManager.evaluateWeeklyWs();
+  if(!S.lastDaily){S.lastDaily=today();save();return ev||cair>0||bns||wsChanged}
+  if(today()<=S.lastDaily){if(cair>0||bns||wsChanged)save();return ev||cair>0||bns||wsChanged}
+  // Rekam hanya hari terakhir yang dibuka; hari vakum tetap "tanpa data".
   dq.forEach(q=>{q.items.forEach(i=>{i.done=false;i.paid=false;i.pri=false;i.sb=false;delete i.got});q.status='belum'});
   S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari

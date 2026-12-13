@@ -5,6 +5,8 @@ const BTLBDB = (() => {
   const STATE_KEY = 'app_state';
   const SNAPSHOT_MIGRASI_KEY = 'snapshot-migrasi';
   const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
+  const ownerKey = uid => 'account-state:' + encodeURIComponent(uid);
+  const photoKey = (id, uid) => uid ? 'account-photo:' + encodeURIComponent(uid) + ':' + id : id;
 
   let db = null;
   let opening = null;
@@ -75,6 +77,35 @@ const BTLBDB = (() => {
 
   function putState(data) {
     return request('state', 'readwrite', s => s.put(data, STATE_KEY));
+  }
+
+  // Menulis state aktif dan salinan owner akun dalam satu transaksi IndexedDB tanpa menaikkan versi DB.
+  function persistState(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return Promise.reject(new TypeError('Invalid state'));
+    return request('state', 'readwrite', s => {
+      s.put(data, STATE_KEY);
+      if (typeof data.ownerUid === 'string' && data.ownerUid) s.put(data, ownerKey(data.ownerUid));
+    });
+  }
+
+  // Membaca state lokal yang dipartisi berdasarkan UID tanpa menyentuh state aktif.
+  function loadOwnerState(uid) {
+    if (typeof uid !== 'string' || !uid) return Promise.reject(new TypeError('Invalid owner UID'));
+    return request('state', 'readonly', s => s.get(ownerKey(uid)));
+  }
+
+  // Menyimpan snapshot owner akun tanpa mengubah state aktif.
+  function putOwnerState(uid, data) {
+    if (typeof uid !== 'string' || !uid || !data || typeof data !== 'object' || Array.isArray(data)) {
+      return Promise.reject(new TypeError('Invalid owner state'));
+    }
+    return request('state', 'readwrite', s => s.put(data, ownerKey(uid)));
+  }
+
+  // Menghapus snapshot lokal akun saat pengguna meminta penghapusan seluruh data perangkat.
+  function deleteOwnerState(uid) {
+    if (typeof uid !== 'string' || !uid) return Promise.reject(new TypeError('Invalid owner UID'));
+    return request('state', 'readwrite', s => s.delete(ownerKey(uid)));
   }
 
   // Membaca salinan state awal yang disimpan sebelum migrasi.
@@ -181,11 +212,24 @@ const BTLBDB = (() => {
       } else {
         try {
           sStore.put(stateOrMutator, STATE_KEY);
+          if (typeof stateOrMutator.ownerUid === 'string' && stateOrMutator.ownerUid) {
+            sStore.put(stateOrMutator, ownerKey(stateOrMutator.ownerUid));
+          }
           sStore.delete(LEGACY_STATE_KEY);
           if (options.replacePhotos === true || photos.length > 0) {
             const pStore = tx.objectStore('photos');
-            if (options.replacePhotos === true) pStore.clear();
-            photos.forEach(([id, blob]) => pStore.put(blob, id));
+            if (options.replacePhotos === true) {
+              const prefix=options.ownerUid?'account-photo:'+encodeURIComponent(options.ownerUid)+':':'';
+              const req=pStore.openCursor();
+              req.onsuccess=event=>{
+                const cursor=event.target.result;
+                if(!cursor)return;
+                const isAccountPhoto=typeof cursor.key==='string'&&cursor.key.startsWith('account-photo:');
+                if(options.ownerUid?cursor.key.startsWith(prefix):!isAccountPhoto)cursor.delete();
+                cursor.continue();
+              };
+            }
+            photos.forEach(([id, blob]) => pStore.put(blob, photoKey(id, options.ownerUid)));
           }
         } catch (err) {
           failAndAbort(err);
@@ -200,7 +244,10 @@ const BTLBDB = (() => {
     getState: loadState, // Alias agar pemanggil lama tetap kompatibel
     putState,
     getMigrationSnapshot,
-    putPhoto(id, blob) { return request('photos', 'readwrite', s => s.put(blob, id)); },
+    putPhoto(id, blob, uid) {
+      if (typeof id !== 'string' || !id || !(blob instanceof Blob)) return Promise.reject(new TypeError('Invalid photo'));
+      return request('photos', 'readwrite', s => s.put(blob, photoKey(id, uid)));
+    },
     putPhotos(entries) {
       const list = Array.isArray(entries) ? entries : [];
       if (!list.length) return Promise.resolve();
@@ -211,7 +258,7 @@ const BTLBDB = (() => {
         });
       });
     },
-    getPhoto(id) { return request('photos', 'readonly', s => s.get(id)); },
+    getPhoto(id, uid) { return request('photos', 'readonly', s => s.get(photoKey(id, uid))); },
     photoBytes(ids) {
       const wanted = new Set(Array.isArray(ids) ? ids : []);
       if (!wanted.size) return Promise.resolve(0);
@@ -231,13 +278,41 @@ const BTLBDB = (() => {
       });
       return db ? run(db) : open().then(run);
     },
-    delPhotos(ids) {
+    delPhotos(ids, uid) {
       const list = [...new Set(ids || [])].filter(id => typeof id === 'string' && id);
       if (!list.length) return Promise.resolve();
-      return request('photos', 'readwrite', s => { list.forEach(id => s.delete(id)); });
+      return request('photos', 'readwrite', s => { list.forEach(id => s.delete(photoKey(id, uid))); });
     },
-    photoKeys() { return request('photos', 'readonly', s => s.getAllKeys()); },
-    clearPhotos() { return request('photos', 'readwrite', s => s.clear()); },
+    photoKeys(uid) {
+      return request('photos', 'readonly', s => s.getAllKeys()).then(keys=>{
+        if(!uid)return keys.filter(key=>typeof key==='string'&&!key.startsWith('account-photo:'));
+        const prefix='account-photo:'+encodeURIComponent(uid)+':';
+        return keys.filter(key=>typeof key==='string'&&key.startsWith(prefix)).map(key=>key.slice(prefix.length));
+      });
+    },
+    clearPhotos(uid) {
+      if(!uid)return request('photos','readwrite',s=>{
+        s.openCursor().onsuccess=e=>{
+          const cursor=e.target.result;
+          if(!cursor)return;
+          if(typeof cursor.key==='string'&&!cursor.key.startsWith('account-photo:'))cursor.delete();
+          cursor.continue();
+        };
+      });
+      const prefix='account-photo:'+encodeURIComponent(uid)+':';
+      return request('photos','readwrite',s=>{
+        s.openCursor().onsuccess=e=>{
+          const cursor=e.target.result;
+          if(!cursor)return;
+          if(typeof cursor.key==='string'&&cursor.key.startsWith(prefix))cursor.delete();
+          cursor.continue();
+        };
+      });
+    },
+    persistState,
+    loadOwnerState,
+    putOwnerState,
+    deleteOwnerState,
     atomicUpdate
   };
 })();

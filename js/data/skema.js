@@ -58,6 +58,8 @@ const DEF=()=>{
     lastDaily:'',
     dayLog:{},
     yearlyStats:{},
+    ownerUid:null,
+    account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,weeklyWsEvaluatedThrough:''},
     lastBackup:Date.now(),
     labos:null,
     labosArchive:[],
@@ -166,6 +168,21 @@ function normYearStats(yr,raw){
 function fix(raw){
   const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
+  o.ownerUid=typeof o.ownerUid==='string'&&o.ownerUid.trim()?o.ownerUid.trim().slice(0,200):null;
+  const account=isO(o.account)?o.account:{};
+  const wsCurrent=Math.max(0,Math.min(MAXN,Math.floor(Number(account.currentWeeklyWs)||0)));
+  o.account={
+    uid:o.ownerUid,
+    email:o.ownerUid&&typeof account.email==='string'?account.email.slice(0,254):null,
+    displayName:o.ownerUid&&typeof account.displayName==='string'?account.displayName.slice(0,100):null,
+    isPremium:!!o.ownerUid&&account.isPremium===true,
+    premiumType:o.ownerUid&&typeof account.premiumType==='string'?account.premiumType.slice(0,40):null,
+    bestWeeklyWs:Math.max(wsCurrent,Math.min(MAXN,Math.floor(Number(account.bestWeeklyWs)||0))),
+    currentWeeklyWs:wsCurrent,
+    lastSyncAt:o.ownerUid&&typeof account.lastSyncAt==='number'&&Number.isFinite(account.lastSyncAt)&&account.lastSyncAt>0?Math.round(account.lastSyncAt):null,
+    gcalConnected:!!o.ownerUid&&account.isPremium===true&&account.gcalConnected===true,
+    weeklyWsEvaluatedThrough:typeof account.weeklyWsEvaluatedThrough==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(account.weeklyWsEvaluatedThrough)?account.weeklyWsEvaluatedThrough:''
+  };
   const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
     dd=(set,id)=>{let i=idc(id);while(!i||set.has(i))i=uid();set.add(i);return i}, // id unik: kembar/kosong diganti uid()
     cap=n=>Math.min(MAXN,n), dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),
@@ -300,6 +317,8 @@ function fix(raw){
       return{...it,
         id:dd(Si,it.id),
         text:sl(it.text,200),
+        gcalEventId:typeof it.gcalEventId==='string'&&it.gcalEventId.trim()?it.gcalEventId.trim().slice(0,256):null,
+        reminderTime:num(it.reminderTime)&&it.reminderTime>0?Math.round(it.reminderTime):null,
         done:!!it.done,
         paid:!!it.paid,
         minutes:R.itemMinutes.includes(it.minutes)?it.minutes:R.itemDefaultMinutes,
@@ -320,6 +339,8 @@ function fix(raw){
       status,
       parentId:rawParent,
       tautan:null,
+      gcalEventId:typeof q.gcalEventId==='string'&&q.gcalEventId.trim()?q.gcalEventId.trim().slice(0,256):null,
+      reminderTime:num(q.reminderTime)&&q.reminderTime>0?Math.round(q.reminderTime):null,
       _rawTautan:rawTautan,
       legacy,
       aturanLama,

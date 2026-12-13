@@ -1,5 +1,5 @@
 // @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-v0.1.2';
+const CACHE_NAME = 'btlb-v0.1.2-accounts';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -13,6 +13,9 @@ const SHELL_FILES = [
   './js/data/skema.js',
   './js/data/migrasi.js',
   './js/data/penyimpanan.js',
+  './js/inti/weekly-ws.js',
+  './js/inti/akun.js',
+  './js/inti/kalender-sync.js',
   './js/logika/mesin.js',
   './js/tampilan/tampil-inti.js',
   './js/tampilan/tampil-quest.js',
