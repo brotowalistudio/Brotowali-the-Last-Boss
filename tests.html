@@ -42,6 +42,7 @@
 <script src="js/data/import/cadangan.js"></script>
 <script src="js/inti/akun.js"></script>
 <script src="js/inti/kalender-sync.js"></script>
+<script src="js/inti/capacitor-plugins.js"></script>
 <script>
   let nTagF = 'all';
   let petProudCount = 0;
@@ -116,6 +117,44 @@
 
   /* ===== DAFTAR PENGUJIAN ===== */
   const V2 = Economy.RULES;
+
+  const previousCapacitor=window.Capacitor;
+  const pluginRegistrations=[],pluginCalls=[];
+  const mockFilesystem={
+    async writeFile(options){pluginCalls.push({method:'writeFile',options})},
+    async getUri(options){pluginCalls.push({method:'getUri',options});return{uri:'content://backup.json'}}
+  };
+  const mockShare={async share(options){pluginCalls.push({method:'share',options})}};
+  window.Capacitor={
+    Plugins:{},
+    registerPlugin(name){
+      pluginRegistrations.push(name);
+      return name==='Filesystem'?mockFilesystem:mockShare;
+    },
+    isPluginAvailable(name){return pluginRegistrations.includes(name)}
+  };
+  try{
+    const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+    await filesystem.writeFile({path:'backup.json',data:'{}',directory:'CACHE',encoding:'utf8'});
+    const {uri}=await filesystem.getUri({path:'backup.json',directory:'CACHE'});
+    await share.share({title:'Backup Data BTLB',files:[uri]});
+    eq('Capacitor plugin getters mendaftarkan dan memanggil Filesystem serta Share saat dibutuhkan',{
+      registrations:pluginRegistrations,
+      calls:pluginCalls
+    },{
+      registrations:['Filesystem','Share'],
+      calls:[
+        {method:'writeFile',options:{path:'backup.json',data:'{}',directory:'CACHE',encoding:'utf8'}},
+        {method:'getUri',options:{path:'backup.json',directory:'CACHE'}},
+        {method:'share',options:{title:'Backup Data BTLB',files:['content://backup.json']}}
+      ]
+    });
+  }catch(error){
+    eq('Capacitor plugin getters mendaftarkan dan memanggil Filesystem serta Share saat dibutuhkan',String(error),'no error');
+  }finally{
+    if(previousCapacitor===undefined)delete window.Capacitor;
+    else window.Capacitor=previousCapacitor;
+  }
 
   eq('Economy._ping() terhubung dengan benar', Economy._ping(), 'pong');
 
@@ -1396,13 +1435,19 @@
     quests:[{id:'backup-quest',title:'Quest cadangan',type:'daily',status:'belum',items:[]}]});
   const exportedBackup=await backupJSON();
   const clipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+  let smallCopyWarning=false;
   try{
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedBackup=text}}});
-    await copyBackupText(exportedBackup);
+    smallCopyWarning=await copyBackupJSON(exportedBackup);
   }finally{
     if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);
     else delete navigator.clipboard;
   }
+  eq('Salin JSON menyalin payload ringkas dan valid tanpa peringatan untuk data kecil',{
+    compact:exportedBackup===JSON.stringify(JSON.parse(exportedBackup)),
+    copied:copiedBackup===exportedBackup,
+    warning:smallCopyWarning
+  },{compact:true,copied:true,warning:false});
   const pastedPayload=JSON.parse(copiedBackup);
   pastedPayload.state.ownerUid='metadata-owner';
   pastedPayload.state.localUpdatedAt=Date.now()-10000;
@@ -1439,6 +1484,46 @@
   let malformedJsonMessage='';
   try{parseBackupJSON('{"state":')}catch(error){malformedJsonMessage=error.message}
   eq('Impor JSON terpotong memberi pesan sintaks yang spesifik',malformedJsonMessage,(LANG[S.lang]||LANG.id).imp_json_bad);
+
+  const savedGetPhoto=BTLBDB.getPhoto;
+  BTLBDB.getPhoto=async()=>null;
+  const largeQuests=Array.from({length:205},(_,index)=>({
+    id:'large-'+index,title:'Quest cadangan besar '+index,note:'Catatan '.repeat(20),
+    type:'daily',status:'belum',photoId:index===0?'missing-quest-photo':undefined,
+    items:[{id:'item-'+index,text:'Item cadangan '+index+' '+('isi '.repeat(24))}]
+  }));
+  S=fix({...DEF(),coins:444,quests:largeQuests,
+    notes:[{id:'large-note',t:Date.now(),text:'Catatan besar',photoIds:['missing-note-photo']}]});
+  const largeBackup=await backupJSON(),largePayload=JSON.parse(largeBackup);
+  let largeCopyWarning=false;
+  const largeClipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+  try{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedBackup=text}}});
+    largeCopyWarning=await copyBackupJSON(largeBackup);
+  }finally{
+    if(largeClipboardDescriptor)Object.defineProperty(navigator,'clipboard',largeClipboardDescriptor);
+    else delete navigator.clipboard;
+  }
+  S=fix(DEF());
+  const previousLargeResetUI=resetUI;
+  resetUI=()=>{};
+  try{await imp(copiedBackup)}finally{resetUI=previousLargeResetUI}
+  eq('Ekspor/impor >200 quest tetap utuh meski dangling photoId tidak punya blob',{
+    compact:largeBackup===JSON.stringify(largePayload),
+    count:largePayload.state.quests.length,
+    photos:Object.keys(largePayload.photos).length,
+    danglingQuestRef:'photoId' in largePayload.state.quests[0],
+    danglingNoteRefs:largePayload.state.notes[0]?.photoIds,
+    copiedFullText:copiedBackup===largeBackup,
+    copyWarning:largeCopyWarning,
+    importedCoins:S.coins,
+    importedQuests:S.quests.length,
+    importedNote:S.notes[0]?.text
+  },{
+    compact:true,count:205,photos:0,danglingQuestRef:false,danglingNoteRefs:undefined,
+    copiedFullText:true,copyWarning:true,importedCoins:444,importedQuests:205,importedNote:'Catatan besar'
+  });
+  BTLBDB.getPhoto=savedGetPhoto;
   BTLBDB.atomicUpdate=savedAtomicUpdate;
   BTLBDB.photoKeys=savedPhotoKeys;
   BTLBDB.delPhotos=savedDeletePhotos;

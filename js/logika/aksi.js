@@ -8,6 +8,21 @@ function readBackupFile(file){
     reader.readAsText(file);
   });
 }
+async function shareBackupWithWeb(json,filename,nativeError){
+  try{
+    if(typeof File!=='function')throw new Error('File API tidak tersedia.');
+    const file=new File([json],filename,{type:'application/json'});
+    if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||!navigator.canShare({files:[file]})){
+      throw new Error('Web Share API tidak mendukung berbagi file.');
+    }
+    await navigator.share({files:[file],title:'Backup Data BTLB'});
+  }catch(error){
+    if(error?.name==='AbortError')throw error;
+    const primary=String(nativeError?.message||nativeError||'unknown error');
+    const fallback=String(error?.message||error||'unknown error');
+    throw new Error(`Capacitor export failed: ${primary}; Web Share fallback failed: ${fallback}`);
+  }
+}
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result){
   pendingAccountConflict=result;
@@ -227,13 +242,24 @@ document.addEventListener('click',e=>{
     case 'gmsave':if(!locked())gmSave();else toast(tx('gm_locked'));break;
     case 'exp':(async()=>{
       const fn='btlb-backup-'+today()+'.json';
+      let js;
+      try{js=await backupJSON()}
+      catch(error){
+        console.error('BTLB backup serialization failed',error);
+        toast(tx('d_bk_serial_fail'));return;
+      }
       try{
-        const js=await backupJSON();
         if(window.Capacitor?.isNativePlatform()){
-          if(!NativeFilesystem||!NativeShare)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
-          await NativeFilesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
-          const {uri}=await NativeFilesystem.getUri({path:fn,directory:'CACHE'});
-          await NativeShare.share({title:'Backup Data BTLB',files:[uri]});
+         try{
+           const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+           if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+           await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
+           const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
+           await share.share({title:'Backup Data BTLB',files:[uri],dialogTitle:'Simpan atau Bagikan Backup BTLB'});
+         }catch(error){
+           if(error?.name==='AbortError')return;
+           await shareBackupWithWeb(js,fn,error);
+         }
         }else{
           const blob=new Blob([js],{type:'application/json'});
           const a=document.createElement('a');
@@ -243,17 +269,24 @@ document.addEventListener('click',e=>{
         S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
       }catch(error){
         if(error?.name==='AbortError')return;
-        console.error('BTLB data export failed',error);toast(tx('d_bkfail'));
+        const detail=String(error?.message||error||'unknown error').slice(0,120);
+        console.error('BTLB data file export failed',error);
+        toast(tx('d_exp_device_fail',detail));
       }
     })();break;
     case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
       i.onchange=async()=>{if(!i.files[0])return;try{await imp(await readBackupFile(i.files[0]))}
         catch(error){console.error('BTLB backup file read failed',error);toast(tx('imp_bad'))}};i.click();break}
-    case 'cpj':(async()=>{try{
-      const t=await backupJSON();
-      await copyBackupText(t);
-      S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'));
-    }catch(error){console.error('BTLB JSON copy failed',error);toast(tx('d_cpfail'))}})();break;
+    case 'cpj':(async()=>{
+      let json;
+      try{json=await backupJSON()}
+      catch(error){console.error('BTLB backup serialization failed',error);toast(tx('d_bk_serial_fail'));return}
+      try{
+        const tooLarge=await copyBackupJSON(json);
+        S.lastBackup=Date.now();bkHide=false;save();bkDot();
+        toast(tx(tooLarge?'d_cj_large':'d_cjok'));
+      }catch(error){console.error('BTLB JSON copy failed',error);toast(tx('d_cpfail'))}
+    })();break;
     case 'pji':{const v=$('#pj')?.value||'';if(v.trim())imp(v);else toast(tx('imp_bad'));break}
     case 'zero':{
       if(appOutdated){markAppOutdated();break}

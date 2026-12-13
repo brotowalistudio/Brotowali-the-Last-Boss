@@ -261,6 +261,8 @@ gm_locked::Aturan masih terkunci::Rules are still locked
 d_t::Cadangan data::Data backup
 d_n::Semua data tersimpan di perangkat ini. Ekspor untuk cadangan atau pindah perangkat.::All data is stored on this device. Export to back up or move devices.
 d_exp::Ekspor data::Export data
+d_bk_serial_fail::Data cadangan tidak dapat disiapkan. Periksa data dan penyimpanan foto, lalu coba lagi.::Backup data could not be prepared. Check your data and photo storage, then try again.
+d_exp_device_fail::Gagal menyimpan atau membagikan file backup ({0}). Coba lagi atau gunakan Salin JSON.::Could not save or share the backup file ({0}). Try again or use Copy JSON.
 d_bkfail::Cadangan data tidak lengkap atau gagal diproses. Periksa penyimpanan lalu coba lagi.::Data backup is incomplete or could not be processed. Check storage and try again.
 db_failed::Penyimpanan perangkat tidak dapat dibaca. Data lama tidak akan ditimpa. Periksa izin atau ruang penyimpanan perangkat, lalu coba lagi.::Device storage could not be read. Existing data will not be overwritten. Check device storage permissions or available space, then retry.
 db_title::Data belum dapat dibuka::Data could not be opened
@@ -324,6 +326,7 @@ p_need::Isi judul atau nama dulu::Enter a title or name first
 d_cj::Salin JSON::Copy JSON
 d_cjok::JSON disalin::JSON copied
 d_cpfail::Gagal menyalin JSON. Izinkan akses papan klip lalu coba lagi.::Could not copy JSON. Allow clipboard access and try again.
+d_cj_large::JSON disalin, tetapi ukurannya lebih dari 55.000 karakter. Untuk cadangan lengkap, gunakan Ekspor data (file .json).::JSON copied, but it exceeds 55,000 characters. For a complete backup, use Export data (.json file).
 gm_inv::Isi bilangan bulat minimal 1::Enter a whole number of at least 1
 d_sz::Perkiraan ukuran data termasuk foto: {0} KB::Estimated data size including photos: {0} KB
 d_sz_loading::Menghitung ukuran data dan foto…::Calculating data and photo size…

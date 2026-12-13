@@ -136,17 +136,39 @@ async function copyBackupText(text){
   if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
     try{await navigator.clipboard.writeText(text);return}catch(error){
       console.warn('BTLB async clipboard unavailable; trying textarea fallback',error)}}
-  const textarea=document.createElement('textarea');
-  textarea.value=text;
-  textarea.setAttribute('readonly','');
-  textarea.style.position='fixed';
-  textarea.style.opacity='0';
-  textarea.style.pointerEvents='none';
-  document.body.appendChild(textarea);
+  const ta=document.createElement('textarea');
+  ta.value=text;
+  ta.setAttribute('readonly','');
+  ta.style.position='fixed';
+  ta.style.opacity='0';
+  ta.style.pointerEvents='none';
+  document.body.appendChild(ta);
   try{
-    textarea.focus();textarea.select();textarea.setSelectionRange(0,textarea.value.length);
+    ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);
     if(!document.execCommand('copy'))throw new Error('Clipboard copy command was rejected.');
-  }finally{textarea.remove()}
+  }finally{ta.remove()}
+}
+async function copyBackupJSON(json){
+  if(typeof json!=='string')throw new TypeError('Backup JSON must be a string.');
+  await copyBackupText(json);
+  return json.length>55000;
+}
+function removeMissingPhotoReferences(state,missingIds){
+  if(!missingIds.size)return;
+  const entities=[state.labos,...(state.labosArchive||[]),...(state.chapters||[]),
+    ...(state.quests||[]),...(state.notes||[]),...(state.relik||[])];
+  for(const entity of entities){
+    if(!isO(entity))continue;
+    if(Array.isArray(entity.photoIds)){
+      entity.photoIds=entity.photoIds.filter(id=>!missingIds.has(id));
+      if(!entity.photoIds.length)delete entity.photoIds;
+    }
+    if(typeof entity.photoId==='string'&&missingIds.has(entity.photoId))delete entity.photoId;
+    if(Array.isArray(entity.foto)){
+      entity.foto=entity.foto.filter(id=>!missingIds.has(id));
+      if(!entity.foto.length)delete entity.foto;
+    }else if(typeof entity.foto==='string'&&missingIds.has(entity.foto))delete entity.foto;
+  }
 }
 // Membuat cadangan state skema terkini beserta foto yang dirujuknya.
 async function backupJSON(){
@@ -154,13 +176,18 @@ async function backupJSON(){
   rawCopy.ownerUid=null;
   rawCopy.account={...(rawCopy.account||{}),uid:null,email:null,displayName:null,isPremium:false,premiumType:null,lastSyncAt:null,gcalConnected:false};
   const state=rawCopy.v===SCHEMA_VERSION?fix(rawCopy):migrasiState(rawCopy);
-  const photos={};
+  const photos={},missingPhotoIds=new Set();
   for(const id of allPhotoIds(state)){
     const blob=await BTLBDB.getPhoto(id,S.ownerUid||null);
-    if(!(blob instanceof Blob))throw new Error('Missing photo: '+id);
+    if(!(blob instanceof Blob)){missingPhotoIds.add(id);continue}
     photos[id]={type:blob.type||'image/jpeg',data:await blobBase64(blob)};
   }
-  return JSON.stringify({format:'btlb-backup',version:SCHEMA_VERSION,state,photos},null,2)}
+  if(missingPhotoIds.size){
+    console.warn('BTLB backup skipped missing photos', [...missingPhotoIds]);
+    removeMissingPhotoReferences(state,missingPhotoIds);
+  }
+  const payload={format:'btlb-backup',version:SCHEMA_VERSION,state,photos};
+  return JSON.stringify(payload)}
 // Membersihkan foto yatim hanya dari namespace state aktif.
 function gcPhotos(){
   if(appOutdated)return Promise.resolve();
