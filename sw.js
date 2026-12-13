@@ -1,5 +1,5 @@
 // @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-shell-v13';
+const CACHE_NAME = 'btlb-v0.1.2';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys
-        .filter(key => key.startsWith('btlb-shell-') && key !== CACHE_NAME)
+        .filter(key => (key.startsWith('btlb-shell-') || key.startsWith('btlb-v')) && key !== CACHE_NAME)
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
