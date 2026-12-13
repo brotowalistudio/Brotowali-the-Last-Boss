@@ -60,4 +60,15 @@ Karena peta kode proyek ini dihasilkan otomatis menggunakan `repomix --compress`
   - Selesai (`v0.1.0`): Fase 1 (model sesi fokus Monster `sisaDetik`/`waktuSelesai`/`statusSesi` & logika `mulaiMonster`/`jedaMonster`/`lanjutkanMonster`/`lanjutNantiMonster`/`selesaikanMonster`), Fase 2 (navigasi penuh bertingkat `navStack` + `vQuestDetail`, layar fokus `#pomo-ov`, dan tombol tambah Monster di Beranda), Fase 3 (kompatibilitas cadangan `v0.3.1` di `skema.js`/`cadangan.js`, pembaruan `sw.js` ke `btlb-shell-v9`, pembaruan `docs/RULES.md`, verifikasi `tests.html`, dan pembaruan `repomix-output.xml`).
   - Selesai (`v0.1.1`): Fase 1 (pembaruan ekonomi tanpa plafon 600 menit/kuota Sulit/kuota mingguan Shop/Hadiah Tersemat `pinId`, Daily 20/1, durasi Monster `5–60` menit), Fase 2 (ringkas teks layar & pemadatan hierarki Beranda/Quest), Fase 3 (catatan bebas 8 tag suasana hati multi-pilih `NOTE_MOODS` + tautan otomatis induk Monster `cariIndukMonsterHariIni()`), Fase 4 (perekam jejak tahunan `S.yearlyStats` via `catatJejakTahunan()`, `isiUlangJejakTahunan()`, sanitasi `normYearStats()`, dan penggabungan `applyMerge()`), serta Fase 5 (penyelarasan versi `0.1.1`, pembaruan `sw.js` ke `btlb-shell-v12`, audit kebersihan kode & `tests.html`, serta pembaruan `docs/RULES.md`).
   - Selesai (`v0.1.2`): Pemilih warna tema kustom `bg`/`pri` dengan sinkronisasi Hex dan meta `theme-color`; pemulihan simpan state ke IndexedDB; rincian persentase Daily per hari pada `story()`; edit hadiah GM reaktif; sesi Monster hitung naik serta penyelesaian awal berdasarkan menit aktif. Cache shell diperbarui ke `btlb-shell-v13`; field timer dinormalisasi di `fix()` tanpa menaikkan `SCHEMA_VERSION` atau mengubah aturan ekonomi.
+
+## Prosedur Update Versi & Build APK
+1. **Naikkan Nomor Versi Sebelum Build:**
+   - Di `android/app/build.gradle`, naikkan `versionCode` sebesar `+1` dari angka sebelumnya (wajib lebih tinggi agar Android menganggapnya sebagai update, bukan instalasi baru) dan ubah `versionName` ke versi target (misal `"0.1.3"`).
+   - Di `sw.js` (jika ada) dan tampilan versi di UI / `package.json`, sesuaikan nomor versi agar seragam.
+2. **Aturan Data Pengguna (Anti-Reset):**
+   - Selalu gunakan *signing key* yang sama (`assembleDebug` untuk build debug standar) dan **jangan pernah meng-uninstall** aplikasi BTLB lama di HP sebelum menginstal APK baru agar seluruh data lokal (IndexedDB, progres quest, dan status pet) tetap utuh.
+3. **Perintah Build & Rilis:**
+   - Jalankan `npx cap sync android` di root proyek, lalu jalankan `.\gradlew.bat assembleDebug` di dalam folder `android/`.
+   - Output APK berada di `android/app/build/outputs/apk/debug/app-debug.apk`.
+   - Setelah APK teruji di HP, perbarui `repomix-output.xml`, lakukan `git commit`, dan buat tag rilis (`git tag -a vX.Y.Z -m "Rilis BTLB vX.Y.Z"`).
   
