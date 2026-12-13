@@ -47,11 +47,13 @@ function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
   console.error('BTLB storage/migration failure',error);
   toast(tx('savefail'))}
 // Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
-function save(forceRetry=false){
+function save(forceRetry=false,options={}){
   if(!storageReady||importing||bootFailed||appOutdated||((storageFailed||saveFailed)&&!(forceRetry&&storageFailureType==='state')))return;
+  S.localUpdatedAt=Date.now();
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
-  queueWrite(()=>BTLBDB.persistState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure)}
+  queueWrite(()=>BTLBDB.persistState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure);
+  if(!options.skipCloudSync&&typeof AccountManager!=='undefined')AccountManager.scheduleSync()}
 
 // Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
 function retrySave(){
@@ -130,6 +132,22 @@ function base64Blob(data,type){
   const raw=atob(data),bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   return new Blob([bytes],{type})}
+async function copyBackupText(text){
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+    try{await navigator.clipboard.writeText(text);return}catch(error){
+      console.warn('BTLB async clipboard unavailable; trying textarea fallback',error)}}
+  const textarea=document.createElement('textarea');
+  textarea.value=text;
+  textarea.setAttribute('readonly','');
+  textarea.style.position='fixed';
+  textarea.style.opacity='0';
+  textarea.style.pointerEvents='none';
+  document.body.appendChild(textarea);
+  try{
+    textarea.focus();textarea.select();textarea.setSelectionRange(0,textarea.value.length);
+    if(!document.execCommand('copy'))throw new Error('Clipboard copy command was rejected.');
+  }finally{textarea.remove()}
+}
 // Membuat cadangan state skema terkini beserta foto yang dirujuknya.
 async function backupJSON(){
   const rawCopy=JSON.parse(JSON.stringify(S));

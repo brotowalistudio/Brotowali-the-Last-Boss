@@ -68,7 +68,7 @@ function vSettings(){
   }
   const bk=bkDue()?`<p class="note" role="status" style="color:var(--pri);font-weight:600">${tx('d_rem',bkAge())}</p>`:'';
   return sub+`<div class="c"><b>${tx('d_t')}</b><p class="note">${tx('d_n')}</p>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
-    <div class="bar2"><button type="button" class="b p" data-a="exp">${tx('d_exp')}</button><button type="button" class="b" data-a="imp">${tx('d_imp')}</button><button type="button" class="b" data-a="cpj">${tx('d_cj')}</button><button type="button" class="b" data-a="shj">${tx('d_sh')}</button></div>
+    <div class="bar2"><button type="button" class="b p" data-a="exp">${tx('d_exp')}</button><button type="button" class="b" data-a="imp">${tx('d_imp')}</button><button type="button" class="b" data-a="cpj">${tx('d_cj')}</button></div>
     <label for="pj">${tx('d_pj')}</label><textarea id="pj" rows="3" placeholder="${esc(tx('d_pjh'))}"></textarea>
     <div class="acts"><button type="button" class="b s" data-a="pji">${tx('d_pjb')}</button></div></div>
     <div class="c"><b>${tx('d_z')}</b><p class="note">${tx('d_zn')}</p><button type="button" class="b" data-a="zero">${tx('d_zb')}</button></div>`;

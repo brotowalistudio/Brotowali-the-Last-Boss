@@ -16,6 +16,7 @@ let accountProvider={
 let accountProviderConfigured=false;
 let pendingAccountConflict=null;
 const accountLoginTasks=new Map();
+let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false;
 // Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
 function configureAccountProvider(provider){
   const methods=['connect','loadState','syncState','getPremiumQuote','purchaseLifetimePremium','connectCalendar','setCalendarSyncEnabled','disconnect'];
@@ -111,20 +112,26 @@ async function flushAccountState(){
   if(typeof saveFailed!=='undefined'&&saveFailed)throw new Error('State aktif belum berhasil disimpan ke perangkat.');
   if(typeof storageReady!=='undefined'&&!storageReady)throw new Error('Penyimpanan lokal belum siap.')}
 // Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
-async function switchAccount(user,{cloudState=null,strategy=null}={}){
+async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={}){
   const uid=typeof user?.uid==='string'?user.uid.trim():'';
   if(!uid)throw new TypeError('Akun harus memiliki UID yang valid.');
   await flushAccountState();
   const previous=accountClone(S),cached=await BTLBDB.loadOwnerState(uid);
   const remote=cloudState&&typeof cloudState==='object'?fix(cloudState):null;
   const known=remote||cached;
+  const localUpdatedAt=Number(previous.localUpdatedAt)||0;
+  const cloudTimestamp=typeof cloudUpdatedAt==='number'?cloudUpdatedAt:Date.parse(cloudUpdatedAt||'');
+  const keepLocal=previous.ownerUid===uid&&previous.account?.uid===uid&&localUpdatedAt>0&&
+    (!Number.isFinite(cloudTimestamp)||localUpdatedAt>cloudTimestamp);
   const hasGuest=previous.ownerUid==null&&hasAccountData(previous);
   const knownHasData=known&&hasAccountData(known);
-  if(knownHasData&&hasGuest&&!['merge','replace'].includes(strategy)){
+  if(!keepLocal&&knownHasData&&hasGuest&&!['merge','replace'].includes(strategy)){
     return{needsResolution:true,user:{...user,uid},guestState:previous,cloudState:known};
   }
   let next;
-  if(known){
+  if(keepLocal){
+    next=previous;
+  }else if(known){
     next=strategy==='merge'||(hasGuest&&!knownHasData)?mergeAccountStates(known,previous):known;
   }else{
     next=hasGuest?previous:DEF();
@@ -147,7 +154,7 @@ async function switchAccount(user,{cloudState=null,strategy=null}={}){
   save();
   await flushAccountState();
   if(typeof render==='function')render();
-  return{needsResolution:false,state:S}}
+  return{needsResolution:false,state:S,keptLocal:keepLocal}}
 // Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
 function hydrateCloudAccount(loaded,user){
   const wrapped=loaded&&typeof loaded==='object'&&Object.prototype.hasOwnProperty.call(loaded,'state');
@@ -216,8 +223,9 @@ async function completeAccountLogin(user){
   const task=(async()=>{
     const loaded=await accountProvider.loadState(uid);
     const cloudState=hydrateCloudAccount(loaded,user);
-    const result=await switchAccount(user,{cloudState});
+    const result=await switchAccount(user,{cloudState,cloudUpdatedAt:loaded?.stateUpdatedAt||null});
     if(result.needsResolution)pendingAccountConflict=result;
+    if(result.keptLocal)await syncAccountNow();
     return result;
   })();
   accountLoginTasks.set(uid,task);
@@ -261,20 +269,53 @@ async function connectCalendar(){
   if(S.account?.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
   return accountProvider.connectCalendar(S.ownerUid);
 }
+// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
+function scheduleAccountSync(){
+  if(accountSyncPreparing)return;
+  if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid||!accountProviderConfigured)return;
+  if(accountSyncTask){accountSyncRequested=true;return}
+  clearTimeout(accountSyncTimer);
+  accountSyncTimer=setTimeout(()=>{
+    accountSyncTimer=0;
+    syncAccountNow().catch(error=>console.warn('BTLB automatic account sync failed',error));
+  },800)}
 // Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
-async function syncAccountNow(){
+function syncAccountNow(){
   if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid)throw new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
   if(!accountProviderConfigured)throw new Error('Penyedia sinkronisasi cloud belum dikonfigurasi.');
-  await flushAccountState();
-  evaluateAccountWeeklyWs();
-  save();
-  await flushAccountState();
-  const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
-  S.account.lastSyncAt=Date.now();
-  save();
-  await flushAccountState();
-  if(typeof render==='function')render();
-  return result}
+  clearTimeout(accountSyncTimer);accountSyncTimer=0;
+  if(accountSyncTask)return accountSyncTask;
+  accountSyncPreparing=true;
+  accountSyncTask=(async()=>{
+    try{
+      await flushAccountState();
+      evaluateAccountWeeklyWs();
+      save();
+      await flushAccountState();
+      accountSyncPreparing=false;
+      const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
+      S.account.lastSyncAt=Date.now();
+      await queueWrite(()=>BTLBDB.persistState(accountClone(S))).catch(error=>{
+        reportStorageFailure(error);
+        throw error;
+      });
+      if(typeof render==='function')render();
+      return result;
+    }finally{
+      accountSyncPreparing=false;
+      accountSyncTask=null;
+      if(accountSyncRequested){
+        accountSyncRequested=false;
+        scheduleAccountSync();
+      }
+    }
+  })();
+  return accountSyncTask}
+// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
+function flushPendingAccountSync(){
+  if(!accountProviderConfigured||!S.ownerUid||S.ownerUid!==S.account?.uid)return Promise.resolve(null);
+  if(typeof flushSave==='function')flushSave();
+  return syncAccountNow()}
 // Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
 async function logoutAccount(){
   if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Tidak ada akun pemilik state yang cocok untuk keluar.');
@@ -283,7 +324,7 @@ async function logoutAccount(){
   save();
   await flushAccountState();
   if(accountProviderConfigured){
-    await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
+    await syncAccountNow();
     await accountProvider.disconnect();
   }
   S=fix(DEF());
@@ -309,5 +350,7 @@ function evaluateAccountWeeklyWs(now=new Date()){
   return changed}
 const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
   completeLogin:completeAccountLogin,getPremiumQuote,purchaseLifetimePremium,connectCalendar,setCalendarSyncEnabled,
-  syncNow:syncAccountNow,logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
+  syncNow:syncAccountNow,scheduleSync:scheduleAccountSync,flushPendingSync:flushPendingAccountSync,
+  logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
+  getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,
   hasData:hasAccountData,mergeStates:mergeAccountStates};

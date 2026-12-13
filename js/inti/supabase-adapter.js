@@ -102,7 +102,12 @@
     }
     if(stateResult.error)throw stateResult.error;
     if(quoteResult.error)throw quoteResult.error;
-    return{profile,state:stateResult.data?.state_json||null,quote:normalizePremiumQuote(quoteResult.data)};
+    return{
+      profile,
+      state:stateResult.data?.state_json||null,
+      stateUpdatedAt:stateResult.data?.updated_at||null,
+      quote:normalizePremiumQuote(quoteResult.data)
+    };
   }
 
   // Mengambil quote Lifetime Premium resmi dari RPC Supabase.
@@ -161,19 +166,22 @@
   async function syncState(uid,snapshot,profile){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
-    const now=new Date().toISOString();
+    const localTimestamp=Number(snapshot?.localUpdatedAt);
+    const updatedAt=Number.isFinite(localTimestamp)&&localTimestamp>0
+      ?new Date(localTimestamp).toISOString()
+      :new Date().toISOString();
     const [stateResult,profileResult]=await Promise.all([
       activeClient.from('user_states').upsert({
         user_id:uid,
         state_json:snapshot,
-        updated_at:now
+        updated_at:updatedAt
       },{onConflict:'user_id'}),
       activeClient.from('profiles').upsert({
         id:uid,
         best_weekly_ws:Number(snapshot?.account?.bestWeeklyWs)||0,
         current_weekly_ws:Number(snapshot?.account?.currentWeeklyWs)||0,
         display_name:typeof profile?.name==='string'?profile.name.trim():null,
-        updated_at:now
+        updated_at:updatedAt
       },{onConflict:'id'})
     ]);
     if(stateResult.error)throw stateResult.error;
@@ -256,6 +264,13 @@
       if(!session||!['SIGNED_IN','INITIAL_SESSION'].includes(event))return;
       if(bootComplete)restoreSession(session);
     });
+    const flushPendingSync=()=>{
+      AccountManager.flushPendingSync().catch(error=>console.warn('BTLB pending account sync failed',error));
+    };
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='hidden')flushPendingSync();
+    });
+    window.addEventListener('pagehide',flushPendingSync);
     window.addEventListener('btlb:boot-complete',startRecovery,{once:true});
   }
 })();

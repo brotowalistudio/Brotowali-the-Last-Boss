@@ -5,6 +5,7 @@ const SHELL_FILES = [
   './index.html',
   './style.css',
   './js/inti/db.js',
+  './js/inti/capacitor-plugins.js',
   './js/pet/pet.js',
   './js/ekonomi/economy.js',
   './js/inti/konfig.js',

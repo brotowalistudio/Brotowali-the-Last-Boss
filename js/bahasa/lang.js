@@ -261,9 +261,7 @@ gm_locked::Aturan masih terkunci::Rules are still locked
 d_t::Cadangan data::Data backup
 d_n::Semua data tersimpan di perangkat ini. Ekspor untuk cadangan atau pindah perangkat.::All data is stored on this device. Export to back up or move devices.
 d_exp::Ekspor data::Export data
-d_exp_sh::Unduhan langsung tidak didukung; membuka menu berbagi...::Direct download unsupported; opening share menu...
-d_exp_cp::Unduhan langsung tidak didukung; JSON disalin ke papan klip::Direct download unsupported; JSON copied to clipboard
-d_bkfail::Cadangan foto tidak lengkap atau gagal diproses. Periksa penyimpanan lalu coba lagi.::Photo backup is incomplete or could not be processed. Check storage and try again.
+d_bkfail::Cadangan data tidak lengkap atau gagal diproses. Periksa penyimpanan lalu coba lagi.::Data backup is incomplete or could not be processed. Check storage and try again.
 db_failed::Penyimpanan perangkat tidak dapat dibaca. Data lama tidak akan ditimpa. Periksa izin atau ruang penyimpanan perangkat, lalu coba lagi.::Device storage could not be read. Existing data will not be overwritten. Check device storage permissions or available space, then retry.
 db_title::Data belum dapat dibuka::Data could not be opened
 db_retry::Coba lagi::Retry
@@ -275,8 +273,6 @@ d_imp::Impor data::Import data
 d_pj::Tempel JSON::Paste JSON
 d_pjh::Tempel teks cadangan JSON di sini::Paste JSON backup text here
 d_pjb::Impor::Import
-d_sh::Bagikan JSON::Share JSON
-d_shfail::Gagal membagikan::Could not share
 yes::Ya::Yes
 b_conf::Beli "{0}" seharga {1} koin?::Buy "{0}" for {1} coins?
 f_need::Isi judul quest dulu::Enter a quest title first
@@ -289,7 +285,7 @@ n_search::Cari catatan::Search notes
 n_nores::Tidak ada catatan yang cocok.::No matching notes.
 bk_go::Cadangkan sekarang::Back up now
 bk_later::Nanti::Later
-d_rem::Sudah {0} hari sejak cadangan terakhir. Ekspor, salin, atau bagikan JSON untuk berjaga-jaga.::It has been {0} days since your last backup. Export, copy, or share the JSON to be safe.
+d_rem::Sudah {0} hari sejak cadangan terakhir. Ekspor atau salin JSON untuk berjaga-jaga.::It has been {0} days since your last backup. Export or copy the JSON to be safe.
 d_z::Mulai dari nol::Start fresh
 d_zn::Menghapus semua quest, koin, Shop, dan riwayat.::Deletes all quests, coins, Shop, and history.
 d_zb::Hapus semua data::Delete all data
@@ -303,6 +299,7 @@ imp_merge::Gabungkan data::Merge data
 imp_ok::Data berhasil diimpor::Data imported
 imp_merge_ok::Data berhasil digabungkan::Data merged successfully
 imp_bad::File tidak valid::Invalid file
+imp_json_bad::Format JSON tidak lengkap atau rusak — pastikan seluruh teks tersalin::The JSON is incomplete or malformed — make sure all text was copied
 savefail::Gagal menyimpan data::Failed to save data
 th_bg::Latar belakang::Background
 th_ac::Warna aksen::Accent color
@@ -326,6 +323,7 @@ ac5::Mawar::Rose
 p_need::Isi judul atau nama dulu::Enter a title or name first
 d_cj::Salin JSON::Copy JSON
 d_cjok::JSON disalin::JSON copied
+d_cpfail::Gagal menyalin JSON. Izinkan akses papan klip lalu coba lagi.::Could not copy JSON. Allow clipboard access and try again.
 gm_inv::Isi bilangan bulat minimal 1::Enter a whole number of at least 1
 d_sz::Perkiraan ukuran data termasuk foto: {0} KB::Estimated data size including photos: {0} KB
 d_sz_loading::Menghitung ukuran data dan foto…::Calculating data and photo size…

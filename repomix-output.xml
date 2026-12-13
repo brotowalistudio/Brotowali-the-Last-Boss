@@ -60,6 +60,7 @@ js/
   inti/
     akun.js
     boot.js
+    capacitor-plugins.js
     db.js
     kalender-sync.js
     konfig.js
@@ -86,6 +87,55 @@ index.html
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="js/inti/capacitor-plugins.js">
+// Mendaftarkan plugin native yang dipakai oleh aplikasi berbasis skrip tanpa bundler.
+</file>
+
+<file path="js/inti/supabase-config.js">
+// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
+</file>
+
+<file path="js/inti/weekly-ws.js">
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+⋮----
+const dayDate=value=>
+const dateKey=date=>
+// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
+function weekStart(value)
+// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
+function isValidWeek(dayLog,start)
+// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
+function evaluate(dayLog,account,now=new Date())
+// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+function lifetimePrice(bestWeeklyWs)
+</file>
+
+<file path="js/tampilan/dialog.js">
+function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
+⋮----
+function closeC(run)
+⋮----
+const hp=s=>
+function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
+function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
+</file>
+
+<file path="js/vendor/supabase.min.js">
+/**
+ * Skipped minification because the original files appears to be already minified.
+ * Original file: /npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var supabase=(function(e){function t(e,t)
+`),()=>this.onerror(`timeout`),t=>{!t||t.status!==200?(this.awaitingBatchAck=!1,this.onerror(t&&t.status),this.closeAndRetry(1011,`internal server error`,!1)):n<e.length?this.batchSend(e,n):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(e,t,n)
+⋮----
+});`],{type:`application/javascript`});t=URL.createObjectURL(e)}return t}_initializeOptions(e)
+\r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
+⋮----
+Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
+</file>
 
 <file path="js/inti/kalender-sync.js">
 // @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
@@ -186,103 +236,8 @@ async function recoverSession()
 ⋮----
 // Menunggu event boot agar pemulihan tidak memotong proses state lokal.
 function startRecovery()
-</file>
-
-<file path="js/inti/supabase-config.js">
-// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
-</file>
-
-<file path="js/inti/weekly-ws.js">
-// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
 ⋮----
-const dayDate=value=>
-const dateKey=date=>
-// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
-function weekStart(value)
-// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
-function isValidWeek(dayLog,start)
-// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
-function evaluate(dayLog,account,now=new Date())
-// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
-function lifetimePrice(bestWeeklyWs)
-</file>
-
-<file path="js/tampilan/dialog.js">
-function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
-⋮----
-function closeC(run)
-⋮----
-const hp=s=>
-function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
-function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-</file>
-
-<file path="js/vendor/supabase.min.js">
-/**
- * Skipped minification because the original files appears to be already minified.
- * Original file: /npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
- *
- * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
- */
-var supabase=(function(e){function t(e,t)
-`),()=>this.onerror(`timeout`),t=>{!t||t.status!==200?(this.awaitingBatchAck=!1,this.onerror(t&&t.status),this.closeAndRetry(1011,`internal server error`,!1)):n<e.length?this.batchSend(e,n):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(e,t,n)
-⋮----
-});`],{type:`application/javascript`});t=URL.createObjectURL(e)}return t}_initializeOptions(e)
-\r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
-⋮----
-Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
-</file>
-
-<file path="js/inti/akun.js">
-// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
-⋮----
-async connect()
-async loadState()
-async syncState()
-async getPremiumQuote()
-async purchaseLifetimePremium()
-async connectCalendar()
-async setCalendarSyncEnabled()
-async disconnect()
-⋮----
-// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
-function configureAccountProvider(provider)
-const accountClone=value=>
-// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
-function hasAccountData(state)
-// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
-function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
-// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
-function mergeAccountStates(cloudState,guestState)
-⋮----
-const mergeList=(key,fn)=>
-⋮----
-// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
-async function flushAccountState()
-// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
-async function switchAccount(user,{cloudState=null,strategy=null}={})
-// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
-function hydrateCloudAccount(loaded,user)
-// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
-function applyPremiumProfile(loaded)
-// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
-async function completeAccountLogin(user)
-// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
-async function loginGoogleAccount()
-// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
-async function getPremiumQuote()
-// Menjalankan simulasi pembelian server lalu memuat ulang profil Premium yang telah diperbarui.
-async function purchaseLifetimePremium()
-// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
-async function setCalendarSyncEnabled(enabled)
-// Memulai incremental OAuth Google Calendar melalui provider akun.
-async function connectCalendar()
-// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
-async function syncAccountNow()
-// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
-async function logoutAccount()
-// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
-function evaluateAccountWeeklyWs(now=new Date())
+const flushPendingSync=()=>
 </file>
 
 <file path="js/data/migrasi.js">
@@ -376,6 +331,64 @@ const icl=k=>
 function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sendiri ada di IndexedDB
 ⋮----
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
+</file>
+
+<file path="js/inti/akun.js">
+// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+⋮----
+async connect()
+async loadState()
+async syncState()
+async getPremiumQuote()
+async purchaseLifetimePremium()
+async connectCalendar()
+async setCalendarSyncEnabled()
+async disconnect()
+⋮----
+// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
+function configureAccountProvider(provider)
+const accountClone=value=>
+// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
+function hasAccountData(state)
+// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
+function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
+// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
+function mergeAccountStates(cloudState,guestState)
+⋮----
+const mergeList=(key,fn)=>
+⋮----
+// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
+async function flushAccountState()
+// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={})
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user)
+// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
+function applyPremiumProfile(loaded)
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user)
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
+async function loginGoogleAccount()
+// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
+async function getPremiumQuote()
+// Menjalankan simulasi pembelian server lalu memuat ulang profil Premium yang telah diperbarui.
+async function purchaseLifetimePremium()
+// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
+async function setCalendarSyncEnabled(enabled)
+// Memulai incremental OAuth Google Calendar melalui provider akun.
+async function connectCalendar()
+// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
+function scheduleAccountSync()
+// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
+function syncAccountNow()
+// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
+function flushPendingAccountSync()
+// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+async function logoutAccount()
+// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
+function evaluateAccountWeeklyWs(now=new Date())
+⋮----
+getActiveAccount:()=>
 </file>
 
 <file path="js/inti/db.js">
@@ -722,7 +735,7 @@ function updateStorageAlert()
 function clearStorageFailure(type)
 function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
 // Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
-function save(forceRetry=false)
+function save(forceRetry=false,options={})
 ⋮----
 rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
 ⋮----
@@ -747,6 +760,7 @@ reader.onload=()=>
 reader.onerror=()=>
 ⋮----
 function base64Blob(data,type)
+async function copyBackupText(text)
 // Membuat cadangan state skema terkini beserta foto yang dirujuknya.
 async function backupJSON()
 // Membersihkan foto yatim hanya dari namespace state aktif.
@@ -790,6 +804,8 @@ function detachPhoto(slot,id)
 function validasiInvarianState(state)
 ⋮----
 // Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
+function normalizeBackupText(raw)
+function parseBackupJSON(raw)
 async function imp(raw)
 ⋮----
 // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
@@ -1091,6 +1107,11 @@ const shp=a=>
 
 <file path="js/logika/aksi.js">
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+function readBackupFile(file)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result)
 ⋮----
@@ -1101,9 +1122,6 @@ const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
 if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
 ⋮----
 showD();$('#enf').onsubmit=ev=>
-⋮----
-const done=()=>
-const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
 ⋮----
 i.onchange=async()=>
 ⋮----
@@ -1289,6 +1307,7 @@ const bad=v=>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>BTLB — Brotowali The Last Boss</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -1306,6 +1325,8 @@ const bad=v=>
 <dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
 
 <script src="js/inti/db.js"></script>
+<script src="capacitor.js"></script>
+<script src="js/inti/capacitor-plugins.js"></script>
 <script src="js/pet/pet.js"></script>
 <script src="js/ekonomi/economy.js"></script>
 <script src="js/inti/konfig.js"></script>

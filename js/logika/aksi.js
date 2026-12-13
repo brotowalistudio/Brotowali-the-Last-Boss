@@ -1,4 +1,13 @@
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+function readBackupFile(file){
+  if(typeof file.text==='function')return file.text();
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(reader.error||new Error('Could not read backup file.'));
+    reader.readAsText(file);
+  });
+}
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result){
   pendingAccountConflict=result;
@@ -216,25 +225,36 @@ document.addEventListener('click',e=>{
     case 'sadd':if(!locked()){draft.shop.push({id:uid(),name:tx('gm_new'),minutes:15});render()}break;
     case 'sdel':if(!locked()){draft.shop.splice(+d.n,1);render()}break;
     case 'gmsave':if(!locked())gmSave();else toast(tx('gm_locked'));break;
-    case 'exp':(async()=>{let js;try{js=await backupJSON()}catch(e){toast(tx('d_bkfail'));return}
-      const fn='labos-'+today()+'.json', a=document.createElement('a'), bl=new Blob([js],{type:'application/json'});
-      const done=()=>{S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render()};
-      const fb=async()=>{ // fallback untuk lingkungan tanpa unduhan berkas (mis. WebView Android): share file -> copy JSON
-        try{if(navigator.share){const fl=new File([bl],fn,{type:'application/json'});if(!navigator.canShare||navigator.canShare({files:[fl]})){toast(tx('d_exp_sh'));await navigator.share({files:[fl],title:'LABOS'});done();return}}}catch(e){if(e?.name==='AbortError')return}
-        try{await navigator.clipboard.writeText(js);done();toast(tx('d_exp_cp'));return}catch(e){}
-        const ta=document.createElement('textarea');ta.value=js;document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();
-        if(ok){done();toast(tx('d_exp_cp'))}else toast(tx('d_shfail'))};
-      if(typeof a.download!=='string'){fb();return}
-      a.href=URL.createObjectURL(bl);a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);done()})();break;
+    case 'exp':(async()=>{
+      const fn='btlb-backup-'+today()+'.json';
+      try{
+        const js=await backupJSON();
+        if(window.Capacitor?.isNativePlatform()){
+          if(!NativeFilesystem||!NativeShare)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+          await NativeFilesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
+          const {uri}=await NativeFilesystem.getUri({path:fn,directory:'CACHE'});
+          await NativeShare.share({title:'Backup Data BTLB',files:[uri]});
+        }else{
+          const blob=new Blob([js],{type:'application/json'});
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        }
+        S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
+      }catch(error){
+        if(error?.name==='AbortError')return;
+        console.error('BTLB data export failed',error);toast(tx('d_bkfail'));
+      }
+    })();break;
     case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
-      i.onchange=async()=>{if(i.files[0])imp(await i.files[0].text())};i.click();break}
-    case 'cpj':(async()=>{try{const t=await backupJSON();await navigator.clipboard.writeText(t);S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'))}catch(e){toast(tx('d_bkfail'))}})();break;
-    case 'shj':(async()=>{const fn='labos-'+today()+'.json';try{
+      i.onchange=async()=>{if(!i.files[0])return;try{await imp(await readBackupFile(i.files[0]))}
+        catch(error){console.error('BTLB backup file read failed',error);toast(tx('imp_bad'))}};i.click();break}
+    case 'cpj':(async()=>{try{
       const t=await backupJSON();
-      if(navigator.share){const f=new File([t],fn,{type:'application/json'});if(!navigator.canShare||navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'LABOS'});else await navigator.share({title:'LABOS',text:t});S.lastBackup=Date.now();bkHide=false;save();bkDot()}
-      else{await navigator.clipboard.writeText(t);S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'))}
-    }catch(e){if(e?.name!=='AbortError')toast(tx('d_bkfail'))}})();break;
-    case 'pji':{const v=($('#pj')?.value||'').trim();if(v)imp(v);else toast(tx('imp_bad'));break}
+      await copyBackupText(t);
+      S.lastBackup=Date.now();bkHide=false;save();bkDot();toast(tx('d_cjok'));
+    }catch(error){console.error('BTLB JSON copy failed',error);toast(tx('d_cpfail'))}})();break;
+    case 'pji':{const v=$('#pj')?.value||'';if(v.trim())imp(v);else toast(tx('imp_bad'));break}
     case 'zero':{
       if(appOutdated){markAppOutdated();break}
       askConfirm(tx('d_c2'),()=>{

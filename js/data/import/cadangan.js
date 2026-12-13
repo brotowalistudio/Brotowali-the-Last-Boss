@@ -19,27 +19,42 @@ function validasiInvarianState(state){
 }
 
 // Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
-async function imp(raw){try{
-  const o=JSON.parse(raw);if(!isO(o))throw new Error(tx('imp_bad'));
+function normalizeBackupText(raw){
+  if(typeof raw!=='string')throw new Error(tx('imp_bad'));
+  return raw.replace(/[\uFEFF\u200B-\u200D\u2060]/g,'').replace(/[“”]/g,'"').trim()}
+function parseBackupJSON(raw){
+  let o;
+  try{o=JSON.parse(normalizeBackupText(raw))}
+  catch(error){
+    if(error instanceof SyntaxError)throw new Error(tx('imp_json_bad'));
+    throw error}
+  if(!isO(o))throw new Error(tx('imp_bad'));
   if('format' in o&&o.format!=='btlb-backup')throw new Error(tx('imp_bad'));
-  const wrapped=o.format==='btlb-backup';
-  if(wrapped&&(!isO(o.state)||!isO(o.photos)||(o.version!==1&&o.version!==SCHEMA_VERSION)))throw new Error(tx('imp_bad'));
-  const source=wrapped?o.state:o;
+  const wrapped=o.format==='btlb-backup'||(('app' in o||'version' in o)&&(isO(o.state)||isO(o.data)));
+  const source=wrapped?(isO(o.state)?o.state:o.data):o;
+  if(!isO(source))throw new Error(tx('imp_bad'));
+  if(wrapped&&o.version!==undefined&&o.version!==1&&o.version!==SCHEMA_VERSION)throw new Error(tx('imp_bad'));
+  if(wrapped&&o.photos!==undefined&&!isO(o.photos))throw new Error(tx('imp_bad'));
+  return{o,wrapped,source}}
+async function imp(raw){try{
+  const {o,wrapped,source}=parseBackupJSON(raw);
   if(!Array.isArray(source.quests)||!Array.isArray(source.shop)||!isO(source.profile))throw new Error(tx('imp_bad'));
 
-  const rawStateVer=source.v===undefined?(wrapped?o.version:1):Number(source.v);
+  const rawStateVer=source.v===undefined?(wrapped?(o.version||SCHEMA_VERSION):1):Number(source.v);
   if(!Number.isInteger(rawStateVer)||rawStateVer<1||rawStateVer>SCHEMA_VERSION)throw new Error(tx('imp_bad'));
   if(wrapped&&o.version===1&&rawStateVer>SCHEMA_VERSION)throw new Error(tx('imp_bad'));
 
   // Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-  const versionedSource={...source,v:rawStateVer,ownerUid:S.ownerUid||null,account:S.account};
+  const activeAccount=typeof AccountManager!=='undefined'?AccountManager.getActiveAccount():null;
+  const activeUid=activeAccount?.uid||null;
+  const versionedSource={...source,v:rawStateVer,ownerUid:activeUid,account:activeUid?activeAccount:(source.account||{})};
   const migrated=rawStateVer<SCHEMA_VERSION?migrasiState(versionedSource):versionedSource;
-  const f=fix(mg(migrated));
+  const f=fix({...mg(migrated),ownerUid:activeUid,localUpdatedAt:Date.now(),account:activeUid?activeAccount:migrated.account});
   validasiInvarianState(f);
 
   const photos=[],photoIds=allPhotoIds(f);
   if(wrapped){
-    for(const [id,p] of Object.entries(o.photos)){
+    for(const [id,p] of Object.entries(o.photos||{})){
       if(!photoIds.has(id))continue;
       if(!isO(p))throw new Error(tx('imp_bad'));
       photos.push([id,base64Blob(p.data,p.type)]);
@@ -53,7 +68,7 @@ async function imp(raw){try{
   window._impCand=candidate;showC();
 }catch(e){
   console.error('BTLB import failed',e);
-  toast(e&&typeof e.message==='string'&&e.message.startsWith('Migrasi dibatalkan')?e.message:tx('imp_bad'));
+  toast(e&&typeof e.message==='string'?e.message:tx('imp_bad'));
 }}
 
 // Memetakan foto impor ke ID unik dalam namespace pemilik aktif tanpa membaca foto akun lain.
@@ -101,6 +116,7 @@ async function importCandidate(candidate,merge){
       S=fix(JSON.parse(JSON.stringify(previous)));
       try{applyMerge(candidate.state);next=S}finally{S=previous}
     }else next=candidate.state;
+    next.localUpdatedAt=Date.now();
     const state=JSON.parse(JSON.stringify(next)),todayEntry=state.economy.dailyBalanceHistory.find(h=>h.date===today());
     if(todayEntry)todayEntry.closingBalance=state.coins;
     else{state.economy.dailyBalanceHistory.push({date:today(),closingBalance:state.coins,earnedCoins:0,completedMinutes:0});state.economy.dailyBalanceHistory=state.economy.dailyBalanceHistory.slice(-90)}
@@ -109,7 +125,9 @@ async function importCandidate(candidate,merge){
     await queueWrite(()=>BTLBDB.atomicUpdate(state,photosToWrite,{replacePhotos:!merge,ownerUid:state.ownerUid||null}));
     S=next;rev++;clearStorageFailure('state');
     if(!merge){resetUI();applyTheme()}
-    await gcPhotos();render();toast(tx(merge?'imp_merge_ok':'imp_ok'));
+    await gcPhotos();
+    if(typeof AccountManager!=='undefined'&&S.ownerUid&&S.ownerUid===S.account?.uid)AccountManager.scheduleSync();
+    render();toast(tx(merge?'imp_merge_ok':'imp_ok'));
   }catch(e){reportStorageFailure(e);toast(tx('d_bkfail'))}
   finally{importing=false;if(busy?.open)busy.close()}}
 

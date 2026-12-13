@@ -37,29 +37,28 @@
 <script src="js/ikon/ikon.js"></script>
 <script src="js/data/skema.js"></script>
 <script src="js/data/migrasi.js"></script>
+<script src="js/inti/db.js"></script>
+<script src="js/data/penyimpanan.js"></script>
 <script src="js/data/import/cadangan.js"></script>
 <script src="js/inti/akun.js"></script>
 <script src="js/inti/kalender-sync.js"></script>
 <script>
-  let S = fix(DEF()), draft = null;
-  let rev = 0, shTab = 'etalase', jTab = 'daily', cbDay = 0, nTagF = 'all', mo = new Date().getMonth(), yr = new Date().getFullYear();
-  let ask = [];
+  let nTagF = 'all';
   let petProudCount = 0;
   let fokusTutupCount = 0;
-  function mg(s) { return s; }
-  function allPhotoIds() { return new Set(); }
   function cleanPhotoIds(a) { return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : []; }
   const Pet = { markProud() { petProudCount++; } };
   function tutupLayarFokus() { fokusTutupCount++; }
-  function save() {}
   function render() {}
   function askNext() {}
   function askConfirm(message, fn) { fn(); }
+  function applyTheme() {}
+  function hasData() { return false; }
 </script>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-shop.js"></script>
 <script>
-(() => {
+(async() => {
   const daftar = [];
 
   function sama(a, b) {
@@ -1363,6 +1362,126 @@
     typeof CalendarProvider.connect,typeof CalendarProvider.disconnect,
     typeof CalendarProvider.syncTaskReminder,typeof CalendarProvider.removeReminder
   ],['function','function','function','function']);
+
+  let persistedState=null;
+  const persistedOwners=new Map();
+  const cloneState=state=>state?JSON.parse(JSON.stringify(state)):null;
+  BTLBDB.persistState=async state=>{
+    persistedState=cloneState(state);
+    if(state.ownerUid)persistedOwners.set(state.ownerUid,cloneState(state));
+  };
+  BTLBDB.loadState=async()=>cloneState(persistedState);
+  BTLBDB.loadOwnerState=async uid=>cloneState(persistedOwners.get(uid));
+  storageReady=true;
+  S=fix({...DEF(),coins:77,theme:{bg:'#123456',pri:'#654321'}});
+  save();
+  await saveQ;
+  const savedBeforeReload=await BTLBDB.loadState();
+  S=fix(DEF());
+  S=fix(mg(savedBeforeReload));
+  eq('Save state lokal bertahan setelah simulasi tutup dan buka ulang',{
+    coins:S.coins,bg:S.theme.bg,pri:S.theme.pri,updatedAt:typeof S.localUpdatedAt
+  },{coins:77,bg:'#123456',pri:'#654321',updatedAt:'number'});
+  eq('Save mencatat waktu pembaruan lokal yang valid',
+    Number.isFinite(S.localUpdatedAt)&&S.localUpdatedAt>0,true);
+
+  const savedAtomicUpdate=BTLBDB.atomicUpdate,savedPhotoKeys=BTLBDB.photoKeys,savedDeletePhotos=BTLBDB.delPhotos;
+  const savedScheduleSync=AccountManager.scheduleSync;
+  let importedState=null,scheduledImportSync=0,copiedBackup='';
+  BTLBDB.atomicUpdate=async state=>{importedState=cloneState(state)};
+  BTLBDB.photoKeys=async()=>[];
+  BTLBDB.delPhotos=async()=>{};
+  AccountManager.scheduleSync=()=>{scheduledImportSync++};
+  S=fix({...DEF(),coins:640,lang:'en',theme:{bg:'#123456',pri:'#654321'},
+    quests:[{id:'backup-quest',title:'Quest cadangan',type:'daily',status:'belum',items:[]}]});
+  const exportedBackup=await backupJSON();
+  const clipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+  try{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedBackup=text}}});
+    await copyBackupText(exportedBackup);
+  }finally{
+    if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);
+    else delete navigator.clipboard;
+  }
+  const pastedPayload=JSON.parse(copiedBackup);
+  pastedPayload.state.ownerUid='metadata-owner';
+  pastedPayload.state.localUpdatedAt=Date.now()-10000;
+  pastedPayload.state.account={uid:'metadata-owner',email:'old@example.com',isPremium:true};
+  pastedPayload.state.gcalEvents=[{id:'calendar-event'}];
+  const pastedWithMobileWhitespace='\uFEFF\u200B  '+JSON.stringify(pastedPayload,null,2).replace(/"/g,'“')+' \u2060';
+  S=fix({...DEF(),ownerUid:'active-import-user',account:{uid:'active-import-user'}});
+  const previousImportResetUI=resetUI;
+  resetUI=()=>{};
+  try{await imp(pastedWithMobileWhitespace)}finally{resetUI=previousImportResetUI}
+  eq('Ekspor -> salin/tempel JSON ber-whitespace dan metadata v0.1.3 -> impor memulihkan state',{
+    coins:S.coins,
+    quest:S.quests[0]?.title,
+    language:S.lang,
+    theme:S.theme.bg,
+    ownerUid:S.ownerUid,
+    accountUid:S.account.uid,
+    gcalEvents:S.gcalEvents,
+    hasLocalUpdatedAt:Number.isFinite(S.localUpdatedAt)&&S.localUpdatedAt>0,
+    persistedCoins:importedState?.coins,
+    scheduledImportSync
+  },{
+    coins:640,
+    quest:'Quest cadangan',
+    language:'en',
+    theme:'#123456',
+    ownerUid:'active-import-user',
+    accountUid:'active-import-user',
+    gcalEvents:[{id:'calendar-event'}],
+    hasLocalUpdatedAt:true,
+    persistedCoins:640,
+    scheduledImportSync:1
+  });
+  let malformedJsonMessage='';
+  try{parseBackupJSON('{"state":')}catch(error){malformedJsonMessage=error.message}
+  eq('Impor JSON terpotong memberi pesan sintaks yang spesifik',malformedJsonMessage,(LANG[S.lang]||LANG.id).imp_json_bad);
+  BTLBDB.atomicUpdate=savedAtomicUpdate;
+  BTLBDB.photoKeys=savedPhotoKeys;
+  BTLBDB.delPhotos=savedDeletePhotos;
+  AccountManager.scheduleSync=savedScheduleSync;
+
+  let restoredAccountSync=null,automaticSyncCount=0;
+  AccountManager.configureProvider({
+    async connect(){return null},
+    async loadState(){
+      return{
+        profile:{},
+        state:{...DEF(),ownerUid:'restore-user',account:{uid:'restore-user'},coins:2},
+        stateUpdatedAt:new Date(Date.now()-60000).toISOString()
+      };
+    },
+    async syncState(uid,snapshot){restoredAccountSync={uid,snapshot};automaticSyncCount++;return{saved:true}},
+    async getPremiumQuote(){return null},
+    async purchaseLifetimePremium(){return null},
+    async connectCalendar(){return null},
+    async setCalendarSyncEnabled(){return null},
+    async disconnect(){}
+  });
+  S=fix({...DEF(),ownerUid:'restore-user',account:{uid:'restore-user'},coins:77});
+  save();
+  await saveQ;
+  const previousResetUI=resetUI;
+  resetUI=()=>{};
+  const restoredResult=await AccountManager.completeLogin({uid:'restore-user'});
+  resetUI=previousResetUI;
+  eq('Pemulihan sesi mempertahankan lokal lebih baru dan langsung mengirimnya ke cloud',{
+    keptLocal:restoredResult.keptLocal,
+    coins:S.coins,
+    pushedCoins:restoredAccountSync?.snapshot?.coins,
+    pushedUid:restoredAccountSync?.uid
+  },{keptLocal:true,coins:77,pushedCoins:77,pushedUid:'restore-user'});
+  S.coins=78;
+  save();
+  await new Promise(resolve=>setTimeout(resolve,900));
+  eq('Perubahan state akun otomatis disinkronkan setelah debounce',{
+    coins:restoredAccountSync?.snapshot?.coins,
+    syncCount:automaticSyncCount>1
+  },{coins:78,syncCount:true});
+
   let syncedAccountArgs=null;
   AccountManager.configureProvider({
     async connect(){return null},

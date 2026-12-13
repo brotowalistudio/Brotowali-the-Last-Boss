@@ -59,6 +59,8 @@ const DEF=()=>{
     dayLog:{},
     yearlyStats:{},
     ownerUid:null,
+    localUpdatedAt:null,
+    gcalEvents:[],
     account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
     lastBackup:Date.now(),
     labos:null,
@@ -168,7 +170,9 @@ function normYearStats(yr,raw){
 function fix(raw){
   const R=defaultRules(), base=DEF(), o=isO(raw)?{...base,...raw}:base;
   if(!isO(o.profile))o.profile=base.profile;
+  if(!Array.isArray(o.gcalEvents))o.gcalEvents=[];
   o.ownerUid=typeof o.ownerUid==='string'&&o.ownerUid.trim()?o.ownerUid.trim().slice(0,200):null;
+  o.localUpdatedAt=typeof o.localUpdatedAt==='number'&&Number.isFinite(o.localUpdatedAt)&&o.localUpdatedAt>0?Math.round(o.localUpdatedAt):null;
   const account=isO(o.account)?o.account:{};
   const wsCurrent=Math.max(0,Math.min(MAXN,Math.floor(Number(account.currentWeeklyWs)||0)));
   o.account={
