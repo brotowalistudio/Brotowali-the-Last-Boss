@@ -1336,10 +1336,10 @@
     current:brokenWeek.currentWeeklyWs,best:brokenWeek.bestWeeklyWs
   },{current:0,best:5});
   eq('Diskon Lifetime Premium bertambah 10% per rekor WS dan dibatasi 50%',[
-    WeeklyWS.lifetimePrice(0),WeeklyWS.lifetimePrice(1),WeeklyWS.lifetimePrice(5),WeeklyWS.lifetimePrice(9)
+    WeeklyWS.lifetimePrice(0),WeeklyWS.lifetimePrice(3),WeeklyWS.lifetimePrice(5),WeeklyWS.lifetimePrice(9)
   ],[
     {basePrice:2,discountPct:0,price:2},
-    {basePrice:2,discountPct:10,price:1.8},
+    {basePrice:2,discountPct:30,price:1.4},
     {basePrice:2,discountPct:50,price:1},
     {basePrice:2,discountPct:50,price:1}
   ]);
@@ -1368,6 +1368,10 @@
     async connect(){return null},
     async loadState(){return null},
     async syncState(...args){syncedAccountArgs=args;return{saved:true}},
+    async getPremiumQuote(){return null},
+    async purchaseLifetimePremium(){return null},
+    async connectCalendar(){return null},
+    async setCalendarSyncEnabled(){return null},
     async disconnect(){}
   });
   S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'}});
@@ -1378,6 +1382,37 @@
       profileName:syncedAccountArgs?.[2]?.name,
       bestWeeklyWs:syncedAccountArgs?.[1]?.account?.bestWeeklyWs
     },{uid:'user-contract',ownerUid:'user-contract',profileName:'Pengguna Uji',bestWeeklyWs:4});
+    let calendarCalls=0;
+    CalendarProvider.configureProvider({
+      async connect(){calendarCalls++;return true},
+      async disconnect(){return true},
+      async syncTaskReminder(){calendarCalls++;return true},
+      async removeReminder(){return true}
+    });
+    S=fix({...DEF(),ownerUid:'free-user',account:{uid:'free-user',isPremium:false}});
+    let freeCalendarBlocked=false;
+    try{CalendarProvider.syncTaskReminder({reminderTime:Date.now()})}catch(_){freeCalendarBlocked=true}
+    eq('Google Calendar dibatasi untuk akun non-Premium',freeCalendarBlocked,true);
+    S=fix({...DEF(),ownerUid:'premium-user',account:{uid:'premium-user',isPremium:true}});
+    CalendarProvider.syncTaskReminder({reminderTime:Date.now()}).then(()=>{
+      eq('Google Calendar tersedia untuk akun Premium',{calls:calendarCalls}, {calls:1});
+      render();
+    });
+    const calendarPayload=CalendarProvider.buildEventPayload({
+      title:'Fokus Menulis',
+      reminderTime:Date.UTC(2026,11,20,9,30)
+    });
+    eq('Payload event Google Calendar membentuk judul dan interval 30 menit',{
+      summary:calendarPayload.summary,
+      start:calendarPayload.start.dateTime,
+      end:calendarPayload.end.dateTime,
+      description:calendarPayload.description
+    },{
+      summary:'Fokus Menulis',
+      start:'2026-12-20T09:30:00.000Z',
+      end:'2026-12-20T10:00:00.000Z',
+      description:'Dibuat oleh BTLB — Brotowali The Last Boss.'
+    });
     render();
   }).catch(error=>{
     eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',error.message,'sinkronisasi berhasil');

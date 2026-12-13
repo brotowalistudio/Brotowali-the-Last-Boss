@@ -544,6 +544,11 @@ acc_conflict_message::Data akun yang tersimpan sudah ada. Gabungkan data tamu ta
 acc_merge::Gabungkan data tamu::Merge guest data
 acc_replace::Gunakan data akun::Use account data
 acc_premium_title::BTLB Lifetime Premium ($2.00 USD)::BTLB Lifetime Premium ($2.00 USD)
+acc_premium_active::Lifetime Premium Aktif::Lifetime Premium Active
+acc_premium_test::Simulasi Upgrade Premium (Testing)::Simulate Premium Upgrade (Testing)
+acc_premium_done::Simulasi Lifetime Premium berhasil.::Lifetime Premium simulation complete.
+acc_premium_failed::Simulasi Lifetime Premium gagal. Coba lagi.::Lifetime Premium simulation failed. Try again.
+acc_base_price::Harga dasar: \${0} USD::Base price: \${0} USD
 acc_ws_record::Rekor WS Mingguan: {0}::Best Weekly WS: {0}
 acc_discount::Diskon aktif: {0}%::Active discount: {0}%
 acc_price::Harga Lifetime: \${0} USD::Lifetime price: \${0} USD
@@ -552,5 +557,6 @@ acc_calendar_locked::Terkunci untuk akun gratis. Siap diaktifkan untuk akun Prem
 acc_calendar_ready::Siap dihubungkan ke Google Calendar.::Ready to connect to Google Calendar.
 acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
 acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar
+acc_calendar_reconnect::Akses Google Calendar telah kedaluwarsa. Tekan Hubungkan Google Calendar untuk menghubungkan ulang.::Google Calendar access expired. Press Connect Google Calendar to reconnect.
 acc_last_sync::Sinkron terakhir: {0}::Last sync: {0}
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

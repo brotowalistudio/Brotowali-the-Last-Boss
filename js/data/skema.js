@@ -59,7 +59,7 @@ const DEF=()=>{
     dayLog:{},
     yearlyStats:{},
     ownerUid:null,
-    account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,weeklyWsEvaluatedThrough:''},
+    account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
     lastBackup:Date.now(),
     labos:null,
     labosArchive:[],
@@ -177,10 +177,19 @@ function fix(raw){
     displayName:o.ownerUid&&typeof account.displayName==='string'?account.displayName.slice(0,100):null,
     isPremium:!!o.ownerUid&&account.isPremium===true,
     premiumType:o.ownerUid&&typeof account.premiumType==='string'?account.premiumType.slice(0,40):null,
+    premiumPurchasedAt:o.ownerUid&&typeof account.premiumPurchasedAt==='string'&&account.premiumPurchasedAt.trim()?account.premiumPurchasedAt.slice(0,64):null,
+    premiumPaidUsd:o.ownerUid&&typeof account.premiumPaidUsd==='number'&&Number.isFinite(account.premiumPaidUsd)&&account.premiumPaidUsd>=0?Math.round(account.premiumPaidUsd*100)/100:null,
+    premiumQuote:isO(account.premiumQuote)?{
+      baseUsd:Math.max(0,Number(account.premiumQuote.baseUsd)||2),
+      discountPct:Math.max(0,Math.min(50,Math.floor(Number(account.premiumQuote.discountPct)||0))),
+      finalUsd:Math.max(0,Number(account.premiumQuote.finalUsd)||2),
+      bestWeeklyWs:Math.max(0,Math.floor(Number(account.premiumQuote.bestWeeklyWs)||0))
+    }:null,
     bestWeeklyWs:Math.max(wsCurrent,Math.min(MAXN,Math.floor(Number(account.bestWeeklyWs)||0))),
     currentWeeklyWs:wsCurrent,
     lastSyncAt:o.ownerUid&&typeof account.lastSyncAt==='number'&&Number.isFinite(account.lastSyncAt)&&account.lastSyncAt>0?Math.round(account.lastSyncAt):null,
     gcalConnected:!!o.ownerUid&&account.isPremium===true&&account.gcalConnected===true,
+    calendarSyncEnabled:!!o.ownerUid&&account.isPremium===true&&account.calendarSyncEnabled===true,
     weeklyWsEvaluatedThrough:typeof account.weeklyWsEvaluatedThrough==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(account.weeklyWsEvaluatedThrough)?account.weeklyWsEvaluatedThrough:''
   };
   const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)

@@ -87,8 +87,63 @@ index.html
 <files>
 This section contains the contents of the repository's files.
 
+<file path="js/inti/kalender-sync.js">
+// @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
+⋮----
+async connect()
+async disconnect()
+async syncTaskReminder()
+async removeReminder()
+⋮----
+// Menolak akses Google Calendar sebelum akun Premium aktif.
+function requirePremiumCalendar()
+⋮----
+// Membentuk payload API Google Calendar dari quest atau pengingat dengan batas waktu 30 menit.
+function buildCalendarEventPayload(task)
+⋮----
+// Mengambil token akses Google yang disimpan sementara untuk sesi kalender aktif.
+function getCalendarAccessToken()
+⋮----
+// Menangani respons API tanpa mengakhiri sesi login BTLB ketika token Google kedaluwarsa.
+async function calendarResponse(response)
+⋮----
+// Mengirim operasi event Google Calendar menggunakan token akses Google yang aktif.
+async function requestCalendarEvent(method,eventId,payload)
+⋮----
+// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST.
+async function syncTaskReminder(task)
+⋮----
+// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
+async function removeReminder(task)
+⋮----
+// Menyinkronkan semua quest dan item yang memiliki pengingat aktif.
+async function syncAllReminders()
+⋮----
+// Menyelesaikan koneksi Web setelah redirect OAuth dan menyimpan status Premium.
+async function completeConnect()
+⋮----
+// Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
+async function connect()
+⋮----
+// Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.
+async function disconnect()
+⋮----
+// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
+function configureCalendarProvider(provider)
+⋮----
+connect(...args)
+disconnect(...args)
+syncTaskReminder(...args)
+removeReminder(...args)
+completeConnect(...args)
+syncAllReminders(...args)
+</file>
+
 <file path="js/inti/supabase-adapter.js">
 // @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
+⋮----
+// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+function normalizePremiumQuote(value)
 ⋮----
 // Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
 function createClient()
@@ -104,6 +159,18 @@ async function connect()
 ⋮----
 // Membaca profil dan snapshot state milik UID dari tabel Supabase.
 async function loadState(uid)
+⋮----
+// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+async function getPremiumQuote(uid)
+⋮----
+// Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
+async function purchaseLifetimePremium(uid)
+⋮----
+// Memulai incremental OAuth untuk scope Google Calendar pada Web.
+async function connectCalendar()
+⋮----
+// Menyimpan status sinkronisasi Google Calendar pada profil akun.
+async function setCalendarSyncEnabled(uid,enabled)
 ⋮----
 // Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
 async function syncState(uid,snapshot,profile)
@@ -123,79 +190,6 @@ function startRecovery()
 
 <file path="js/inti/supabase-config.js">
 // @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
-</file>
-
-<file path="js/vendor/supabase.min.js">
-/**
- * Skipped minification because the original files appears to be already minified.
- * Original file: /npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
- *
- * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
- */
-var supabase=(function(e){function t(e,t)
-`),()=>this.onerror(`timeout`),t=>{!t||t.status!==200?(this.awaitingBatchAck=!1,this.onerror(t&&t.status),this.closeAndRetry(1011,`internal server error`,!1)):n<e.length?this.batchSend(e,n):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(e,t,n)
-⋮----
-});`],{type:`application/javascript`});t=URL.createObjectURL(e)}return t}_initializeOptions(e)
-\r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
-⋮----
-Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
-</file>
-
-<file path="js/inti/akun.js">
-// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
-⋮----
-async connect()
-async loadState()
-async syncState()
-async disconnect()
-⋮----
-// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
-function configureAccountProvider(provider)
-const accountClone=value=>
-// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
-function hasAccountData(state)
-// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
-function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
-// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
-function mergeAccountStates(cloudState,guestState)
-⋮----
-const mergeList=(key,fn)=>
-⋮----
-// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
-async function flushAccountState()
-// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
-async function switchAccount(user,{cloudState=null,strategy=null}={})
-// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
-function hydrateCloudAccount(loaded,user)
-// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
-async function completeAccountLogin(user)
-// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
-async function loginGoogleAccount()
-// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
-async function syncAccountNow()
-// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
-async function logoutAccount()
-// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
-function evaluateAccountWeeklyWs(now=new Date())
-</file>
-
-<file path="js/inti/kalender-sync.js">
-// @tugas: Kontrak adapter Google Calendar untuk koneksi, sinkronisasi pengingat, dan penghapusan acara
-⋮----
-async connect()
-async disconnect()
-async syncTaskReminder()
-async removeReminder()
-⋮----
-// Menolak sinkronisasi kalender sebelum akun Premium aktif agar placeholder tidak membuka akses bagi akun gratis.
-function requirePremiumCalendar()
-// Mendaftarkan adapter kalender yang memenuhi seluruh kontrak tanpa mengikat aplikasi pada Google API.
-function configureCalendarProvider(provider)
-⋮----
-connect(...args)
-disconnect(...args)
-syncTaskReminder(...args)
-removeReminder(...args)
 </file>
 
 <file path="js/inti/weekly-ws.js">
@@ -221,6 +215,74 @@ function closeC(run)
 const hp=s=>
 function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
+</file>
+
+<file path="js/vendor/supabase.min.js">
+/**
+ * Skipped minification because the original files appears to be already minified.
+ * Original file: /npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var supabase=(function(e){function t(e,t)
+`),()=>this.onerror(`timeout`),t=>{!t||t.status!==200?(this.awaitingBatchAck=!1,this.onerror(t&&t.status),this.closeAndRetry(1011,`internal server error`,!1)):n<e.length?this.batchSend(e,n):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(e,t,n)
+⋮----
+});`],{type:`application/javascript`});t=URL.createObjectURL(e)}return t}_initializeOptions(e)
+\r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
+⋮----
+Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
+</file>
+
+<file path="js/inti/akun.js">
+// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+⋮----
+async connect()
+async loadState()
+async syncState()
+async getPremiumQuote()
+async purchaseLifetimePremium()
+async connectCalendar()
+async setCalendarSyncEnabled()
+async disconnect()
+⋮----
+// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
+function configureAccountProvider(provider)
+const accountClone=value=>
+// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
+function hasAccountData(state)
+// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
+function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
+// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
+function mergeAccountStates(cloudState,guestState)
+⋮----
+const mergeList=(key,fn)=>
+⋮----
+// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
+async function flushAccountState()
+// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+async function switchAccount(user,{cloudState=null,strategy=null}={})
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user)
+// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
+function applyPremiumProfile(loaded)
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user)
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
+async function loginGoogleAccount()
+// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
+async function getPremiumQuote()
+// Menjalankan simulasi pembelian server lalu memuat ulang profil Premium yang telah diperbarui.
+async function purchaseLifetimePremium()
+// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
+async function setCalendarSyncEnabled(enabled)
+// Memulai incremental OAuth Google Calendar melalui provider akun.
+async function connectCalendar()
+// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
+async function syncAccountNow()
+// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+async function logoutAccount()
+// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
+function evaluateAccountWeeklyWs(now=new Date())
 </file>
 
 <file path="js/data/migrasi.js">
@@ -546,23 +608,6 @@ function vFsRitual()
 function vFsReliks()
 </file>
 
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
-⋮----
-// Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
-</file>
-
 <file path="js/ekonomi/economy.js">
 // @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
@@ -643,6 +688,23 @@ function simulasiMingguan(profil)
 function simulasiAmbangRL(profil, opsi = {})
 ⋮----
 function _ping()
+</file>
+
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
+⋮----
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
 <file path="js/data/penyimpanan.js">
@@ -1053,68 +1115,6 @@ function syncThemeColor(el,finalize)
 if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>
 
-<file path="index.html">
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F6F0EA">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>BTLB — Brotowali The Last Boss</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
-</div></header>
-<div class="wrap"><div id="storage-alert" hidden></div></div>
-<main class="wrap" id="app"></main>
-<nav id="nav" aria-label="Menu utama"></nav>
-<dialog id="dlg"></dialog>
-<dialog id="cdlg"></dialog>
-<dialog id="busyDlg" aria-live="polite"></dialog>
-<div id="pomo-ov" class="pomo-ov" hidden></div>
-<div id="toast" role="status"></div>
-<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
-
-<script src="js/inti/db.js"></script>
-<script src="js/pet/pet.js"></script>
-<script src="js/ekonomi/economy.js"></script>
-<script src="js/inti/konfig.js"></script>
-<script src="js/bahasa/lang.js"></script>
-<script src="js/ikon/ikon.js"></script>
-<script src="js/data/skema.js"></script>
-<script src="js/data/migrasi.js"></script>
-<script src="js/data/penyimpanan.js"></script>
-<script src="js/inti/weekly-ws.js"></script>
-<script src="js/inti/akun.js"></script>
-<script src="js/vendor/supabase.min.js"></script>
-<script src="js/inti/supabase-config.js"></script>
-<script src="js/inti/supabase-adapter.js"></script>
-<script src="js/inti/kalender-sync.js"></script>
-<script src="js/logika/mesin.js"></script>
-<script src="js/tampilan/tampil-inti.js"></script>
-<script src="js/tampilan/tampil-quest.js"></script>
-<script src="js/tampilan/tampil-relik.js"></script>
-<script src="js/tampilan/tampil-shop.js"></script>
-<script src="js/tampilan/tampil-profil.js"></script>
-<script src="js/tampilan/tampil-setelan.js"></script>
-<script src="js/tampilan/dialog.js"></script>
-<script src="js/data/import/cadangan.js"></script>
-<script src="js/logika/aksi.js"></script>
-<script src="js/inti/boot.js"></script>
-<script>
-if ('serviceWorker' in navigator &&
-    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
-}
-</script>
-</body>
-</html>
-</file>
-
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -1277,6 +1277,68 @@ function gmSave()
 const bad=v=>
 ⋮----
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
+</file>
+
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F0EA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTLB — Brotowali The Last Boss</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+</div></header>
+<div class="wrap"><div id="storage-alert" hidden></div></div>
+<main class="wrap" id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<dialog id="dlg"></dialog>
+<dialog id="cdlg"></dialog>
+<dialog id="busyDlg" aria-live="polite"></dialog>
+<div id="pomo-ov" class="pomo-ov" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
+
+<script src="js/inti/db.js"></script>
+<script src="js/pet/pet.js"></script>
+<script src="js/ekonomi/economy.js"></script>
+<script src="js/inti/konfig.js"></script>
+<script src="js/bahasa/lang.js"></script>
+<script src="js/ikon/ikon.js"></script>
+<script src="js/data/skema.js"></script>
+<script src="js/data/migrasi.js"></script>
+<script src="js/data/penyimpanan.js"></script>
+<script src="js/inti/weekly-ws.js"></script>
+<script src="js/inti/akun.js"></script>
+<script src="js/vendor/supabase.min.js"></script>
+<script src="js/inti/supabase-config.js"></script>
+<script src="js/inti/supabase-adapter.js"></script>
+<script src="js/inti/kalender-sync.js"></script>
+<script src="js/logika/mesin.js"></script>
+<script src="js/tampilan/tampil-inti.js"></script>
+<script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/tampilan/tampil-relik.js"></script>
+<script src="js/tampilan/tampil-shop.js"></script>
+<script src="js/tampilan/tampil-profil.js"></script>
+<script src="js/tampilan/tampil-setelan.js"></script>
+<script src="js/tampilan/dialog.js"></script>
+<script src="js/data/import/cadangan.js"></script>
+<script src="js/logika/aksi.js"></script>
+<script src="js/inti/boot.js"></script>
+<script>
+if ('serviceWorker' in navigator &&
+    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+}
+</script>
+</body>
+</html>
 </file>
 
 </files>

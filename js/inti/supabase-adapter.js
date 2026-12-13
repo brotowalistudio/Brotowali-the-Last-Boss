@@ -6,6 +6,20 @@
   let sessionPromise=null;
   let nativeGoogleInitialized=false;
   let handledSessionToken='';
+  const CALENDAR_TOKEN_KEY='btlb-google-calendar-access-token';
+  const CALENDAR_CONNECT_REQUEST_KEY='btlb-google-calendar-connect-requested';
+
+  // Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+  function normalizePremiumQuote(value){
+    if(!value||typeof value!== 'object')throw new Error('Quote Lifetime Premium tidak valid.');
+    const quote=Array.isArray(value)?value[0]:value;
+    return{
+      baseUsd:Number(quote.base_usd??quote.baseUsd??quote.base_price_usd??2),
+      discountPct:Number(quote.discount_pct??quote.discountPct??quote.discount_percentage??0),
+      finalUsd:Number(quote.final_usd??quote.finalUsd??quote.final_price_usd??2),
+      bestWeeklyWs:Number(quote.best_weekly_ws??quote.bestWeeklyWs??0)
+    };
+  }
 
   // Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
   function createClient(){
@@ -66,9 +80,10 @@
   async function loadState(uid){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
-    const [profileResult,stateResult]=await Promise.all([
+    const [profileResult,stateResult,quoteResult]=await Promise.all([
       activeClient.from('profiles').select('*').eq('id',uid).maybeSingle(),
-      activeClient.from('user_states').select('*').eq('user_id',uid).maybeSingle()
+      activeClient.from('user_states').select('*').eq('user_id',uid).maybeSingle(),
+      activeClient.rpc('get_lifetime_premium_quote',{target_uid:uid})
     ]);
     let profile=profileResult.data;
     if(!profile&&(profileResult.error?.code==='PGRST116'||!profileResult.error)){
@@ -86,7 +101,60 @@
       throw profileResult.error;
     }
     if(stateResult.error)throw stateResult.error;
-    return{profile,state:stateResult.data?.state_json||null};
+    if(quoteResult.error)throw quoteResult.error;
+    return{profile,state:stateResult.data?.state_json||null,quote:normalizePremiumQuote(quoteResult.data)};
+  }
+
+  // Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+  async function getPremiumQuote(uid){
+    const activeClient=createClient();
+    if(!activeClient)throw new Error('Supabase belum tersedia.');
+    const {data,error}=await activeClient.rpc('get_lifetime_premium_quote',{target_uid:uid});
+    if(error)throw error;
+    return normalizePremiumQuote(data);
+  }
+
+  // Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
+  async function purchaseLifetimePremium(uid){
+    const activeClient=createClient();
+    if(!activeClient)throw new Error('Supabase belum tersedia.');
+    const {error}=await activeClient.rpc('simulate_lifetime_premium_purchase',{target_uid:uid});
+    if(error)throw error;
+    return loadState(uid);
+  }
+
+  // Memulai incremental OAuth untuk scope Google Calendar pada Web.
+  async function connectCalendar(){
+    const activeClient=createClient();
+    if(!activeClient)throw new Error('Supabase belum tersedia.');
+    window.sessionStorage.setItem(CALENDAR_CONNECT_REQUEST_KEY,'1');
+    const {error}=await activeClient.auth.signInWithOAuth({
+      provider:'google',
+      options:{
+        scopes:'https://www.googleapis.com/auth/calendar.events',
+        redirectTo:window.location.origin
+      }
+    });
+    if(error){
+      window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
+      throw error;
+    }
+    return new Promise(()=>{});
+  }
+
+  // Menyimpan status sinkronisasi Google Calendar pada profil akun.
+  async function setCalendarSyncEnabled(uid,enabled){
+    const activeClient=createClient();
+    if(!activeClient)throw new Error('Supabase belum tersedia.');
+    const {error}=await activeClient.from('profiles').update({
+      calendar_sync_enabled:enabled,
+      updated_at:new Date().toISOString()
+    }).eq('id',uid);
+    if(error)throw error;
+    if(!enabled){
+      window.sessionStorage.removeItem(CALENDAR_TOKEN_KEY);
+      window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
+    }
   }
 
   // Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
@@ -127,6 +195,9 @@
     const user=session?.user;
     if(!user?.id)return;
     const token=session.access_token||user.id;
+    if(session.provider_token){
+      window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,session.provider_token);
+    }
     if(handledSessionToken===token)return;
     handledSessionToken=token;
     try{
@@ -136,6 +207,10 @@
         displayName:typeof user.user_metadata?.full_name==='string'?user.user_metadata.full_name:null
       });
       if(result?.needsResolution&&typeof showAccountConflict==='function')showAccountConflict(result);
+      if(window.sessionStorage.getItem(CALENDAR_CONNECT_REQUEST_KEY) &&
+        typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.completeConnect==='function'){
+        await CalendarProvider.completeConnect();
+      }
       if(window.location.hash){
         window.history.replaceState(null,'',window.location.pathname+window.location.search);
       }
@@ -173,7 +248,10 @@
 
   const activeClient=createClient();
   if(activeClient){
-    AccountManager.configureProvider({connect,loadState,syncState,disconnect});
+    AccountManager.configureProvider({
+      connect,loadState,syncState,getPremiumQuote,purchaseLifetimePremium,
+      connectCalendar,setCalendarSyncEnabled,disconnect
+    });
     activeClient.auth.onAuthStateChange((event,session)=>{
       if(!session||!['SIGNED_IN','INITIAL_SESSION'].includes(event))return;
       if(bootComplete)restoreSession(session);

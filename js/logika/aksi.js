@@ -172,6 +172,11 @@ document.addEventListener('click',e=>{
       try{await AccountManager.syncNow();toast(tx('acc_sync_done'))}
       catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
     })();break;
+    case 'account-premium-test':(async()=>{
+      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
+      try{await AccountManager.purchaseLifetimePremium();toast(tx('acc_premium_done'))}
+      catch(error){console.error('BTLB Lifetime Premium simulation failed',error);toast(tx('acc_premium_failed'))}
+    })();break;
     case 'account-logout':askConfirm(tx('acc_logout_confirm'),()=>{
       (async()=>{
         try{await AccountManager.logout();toast(tx('acc_logout_done'))}
@@ -180,13 +185,13 @@ document.addEventListener('click',e=>{
     },tx('acc_logout'));break;
     case 'gcal-connect':(async()=>{
       if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
-      try{await CalendarProvider.connect();S.account.gcalConnected=true;save();render()}
-      catch(error){console.error('BTLB Google Calendar connection failed',error);toast(tx('acc_login_error'))}
+      try{await CalendarProvider.connect();S.account.gcalConnected=true;S.account.calendarSyncEnabled=true;save();render()}
+      catch(error){console.error('BTLB Google Calendar connection failed',error);toast(error?.message||tx('acc_login_error'))}
     })();break;
     case 'gcal-disconnect':(async()=>{
       if(!S.account?.isPremium)return;
-      try{await CalendarProvider.disconnect();S.account.gcalConnected=false;save();render()}
-      catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(tx('acc_login_error'))}
+      try{await CalendarProvider.disconnect();S.account.gcalConnected=false;S.account.calendarSyncEnabled=false;save();render()}
+      catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(error?.message||tx('acc_login_error'))}
     })();break;
     case 'lang':S.lang=d.k;save();render();break;
     case 'petm':{
