@@ -229,6 +229,15 @@ function applyMerge(f){
         const tid=q.tautan.jenis==='labos'?(chapterIdMap.get(q.tautan.id)||q.tautan.id):q.tautan.jenis==='relik'?(relikIdMap.get(q.tautan.id)||q.tautan.id):'';
         if(tid)dupById.tautan={jenis:q.tautan.jenis,id:tid};
       }
+      if(!dupById.deadline&&q.deadline)dupById.deadline=q.deadline;
+      if(q.type==='monster'){
+        if(!dupById.scheduledDate&&q.scheduledDate)dupById.scheduledDate=q.scheduledDate;
+        if(!dupById.scheduledTime&&q.scheduledTime)dupById.scheduledTime=q.scheduledTime;
+        if(dupById.reminderMinutes==null&&q.reminderMinutes!=null)dupById.reminderMinutes=q.reminderMinutes;
+        if((!dupById.recurrence||dupById.recurrence.freq==='none')&&isO(q.recurrence)&&q.recurrence.freq!=='none'){
+          dupById.recurrence={...q.recurrence,daysOfWeek:[...(q.recurrence.daysOfWeek||[])]};
+        }
+      }
       return;
     }
     const dupByContent=S.quests.find(cur=>
@@ -250,7 +259,8 @@ function applyMerge(f){
       ...(q.type==='monster'?{
         statusSesi:['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle',
         sisaDetik:typeof q.sisaDetik==='number'&&Number.isFinite(q.sisaDetik)&&q.sisaDetik>=0?Math.round(q.sisaDetik):0,
-        waktuSelesai:q.statusSesi==='running'&&typeof q.waktuSelesai==='number'&&Number.isFinite(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0
+        waktuSelesai:q.statusSesi==='running'&&typeof q.waktuSelesai==='number'&&Number.isFinite(q.waktuSelesai)&&q.waktuSelesai>0?Math.round(q.waktuSelesai):0,
+        ...(isO(q.recurrence)?{recurrence:{...q.recurrence,daysOfWeek:[...(q.recurrence.daysOfWeek||[])]}}: {})
       }:{}),
       items:(q.items||[]).map(it=>iIds.has(it.id)?{...it,id:uid()}:it)
     };
@@ -311,6 +321,18 @@ function applyMerge(f){
     S.notes.push({...x,tags,linkedQuestId});
   });
   S.notes.sort((a,b)=>b.t-a.t);
+
+  // 5b. Gabungkan Events (cegah duplikat ID maupun acara identik)
+  if(!Array.isArray(S.events))S.events=[];
+  const evIds=new Set(S.events.map(ev=>ev.id));
+  (f.events||[]).forEach(ev=>{
+    if(!isO(ev)||!norm(ev.title)||!ev.date)return;
+    if(evIds.has(ev.id))return;
+    const dupEv=S.events.find(cur=>cur.date===ev.date&&norm(cur.title)===norm(ev.title)&&(cur.startTime||'')===(ev.startTime||''));
+    if(dupEv)return;
+    evIds.add(ev.id);
+    S.events.push({...ev});
+  });
 
   // 6. Gabungkan Profil
   const P=S.profile, FP=f.profile;

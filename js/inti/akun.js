@@ -60,7 +60,7 @@ function mergeAccountStates(cloudState,guestState){
     const status=remote.status==='selesai'||local.status==='selesai'?'selesai':remote.status==='berjalan'||local.status==='berjalan'?'berjalan':'belum';
     return{...local,...remote,items,status,doneAt:Math.max(Number(remote.doneAt)||0,Number(local.doneAt)||0)};
   });
-  ['notes','relik','chapters','menunggu','ledger','coinLog','buyLog','labosArchive','shop'].forEach(key=>mergeList(key));
+  ['notes','relik','chapters','events','menunggu','ledger','coinLog','buyLog','labosArchive','shop'].forEach(key=>mergeList(key));
   result.coins=Math.max(cloud.coins||0,guest.coins||0);
   result.dayLog={...(guest.dayLog||{}),...(cloud.dayLog||{})};
   Object.keys(guest.dayLog||{}).forEach(day=>{
@@ -354,3 +354,7 @@ const AccountManager={configureProvider:configureAccountProvider,loginGoogle:log
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,
   hasData:hasAccountData,mergeStates:mergeAccountStates};
+// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
+function isCalendarPremium(){
+  return typeof AccountManager!=='undefined'&&AccountManager.getActiveAccount()?.isPremium===true;
+}

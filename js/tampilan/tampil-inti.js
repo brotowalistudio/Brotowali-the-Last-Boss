@@ -41,7 +41,7 @@ function render(){
   const rb=$('#relik-btn');if(rb){rb.textContent=tx('hdr_relik');rb.title=tx('hdr_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
   if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
-    const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,reliks:vFsReliks,quest:vFsQuest,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
+    const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,reliks:vFsReliks,quest:vFsQuest,event:vFsEvent,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
     $('#app').innerHTML=(FV[fs.k]||vFsQuest)();
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
@@ -119,7 +119,20 @@ function vHome(){
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
   }
-  return '<div class="home">'+bk+z1+z2+z3+'</div>'}
+  let z4='';
+  if(typeof isCalendarPremium==='function'&&isCalendarPremium()){
+    const items=upcomingAgenda(3);
+    const rows=items.map(it=>{
+      const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
+      const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
+      return `<div class="cal-item"><div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b>${esc(it.title)}</b></span><small class="note" style="margin:0">${esc(it.date)}${it.time?' · '+esc(it.time):''}</small></div></div>`;
+    }).join('');
+    z4=`<section class="c"><div class="zt"><h3>${tx('hz_agenda')}</h3><button type="button" class="b s" data-a="tocal">${tx('hz_agenda_open')}</button></div>${items.length?rows:`<p class="note">${tx('hz_agenda_empty')}</p>`}</section>`;
+  }else{
+    const qp=premiumQuoteInfo();
+    z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toshop">${tx('cal_go_shop')}</button></section>`;
+  }
+  return '<div class="home">'+bk+z1+z2+z3+z4+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup

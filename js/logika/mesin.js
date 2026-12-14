@@ -701,6 +701,7 @@ function selesaikanMonster(id,minutesOverride){
   if(!q.selesai)q.selesai=today();
   catatJejakTahunan('monster',q,q.doneAt);
   if(typeof Pet!=='undefined'&&Pet&&typeof Pet.markProud==='function')Pet.markProud();
+  if(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none')syncRecurringMonsters();
   fokusMonsterId=null;
   if(typeof tutupLayarFokus==='function')tutupLayarFokus();
   return q;
@@ -853,6 +854,182 @@ function done(x) {
   }
 }
   const dayShift=(k,n)=>{const[y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}, prevDay=k=>dayShift(k,-1);
+// Menghasilkan instans Monster berulang (mingguan/bulanan) hingga 35 hari ke depan khusus pengguna Premium.
+function syncRecurringMonsters(baseToday){
+  if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return 0;
+  const todayStr=typeof baseToday==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(baseToday)?baseToday:today(), maxEndStr=dayShift(todayStr,35);
+  const seriesMap=new Map();
+  S.quests.forEach(q=>{
+    if(!q||q.type!=='monster'||!q.recurrence)return;
+    const freq=q.recurrence.freq;
+    if(freq!=='weekly'&&freq!=='monthly')return;
+    if(!q.recurrence.seriesId)q.recurrence.seriesId=q.id;
+    const sid=q.recurrence.seriesId;
+    if(!seriesMap.has(sid))seriesMap.set(sid,[]);
+    seriesMap.get(sid).push(q);
+  });
+  let created=0;
+  seriesMap.forEach((list,seriesId)=>{
+    const tpl=list.find(x=>x.status!=='selesai'&&!x.done)||list[list.length-1];
+    const rec=tpl.recurrence;
+    const limitStr=rec.until&&rec.until<maxEndStr?rec.until:maxEndStr;
+    const startStr=tpl.scheduledDate&&tpl.scheduledDate>todayStr?tpl.scheduledDate:todayStr;
+    if(startStr>limitStr)return;
+    const existingDates=new Set();
+    list.forEach(x=>{
+      if(x.scheduledDate)existingDates.add(x.scheduledDate);
+      else if(x.selesai)existingDates.add(x.selesai);
+    });
+    const baseDate=tpl.scheduledDate||todayStr;
+    const [by,bm,bd]=baseDate.split('-').map(Number);
+    const fallbackDow=new Date(by,bm-1,bd).getDay();
+    const days=Array.isArray(rec.daysOfWeek)&&rec.daysOfWeek.length?rec.daysOfWeek:[fallbackDow];
+    const targetDom=Number.isInteger(rec.dayOfMonth)&&rec.dayOfMonth>=1&&rec.dayOfMonth<=31?rec.dayOfMonth:bd;
+    for(let cur=startStr;cur<=limitStr;cur=dayShift(cur,1)){
+      if(existingDates.has(cur))continue;
+      const [y,m,d]=cur.split('-').map(Number);
+      let match=false;
+      if(rec.freq==='weekly'){
+        match=days.includes(new Date(y,m-1,d).getDay());
+      }else if(rec.freq==='monthly'){
+        const lastDom=new Date(y,m,0).getDate();
+        match=d===Math.min(targetDom,lastDom);
+      }
+      if(!match)continue;
+      const inst={
+        id:uid(),
+        title:tpl.title,
+        note:tpl.note||'',
+        type:'monster',
+        status:'belum',
+        parentId:tpl.parentId||null,
+        tautan:tpl.tautan?{...tpl.tautan}:null,
+        menit:tpl.menit!==undefined?tpl.menit:(tpl.minutes||15),
+        kesulitan:tpl.kesulitan!==undefined?tpl.kesulitan:(tpl.difficulty||'easy'),
+        sisaDetik:0,
+        waktuSelesai:0,
+        waktuMulai:0,
+        statusSesi:'idle',
+        modeSesi:'countdown',
+        done:false,
+        paid:false,
+        isLocked:false,
+        aturanLama:false,
+        items:[],
+        deadline:'',
+        scheduledDate:cur,
+        scheduledTime:tpl.scheduledTime||'',
+        reminderMinutes:tpl.reminderMinutes!==undefined?tpl.reminderMinutes:null,
+        notifiedAt:null,
+        recurrence:{
+          freq:rec.freq,
+          daysOfWeek:[...days],
+          dayOfMonth:rec.freq==='monthly'?targetDom:(rec.dayOfMonth??null),
+          until:rec.until||'',
+          seriesId
+        }
+      };
+      S.quests.push(inst);
+      existingDates.add(cur);
+      created++;
+    }
+  });
+  return created;
+}
+// Menghentikan pengulangan Monster dengan menghapus instans mendatang yang masih belum selesai tanpa menghapus riwayat selesai.
+function stopRecurrence(seriesId){
+  if(!seriesId)return 0;
+  const todayStr=today();
+  let removed=0;
+  const affectedParents=new Set();
+  S.quests=S.quests.filter(q=>{
+    if(!q||q.type!=='monster'||q.recurrence?.seriesId!==seriesId)return true;
+    const isFuturePending=q.status==='belum'&&!q.done&&q.statusSesi==='idle'&&q.scheduledDate&&q.scheduledDate>todayStr;
+    if(isFuturePending){
+      if(q.parentId)affectedParents.add(q.parentId);
+      removed++;
+      return false;
+    }
+    q.recurrence={freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''};
+    return true;
+  });
+  affectedParents.forEach(pid=>{const p=Q(pid);if(p)upd(p)});
+  return removed;
+}
+// Menghitung harga dan diskon Win Streak Lifetime Premium user untuk tampilan pratinjau terkunci.
+function premiumQuoteInfo(){
+  const ws=S.account?.bestWeeklyWs||0;
+  const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{price:2,discountPct:0};
+  const q=S.account?.premiumQuote||local;
+  const price=Number(q.finalUsd??q.price??local.price)||2;
+  const discountPct=Number(q.discountPct??q.discountPercentage??local.discountPct)||0;
+  return{price:price.toFixed(2),discountPct};
+}
+// Mengembalikan daftar item kalender (acara, jadwal monster, tenggat quest) pada tanggal tertentu.
+function agendaForDate(dateStr){
+  const todayStr=today(), items=[];
+  (S.events||[]).forEach(ev=>{
+    if(!ev||!ev.date)return;
+    const hit=ev.date===dateStr||(ev.endDate&&ev.date<=dateStr&&dateStr<=ev.endDate);
+    if(!hit)return;
+    items.push({kind:'event',id:ev.id,title:ev.title,date:dateStr,time:ev.allDay?'':(ev.startTime||''),endTime:ev.allDay?'':(ev.endTime||''),allDay:!!ev.allDay,overdue:dateStr<todayStr,obj:ev});
+  });
+  (S.quests||[]).forEach(q=>{
+    if(!q||q.type==='daily')return;
+    const isDone=q.status==='selesai'||q.done===true;
+    const dlDate=q.deadline?q.deadline.slice(0,10):'';
+    const dlTime=q.deadline&&q.deadline.length>10?q.deadline.slice(11,16):'';
+    if(q.type==='monster'&&q.scheduledDate===dateStr){
+      items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:!isDone&&dateStr<todayStr,obj:q});
+    }else if(dlDate===dateStr){
+      items.push({kind:'deadline',id:q.id,title:q.title,date:dateStr,time:dlTime,done:isDone,overdue:!isDone&&dateStr<todayStr,obj:q});
+    }
+  });
+  items.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
+  return items;
+}
+// Mengembalikan maksimal N agenda/tenggat terdekat mulai hari ini (termasuk item lewat tenggat).
+function upcomingAgenda(limit=3){
+  const todayStr=today(), out=[];
+  (S.events||[]).forEach(ev=>{
+    if(!ev||!ev.date)return;
+    const eff=ev.endDate&&ev.endDate>=todayStr&&ev.date<todayStr?todayStr:ev.date;
+    if(eff>=todayStr)out.push({kind:'event',id:ev.id,title:ev.title,date:eff,time:ev.allDay?'':(ev.startTime||''),overdue:false,obj:ev});
+  });
+  (S.quests||[]).forEach(q=>{
+    if(!q||q.type==='daily'||q.status==='selesai'||q.done===true)return;
+    const dlDate=q.deadline?q.deadline.slice(0,10):'';
+    const dlTime=q.deadline&&q.deadline.length>10?q.deadline.slice(11,16):'';
+    if(q.type==='monster'&&q.scheduledDate){
+      out.push({kind:'monster',id:q.id,title:q.title,date:q.scheduledDate,time:q.scheduledTime||'',overdue:q.scheduledDate<todayStr,obj:q});
+    }else if(dlDate){
+      out.push({kind:'deadline',id:q.id,title:q.title,date:dlDate,time:dlTime,overdue:dlDate<todayStr,obj:q});
+    }
+  });
+  out.sort((a,b)=>a.date!==b.date?(a.date<b.date?-1:1):(a.time||'99:99').localeCompare(b.time||'99:99'));
+  return out.slice(0,limit);
+}
+// Menggeser jadwal acara atau quest/monster ke hari ini atau besok tanpa memotong koin.
+function shiftSchedule(kind,id,targetDay){
+  const newDate=targetDay==='tmrw'?dayShift(today(),1):today();
+  if(kind==='event'){
+    const ev=(S.events||[]).find(x=>x.id===id);
+    if(!ev)return false;
+    ev.date=newDate;
+    if(ev.endDate&&ev.endDate<newDate)ev.endDate=newDate;
+    ev.notifiedAt=null;
+    save();toast(tx('cal_shifted',newDate));return true;
+  }
+  const q=Q(id);
+  if(!q||q.type==='daily')return false;
+  if(q.type==='monster'&&q.scheduledDate&&q.scheduledDate<newDate){q.scheduledDate=newDate;q.notifiedAt=null}
+  if(q.deadline&&q.deadline.slice(0,10)<newDate){
+    q.deadline=q.deadline.length>10?newDate+q.deadline.slice(10):newDate;
+  }else if(q.type==='monster'&&!q.scheduledDate&&!q.deadline){
+    q.scheduledDate=newDate;
+  }
+  save();toast(tx('cal_shifted',newDate));return true;
+}
 // Menjalankan pencairan Koin Menunggu, evaluasi inflasi, evaluasi bonus menunggu, dan reset Daily saat ganti hari
 function dailyReset(){
   const cair=prosesKoinMenunggu();
@@ -861,12 +1038,13 @@ function dailyReset(){
   const dq=S.quests.filter(q=>q.type==='daily'), L=dq.flatMap(q=>q.items);
   if(S.lastDaily&&today()>S.lastDaily&&L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length};
   const wsChanged=typeof AccountManager!=='undefined'&&AccountManager.evaluateWeeklyWs();
-  if(!S.lastDaily){S.lastDaily=today();save();return ev||cair>0||bns||wsChanged}
+  const recCreated=syncRecurringMonsters()>0;
+  if(!S.lastDaily){S.lastDaily=today();save();return ev||cair>0||bns||wsChanged||recCreated}
   if(today()<=S.lastDaily){
     let yCleared=false;
     if(S.dailyYesterday&&S.dailyYesterday.date!==prevDay(today())){S.dailyYesterday=null;yCleared=true}
-    if(cair>0||bns||wsChanged||yCleared)save();
-    return ev||cair>0||bns||wsChanged||yCleared;
+    if(cair>0||bns||wsChanged||yCleared||recCreated)save();
+    return ev||cair>0||bns||wsChanged||yCleared||recCreated;
   }
   // Simpan snapshot item Daily kemarin (H-1) sebelum direset agar tidak bisa klaim ganda
   const yDate=prevDay(today()), yItems={};
@@ -899,10 +1077,10 @@ function delQuest(id) {
   if (q.type === 'daily') syncTodayLog();
 }
 function commit(){save();render();askNext()}
-let homeDailyDay='today';
+let homeDailyDay='today', qTab='list', calMo=new Date().getMonth(), calYr=new Date().getFullYear(), calSel=today();
 function resetUI(){
   resetPhotoUrls();clearTimeout(qSearchTimer);clearTimeout(nSearchTimer);qSearchTimer=0;nSearchTimer=0;
-  open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
+  open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';qTab='list';calMo=new Date().getMonth();calYr=new Date().getFullYear();calSel=today();aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
 // Memperbarui draf nama/menit hadiah dan pratinjau harga tanpa merender ulang input yang sedang diketik.
 function updateGmShopDraft(el){

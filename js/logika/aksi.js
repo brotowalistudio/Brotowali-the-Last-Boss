@@ -41,6 +41,21 @@ document.addEventListener('click',e=>{
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
+    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render()}break;
+    case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
+    case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();break;
+    case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
+    case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
+    case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
+    case 'calsel':if(d.d){calSel=d.d;const[y,m]=d.d.split('-').map(Number);if(y&&m){calYr=y;calMo=m-1}render()}break;
+    case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;
+    case 'newev':openEv(null,calSel);break;
+    case 'edev':{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev)openEv(ev);break}
+    case 'delev':askConfirm(tx('ev_delq'),()=>{S.events=(S.events||[]).filter(x=>x.id!==d.i);save();fsClose();toast(tx('ev_deleted'))});break;
+    case 'schedm':openQ(null,{type:'monster',scheduledDate:calSel});break;
+    case 'qrecf':if(fs?.k==='quest'){fsRead();fs.d.recFreq=d.k||'none';if(fs.d.recFreq==='weekly'&&!fs.d.recDays.length){const base=fs.d.scheduledDate||today();const[by,bm,bd]=base.split('-').map(Number);fs.d.recDays=[new Date(by,bm-1,bd).getDay()]}if(fs.d.recFreq==='monthly'&&!fs.d.recDom){fs.d.recDom=String(Number((fs.d.scheduledDate||today()).slice(8,10))||1)}render()}break;
+    case 'qrecdow':if(fs?.k==='quest'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
+    case 'qrecstop':if(fs?.k==='quest'&&d.s){stopRecurrence(d.s);fs.d.recFreq='none';fs.d.recDays=[];fs.d.recDom='';fs.d.recUntil='';fs.d.seriesId='';save();toast(tx('qs_rec_stopped'));render()}break;
     case 'newb':openQ(null,{type:'bos'});break;
     case 'newm':openQ(null,{type:'monster'});break;
     case 'bkx':bkHide=true;render();break;
@@ -327,6 +342,7 @@ function syncThemeColor(el,finalize){
 document.addEventListener('change',e=>{
   const el=e.target, d=el.dataset;
   if(el.classList?.contains('phfile')){onPhotoFile(el);return}
+  if(d.a==='evallday'&&fs?.k==='event'){fsRead();fs.d.allDay=el.checked;render();return}
   if(d.a==='chk'){const q=Q(d.q);if(!q||q.type!=='daily')return;
     const it=q.items.find(i=>i.id===d.i);if(!it)return;
     it.done=el.checked;

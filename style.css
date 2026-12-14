@@ -470,3 +470,34 @@ body.pomo-lock{overflow:hidden}
   .pomo-acts{flex-direction:column}
   .pomo-btn{width:100%}
 }
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cal-nav{display:flex;align-items:center;gap:6px}
+.cal-nav h3{margin:0;min-width:130px;text-align:center;font-size:1rem}
+.cal-wd,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd span{text-align:center;font-size:.74rem;font-weight:700;color:var(--mut);padding:4px 0}
+.cal-cell{min-height:44px;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-size:.82rem}
+.cal-cell.out{opacity:.42}
+.cal-cell.tod{border-color:var(--pri);font-weight:700}
+.cal-cell.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
+.cal-dots{display:flex;gap:3px;min-height:6px;align-items:center}
+.cal-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.cal-dot.ev{background:#2F6F9E}
+.cal-dot.qd{background:#C87D24}
+.cal-cell.sel .cal-dot.ev,.cal-cell.sel .cal-dot.qd{background:#fff}
+.cal-item{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.cal-item:first-child{border-top:0;padding-top:4px}
+.cal-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cal-item-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.t.ev{background:#E3EFF7;color:#1F557D}
+.t.dl{background:#F8ECD9;color:#8E5210}
+.t.ov{background:#FDE2E1;color:#9B221E}
+.t.prem{background:#EFE6D5;color:#7A5318}
+.cal-lock{text-align:left;border:1px dashed var(--line)}
+.cal-dow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cal-dow .b{min-width:42px;padding:6px 8px}
+.qs-box{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.qs-box h4{margin:0 0 6px;font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.qs-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:420px){
+  .qs-grid2{grid-template-columns:1fr}
+}

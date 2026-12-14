@@ -49,6 +49,7 @@ const DEF=()=>{
     notes:[],
     coins:0,
     quests:[],
+    events:[],
     relik:[],
     chapters:[],
     menunggu:[],
@@ -272,6 +273,21 @@ function fix(raw){
     ...o.labosArchive.map(a=>a.id)
   ]);
 
+  const isDateTime=v=>{if(typeof v!=='string')return false;const m=/^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d$/.exec(v.trim());return!!m&&dk(m[1])};
+  const normDeadline=v=>typeof v==='string'&&(dk(v.trim())||isDateTime(v))?v.trim():'';
+  const tmOk=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim());
+  const normRemMin=v=>{if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=10080?n:null};
+  const normRecurrence=rawRec=>{
+    const rec=isO(rawRec)?rawRec:{};
+    const freq=['none','weekly','monthly'].includes(rec.freq)?rec.freq:'none';
+    const daysOfWeek=[...new Set(arr(rec.daysOfWeek).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort((a,b)=>a-b);
+    const domRaw=rec.dayOfMonth;
+    const dayOfMonth=domRaw!==null&&domRaw!==undefined&&domRaw!==''&&Number.isInteger(Number(domRaw))&&Number(domRaw)>=1&&Number(domRaw)<=31?Number(domRaw):null;
+    const until=dk(rec.until)?rec.until:'';
+    const seriesId=typeof rec.seriesId==='string'&&rec.seriesId.trim()?rec.seriesId.trim().slice(0,80):'';
+    return{freq,daysOfWeek,dayOfMonth,until,seriesId};
+  };
+
   // 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
   o.quests=arr(o.quests).filter(isO).map(q=>{
     const type=R.questTypes.includes(q.type)?q.type:'mini';
@@ -315,7 +331,12 @@ function fix(raw){
       if(statusSesi!=='running'){waktuSelesai=0;waktuMulai=0}
       const menitSelesai=num(q.menitSelesai)&&q.menitSelesai>=0?Math.min(MAXN,Math.floor(q.menitSelesai)):undefined;
       const koinSelesai=num(q.koinSelesai)&&q.koinSelesai>=0?cap(Math.round(q.koinSelesai)):undefined;
-      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai};
+      const scheduledDate=dk(q.scheduledDate)?q.scheduledDate:'';
+      const scheduledTime=tmOk(q.scheduledTime)?q.scheduledTime.trim():'';
+      const reminderMinutes=normRemMin(q.reminderMinutes);
+      const notifiedAt=num(q.notifiedAt)&&q.notifiedAt>0?Math.round(q.notifiedAt):null;
+      const recurrence=normRecurrence(q.recurrence);
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence};
     }
 
     const canBonus=type==='mini'||type==='bos';
@@ -361,6 +382,7 @@ function fix(raw){
       grandfatherV1Bonus,
       mulaiKerja,
       selesai,
+      ...(type!=='daily'?{deadline:normDeadline(q.deadline)}:{}),
       ...monsterFields,
       bonusStatus,
       bonusAmount,
@@ -372,7 +394,8 @@ function fix(raw){
     delete cleanQ.chapterId;
     delete cleanQ.relikId;
     delete cleanQ.relicId;
-    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai}
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence}
+    if(type==='daily')delete cleanQ.deadline;
     delete cleanQ.difficulty;
     delete cleanQ.minutes;
 
@@ -486,6 +509,31 @@ function fix(raw){
     }
     o.dailyYesterday={date:o.dailyYesterday.date,items:yItems};
   }else o.dailyYesterday=null;
+  const Sev=new Set();
+  o.events=arr(o.events).filter(isO).map(ev=>{
+    const title=sl(ev.title,120);
+    const date=dk(ev.date)?ev.date:'';
+    if(!title.trim()||!date)return null;
+    const endDate=dk(ev.endDate)&&ev.endDate>=date?ev.endDate:'';
+    const startTime=tmOk(ev.startTime)?ev.startTime.trim():'';
+    const endTime=tmOk(ev.endTime)?ev.endTime.trim():'';
+    const allDay=ev.allDay===true||(!startTime&&ev.allDay!==false);
+    return{
+      id:dd(Sev,ev.id),
+      title,
+      date,
+      endDate,
+      startTime:allDay?'':startTime,
+      endTime:allDay?'':endTime,
+      allDay,
+      note:sl(ev.note,500),
+      reminderMinutes:normRemMin(ev.reminderMinutes),
+      gcalEventId:typeof ev.gcalEventId==='string'&&ev.gcalEventId.trim()?ev.gcalEventId.trim().slice(0,256):null,
+      notifiedAt:num(ev.notifiedAt)&&ev.notifiedAt>0?Math.round(ev.notifiedAt):null,
+      createdAt:num(ev.createdAt)&&ev.createdAt>0?Math.min(Math.round(ev.createdAt),Date.now()):Date.now()
+    };
+  }).filter(Boolean).slice(0,2000);
+
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{
     const tags=[...new Set(arr(x.tags).filter(t=>NOTE_MOODS.includes(t)))];

@@ -563,4 +563,63 @@ acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
 acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar
 acc_calendar_reconnect::Akses Google Calendar telah kedaluwarsa. Tekan Hubungkan Google Calendar untuk menghubungkan ulang.::Google Calendar access expired. Press Connect Google Calendar to reconnect.
 acc_last_sync::Sinkron terakhir: {0}::Last sync: {0}
+qt_list::Daftar::List
+qt_cal::Kalender::Calendar
+cal_today::Hari Ini::Today
+cal_prev::Bulan sebelumnya::Previous month
+cal_next::Bulan berikutnya::Next month
+cal_wd::Min,Sen,Sel,Rab,Kam,Jum,Sab::Sun,Mon,Tue,Wed,Thu,Fri,Sat
+cal_agenda::Agenda {0}::Agenda for {0}
+cal_empty::Belum ada acara, jadwal Monster, atau tenggat pada tanggal ini.::No events, Monster sessions, or deadlines on this date.
+cal_add_ev::+ Tambah Acara::+ Add Event
+cal_add_mon::+ Jadwalkan Monster::+ Schedule Monster
+cal_ev_badge::Acara::Event
+cal_dl_badge::Tenggat::Deadline
+cal_mon_badge::Sesi::Session
+cal_overdue::Lewat Tenggat::Overdue
+cal_shift_today::Geser ke Hari Ini::Move to Today
+cal_shift_tmrw::Geser ke Besok::Move to Tomorrow
+cal_shifted::Jadwal digeser ke {0}.::Schedule moved to {0}.
+cal_lock_t::Kalender Premium::Premium Calendar
+cal_lock_d::Buka Kalender bulanan, Acara, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
+cal_lock_ws::Harga Anda: \${0} USD (diskon Win Streak {1}%).::Your price: \${0} USD ({1}% Win Streak discount).
+cal_go_shop::Buka Shop::Open Shop
+cal_prem_badge::Premium::Premium
+ev_new::Acara Baru::New Event
+ev_edit::Ubah Acara::Edit Event
+ev_title::Judul acara::Event title
+ev_date::Tanggal mulai::Start date
+ev_end::Tanggal selesai (opsional)::End date (optional)
+ev_allday::Seharian::All day
+ev_stime::Jam mulai::Start time
+ev_etime::Jam selesai::End time
+ev_rem::Pengingat::Reminder
+ev_note::Catatan::Note
+ev_need::Isi judul dan tanggal mulai acara.::Enter an event title and start date.
+ev_saved::Acara disimpan.::Event saved.
+ev_delq::Hapus acara ini?::Delete this event?
+ev_deleted::Acara dihapus.::Event deleted.
+rem_none::Tidak ada::None
+rem_0::Saat waktu mulai::At start time
+rem_10::10 menit sebelumnya::10 minutes before
+rem_30::30 menit sebelumnya::30 minutes before
+rem_60::1 jam sebelumnya::1 hour before
+qs_sec::Jadwal, Tenggat & Pengulangan::Schedule, Deadline & Recurrence
+qs_lock_msg::Fitur jadwal, tenggat, dan pengulangan tersedia untuk akun Premium.::Scheduling, deadlines, and recurrence are available for Premium accounts.
+qs_dl::Tenggat waktu (opsional)::Deadline (optional)
+qs_sdate::Tanggal sesi::Session date
+qs_stime::Jam sesi::Session time
+qs_rec::Pengulangan::Recurrence
+qs_rec_none::Sekali::Once
+qs_rec_weekly::Tiap Minggu::Weekly
+qs_rec_monthly::Tiap Bulan::Monthly
+qs_rec_days::Pilih hari::Select days
+qs_rec_dom::Tanggal tiap bulan (1–31)::Day of month (1–31)
+qs_rec_until::Berakhir pada (opsional)::Ends on (optional)
+qs_rec_stop::Hentikan Pengulangan::Stop Recurrence
+qs_rec_stopped::Pengulangan dihentikan; riwayat selesai tetap tersimpan.::Recurrence stopped; completed history is kept.
+hz_agenda::Agenda & Tenggat Terdekat::Upcoming Agenda & Deadlines
+hz_agenda_empty::Belum ada agenda atau tenggat terdekat.::No upcoming agenda or deadlines yet.
+hz_agenda_open::Buka Kalender::Open Calendar
+hz_agenda_lock::Kelola Acara, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

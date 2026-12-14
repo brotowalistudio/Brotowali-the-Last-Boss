@@ -1579,7 +1579,7 @@
     async disconnect(){}
   });
   S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'}});
-  AccountManager.syncNow().then(()=>{
+  await AccountManager.syncNow().then(()=>{
     eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',{
       uid:syncedAccountArgs?.[0],
       ownerUid:syncedAccountArgs?.[1]?.ownerUid,
@@ -1664,8 +1664,142 @@
     dq.items.push({ id: 'dy4', text: 'Prioritas + Monster kemarin', done: false, paid: false, coins: 20, star: true, pri: false, sb: false });
     const koinSebelumDy4 = S.coins;
     toggleDailyYesterday(dq, dq.items[3], true);
-    ok('H-1 mencairkan koin prioritas + bonus streak saat kemarin ada Monster tuntas', S.coins > koinSebelumDy4 + 20);
+    eq('H-1 mencairkan koin prioritas + bonus streak saat kemarin ada Monster tuntas', S.coins > koinSebelumDy4 + 20, true);
     eq('H-1 menandai sb=true saat bonus streak cair', S.dailyYesterday.items.dy4.sb, true);
+  }
+
+  // ===== UJI KALENDER PREMIUM TAHAP 1 =====
+  {
+    // 1. isCalendarPremium()
+    S = DEF();
+    eq('isCalendarPremium false untuk mode tamu', isCalendarPremium(), false);
+    S.ownerUid = 'u1';
+    S.account.uid = 'u1';
+    S.account.isPremium = false;
+    eq('isCalendarPremium false untuk akun non-premium', isCalendarPremium(), false);
+    S.account.isPremium = true;
+    eq('isCalendarPremium true hanya saat akun aktif berstatus Premium', isCalendarPremium(), true);
+
+    // 2. Sanitasi events, deadline quest, dan chapters bebas deadline
+    const rawState = {
+      v: 2,
+      chapters: [{ id: 'ch1', title: 'Bab 1', why: 'Alasan', futureScene: 'Masa depan', status: 'aktif', deadline: '2026-12-31' }],
+      events: [
+        { id: 'ev1', title: 'Rapat Tim', date: '2026-12-20', startTime: '09:00', endTime: '10:00', allDay: false, reminderMinutes: 30 },
+        { id: 'ev_bad', title: '', date: '2026-12-20' }
+      ],
+      quests: [
+        { id: 'qb', type: 'bos', title: 'Bos Q', deadline: '2026-12-30' },
+        { id: 'qd', type: 'daily', title: 'Daily Q', deadline: '2026-12-30', items: [{ id: 'di1', text: 'Jalan' }] },
+        { id: 'qm', type: 'monster', title: 'Monster Q', deadline: '2026-12-25T14:30', scheduledDate: '2026-12-21', scheduledTime: '08:15', reminderMinutes: 10, recurrence: { freq: 'weekly', daysOfWeek: [1, 3, 1, 9], until: '2027-01-30', seriesId: 's_1' } }
+      ]
+    };
+    const cleaned = fix(rawState);
+    eq('chapters tidak memiliki properti deadline', 'deadline' in cleaned.chapters[0], false);
+    eq('events valid tersanitasi dan event kosong terbuang', cleaned.events.length, 1);
+    eq('event non-allDay menyimpan startTime dan reminderMinutes', { st: cleaned.events[0].startTime, rm: cleaned.events[0].reminderMinutes }, { st: '09:00', rm: 30 });
+    eq('quest bos mempertahankan deadline', cleaned.quests.find(x => x.id === 'qb').deadline, '2026-12-30');
+    eq('quest daily tidak memiliki deadline', 'deadline' in cleaned.quests.find(x => x.id === 'qd'), false);
+    const cm = cleaned.quests.find(x => x.id === 'qm');
+    eq('quest monster mempertahankan deadline datetime, jadwal, dan recurrence bersih', { dl: cm.deadline, sd: cm.scheduledDate, st: cm.scheduledTime, dow: cm.recurrence.daysOfWeek }, { dl: '2026-12-25T14:30', sd: '2026-12-21', st: '08:15', dow: [1, 3] });
+
+    // 3. syncRecurringMonsters() weekly & monthly + gate Premium
+    S = DEF();
+    const tStr = today();
+    const [ty, tm, td] = tStr.split('-').map(Number);
+    const dowToday = new Date(ty, tm - 1, td).getDay();
+    S.quests.push({
+      id: 'm_w1',
+      type: 'monster',
+      title: 'Lari Mingguan',
+      status: 'belum',
+      done: false,
+      scheduledDate: tStr,
+      scheduledTime: '07:00',
+      reminderMinutes: 15,
+      recurrence: { freq: 'weekly', daysOfWeek: [dowToday], dayOfMonth: null, until: '', seriesId: 'ser_w' }
+    });
+    eq('syncRecurringMonsters tidak berjalan jika bukan Premium', syncRecurringMonsters(), 0);
+
+    S.ownerUid = 'u_prem';
+    S.account.uid = 'u_prem';
+    S.account.isPremium = true;
+    const createdWeekly = syncRecurringMonsters();
+    eq('syncRecurringMonsters weekly membuat 5 instans tambahan dalam 35 hari', createdWeekly, 5);
+    eq('syncRecurringMonsters idempoten saat dipanggil ulang', syncRecurringMonsters(), 0);
+
+    // Monthly clamping (tanggal 31 pada bulan Februari)
+    S.quests.push({
+      id: 'm_m1',
+      type: 'monster',
+      title: 'Review Bulanan',
+      status: 'belum',
+      done: false,
+      scheduledDate: '2026-01-31',
+      recurrence: { freq: 'monthly', daysOfWeek: [], dayOfMonth: 31, until: '', seriesId: 'ser_m' }
+    });
+    const createdMonthly = syncRecurringMonsters('2026-02-01');
+    const febInst = S.quests.find(q => q.recurrence?.seriesId === 'ser_m' && q.scheduledDate === '2026-02-28');
+    eq('syncRecurringMonsters monthly menyesuaikan tanggal 31 ke 28 Februari', Boolean(febInst) && createdMonthly >= 1, true);
+
+    // 4. stopRecurrence(seriesId) menghapus instans mendatang 'belum' tanpa menghapus yang 'selesai'
+    const doneHist = {
+      id: 'm_w_done',
+      type: 'monster',
+      title: 'Lari Mingguan',
+      status: 'selesai',
+      done: true,
+      scheduledDate: prevDay(tStr),
+      recurrence: { freq: 'weekly', daysOfWeek: [dowToday], dayOfMonth: null, until: '', seriesId: 'ser_w' }
+    };
+    S.quests.push(doneHist);
+    const removed = stopRecurrence('ser_w');
+    eq('stopRecurrence menghapus 5 instans mendatang yang masih belum', removed, 5);
+    eq('stopRecurrence mempertahankan riwayat Monster yang sudah selesai', S.quests.some(q => q.id === 'm_w_done'), true);
+    eq('stopRecurrence menghentikan freq menjadi none pada sisa seri', S.quests.find(q => q.id === 'm_w_done').recurrence.freq, 'none');
+
+    // 5. applyMerge() menggabungkan events tanpa duplikat ID & menjaga field kalender quest
+    S = fix({
+      v: 2,
+      events: [{ id: 'ev_1', title: 'Acara A', date: '2026-12-20', allDay: true }],
+      quests: []
+    });
+    applyMerge(fix({
+      v: 2,
+      events: [
+        { id: 'ev_1', title: 'Acara A Duplikat', date: '2026-12-20', allDay: true },
+        { id: 'ev_2', title: 'Acara B', date: '2026-12-22', startTime: '10:00', endTime: '11:00', allDay: false, reminderMinutes: 30 }
+      ],
+      quests: [
+        { id: 'q_mrg', type: 'monster', title: 'Monster Merge', status: 'belum', deadline: '2026-12-28', scheduledDate: '2026-12-23', scheduledTime: '09:00', reminderMinutes: 10, recurrence: { freq: 'weekly', daysOfWeek: [2], dayOfMonth: null, until: '', seriesId: 's_mrg' }, items: [] }
+      ]
+    }));
+    eq('applyMerge menggabungkan events tanpa duplikasi ID', S.events.length, 2);
+    const qMrg = S.quests.find(q => q.id === 'q_mrg');
+    eq('applyMerge mempertahankan field kalender dan recurrence quest', { dl: qMrg.deadline, sd: qMrg.scheduledDate, st: qMrg.scheduledTime, rm: qMrg.reminderMinutes, freq: qMrg.recurrence.freq }, { dl: '2026-12-28', sd: '2026-12-23', st: '09:00', rm: 10, freq: 'weekly' });
+
+    // 6. Tahap 2: agendaForDate, upcomingAgenda, shiftSchedule tanpa potong koin, & premiumQuoteInfo
+    S = fix({
+      v: 2,
+      coins: 500,
+      ownerUid: 'u_cal2',
+      account: { uid: 'u_cal2', isPremium: true, bestWeeklyWs: 4 },
+      events: [{ id: 'ev_t2', title: 'Presentasi', date: today(), startTime: '10:00', endTime: '11:00', allDay: false }],
+      quests: [
+        { id: 'q_ov', type: 'monster', title: 'Monster Telat', status: 'belum', scheduledDate: prevDay(today()), scheduledTime: '08:00' },
+        { id: 'q_dl1', type: 'bos', title: 'Bos Tenggat', status: 'belum', deadline: dayShift(today(), 2) },
+        { id: 'q_dl2', type: 'mini', title: 'Mini Tenggat', status: 'belum', deadline: dayShift(today(), 4) }
+      ]
+    });
+    const agToday = agendaForDate(today());
+    eq('agendaForDate mengembalikan acara pada tanggal terpilih', agToday.length, 1);
+    const up3 = upcomingAgenda(3);
+    eq('upcomingAgenda membatasi maksimal 3 item terdekat', up3.length, 3);
+    eq('upcomingAgenda menandai item masa lalu sebagai overdue', up3[0].overdue, true);
+    shiftSchedule('quest', 'q_ov', 'today');
+    eq('shiftSchedule menggeser jadwal Monster ke hari ini tanpa memotong koin', { sd: Q('q_ov').scheduledDate, coins: S.coins }, { sd: today(), coins: 500 });
+    const pq = premiumQuoteInfo();
+    eq('premiumQuoteInfo menghitung diskon Win Streak user', pq.discountPct > 0, true);
   }
 
   render();
