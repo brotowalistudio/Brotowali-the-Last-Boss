@@ -498,6 +498,7 @@ body.pomo-lock{overflow:hidden}
 .qs-box{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .qs-box h4{margin:0 0 6px;font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .qs-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acc-hl{outline:2px solid var(--pri);box-shadow:0 0 0 4px rgba(63,122,92,.22);transition:box-shadow .3s ease}
 @media(max-width:420px){
   .qs-grid2{grid-template-columns:1fr}
 }

@@ -20,7 +20,7 @@ function vAccountSettings(){
         <button type="button" class="b" data-a="account-logout" ${connected?'':'disabled'}>${tx('acc_logout')}</button>
       </div>
     </div>
-    <div class="c"><b>${tx('acc_premium_title')}</b>
+    <div class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
       ${account.isPremium
         ?`<p class="note" style="color:var(--pri);font-weight:700">${tx('acc_premium_active')}</p>`
         :`<button type="button" class="b p" data-a="account-premium-test" ${connected?'':'disabled'}>${tx('acc_premium_test')}</button>`}

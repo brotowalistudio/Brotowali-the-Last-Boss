@@ -43,6 +43,7 @@ document.addEventListener('click',e=>{
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
     case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
+    case 'toprem':{if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;setTab='pref';tab='pengaturan';render();const el=$('#acc-premium-card');if(el){el.scrollIntoView?.({behavior:'smooth',block:'center'});el.classList?.add('acc-hl');setTimeout(()=>el.classList?.remove('acc-hl'),1800)}break}
     case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();break;
     case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
     case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
@@ -343,6 +344,11 @@ document.addEventListener('change',e=>{
   const el=e.target, d=el.dataset;
   if(el.classList?.contains('phfile')){onPhotoFile(el);return}
   if(d.a==='evallday'&&fs?.k==='event'){fsRead();fs.d.allDay=el.checked;render();return}
+  if((el.id==='ev_rem'||el.id==='fx_rem')&&el.value!==''&&typeof requestReminderPermission==='function'){
+    requestReminderPermission().then(perm=>{
+      if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+    });
+  }
   if(d.a==='chk'){const q=Q(d.q);if(!q||q.type!=='daily')return;
     const it=q.items.find(i=>i.id===d.i);if(!it)return;
     it.done=el.checked;

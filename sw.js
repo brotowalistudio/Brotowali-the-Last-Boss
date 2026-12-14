@@ -1,5 +1,5 @@
 // @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-v0.1.3-local-supabase';
+const CACHE_NAME = 'btlb-v0.2.0-calendar';
 const SHELL_FILES = [
   './',
   './index.html',

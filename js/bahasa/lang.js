@@ -570,10 +570,10 @@ cal_prev::Bulan sebelumnya::Previous month
 cal_next::Bulan berikutnya::Next month
 cal_wd::Min,Sen,Sel,Rab,Kam,Jum,Sab::Sun,Mon,Tue,Wed,Thu,Fri,Sat
 cal_agenda::Agenda {0}::Agenda for {0}
-cal_empty::Belum ada acara, jadwal Monster, atau tenggat pada tanggal ini.::No events, Monster sessions, or deadlines on this date.
-cal_add_ev::+ Tambah Acara::+ Add Event
+cal_empty::Belum ada Event, jadwal Monster, atau tenggat pada tanggal ini.::No Events, Monster sessions, or deadlines on this date.
+cal_add_ev::+ Tambah Event::+ Add Event
 cal_add_mon::+ Jadwalkan Monster::+ Schedule Monster
-cal_ev_badge::Acara::Event
+cal_ev_badge::Event::Event
 cal_dl_badge::Tenggat::Deadline
 cal_mon_badge::Sesi::Session
 cal_overdue::Lewat Tenggat::Overdue
@@ -581,24 +581,27 @@ cal_shift_today::Geser ke Hari Ini::Move to Today
 cal_shift_tmrw::Geser ke Besok::Move to Tomorrow
 cal_shifted::Jadwal digeser ke {0}.::Schedule moved to {0}.
 cal_lock_t::Kalender Premium::Premium Calendar
-cal_lock_d::Buka Kalender bulanan, Acara, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
+cal_lock_d::Buka Kalender bulanan, Event, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
 cal_lock_ws::Harga Anda: \${0} USD (diskon Win Streak {1}%).::Your price: \${0} USD ({1}% Win Streak discount).
 cal_go_shop::Buka Shop::Open Shop
+cal_go_prem::Buka Lifetime Premium::Unlock Lifetime Premium
 cal_prem_badge::Premium::Premium
-ev_new::Acara Baru::New Event
-ev_edit::Ubah Acara::Edit Event
-ev_title::Judul acara::Event title
+ev_new::Event Baru::New Event
+ev_edit::Ubah Event::Edit Event
+ev_title::Judul Event::Event title
 ev_date::Tanggal mulai::Start date
 ev_end::Tanggal selesai (opsional)::End date (optional)
-ev_allday::Seharian::All day
+ev_allday::Event Seharian::All-day Event
 ev_stime::Jam mulai::Start time
-ev_etime::Jam selesai::End time
+ev_etime::Jam selesai (opsional)::End time (optional)
 ev_rem::Pengingat::Reminder
 ev_note::Catatan::Note
-ev_need::Isi judul dan tanggal mulai acara.::Enter an event title and start date.
-ev_saved::Acara disimpan.::Event saved.
-ev_delq::Hapus acara ini?::Delete this event?
-ev_deleted::Acara dihapus.::Event deleted.
+ev_need::Isi judul dan tanggal mulai Event.::Enter an Event title and start date.
+ev_end_before_start::Tanggal selesai tidak boleh lebih awal dari tanggal mulai.::End date cannot be earlier than start date.
+ev_etime_before_start::Jam selesai harus setelah jam mulai.::End time must be after start time.
+ev_saved::Event disimpan.::Event saved.
+ev_delq::Hapus Event ini?::Delete this Event?
+ev_deleted::Event dihapus.::Event deleted.
 rem_none::Tidak ada::None
 rem_0::Saat waktu mulai::At start time
 rem_10::10 menit sebelumnya::10 minutes before
@@ -621,6 +624,7 @@ qs_rec_stopped::Pengulangan dihentikan; riwayat selesai tetap tersimpan.::Recurr
 hz_agenda::Agenda & Tenggat Terdekat::Upcoming Agenda & Deadlines
 hz_agenda_empty::Belum ada agenda atau tenggat terdekat.::No upcoming agenda or deadlines yet.
 hz_agenda_open::Buka Kalender::Open Calendar
-hz_agenda_lock::Kelola Acara, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
+hz_agenda_lock::Kelola Event, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
 rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})
+rem_denied::Izin notifikasi ditolak. Aktifkan notifikasi di pengaturan perangkat agar pengingat muncul.::Notification permission denied. Enable notifications in device settings so reminders appear.
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

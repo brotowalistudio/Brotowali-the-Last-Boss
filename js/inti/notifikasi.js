@@ -1,13 +1,33 @@
 // @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
 (function(global){
-  let reminderIntervalId=0;
+  let reminderIntervalId=0, channelReady=false;
 
-  // Menghasilkan ID numerik 31-bit deterministik dari ID string untuk plugin LocalNotifications native.
+  // Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
   function notifNumericId(id){
     const str=String(id||'');
     let h=0;
     for(let i=0;i<str.length;i++)h=((h<<5)-h+str.charCodeAt(i))|0;
-    return Math.abs(h)||1;
+    return (h&0x7fffffff)||1;
+  }
+
+  // Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
+  async function ensureReminderChannel(){
+    if(channelReady)return true;
+    const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
+    if(!ln||typeof ln.createChannel!=='function')return false;
+    try{
+      await ln.createChannel({
+        id:'btlb-reminders',
+        name:'Pengingat BTLB',
+        description:'Pengingat Event, Monster, dan Tenggat Quest',
+        importance:4,
+        visibility:1,
+        sound:'default',
+        vibration:true
+      });
+      channelReady=true;
+      return true;
+    }catch(_){return false}
   }
 
   // Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
@@ -64,7 +84,7 @@
       return{
         targetAtMs:baseMs,
         fireAtMs:baseMs-offset,
-        title:String(item.title||'Acara'),
+        title:String(item.title||'Event'),
         body:item.allDay?item.date:`${item.date} · ${timeStr}`
       };
     }
@@ -89,7 +109,7 @@
     return Notification.permission||'denied';
   }
 
-  // Menjadwalkan notifikasi sistem untuk Acara, Monster terjadwal, atau Quest bertenggat (hanya Premium).
+  // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
   async function scheduleItemReminder(item){
     if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return false;
     if(!item||!item.id)return false;
@@ -99,12 +119,14 @@
     const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
     if(ln&&typeof ln.schedule==='function'){
       try{
+        await ensureReminderChannel();
         await ln.schedule({
           notifications:[{
             id:notifNumericId(item.id),
             title:info.title,
             body:info.body,
-            schedule:{at:new Date(info.fireAtMs)}
+            channelId:'btlb-reminders',
+            schedule:{at:new Date(info.fireAtMs),allowWhileIdle:true}
           }]
         });
       }catch(_){}
@@ -148,26 +170,35 @@
     return triggered;
   }
 
-  // Memulai interval pengecekan pengingat tiap 30 detik dan saat tab kembali aktif.
+  // Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
   function initReminderLoop(){
     if(reminderIntervalId)return;
-    reminderIntervalId=setInterval(()=>{
+    ensureReminderChannel();
+    const runCheck=()=>{
       if(typeof storageReady!=='undefined'&&storageReady&&typeof appOutdated!=='undefined'&&!appOutdated){
         checkDueReminders();
       }
-    },30000);
+    };
+    reminderIntervalId=setInterval(runCheck,30000);
+    setTimeout(runCheck,1200);
     if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
       document.addEventListener('visibilitychange',()=>{
-        if(!document.hidden&&typeof storageReady!=='undefined'&&storageReady&&typeof appOutdated!=='undefined'&&!appOutdated){
-          checkDueReminders();
-        }
+        if(!document.hidden)runCheck();
       });
+    }
+    if(typeof window!=='undefined'&&window.Capacitor?.Plugins?.App?.addListener){
+      try{
+        window.Capacitor.Plugins.App.addListener('appStateChange',({isActive})=>{
+          if(isActive)runCheck();
+        });
+      }catch(_){}
     }
   }
 
   initReminderLoop();
 
   global.notifNumericId=notifNumericId;
+  global.ensureReminderChannel=ensureReminderChannel;
   global.computeReminderTrigger=computeReminderTrigger;
   global.requestReminderPermission=requestReminderPermission;
   global.scheduleItemReminder=scheduleItemReminder;

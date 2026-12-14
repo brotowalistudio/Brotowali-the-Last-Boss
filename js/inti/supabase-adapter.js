@@ -128,8 +128,21 @@
     return loadState(uid);
   }
 
-  // Memulai incremental OAuth untuk scope Google Calendar pada Web.
+  // Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
   async function connectCalendar(){
+    if(window.Capacitor?.isNativePlatform()){
+      const plugin=await initializeNativeGoogle();
+      const login=await plugin.login({
+        provider:'google',
+        options:{scopes:['https://www.googleapis.com/auth/calendar.events']}
+      });
+      const accessToken=login?.result?.accessToken?.token||login?.result?.accessToken;
+      if(typeof accessToken!=='string'||!accessToken.trim()){
+        throw new Error('Google Calendar tidak mengembalikan access token.');
+      }
+      window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,accessToken);
+      return accessToken;
+    }
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
     window.sessionStorage.setItem(CALENDAR_CONNECT_REQUEST_KEY,'1');

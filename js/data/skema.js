@@ -516,15 +516,16 @@ function fix(raw){
     if(!title.trim()||!date)return null;
     const endDate=dk(ev.endDate)&&ev.endDate>=date?ev.endDate:'';
     const startTime=tmOk(ev.startTime)?ev.startTime.trim():'';
-    const endTime=tmOk(ev.endTime)?ev.endTime.trim():'';
+    const rawEndTime=tmOk(ev.endTime)?ev.endTime.trim():'';
     const allDay=ev.allDay===true||(!startTime&&ev.allDay!==false);
+    const endTime=allDay||(rawEndTime&&(!endDate||endDate===date)&&(!startTime||rawEndTime<=startTime))?'':rawEndTime;
     return{
       id:dd(Sev,ev.id),
       title,
       date,
       endDate,
       startTime:allDay?'':startTime,
-      endTime:allDay?'':endTime,
+      endTime,
       allDay,
       note:sl(ev.note,500),
       reminderMinutes:normRemMin(ev.reminderMinutes),

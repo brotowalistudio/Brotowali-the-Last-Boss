@@ -60,7 +60,7 @@ function buildCalendarEventPayload(task){
       return{summary,description,start:{date:task.date},end:{date:addCalendarDays(endDate,1)}};
     }
     const start=parseCalendarLocalDateTime(task.date,task.startTime||'09:00');
-    if(!Number.isFinite(start.getTime()))throw new TypeError('Waktu acara Google Calendar tidak valid.');
+    if(!Number.isFinite(start.getTime()))throw new TypeError('Waktu Event Google Calendar tidak valid.');
     const endDate=task.endDate&&task.endDate>=task.date?task.endDate:task.date;
     let end=task.endTime?parseCalendarLocalDateTime(endDate,task.endTime):new Date(start.getTime()+60*60*1000);
     if(!Number.isFinite(end.getTime())||end.getTime()<=start.getTime())end=new Date(start.getTime()+60*60*1000);
@@ -204,18 +204,7 @@ async function connect(){
     await AccountManager.connectCalendar();
     return;
   }
-  const plugin=window.Capacitor?.Plugins?.SocialLogin;
-  if(!plugin||typeof plugin.initialize!=='function'||typeof plugin.login!=='function'){
-    throw new Error('Plugin Google Sign-In native belum tersedia.');
-  }
-  await plugin.initialize({
-    google:{
-      webClientId:GOOGLE_WEB_CLIENT_ID,
-      skipAuthOnlyAuthorizationAfterSignIn:true
-    }
-  });
-  const login=await plugin.login({provider:'google',options:{scopes:[CALENDAR_SCOPE]}});
-  const accessToken=login?.result?.accessToken?.token||login?.result?.accessToken;
+  const accessToken=await AccountManager.connectCalendar();
   if(typeof accessToken!=='string'||!accessToken.trim())throw new Error('Google Calendar tidak mengembalikan access token.');
   window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,accessToken);
   await AccountManager.setCalendarSyncEnabled(true);

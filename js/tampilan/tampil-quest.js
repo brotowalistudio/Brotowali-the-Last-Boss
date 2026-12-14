@@ -79,17 +79,31 @@ function openQ(q,pre){
     recFreq:rec.freq||'none',recDays:Array.isArray(rec.daysOfWeek)?[...rec.daysOfWeek]:[],
     recDom:rec.dayOfMonth!=null?String(rec.dayOfMonth):'',recUntil:rec.until||'',seriesId:rec.seriesId||''
   }})}
-// Membuka form layar penuh untuk membuat atau mengubah Acara Kalender
+// Membuka form layar penuh untuk membuat atau mengubah Event Kalender
 function openEv(ev,preDate){
   const isNew=!ev;
-  const b=ev||{id:null,title:'',date:preDate||calSel||today(),endDate:'',allDay:true,startTime:'09:00',endTime:'10:00',reminderMinutes:10,note:''};
+  const b=ev||{id:null,title:'',date:preDate||calSel||today(),endDate:'',allDay:true,startTime:'09:00',endTime:'',reminderMinutes:10,note:''};
   fsShow({k:'event',id:ev?ev.id:null,isNew,d:{
     title:b.title||'',date:b.date||today(),endDate:b.endDate||'',allDay:b.allDay!==false,
-    startTime:b.startTime||'09:00',endTime:b.endTime||'10:00',
+    startTime:b.startTime||'09:00',endTime:b.endTime||'',
     reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',note:b.note||''
   }});
 }
-// Merender form layar penuh Acara Kalender (judul, tanggal, jam/seharian, pengingat, catatan)
+// Memvalidasi tanggal dan jam Event (endDate tidak sebelum date; endTime harus setelah startTime jika di hari yang sama).
+function validateEventSchedule(d){
+  const date=String(d?.date||'').trim();
+  const endDate=String(d?.endDate||'').trim();
+  if(endDate&&date&&endDate<date)return{ok:false,key:'ev_end_before_start',focus:'#ev_ed'};
+  if(!d?.allDay){
+    const startTime=String(d?.startTime||'').trim();
+    const endTime=String(d?.endTime||'').trim();
+    if((!endDate||endDate===date)&&endTime&&(!startTime||endTime<=startTime)){
+      return{ok:false,key:'ev_etime_before_start',focus:'#ev_et'};
+    }
+  }
+  return{ok:true};
+}
+// Merender form layar penuh Event Kalender (judul, tanggal, jam/seharian, pengingat, catatan)
 function vFsEvent(){
   const{isNew,d,id}=fs;
   const remOpts=[['','rem_none'],['0','rem_0'],['10','rem_10'],['30','rem_30'],['60','rem_60']];
@@ -138,7 +152,7 @@ function vFsQuestSchedule(T,d){
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium()){
     return `<div class="qs-box"><h4><span>${tx('qs_sec')}</span><span class="t prem">${tx('cal_prem_badge')}</span></h4>
       <p class="note" style="margin-top:0">${tx('qs_lock_msg')}</p>
-      <button type="button" class="b s p" data-a="toshop">${tx('cal_go_shop')}</button></div>`;
+      <button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></div>`;
   }
   const dlDate=(d.deadline||'').slice(0,10);
   const remOpts=[['','rem_none'],['0','rem_0'],['10','rem_10'],['30','rem_30'],['60','rem_60']];
@@ -210,13 +224,16 @@ function fsSubmit(e){
   if(fs.k==='event'){
     const d=fs.d, title=d.title.trim(), date=d.date.trim();
     if(!title||!date){toast(tx('ev_need'));$('#ev_t')?.focus();return null}
+    const schedCheck=validateEventSchedule(d);
+    if(!schedCheck.ok){toast(tx(schedCheck.key));$(schedCheck.focus)?.focus();return null}
     if(!Array.isArray(S.events))S.events=[];
     const rem=d.reminderMinutes!==''&&Number.isInteger(Number(d.reminderMinutes))?Number(d.reminderMinutes):null;
+    const endDate=(d.endDate||'').trim();
     const payload={
       id:fs.id||uid(),
       title:title.slice(0,120),
       date,
-      endDate:d.endDate&&d.endDate>=date?d.endDate:'',
+      endDate:endDate&&endDate>=date?endDate:'',
       allDay:!!d.allDay,
       startTime:d.allDay?'':(d.startTime||''),
       endTime:d.allDay?'':(d.endTime||''),
@@ -233,7 +250,15 @@ function fsSubmit(e){
     }else S.events.push(payload);
     calSel=date;
     save();
-    if(typeof scheduleItemReminder==='function')scheduleItemReminder(payload);
+    if(rem!==null&&typeof requestReminderPermission==='function'){
+      requestReminderPermission().then(perm=>{
+        if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+        if(typeof scheduleItemReminder==='function')scheduleItemReminder(payload);
+      });
+    }else if(typeof scheduleItemReminder==='function'){
+      scheduleItemReminder(payload);
+    }
+    if(typeof checkDueReminders==='function')checkDueReminders();
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(payload,'sync');
     fsClose();toast(tx('ev_saved'));return payload}
   const q=fs.q, isNew=fs.isNew, f=fs.d, title=f.title.trim();
@@ -317,11 +342,21 @@ function fsSubmit(e){
   if(t.type==='monster'&&t.recurrence&&t.recurrence.freq!=='none')syncRecurringMonsters();
   if(t.type!=='daily'&&t.status!=='selesai'&&t.done!==true){
     t.notifiedAt=null;
-    if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
+    const hasRem=(t.type==='monster'&&t.scheduledDate&&t.reminderMinutes!=null)||Boolean(t.deadline);
+    if(hasRem&&typeof requestReminderPermission==='function'){
+      requestReminderPermission().then(perm=>{
+        if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+        if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
+      });
+    }else if(typeof scheduleItemReminder==='function'){
+      scheduleItemReminder(t);
+    }
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(t,'sync');
   }
   if(isNew&&(t.type==='bos'||t.type==='mini'||t.type==='elite'))Pet.markFocus();
-  save();fsClose();return t}
+  save();
+  if(typeof checkDueReminders==='function')checkDueReminders();
+  fsClose();return t}
 function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
   const c=['var(--honey)','var(--pri)','var(--sage)'];
   $('#dlg').innerHTML=`<div class="cele"><div class="spk" aria-hidden="true">${Array.from({length:14},(_,k)=>`<i style="left:${(k*7+3)%96}%;animation-delay:${(k%6)*.4}s;background:${c[k%3]}"></i>`).join('')}</div>${ico('award')}<h2>${tx('lb_cele')}</h2><p><b>${esc(title)}</b></p><p class="note">${tx('lb_celem')}</p></div><div class="acts"><button type="button" class="b p" data-a="close">${tx('lb_go')}</button></div>`;
@@ -426,7 +461,7 @@ function vCalendarLocked(){
     <div class="cal-item-badges" style="margin-bottom:6px"><span class="t prem">${tx('cal_prem_badge')}</span><b>${tx('cal_lock_t')}</b></div>
     <p class="note" style="margin-top:0">${tx('cal_lock_d')}</p>
     <p class="note"><b>${tx('cal_lock_ws',q.price,q.discountPct)}</b></p>
-    <button type="button" class="b p" data-a="toshop">${tx('cal_go_shop')}</button>
+    <button type="button" class="b p" data-a="toprem">${tx('cal_go_prem')}</button>
   </section>`;
 }
 // Merender sub-tab Kalender bulanan untuk user Premium lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.

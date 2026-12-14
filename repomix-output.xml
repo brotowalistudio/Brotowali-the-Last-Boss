@@ -64,6 +64,7 @@ js/
     db.js
     kalender-sync.js
     konfig.js
+    notifikasi.js
     supabase-adapter.js
     supabase-config.js
     weekly-ws.js
@@ -87,6 +88,41 @@ index.html
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="js/inti/notifikasi.js">
+// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
+⋮----
+// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
+function notifNumericId(id)
+⋮----
+// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
+async function ensureReminderChannel()
+⋮----
+// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
+function parseLocalDateTimeMs(dateStr,timeStr)
+⋮----
+// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
+function computeReminderTrigger(item)
+⋮----
+// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
+async function requestReminderPermission()
+⋮----
+// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
+async function scheduleItemReminder(item)
+⋮----
+// Membatalkan notifikasi sistem berdasarkan ID item.
+async function cancelItemReminder(id)
+⋮----
+// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
+function checkDueReminders(nowMs=Date.now())
+⋮----
+const process=item=>
+⋮----
+// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
+function initReminderLoop()
+⋮----
+const runCheck=()=>
+</file>
 
 <file path="js/inti/supabase-config.js">
 // @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
@@ -131,65 +167,6 @@ var supabase=(function(e){function t(e,t)
 \r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
 ⋮----
 Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
-</file>
-
-<file path="js/inti/capacitor-plugins.js">
-function getPlugin(name)
-⋮----
-global.getFilesystemPlugin=()=>
-global.getSharePlugin=()=>
-</file>
-
-<file path="js/inti/kalender-sync.js">
-// @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
-⋮----
-async connect()
-async disconnect()
-async syncTaskReminder()
-async removeReminder()
-⋮----
-// Menolak akses Google Calendar sebelum akun Premium aktif.
-function requirePremiumCalendar()
-⋮----
-// Membentuk payload API Google Calendar dari quest atau pengingat dengan batas waktu 30 menit.
-function buildCalendarEventPayload(task)
-⋮----
-// Mengambil token akses Google yang disimpan sementara untuk sesi kalender aktif.
-function getCalendarAccessToken()
-⋮----
-// Menangani respons API tanpa mengakhiri sesi login BTLB ketika token Google kedaluwarsa.
-async function calendarResponse(response)
-⋮----
-// Mengirim operasi event Google Calendar menggunakan token akses Google yang aktif.
-async function requestCalendarEvent(method,eventId,payload)
-⋮----
-// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST.
-async function syncTaskReminder(task)
-⋮----
-// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
-async function removeReminder(task)
-⋮----
-// Menyinkronkan semua quest dan item yang memiliki pengingat aktif.
-async function syncAllReminders()
-⋮----
-// Menyelesaikan koneksi Web setelah redirect OAuth dan menyimpan status Premium.
-async function completeConnect()
-⋮----
-// Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
-async function connect()
-⋮----
-// Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.
-async function disconnect()
-⋮----
-// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
-function configureCalendarProvider(provider)
-⋮----
-connect(...args)
-disconnect(...args)
-syncTaskReminder(...args)
-removeReminder(...args)
-completeConnect(...args)
-syncAllReminders(...args)
 </file>
 
 <file path="js/data/migrasi.js">
@@ -285,6 +262,14 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
+<file path="js/inti/capacitor-plugins.js">
+function getPlugin(name)
+⋮----
+global.getFilesystemPlugin=()=>
+global.getSharePlugin=()=>
+global.getLocalNotificationsPlugin=()=>
+</file>
+
 <file path="js/inti/db.js">
 /* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
 ⋮----
@@ -374,6 +359,71 @@ clearPhotos(uid)
 s.openCursor().onsuccess=e=>
 </file>
 
+<file path="js/inti/kalender-sync.js">
+// @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
+⋮----
+async connect()
+async disconnect()
+async syncTaskReminder()
+async removeReminder()
+⋮----
+// Menolak akses Google Calendar sebelum akun Premium aktif.
+function requirePremiumCalendar()
+⋮----
+// Menggeser tanggal YYYY-MM-DD sebanyak N hari kalender.
+function addCalendarDays(dateStr,days)
+⋮----
+const p=n=>
+⋮----
+// Mengubah tanggal YYYY-MM-DD dan jam HH:mm lokal menjadi objek Date.
+function parseCalendarLocalDateTime(dateStr,timeStr)
+⋮----
+// Memeriksa apakah entitas memiliki jadwal atau tenggat yang dapat disinkronkan ke Google Calendar.
+function hasSyncableSchedule(task)
+⋮----
+// Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
+function buildCalendarEventPayload(task)
+⋮----
+// Mengambil token akses Google yang disimpan sementara untuk sesi kalender aktif.
+function getCalendarAccessToken()
+⋮----
+// Menangani respons API tanpa mengakhiri sesi login BTLB ketika token Google kedaluwarsa.
+async function calendarResponse(response)
+⋮----
+// Mengirim operasi event Google Calendar menggunakan token akses Google yang aktif.
+async function requestCalendarEvent(method,eventId,payload)
+⋮----
+// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST.
+async function syncTaskReminder(task)
+⋮----
+// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
+async function removeReminder(task)
+⋮----
+// Menyinkronkan semua Acara, Monster terjadwal, Tenggat Quest, dan item pengingat aktif.
+async function syncAllReminders()
+// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang tanpa memblokir simpanan lokal saat offline.
+function syncItemCalendarSafe(item,action='sync')
+⋮----
+// Menyelesaikan koneksi Web setelah redirect OAuth dan menyimpan status Premium.
+async function completeConnect()
+⋮----
+// Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
+async function connect()
+⋮----
+// Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.
+async function disconnect()
+⋮----
+// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
+function configureCalendarProvider(provider)
+⋮----
+connect(...args)
+disconnect(...args)
+syncTaskReminder(...args)
+removeReminder(...args)
+completeConnect(...args)
+syncAllReminders(...args)
+</file>
+
 <file path="js/inti/supabase-adapter.js">
 // @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
 ⋮----
@@ -401,7 +451,7 @@ async function getPremiumQuote(uid)
 // Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
 async function purchaseLifetimePremium(uid)
 ⋮----
-// Memulai incremental OAuth untuk scope Google Calendar pada Web.
+// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
 async function connectCalendar()
 ⋮----
 // Menyimpan status sinkronisasi Google Calendar pada profil akun.
@@ -920,6 +970,46 @@ $('#rf').onsubmit=e=>
 /* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
 </file>
 
+<file path="js/tampilan/tampil-inti.js">
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
+// Mengecek apakah state memiliki data pengguna selain nilai bawaan
+const hasData=(st=S)=>
+const bkAge=()=>
+function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
+function render()
+⋮----
+return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
+⋮----
+if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
+⋮----
+const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
+function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
+// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
+function fmtMMSS(sec)
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m)
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
+function vHome()
+⋮----
+const isMonsterDone=m=>
+⋮----
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock()
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock()
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus()
+// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
+function selesaikanDanTampilkan(id,minutesOverride)
+// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
+function tickPomoOverlay()
+// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
+function syncPomoSession()
+⋮----
+/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
+</file>
+
 <file path="js/tampilan/tampil-quest.js">
 // @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
 function lbRead()
@@ -936,9 +1026,11 @@ function vFsLabos()
 const fsAuto=()=>
 // Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
 function openQ(q,pre)
-// Membuka form layar penuh untuk membuat atau mengubah Acara Kalender
+// Membuka form layar penuh untuk membuat atau mengubah Event Kalender
 function openEv(ev,preDate)
-// Merender form layar penuh Acara Kalender (judul, tanggal, jam/seharian, pengingat, catatan)
+// Memvalidasi tanggal dan jam Event (endDate tidak sebelum date; endTime harus setelah startTime jika di hari yang sama).
+function validateEventSchedule(d)
+// Merender form layar penuh Event Kalender (judul, tanggal, jam/seharian, pengingat, catatan)
 function vFsEvent()
 // Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest()
@@ -984,46 +1076,6 @@ function vCard(q,ecoInfo)
 function vBody(q)
 ⋮----
 const row=(it,k)=>
-</file>
-
-<file path="js/tampilan/tampil-inti.js">
-// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
-// Mengecek apakah state memiliki data pengguna selain nilai bawaan
-const hasData=(st=S)=>
-const bkAge=()=>
-function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
-// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
-function render()
-⋮----
-return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
-⋮----
-if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
-⋮----
-const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
-function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
-function fmtMMSS(sec)
-// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
-function vMonsterActionRow(m)
-// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
-function vHome()
-⋮----
-const isMonsterDone=m=>
-⋮----
-// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
-async function acquireWakeLock()
-// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
-function releaseWakeLock()
-// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
-function tutupLayarFokus()
-// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
-function selesaikanDanTampilkan(id,minutesOverride)
-// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
-function tickPomoOverlay()
-// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
-function syncPomoSession()
-⋮----
-/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
 
 <file path="js/data/skema.js">
@@ -1174,6 +1226,7 @@ const shp=a=>
 <script src="js/inti/supabase-config.js"></script>
 <script src="js/inti/supabase-adapter.js"></script>
 <script src="js/inti/kalender-sync.js"></script>
+<script src="js/inti/notifikasi.js"></script>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-inti.js"></script>
 <script src="js/tampilan/tampil-quest.js"></script>

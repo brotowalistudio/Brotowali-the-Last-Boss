@@ -1762,14 +1762,14 @@
     // 5. applyMerge() menggabungkan events tanpa duplikat ID & menjaga field kalender quest
     S = fix({
       v: 2,
-      events: [{ id: 'ev_1', title: 'Acara A', date: '2026-12-20', allDay: true }],
+      events: [{ id: 'ev_1', title: 'Event A', date: '2026-12-20', allDay: true }],
       quests: []
     });
     applyMerge(fix({
       v: 2,
       events: [
-        { id: 'ev_1', title: 'Acara A Duplikat', date: '2026-12-20', allDay: true },
-        { id: 'ev_2', title: 'Acara B', date: '2026-12-22', startTime: '10:00', endTime: '11:00', allDay: false, reminderMinutes: 30 }
+        { id: 'ev_1', title: 'Event A Duplikat', date: '2026-12-20', allDay: true },
+        { id: 'ev_2', title: 'Event B', date: '2026-12-22', startTime: '10:00', endTime: '11:00', allDay: false, reminderMinutes: 30 }
       ],
       quests: [
         { id: 'q_mrg', type: 'monster', title: 'Monster Merge', status: 'belum', deadline: '2026-12-28', scheduledDate: '2026-12-23', scheduledTime: '09:00', reminderMinutes: 10, recurrence: { freq: 'weekly', daysOfWeek: [2], dayOfMonth: null, until: '', seriesId: 's_mrg' }, items: [] }
@@ -1793,7 +1793,7 @@
       ]
     });
     const agToday = agendaForDate(today());
-    eq('agendaForDate mengembalikan acara pada tanggal terpilih', agToday.length, 1);
+    eq('agendaForDate mengembalikan Event pada tanggal terpilih', agToday.length, 1);
     const up3 = upcomingAgenda(3);
     eq('upcomingAgenda membatasi maksimal 3 item terdekat', up3.length, 3);
     eq('upcomingAgenda menandai item masa lalu sebagai overdue', up3[0].overdue, true);
@@ -1807,7 +1807,7 @@
     S = fix({ ...DEF(), ownerUid: 'u_free', account: { uid: 'u_free', isPremium: false } });
     const permFree = await requestReminderPermission();
     eq('requestReminderPermission ditolak untuk akun non-Premium', permFree, 'denied');
-    const schedFree = await scheduleItemReminder({ id: 'ev_f', title: 'Acara Gratis', date: dayShift(today(), 1), allDay: true, reminderMinutes: 10 });
+    const schedFree = await scheduleItemReminder({ id: 'ev_f', title: 'Event Gratis', date: dayShift(today(), 1), allDay: true, reminderMinutes: 10 });
     eq('scheduleItemReminder diblokir untuk akun non-Premium', schedFree, false);
     const dueFree = checkDueReminders(Date.now() + 86400000);
     eq('checkDueReminders tidak memicu apa pun untuk akun non-Premium', dueFree, 0);
@@ -1817,25 +1817,27 @@
       ...DEF(),
       ownerUid: 'u_p3',
       account: { uid: 'u_p3', isPremium: true },
-      events: [{ id: 'ev_due', title: 'Acara Jatuh Tempo', date: today(), startTime: '08:00', endTime: '09:00', allDay: false, reminderMinutes: 10, notifiedAt: null }],
+      events: [{ id: 'ev_due', title: 'Event Jatuh Tempo', date: today(), startTime: '08:00', endTime: '09:00', allDay: false, reminderMinutes: 10, notifiedAt: null }],
       quests: [{ id: 'm_due', type: 'monster', title: 'Monster Jatuh Tempo', status: 'belum', scheduledDate: today(), scheduledTime: '08:30', reminderMinutes: 15, notifiedAt: null }]
     });
     const farFutureMs = new Date(today() + 'T23:59:00').getTime();
     const hit1 = checkDueReminders(farFutureMs);
-    eq('checkDueReminders memicu pengingat jatuh tempo untuk Acara dan Monster', hit1, 2);
+    eq('checkDueReminders memicu pengingat jatuh tempo untuk Event dan Monster', hit1, 2);
     eq('checkDueReminders mengisi notifiedAt pada item yang sudah dipicu', Number(S.events[0].notifiedAt) > 0 && Number(Q('m_due').notifiedAt) > 0, true);
     const hit2 = checkDueReminders(farFutureMs + 60000);
     eq('checkDueReminders tidak memicu ulang item yang sudah memiliki notifiedAt', hit2, 0);
 
-    // (c) Pembatalan pengingat saat item selesai/dihapus (simulasi LocalNotifications)
+    // (c) Pembatalan pengingat saat item selesai/dihapus & opsi channel/allowWhileIdle (simulasi LocalNotifications)
     const canceledIds = [];
+    const scheduledPayloads = [];
     const prevCap = window.Capacitor;
     window.Capacitor = {
       isPluginAvailable: name => name === 'LocalNotifications',
       Plugins: {
         LocalNotifications: {
           async requestPermissions() { return { display: 'granted' }; },
-          async schedule() {},
+          async createChannel() {},
+          async schedule(arg) { (arg?.notifications || []).forEach(n => scheduledPayloads.push(n)); },
           async cancel(arg) { (arg?.notifications || []).forEach(n => canceledIds.push(n.id)); }
         }
       }
@@ -1847,16 +1849,46 @@
       selesaikanMonster('m_cancel_1', 25);
       delQuest('q_del_1');
       eq('cancelItemReminder dipanggil saat Monster selesai dan Quest dihapus', canceledIds.includes(notifNumericId('m_cancel_1')) && canceledIds.includes(notifNumericId('q_del_1')), true);
+      await scheduleItemReminder({ id: 'ev_chan_1', title: 'Event Channel', date: dayShift(today(), 2), allDay: false, startTime: '09:00', reminderMinutes: 10 });
+      const schedN = scheduledPayloads[scheduledPayloads.length - 1];
+      eq('scheduleItemReminder menyertakan channelId btlb-reminders, allowWhileIdle, dan ID 32-bit positif', {
+        ch: schedN?.channelId,
+        idle: schedN?.schedule?.allowWhileIdle,
+        idOk: Number.isInteger(schedN?.id) && schedN.id >= 1 && schedN.id <= 2147483647
+      }, { ch: 'btlb-reminders', idle: true, idOk: true });
     } finally {
       window.Capacitor = prevCap;
     }
 
-    // (d) Pembentukan payload Google Calendar untuk Acara, Monster terjadwal, dan Tenggat Quest
+    // Uji fallback aman saat plugin LocalNotifications tidak terpasang
+    const prevCapMissing = window.Capacitor;
+    window.Capacitor = undefined;
+    try {
+      eq('getLocalNotificationsPlugin mengembalikan null secara aman saat Capacitor tidak ada', getLocalNotificationsPlugin(), null);
+      const safeSched = await scheduleItemReminder({ id: 'ev_safe', title: 'Safe Event', date: dayShift(today(), 2), allDay: true, reminderMinutes: 10 });
+      eq('scheduleItemReminder berjalan tanpa error saat plugin native tidak terpasang', safeSched, true);
+      const safeCancel = await cancelItemReminder('ev_safe');
+      eq('cancelItemReminder berjalan tanpa error saat plugin native tidak terpasang', safeCancel, true);
+    } finally {
+      window.Capacitor = prevCapMissing;
+    }
+
+    // (d) Pembentukan payload Google Calendar untuk Event, Monster terjadwal, dan Tenggat Quest
     const evAllDayPayload = CalendarProvider.buildEventPayload({ title: 'Libur Nasional', date: '2026-12-25', allDay: true });
-    eq('Payload Google Calendar Acara seharian memakai start.date & end.date eksklusif', { s: evAllDayPayload.start, e: evAllDayPayload.end }, { s: { date: '2026-12-25' }, e: { date: '2026-12-26' } });
+    eq('Payload Google Calendar Event seharian memakai start.date & end.date eksklusif', { s: evAllDayPayload.start, e: evAllDayPayload.end }, { s: { date: '2026-12-25' }, e: { date: '2026-12-26' } });
 
     const evTimedPayload = CalendarProvider.buildEventPayload({ title: 'Meeting', date: '2026-12-25', allDay: false, startTime: '09:00', endTime: '10:30' });
-    eq('Payload Google Calendar Acara berjam memakai durasi 90 menit', Math.round((new Date(evTimedPayload.end.dateTime) - new Date(evTimedPayload.start.dateTime)) / 60000), 90);
+    eq('Payload Google Calendar Event berjam memakai durasi 90 menit', Math.round((new Date(evTimedPayload.end.dateTime) - new Date(evTimedPayload.start.dateTime)) / 60000), 90);
+
+    const evNoEndPayload = CalendarProvider.buildEventPayload({ title: 'Meeting Tanpa Jam Selesai', date: '2026-12-25', allDay: false, startTime: '19:55', endTime: '' });
+    eq('Payload Google Calendar Event tanpa jam selesai memakai durasi default 60 menit', Math.round((new Date(evNoEndPayload.end.dateTime) - new Date(evNoEndPayload.start.dateTime)) / 60000), 60);
+
+    // (e) Validasi jam selesai Event & istilah Event di kedua bahasa
+    eq('validateEventSchedule menolak endDate sebelum date', validateEventSchedule({ date: '2026-12-25', endDate: '2026-12-24', allDay: true }).ok, false);
+    eq('validateEventSchedule menolak endTime <= startTime di hari yang sama (19:55 -> 10:00)', validateEventSchedule({ date: '2026-12-25', endDate: '', allDay: false, startTime: '19:55', endTime: '10:00' }).ok, false);
+    eq('validateEventSchedule menerima endTime kosong (opsional)', validateEventSchedule({ date: '2026-12-25', endDate: '', allDay: false, startTime: '19:55', endTime: '' }).ok, true);
+    eq('validateEventSchedule menerima endTime <= startTime jika endDate setelah date', validateEventSchedule({ date: '2026-12-25', endDate: '2026-12-26', allDay: false, startTime: '19:55', endTime: '10:00' }).ok, true);
+    eq('Istilah Event terkunci di bahasa Indonesia & Inggris', { idAdd: LANG.id.cal_add_ev, idBadge: LANG.id.cal_ev_badge, enAllDay: LANG.en.ev_allday }, { idAdd: '+ Tambah Event', idBadge: 'Event', enAllDay: 'All-day Event' });
 
     const monPayload = CalendarProvider.buildEventPayload({ type: 'monster', title: 'Latihan Fokus', scheduledDate: '2026-12-26', scheduledTime: '14:00', menit: 45 });
     eq('Payload Google Calendar Monster terjadwal memakai durasi kolom menit (45m)', Math.round((new Date(monPayload.end.dateTime) - new Date(monPayload.start.dateTime)) / 60000), 45);
