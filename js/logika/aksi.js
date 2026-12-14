@@ -51,7 +51,7 @@ document.addEventListener('click',e=>{
     case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;
     case 'newev':openEv(null,calSel);break;
     case 'edev':{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev)openEv(ev);break}
-    case 'delev':askConfirm(tx('ev_delq'),()=>{S.events=(S.events||[]).filter(x=>x.id!==d.i);save();fsClose();toast(tx('ev_deleted'))});break;
+    case 'delev':askConfirm(tx('ev_delq'),()=>{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev){if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'remove')}S.events=(S.events||[]).filter(x=>x.id!==d.i);save();fsClose();toast(tx('ev_deleted'))});break;
     case 'schedm':openQ(null,{type:'monster',scheduledDate:calSel});break;
     case 'qrecf':if(fs?.k==='quest'){fsRead();fs.d.recFreq=d.k||'none';if(fs.d.recFreq==='weekly'&&!fs.d.recDays.length){const base=fs.d.scheduledDate||today();const[by,bm,bd]=base.split('-').map(Number);fs.d.recDays=[new Date(by,bm-1,bd).getDay()]}if(fs.d.recFreq==='monthly'&&!fs.d.recDom){fs.d.recDom=String(Number((fs.d.scheduledDate||today()).slice(8,10))||1)}render()}break;
     case 'qrecdow':if(fs?.k==='quest'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;

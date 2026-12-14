@@ -232,7 +232,10 @@ function fsSubmit(e){
       else S.events.push(payload);
     }else S.events.push(payload);
     calSel=date;
-    save();fsClose();toast(tx('ev_saved'));return payload}
+    save();
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(payload);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(payload,'sync');
+    fsClose();toast(tx('ev_saved'));return payload}
   const q=fs.q, isNew=fs.isNew, f=fs.d, title=f.title.trim();
   if(!title){toast(tx('f_need'));$('#fx_t')?.focus();return null}
   const hasCheckedChild=!isNew&&q&&(q.isLocked===true||prog(q)[0]>0||anakDari(q.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(q.items)&&q.items.some(i=>i.done)));
@@ -312,6 +315,11 @@ function fsSubmit(e){
   syncTodayLog();
   if(t.type!=='daily'&&t.status!=='belum')t.isLocked=true;
   if(t.type==='monster'&&t.recurrence&&t.recurrence.freq!=='none')syncRecurringMonsters();
+  if(t.type!=='daily'&&t.status!=='selesai'&&t.done!==true){
+    t.notifiedAt=null;
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(t,'sync');
+  }
   if(isNew&&(t.type==='bos'||t.type==='mini'||t.type==='elite'))Pet.markFocus();
   save();fsClose();return t}
 function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)

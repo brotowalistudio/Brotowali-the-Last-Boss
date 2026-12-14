@@ -701,6 +701,8 @@ function selesaikanMonster(id,minutesOverride){
   if(!q.selesai)q.selesai=today();
   catatJejakTahunan('monster',q,q.doneAt);
   if(typeof Pet!=='undefined'&&Pet&&typeof Pet.markProud==='function')Pet.markProud();
+  if(typeof cancelItemReminder==='function')cancelItemReminder(q.id);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(q,'remove');
   if(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none')syncRecurringMonsters();
   fokusMonsterId=null;
   if(typeof tutupLayarFokus==='function')tutupLayarFokus();
@@ -829,6 +831,8 @@ function done(x) {
   if (!x || x.type === 'daily') return;
   x.doneAt = Date.now();
   x.selesai = today();
+  if(typeof cancelItemReminder==='function')cancelItemReminder(x.id);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(x,'remove');
   if (x.type === 'bos' || x.type === 'mini') catatJejakTahunan(x.type, x, x.doneAt);
   Pet.markProud();
   if (x.type === 'mini' && !x.bonusSnapshotPaid && !x.bonusState) {
@@ -1018,17 +1022,25 @@ function shiftSchedule(kind,id,targetDay){
     ev.date=newDate;
     if(ev.endDate&&ev.endDate<newDate)ev.endDate=newDate;
     ev.notifiedAt=null;
-    save();toast(tx('cal_shifted',newDate));return true;
+    save();
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'sync');
+    toast(tx('cal_shifted',newDate));return true;
   }
   const q=Q(id);
   if(!q||q.type==='daily')return false;
   if(q.type==='monster'&&q.scheduledDate&&q.scheduledDate<newDate){q.scheduledDate=newDate;q.notifiedAt=null}
   if(q.deadline&&q.deadline.slice(0,10)<newDate){
     q.deadline=q.deadline.length>10?newDate+q.deadline.slice(10):newDate;
+    q.notifiedAt=null;
   }else if(q.type==='monster'&&!q.scheduledDate&&!q.deadline){
     q.scheduledDate=newDate;
+    q.notifiedAt=null;
   }
-  save();toast(tx('cal_shifted',newDate));return true;
+  save();
+  if(typeof scheduleItemReminder==='function')scheduleItemReminder(q);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(q,'sync');
+  toast(tx('cal_shifted',newDate));return true;
 }
 // Menjalankan pencairan Koin Menunggu, evaluasi inflasi, evaluasi bonus menunggu, dan reset Daily saat ganti hari
 function dailyReset(){
@@ -1064,6 +1076,8 @@ const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); //
 function delQuest(id) {
   const q = typeof id === 'object' && id !== null ? id : Q(id);
   if (!q) return;
+  if(typeof cancelItemReminder==='function')cancelItemReminder(q.id);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(q,'remove');
   const daftarLeluhur = leluhur(q);
   if (q.photoIds) dropPhotos(q.photoIds);
   for (const anak of anakDari(q.id)) {

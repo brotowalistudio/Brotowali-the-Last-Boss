@@ -20,6 +20,7 @@ const SHELL_FILES = [
   './js/inti/supabase-config.js',
   './js/inti/supabase-adapter.js',
   './js/inti/kalender-sync.js',
+  './js/inti/notifikasi.js',
   './js/logika/mesin.js',
   './js/tampilan/tampil-inti.js',
   './js/tampilan/tampil-quest.js',

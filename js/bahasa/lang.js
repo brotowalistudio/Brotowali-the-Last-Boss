@@ -622,4 +622,5 @@ hz_agenda::Agenda & Tenggat Terdekat::Upcoming Agenda & Deadlines
 hz_agenda_empty::Belum ada agenda atau tenggat terdekat.::No upcoming agenda or deadlines yet.
 hz_agenda_open::Buka Kalender::Open Calendar
 hz_agenda_lock::Kelola Acara, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
+rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

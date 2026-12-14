@@ -9,6 +9,7 @@
       cachedCapacitor=capacitor;
       cachedPlugins.Filesystem=null;
       cachedPlugins.Share=null;
+      cachedPlugins.LocalNotifications=null;
     }
 
     let plugin=capacitor.Plugins?.[name]||cachedPlugins[name];
@@ -23,4 +24,5 @@
 
   global.getFilesystemPlugin=()=>getPlugin('Filesystem');
   global.getSharePlugin=()=>getPlugin('Share');
+  global.getLocalNotificationsPlugin=()=>getPlugin('LocalNotifications');
 })(window);

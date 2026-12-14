@@ -42,6 +42,7 @@
 <script src="js/data/import/cadangan.js"></script>
 <script src="js/inti/akun.js"></script>
 <script src="js/inti/kalender-sync.js"></script>
+<script src="js/inti/notifikasi.js"></script>
 <script src="js/inti/capacitor-plugins.js"></script>
 <script>
   let nTagF = 'all';
@@ -1800,6 +1801,74 @@
     eq('shiftSchedule menggeser jadwal Monster ke hari ini tanpa memotong koin', { sd: Q('q_ov').scheduledDate, coins: S.coins }, { sd: today(), coins: 500 });
     const pq = premiumQuoteInfo();
     eq('premiumQuoteInfo menghitung diskon Win Streak user', pq.discountPct > 0, true);
+
+    // 7. Tahap 3: Notifikasi Multi-Lapis & Sinkronisasi Google Calendar
+    // (a) Blokir notifikasi & sync untuk akun non-Premium
+    S = fix({ ...DEF(), ownerUid: 'u_free', account: { uid: 'u_free', isPremium: false } });
+    const permFree = await requestReminderPermission();
+    eq('requestReminderPermission ditolak untuk akun non-Premium', permFree, 'denied');
+    const schedFree = await scheduleItemReminder({ id: 'ev_f', title: 'Acara Gratis', date: dayShift(today(), 1), allDay: true, reminderMinutes: 10 });
+    eq('scheduleItemReminder diblokir untuk akun non-Premium', schedFree, false);
+    const dueFree = checkDueReminders(Date.now() + 86400000);
+    eq('checkDueReminders tidak memicu apa pun untuk akun non-Premium', dueFree, 0);
+
+    // (b) Pemicu checkDueReminders() & pencatatan notifiedAt agar tidak ganda
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_p3',
+      account: { uid: 'u_p3', isPremium: true },
+      events: [{ id: 'ev_due', title: 'Acara Jatuh Tempo', date: today(), startTime: '08:00', endTime: '09:00', allDay: false, reminderMinutes: 10, notifiedAt: null }],
+      quests: [{ id: 'm_due', type: 'monster', title: 'Monster Jatuh Tempo', status: 'belum', scheduledDate: today(), scheduledTime: '08:30', reminderMinutes: 15, notifiedAt: null }]
+    });
+    const farFutureMs = new Date(today() + 'T23:59:00').getTime();
+    const hit1 = checkDueReminders(farFutureMs);
+    eq('checkDueReminders memicu pengingat jatuh tempo untuk Acara dan Monster', hit1, 2);
+    eq('checkDueReminders mengisi notifiedAt pada item yang sudah dipicu', Number(S.events[0].notifiedAt) > 0 && Number(Q('m_due').notifiedAt) > 0, true);
+    const hit2 = checkDueReminders(farFutureMs + 60000);
+    eq('checkDueReminders tidak memicu ulang item yang sudah memiliki notifiedAt', hit2, 0);
+
+    // (c) Pembatalan pengingat saat item selesai/dihapus (simulasi LocalNotifications)
+    const canceledIds = [];
+    const prevCap = window.Capacitor;
+    window.Capacitor = {
+      isPluginAvailable: name => name === 'LocalNotifications',
+      Plugins: {
+        LocalNotifications: {
+          async requestPermissions() { return { display: 'granted' }; },
+          async schedule() {},
+          async cancel(arg) { (arg?.notifications || []).forEach(n => canceledIds.push(n.id)); }
+        }
+      }
+    };
+    try {
+      const mCancel = { id: 'm_cancel_1', type: 'monster', title: 'Monster Selesai', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '10:00', reminderMinutes: 10 };
+      const qDel = { id: 'q_del_1', type: 'bos', title: 'Bos Hapus', status: 'belum', deadline: today() };
+      S.quests.push(mCancel, qDel);
+      selesaikanMonster('m_cancel_1', 25);
+      delQuest('q_del_1');
+      eq('cancelItemReminder dipanggil saat Monster selesai dan Quest dihapus', canceledIds.includes(notifNumericId('m_cancel_1')) && canceledIds.includes(notifNumericId('q_del_1')), true);
+    } finally {
+      window.Capacitor = prevCap;
+    }
+
+    // (d) Pembentukan payload Google Calendar untuk Acara, Monster terjadwal, dan Tenggat Quest
+    const evAllDayPayload = CalendarProvider.buildEventPayload({ title: 'Libur Nasional', date: '2026-12-25', allDay: true });
+    eq('Payload Google Calendar Acara seharian memakai start.date & end.date eksklusif', { s: evAllDayPayload.start, e: evAllDayPayload.end }, { s: { date: '2026-12-25' }, e: { date: '2026-12-26' } });
+
+    const evTimedPayload = CalendarProvider.buildEventPayload({ title: 'Meeting', date: '2026-12-25', allDay: false, startTime: '09:00', endTime: '10:30' });
+    eq('Payload Google Calendar Acara berjam memakai durasi 90 menit', Math.round((new Date(evTimedPayload.end.dateTime) - new Date(evTimedPayload.start.dateTime)) / 60000), 90);
+
+    const monPayload = CalendarProvider.buildEventPayload({ type: 'monster', title: 'Latihan Fokus', scheduledDate: '2026-12-26', scheduledTime: '14:00', menit: 45 });
+    eq('Payload Google Calendar Monster terjadwal memakai durasi kolom menit (45m)', Math.round((new Date(monPayload.end.dateTime) - new Date(monPayload.start.dateTime)) / 60000), 45);
+
+    const monDefPayload = CalendarProvider.buildEventPayload({ type: 'monster', title: 'Monster Default', scheduledDate: '2026-12-26', scheduledTime: '14:00' });
+    eq('Payload Google Calendar Monster tanpa menit memakai default 30 menit', Math.round((new Date(monDefPayload.end.dateTime) - new Date(monDefPayload.start.dateTime)) / 60000), 30);
+
+    const dlDatePayload = CalendarProvider.buildEventPayload({ type: 'bos', title: 'Rilis v0.2', deadline: '2026-12-31' });
+    eq('Payload Google Calendar Tenggat Quest tanggal penuh memakai start.date', dlDatePayload.start, { date: '2026-12-31' });
+
+    const dlTimePayload = CalendarProvider.buildEventPayload({ type: 'elite', title: 'Submit Laporan', deadline: '2026-12-31T17:00' });
+    eq('Payload Google Calendar Tenggat Quest berjam memakai dateTime 30 menit', Math.round((new Date(dlTimePayload.end.dateTime) - new Date(dlTimePayload.start.dateTime)) / 60000), 30);
   }
 
   render();

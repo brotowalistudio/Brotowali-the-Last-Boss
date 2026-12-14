@@ -46,6 +46,7 @@ async function boot(){
     storageReady=true;bootFailed=false;
     clearStorageFailure('state');
     applyTheme();dailyReset();render();
+    if(typeof checkDueReminders==='function')checkDueReminders();
     dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
     if(corrupt)toast(tx('corrupt'));
   }catch(e){
