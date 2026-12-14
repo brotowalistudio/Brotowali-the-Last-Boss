@@ -1623,6 +1623,51 @@
     render();
   });
 
+  // ===== UJI DAILY QUEST H-1 (KEMARIN) OPSI B =====
+  {
+    const yDate = prevDay(today());
+    S = DEF();
+    S.lastDaily = yDate;
+    S.economy.streak = { last: prevDay(yDate), n: 2 };
+    const dq = {
+      id: 'dq_h1',
+      type: 'daily',
+      title: 'Ritual',
+      status: 'belum',
+      items: [
+        { id: 'dy1', text: 'Sudah kemarin', done: true, paid: true, coins: 20, star: true, pri: true, sb: false, got: 20 },
+        { id: 'dy2', text: 'Lupa prioritas', done: false, paid: false, coins: 20, star: true, pri: false, sb: false },
+        { id: 'dy3', text: 'Lupa biasa', done: false, paid: false, coins: 1, star: false, pri: false, sb: false }
+      ]
+    };
+    S.quests.push(dq);
+    dailyReset();
+
+    eq('dailyReset H-1 membuat snapshot dailyYesterday untuk tanggal kemarin', S.dailyYesterday && S.dailyYesterday.date, yDate);
+    eq('dailyReset H-1 mereset item hari ini ke false', dq.items[0].done, false);
+    eq('snapshot H-1 menjaga status paid item yang sudah selesai kemarin', Boolean(S.dailyYesterday.items.dy1 && S.dailyYesterday.items.dy1.paid), true);
+
+    const koinSebelum = S.coins;
+    // Uncheck lalu check lagi item dy1 yang sudah paid kemarin -> tidak boleh dapat koin ganda
+    toggleDailyYesterday(dq, dq.items[0], false);
+    toggleDailyYesterday(dq, dq.items[0], true);
+    eq('H-1 tidak membayar ulang item yang sudah paid kemarin', S.coins, koinSebelum);
+
+    // Check dy2 (prioritas, belum paid, tanpa Monster kemarin) -> dapat 20 koin, tanpa bonus streak
+    toggleDailyYesterday(dq, dq.items[1], true);
+    eq('H-1 membayar 20 koin untuk item prioritas yang lupa dicentang tanpa bonus streak', S.coins, koinSebelum + 20);
+    eq('H-1 memperbarui dayLog kemarin secara akurat', S.dayLog[yDate], { t: 3, d: 2 });
+    eq('H-1 tidak menandai streak bonus jika kemarin tidak ada Monster tuntas', Boolean(S.dailyYesterday.items.dy2.sb), false);
+
+    // Simulasi ada Monster tuntas kemarin, lalu check dy3 -> non-prioritas tetap 1 koin; buat dy4 prioritas -> dapat bonus streak
+    S.quests.push({ id: 'm_yest', type: 'monster', title: 'Monster Kemarin', done: true, paid: true, paidDay: yDate, status: 'selesai' });
+    dq.items.push({ id: 'dy4', text: 'Prioritas + Monster kemarin', done: false, paid: false, coins: 20, star: true, pri: false, sb: false });
+    const koinSebelumDy4 = S.coins;
+    toggleDailyYesterday(dq, dq.items[3], true);
+    ok('H-1 mencairkan koin prioritas + bonus streak saat kemarin ada Monster tuntas', S.coins > koinSebelumDy4 + 20);
+    eq('H-1 menandai sb=true saat bonus streak cair', S.dailyYesterday.items.dy4.sb, true);
+  }
+
   render();
 
   /* ===== TABEL RINGKASAN SIMULASI AMBANG RL (LANGKAH 1.8) ===== */

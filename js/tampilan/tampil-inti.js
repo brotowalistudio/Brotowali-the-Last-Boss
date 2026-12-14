@@ -97,9 +97,16 @@ function vHome(){
     +(lastN?`<span class="hcf">${fmt(lastN.t)}</span>`:`<span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)
     +`</span></button><button type="button" class="b p home-madd-btn" data-a="newm" aria-label="${esc(tx('home_add_m'))}">+</button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
-  const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items), dn=all.filter(i=>i.done).length, pr=prio(), sn=stNote();
-  const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')}</h3>${all.length?`<small>${dn}/${all.length}</small>`:''}</div>${sn}`
-    +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
+  const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
+  const yestSnap=getYestSnap();
+  if(homeDailyDay==='yesterday'&&!yestSnap)homeDailyDay='today';
+  const isYest=homeDailyDay==='yesterday'&&!!yestSnap;
+  const dn=isYest?all.filter(i=>yestSnap.items?.[i.id]?.done).length:all.filter(i=>i.done).length;
+  const pr=isYest?yestPrioIds(yestSnap):prio();
+  const sn=isYest?`<p class="note">${esc(tx('hz_yest_note',yestSnap.date))}</p>`:stNote();
+  const yBtn=yestSnap&&all.length?`<button type="button" class="b s${isYest?' on':''}" data-a="dyest" aria-pressed="${isYest}">${tx(isYest?'hz_today_btn':'hz_yest_btn')}</button>`:'';
+  const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')}</h3><span class="row" style="gap:6px">${all.length?`<small>${dn}/${all.length}</small>`:''}${yBtn}</span></div>${sn}`
+    +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
   const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
   const bo=S.quests.filter(q=>q.type==='bos'&&q.status!=='selesai').sort((a,b)=>(b.status==='berjalan'?1:0)-(a.status==='berjalan'?1:0)||(b.tautan?1:0)-(a.tautan?1:0))[0];

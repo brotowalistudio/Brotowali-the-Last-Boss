@@ -56,6 +56,7 @@ const DEF=()=>{
     coinLog:[],
     buyLog:[],
     lastDaily:'',
+    dailyYesterday:null,
     dayLog:{},
     yearlyStats:{},
     ownerUid:null,
@@ -475,6 +476,16 @@ function fix(raw){
   }
   o.yearlyStats=ys;
   o.lastDaily=dk(o.lastDaily)?o.lastDaily:'';
+  if(isO(o.dailyYesterday)&&dk(o.dailyYesterday.date)){
+    const yItems={};
+    if(isO(o.dailyYesterday.items)){
+      for(const[k,v]of Object.entries(o.dailyYesterday.items)){
+        if(typeof k!=='string'||!k||!isO(v))continue;
+        yItems[k]={done:v.done===true,paid:v.paid===true,pri:v.pri===true,sb:v.sb===true,...(Number.isInteger(v.got)&&v.got>=0?{got:v.got}:{})};
+      }
+    }
+    o.dailyYesterday={date:o.dailyYesterday.date,items:yItems};
+  }else o.dailyYesterday=null;
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{
     const tags=[...new Set(arr(x.tags).filter(t=>NOTE_MOODS.includes(t)))];

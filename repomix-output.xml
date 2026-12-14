@@ -88,13 +88,6 @@ index.html
 <files>
 This section contains the contents of the repository's files.
 
-<file path="js/inti/capacitor-plugins.js">
-function getPlugin(name)
-⋮----
-global.getFilesystemPlugin=()=>
-global.getSharePlugin=()=>
-</file>
-
 <file path="js/inti/supabase-config.js">
 // @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
 </file>
@@ -138,6 +131,13 @@ var supabase=(function(e){function t(e,t)
 \r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
 ⋮----
 Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
+</file>
+
+<file path="js/inti/capacitor-plugins.js">
+function getPlugin(name)
+⋮----
+global.getFilesystemPlugin=()=>
+global.getSharePlugin=()=>
 </file>
 
 <file path="js/inti/kalender-sync.js">
@@ -1110,35 +1110,6 @@ const shp=a=>
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
-<file path="js/logika/aksi.js">
-// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
-function readBackupFile(file)
-⋮----
-reader.onload=()=>
-reader.onerror=()=>
-⋮----
-async function shareBackupWithWeb(json,filename,nativeError)
-// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
-function showAccountConflict(result)
-⋮----
-case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-⋮----
-const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
-⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
-⋮----
-showD();$('#enf').onsubmit=ev=>
-⋮----
-i.onchange=async()=>
-⋮----
-// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
-function syncThemeColor(el,finalize)
-⋮----
-/* ===== 14. JALANKAN ===== */
-⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -1226,6 +1197,12 @@ function prosesKoinMenunggu()
 const dItems=()=>
 // Mengembalikan set ID item Daily berbintang atau sudah prioritas hari ini hingga batas maksimal harian
 function prio()
+// Mengembalikan snapshot Daily kemarin (H-1) jika valid untuk tanggal kemarin
+function getYestSnap()
+// Mengembalikan set ID item Daily prioritas untuk mode kemarin (H-1) hingga batas maksimal harian
+function yestPrioIds(snap)
+// Memperbarui ringkasan dayLog untuk tanggal kemarin (H-1) berdasarkan snapshot item
+function syncYestLog(snap)
 // Menghitung rasio bonus streak saat ini menggunakan Economy.rasioStreak dan Economy.hariBeruntun
 function sNow()
 // Memeriksa apakah hari ini sudah ada minimal 1 Monster tuntas
@@ -1234,6 +1211,10 @@ const act15=()=>
 function settleStreak(late)
 // Membayar item Daily Quest dengan nilai otomatis 20 koin (prioritas ★) atau 1 koin (non-prioritas) tanpa batas harian non-prioritas
 function payDaily(it)
+// Membayar item Daily Quest kemarin (H-1): koin cair (maks 5 prioritas), bonus streak hanya jika kemarin ada Monster tuntas
+function payDailyYesterday(snap,it)
+// Mengubah status centang item Daily untuk mode kemarin (H-1) secara aman
+function toggleDailyYesterday(q,it,checked)
 // Membayar quest Monster tuntas sekali secara penuh (100% koin sesuai tingkat kesulitan) ke saldo aktif beserta ledger dan streak
 function payMonster(q,minutesOverride)
 // Menghitung total detik aktif Monster dari deadline hitung mundur atau timestamp sesi hitung naik.
@@ -1274,6 +1255,8 @@ const starB=(q,it)=>
 // Mengembalikan nilai koin statis item Daily (got jika sudah dibayar, 20 jika prioritas, 1 jika non-prioritas)
 const dv=(it,pr)=>
 const dRow=(q,it,pr)=>
+// Merender baris item Daily Quest untuk mode kemarin (H-1) tanpa tombol bintang prioritas
+function dRowYest(q,it,snap,pr)
 // Merender catatan status bonus streak di kartu Daily Quest
 function stNote()
 // Menandai quest non-Daily selesai dengan tanggal selesai serta antrean bonus dan refleksi
@@ -1282,16 +1265,19 @@ const dayShift=(k,n)=>
 // Menjalankan pencairan Koin Menunggu, evaluasi inflasi, evaluasi bonus menunggu, dan reset Daily saat ganti hari
 function dailyReset()
 ⋮----
+// Simpan snapshot item Daily kemarin (H-1) sebelum direset agar tidak bisa klaim ganda
+⋮----
 // Rekam hanya hari terakhir yang dibuka; hari vakum tetap "tanpa data".
 ⋮----
-S.lastDaily=today();save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
+S.lastDaily=today();homeDailyDay='today';save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
 // Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
 function delQuest(id)
 function commit()
+⋮----
 function resetUI()
 ⋮----
-open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
+open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagF='all';shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
 // Memperbarui draf nama/menit hadiah dan pratinjau harga tanpa merender ulang input yang sedang diketik.
 function updateGmShopDraft(el)
@@ -1301,6 +1287,35 @@ function gmSave()
 const bad=v=>
 ⋮----
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
+</file>
+
+<file path="js/logika/aksi.js">
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+function readBackupFile(file)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
+async function shareBackupWithWeb(json,filename,nativeError)
+// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
+function showAccountConflict(result)
+⋮----
+case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+⋮----
+const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
+⋮----
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
+⋮----
+showD();$('#enf').onsubmit=ev=>
+⋮----
+i.onchange=async()=>
+⋮----
+// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+function syncThemeColor(el,finalize)
+⋮----
+/* ===== 14. JALANKAN ===== */
+⋮----
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>
 
 <file path="index.html">

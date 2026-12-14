@@ -400,6 +400,9 @@ tt_relik::Relik::Relic
 hdr_relik::RELIC::RELIC
 ch_sum::{0} Bos · {1} Mini Bos · {2} Relik::{0} Bosses · {1} Mini Bosses · {2} Relics
 hz_daily::Ritual Harian::Daily Ritual
+hz_yest_btn::Kemarin::Yesterday
+hz_today_btn::Hari ini::Today
+hz_yest_note::Mode kemarin ({0}): ceklist item yang terlupa. Koin tetap cair (maks. 5 prioritas); bonus streak hanya aktif jika kemarin ada Monster tuntas.::Yesterday mode ({0}): check off missed items. Coins still apply (max 5 priorities); streak bonus only applies if a Monster was completed yesterday.
 hz_noit::Belum ada langkah di Daily Quest ini.::No steps in this Daily Quest yet.
 hz_nod::Belum ada Daily Quest.::No Daily Quest yet.
 hz_newd::Buat Daily Quest::Create Daily Quest
