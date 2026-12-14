@@ -47,6 +47,7 @@ async function boot(){
     clearStorageFailure('state');
     applyTheme();dailyReset();render();
     if(typeof checkDueReminders==='function')checkDueReminders();
+    if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();
     dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
     if(corrupt)toast(tx('corrupt'));
   }catch(e){
@@ -63,5 +64,11 @@ boot().catch(e=>{
   storageReady=false;bootFailed=true;storageFailed=true;
   reportStorageFailure(e,'db_failed',true,'state');
   render();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&storageReady&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();
+});
+window.addEventListener('resume',()=>{
+  if(storageReady&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();
 });
 setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam

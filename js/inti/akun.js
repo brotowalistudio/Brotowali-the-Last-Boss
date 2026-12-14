@@ -279,7 +279,7 @@ function scheduleAccountSync(){
     accountSyncTimer=0;
     syncAccountNow().catch(error=>console.warn('BTLB automatic account sync failed',error));
   },800)}
-// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
+// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
 function syncAccountNow(){
   if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid)throw new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
   if(!accountProviderConfigured)throw new Error('Penyedia sinkronisasi cloud belum dikonfigurasi.');
@@ -305,6 +305,7 @@ function syncAccountNow(){
           await CalendarProvider.syncAllReminders();
         }catch(calErr){
           console.warn('BTLB Google Calendar sync during account sync failed',calErr);
+          if(calErr?.status===403&&typeof toast==='function')toast(tx('acc_calendar_reconnect'));
         }
       }
       if(typeof render==='function')render({background:true});

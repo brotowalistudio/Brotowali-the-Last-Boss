@@ -378,6 +378,9 @@ function fix(raw){
       parentId:rawParent,
       tautan:null,
       gcalEventId:typeof q.gcalEventId==='string'&&q.gcalEventId.trim()?q.gcalEventId.trim().slice(0,256):null,
+      needsCalendarSync:q.needsCalendarSync===true,
+      updatedAt:num(q.updatedAt)&&q.updatedAt>0?Math.round(q.updatedAt):0,
+      gcalUpdatedAt:num(q.gcalUpdatedAt)&&q.gcalUpdatedAt>0?Math.round(q.gcalUpdatedAt):null,
       reminderTime:num(q.reminderTime)&&q.reminderTime>0?Math.round(q.reminderTime):null,
       _rawTautan:rawTautan,
       legacy,
@@ -542,6 +545,9 @@ function fix(raw){
       excludedDates:normExcludedDates(ev.excludedDates),
       gcalEventId:typeof ev.gcalEventId==='string'&&ev.gcalEventId.trim()?ev.gcalEventId.trim().slice(0,256):null,
       gcalRecurringEventId,
+      needsCalendarSync:ev.needsCalendarSync===true,
+      updatedAt:num(ev.updatedAt)&&ev.updatedAt>0?Math.round(ev.updatedAt):0,
+      gcalUpdatedAt:num(ev.gcalUpdatedAt)&&ev.gcalUpdatedAt>0?Math.round(ev.gcalUpdatedAt):null,
       notifiedAt:num(ev.notifiedAt)&&ev.notifiedAt>0?Math.round(ev.notifiedAt):null,
       createdAt:num(ev.createdAt)&&ev.createdAt>0?Math.min(Math.round(ev.createdAt),Date.now()):Date.now()
     };

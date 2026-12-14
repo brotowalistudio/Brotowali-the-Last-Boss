@@ -58,6 +58,13 @@ function hasSyncableSchedule(task){
   return false;
 }
 
+// Menandai perubahan jadwal yang berasal dari edit langsung pengguna di BTLB.
+function markCalendarItemChanged(task){
+  if(!task||typeof task!=='object')return;
+  task.needsCalendarSync=true;
+  task.updatedAt=Date.now();
+}
+
 // Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
 function buildCalendarEventPayload(task){
   if(!task||typeof task!== 'object')throw new TypeError('Pengingat Google Calendar tidak valid.');
@@ -213,7 +220,7 @@ async function requestCalendarEvent(method,eventId,payload){
   });
 }
 
-// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST.
+// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST, lalu menandainya tersinkron.
 async function syncTaskReminder(task){
   requirePremiumCalendar();
   if(!task||typeof task!== 'object')throw new TypeError('Pengingat Google Calendar tidak valid.');
@@ -232,6 +239,8 @@ async function syncTaskReminder(task){
   }
   if(!event?.id)throw new Error('Google Calendar tidak mengembalikan ID event.');
   task.gcalEventId=event.id;
+  task.needsCalendarSync=false;
+  task.gcalUpdatedAt=Date.parse(event.updated)||Date.now();
   save();
   return event.id;
 }
@@ -245,17 +254,18 @@ async function removeReminder(task){
   save();
 }
 
-// Menyinkronkan semua Acara, Monster terjadwal, Tenggat Quest, dan item pengingat aktif.
+// Mengirim hanya item kalender lokal yang berubah atau belum memiliki ID Google Calendar.
 async function syncAllReminders(){
   requirePremiumCalendar();
   const tasks=[];
   (S.events||[]).forEach(ev=>{
-    if(hasSyncableSchedule(ev))tasks.push(ev);
+    if(hasSyncableSchedule(ev)&&(ev.needsCalendarSync===true||!ev.gcalEventId))tasks.push(ev);
   });
   (S.quests||[]).forEach(quest=>{
-    if(quest.type!=='daily'&&quest.status!=='selesai'&&quest.done!==true&&hasSyncableSchedule(quest))tasks.push(quest);
+    if(quest.type!=='daily'&&quest.status!=='selesai'&&quest.done!==true&&hasSyncableSchedule(quest)&&
+      (quest.needsCalendarSync===true||!quest.gcalEventId))tasks.push(quest);
     (quest.items||[]).forEach(item=>{
-      if(item.reminderTime)tasks.push(item);
+      if(item.reminderTime&&(item.needsCalendarSync===true||!item.gcalEventId))tasks.push(item);
     });
   });
   for(const task of tasks)await CalendarProvider.syncTaskReminder(task);
@@ -272,12 +282,14 @@ function syncItemCalendarSafe(item,action='sync'){
   if(hasSyncableSchedule(item))Promise.resolve().then(()=>CalendarProvider.syncTaskReminder(item)).catch(()=>{});
 }
 
-// Mengambil event dari Google Calendar (30 hari ke belakang hingga 400 hari ke depan + pagination nextPageToken) dan menyimpannya ke S.events tanpa duplikasi.
+// Mengambil event Google Calendar, memperbarui perubahan remote, lalu merekonsiliasi event lokal yang dihapus.
 async function pullCalendarEvents(){
   requirePremiumCalendar();
   const nowMs=Date.now();
   const timeMin=new Date(nowMs-30*86400000).toISOString();
   const timeMax=new Date(nowMs+400*86400000).toISOString();
+  const rangeStart=formatCalendarLocalDate(new Date(nowMs-30*86400000));
+  const rangeEnd=formatCalendarLocalDate(new Date(nowMs+400*86400000));
   const items=[];
   let pageToken='';
   do{
@@ -289,7 +301,9 @@ async function pullCalendarEvents(){
   if(!Array.isArray(S.events))S.events=[];
   if(!Array.isArray(S.deletedGcalIds))S.deletedGcalIds=[];
   const deletedSet=new Set(S.deletedGcalIds);
-  let added=0,updated=0;
+  const remoteActiveIds=new Set(items.filter(item=>item&&item.id&&item.status!=='cancelled')
+    .map(item=>String(item.id).trim().slice(0,256)).filter(Boolean));
+  let added=0,updated=0,changedEvents=false,changedQuests=false;
   for(const ev of items){
     if(!ev||!ev.id||ev.status==='cancelled')continue;
     const gcalId=String(ev.id).trim().slice(0,256);
@@ -331,7 +345,15 @@ async function pullCalendarEvents(){
     }
     const existingEv=S.events.find(x=>x.gcalEventId===gcalId);
     const existingQuest=(S.quests||[]).find(x=>x.gcalEventId===gcalId);
+    const remoteUpdatedAt=Date.parse(ev.updated);
+    const gcalUpdatedAt=remoteUpdatedAt||existingEv?.gcalUpdatedAt||existingQuest?.gcalUpdatedAt||Date.now();
     if(existingEv){
+      if(!(remoteUpdatedAt>Number(existingEv.updatedAt||0)||existingEv.needsCalendarSync!==true))continue;
+      const previous=JSON.stringify([
+        existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
+        existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.needsCalendarSync,
+        existingEv.updatedAt,existingEv.gcalUpdatedAt
+      ]);
       existingEv.title=title;
       existingEv.date=date;
       existingEv.endDate=endDate;
@@ -348,8 +370,21 @@ async function pullCalendarEvents(){
         }
       }
       if(note)existingEv.note=note;
+      existingEv.needsCalendarSync=false;
+      existingEv.updatedAt=gcalUpdatedAt;
+      existingEv.gcalUpdatedAt=gcalUpdatedAt;
       updated++;
+      if(previous!==JSON.stringify([
+        existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
+        existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.needsCalendarSync,
+        existingEv.updatedAt,existingEv.gcalUpdatedAt
+      ]))changedEvents=true;
     }else if(existingQuest){
+      if(!(remoteUpdatedAt>Number(existingQuest.updatedAt||0)||existingQuest.needsCalendarSync!==true))continue;
+      const previous=JSON.stringify([
+        existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
+        existingQuest.deadline,existingQuest.needsCalendarSync,existingQuest.updatedAt,existingQuest.gcalUpdatedAt
+      ]);
       existingQuest.title=title;
       if(existingQuest.type==='monster'){
         existingQuest.scheduledDate=date;
@@ -357,7 +392,14 @@ async function pullCalendarEvents(){
       }else if(existingQuest.type&&existingQuest.type!=='daily'){
         existingQuest.deadline=allDay?date:`${date} ${startTime}`;
       }
+      existingQuest.needsCalendarSync=false;
+      existingQuest.updatedAt=gcalUpdatedAt;
+      existingQuest.gcalUpdatedAt=gcalUpdatedAt;
       updated++;
+      if(previous!==JSON.stringify([
+        existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
+        existingQuest.deadline,existingQuest.needsCalendarSync,existingQuest.updatedAt,existingQuest.gcalUpdatedAt
+      ]))changedQuests=true;
     }else{
       S.events.push({
         id:typeof uid==='function'?uid():('ev_'+Math.random().toString(36).slice(2,10)),
@@ -375,17 +417,28 @@ async function pullCalendarEvents(){
         recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId},
         excludedDates:[],
         notifiedAt:null,
-        createdAt:Date.now()
+        createdAt:Date.now(),
+        needsCalendarSync:false,
+        updatedAt:gcalUpdatedAt,
+        gcalUpdatedAt
       });
       added++;
+      changedEvents=true;
     }
   }
-  if((added>0||updated>0)&&typeof save==='function')save();
-  if(typeof render==='function')render({background:true});
+  const staleEvents=S.events.filter(ev=>ev.gcalEventId&&ev.date>=rangeStart&&ev.date<=rangeEnd&&!remoteActiveIds.has(ev.gcalEventId));
+  if(typeof cancelItemReminder==='function')await Promise.all(staleEvents.map(ev=>cancelItemReminder(ev.id)));
+  if(staleEvents.length){
+    const staleIds=new Set(staleEvents.map(ev=>ev.id));
+    S.events=S.events.filter(ev=>!staleIds.has(ev.id));
+    changedEvents=true;
+  }
+  if((changedEvents||changedQuests||staleEvents.length>0)&&typeof save==='function')save();
+  if((changedEvents||changedQuests)&&typeof render==='function')render({background:true});
   return{added,updated,total:items.length};
 }
 
-// Menjalankan sinkronisasi dua arah secara aman jika Google Calendar sudah terhubung.
+// Menarik perubahan Google Calendar terlebih dahulu, lalu mengirim perubahan lokal.
 function syncCalendarIfReady(){
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return Promise.resolve(null);
   if(!S?.account?.gcalConnected||!S?.account?.calendarSyncEnabled)return Promise.resolve(null);
@@ -395,7 +448,11 @@ function syncCalendarIfReady(){
       await CalendarProvider.pullCalendarEvents();
       await CalendarProvider.syncAllReminders();
       return true;
-    }catch(_){return null}
+    }catch(error){
+      console.warn('BTLB automatic Google Calendar sync failed',error);
+      if(error?.status===403&&typeof toast==='function')toast(tx('acc_calendar_reconnect'));
+      return null;
+    }
   })();
 }
 
@@ -407,8 +464,8 @@ async function completeConnect(){
   saveCalendarToken(tok);
   await AccountManager.setCalendarSyncEnabled(true);
   window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
-  await syncAllReminders();
   await pullCalendarEvents();
+  await syncAllReminders();
 }
 
 // Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
@@ -422,8 +479,8 @@ async function connect(){
   if(typeof accessToken!=='string'||!accessToken.trim())throw new Error('Google Calendar tidak mengembalikan access token.');
   saveCalendarToken(accessToken);
   await AccountManager.setCalendarSyncEnabled(true);
-  await syncAllReminders();
   await pullCalendarEvents();
+  await syncAllReminders();
 }
 
 // Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.

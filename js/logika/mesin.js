@@ -1103,7 +1103,7 @@ function calcEventMonsterMinutes(ev){
   }
   return mins;
 }
-// Mengonversi hanya 1 kemunculan Event (pada occDate) menjadi 1 Monster tunggal tanpa mengubah tanggal lain pada seri.
+// Mengonversi 1 kemunculan Event menjadi Monster dan menandainya untuk sinkronisasi Google Calendar.
 function convertEventToMonsterSingle(eventId,occDate){
   const ev=(S.events||[]).find(x=>x.id===eventId);
   if(!ev)return null;
@@ -1118,6 +1118,7 @@ function convertEventToMonsterSingle(eventId,occDate){
     scheduledDate:targetDate,scheduledTime:ev.allDay?'':(ev.startTime||''),
     reminderMinutes:ev.reminderMinutes!=null?ev.reminderMinutes:null,
     gcalEventId:isBtlbRec?null:(ev.gcalEventId||null),notifiedAt:null,
+    needsCalendarSync:true,updatedAt:Date.now(),gcalUpdatedAt:ev.gcalUpdatedAt||null,
     recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
     excludedDates:[]
   };
@@ -1134,7 +1135,7 @@ function convertEventToMonsterSingle(eventId,occDate){
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(mon,'sync');
   return mon;
 }
-// Mengonversi seluruh seri Event (baik BTLB recurrence maupun grup gcalRecurringEventId) menjadi Monster.
+// Mengonversi seluruh seri Event menjadi Monster dan menandai jadwal hasil konversi untuk sinkronisasi.
 function convertEventToMonsterSeries(eventId){
   const ev=(S.events||[]).find(x=>x.id===eventId);
   if(!ev)return null;
@@ -1155,6 +1156,7 @@ function convertEventToMonsterSeries(eventId){
       scheduledDate:s.date,scheduledTime:s.allDay?'':(s.startTime||''),
       reminderMinutes:s.reminderMinutes!=null?s.reminderMinutes:null,
       gcalEventId:s.gcalEventId||null,notifiedAt:null,
+      needsCalendarSync:true,updatedAt:Date.now(),gcalUpdatedAt:s.gcalUpdatedAt||null,
       recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:sid},
       excludedDates:Array.isArray(s.excludedDates)?[...s.excludedDates]:[]
     };
@@ -1168,7 +1170,7 @@ function convertEventToMonsterSeries(eventId){
   save();
   return created[0]||null;
 }
-// Mengonversi Event (tunggal maupun seri berulang) menjadi Monster (atau seri Monster berulang) dengan mempertahankan judul, jam, pola pengulangan, pengingat, dan excludedDates.
+// Mengonversi Event menjadi Monster berulang sambil mempertahankan jadwal dan menandai perubahan kalender.
 function convertEventToMonster(eventId){
   const ev=(S.events||[]).find(x=>x.id===eventId);
   if(!ev)return null;
@@ -1200,6 +1202,7 @@ function convertEventToMonster(eventId){
     scheduledDate:firstDate,scheduledTime:ev.allDay?'':(ev.startTime||''),
     reminderMinutes:ev.reminderMinutes!=null?ev.reminderMinutes:null,
     gcalEventId:ev.gcalEventId||null,notifiedAt:null,
+    needsCalendarSync:true,updatedAt:Date.now(),gcalUpdatedAt:ev.gcalUpdatedAt||null,
     recurrence:rec,excludedDates
   };
   if(typeof normQuest==='function')normQuest(mon);
@@ -1211,7 +1214,7 @@ function convertEventToMonster(eventId){
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(mon,'sync');
   return mon;
 }
-// Menambahkan tanggal pengecualian pada Event berulang lalu membuat salinan Event mandiri tanpa pengulangan di tanggal/jam baru (atau memperbarui 1 instans GCal saja).
+// Mengedit satu Event atau occurrence dan menandai item lokal hasil edit untuk push Calendar.
 function applyEventEditSingleDate(eventId,occDate,newData){
   const ev=(S.events||[]).find(x=>x.id===eventId);
   if(!ev)return null;
@@ -1227,6 +1230,7 @@ function applyEventEditSingleDate(eventId,occDate,newData){
     ev.note=String(newData.note||'').slice(0,500);
     ev.reminderMinutes=newData.reminderMinutes!==undefined?newData.reminderMinutes:ev.reminderMinutes;
     ev.notifiedAt=null;
+    if(typeof markCalendarItemChanged==='function')markCalendarItemChanged(ev);
     save();
     if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'sync');
@@ -1247,6 +1251,9 @@ function applyEventEditSingleDate(eventId,occDate,newData){
     excludedDates:[],
     gcalEventId:null,
     gcalRecurringEventId:'',
+    needsCalendarSync:true,
+    updatedAt:Date.now(),
+    gcalUpdatedAt:null,
     notifiedAt:null,
     createdAt:Date.now()
   };
@@ -1256,7 +1263,7 @@ function applyEventEditSingleDate(eventId,occDate,newData){
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(single,'sync');
   return single;
 }
-// Memperbarui seluruh seri Event berulang (BTLB recurrence atau grup gcalRecurringEventId).
+// Memperbarui seri Event berulang dan menandai setiap occurrence lokal untuk push Calendar.
 function applyEventEditSeries(eventId,newData){
   const ev=(S.events||[]).find(x=>x.id===eventId);
   if(!ev)return null;
@@ -1273,13 +1280,14 @@ function applyEventEditSeries(eventId,newData){
     t.reminderMinutes=newData.reminderMinutes!==undefined?newData.reminderMinutes:t.reminderMinutes;
     if(isBtlbRec&&newData.recurrence)t.recurrence=newData.recurrence;
     t.notifiedAt=null;
+    if(typeof markCalendarItemChanged==='function')markCalendarItemChanged(t);
     if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(t,'sync');
   });
   save();
   return ev;
 }
-// Menambahkan tanggal pengecualian pada seri Monster berulang lalu membuat 1 Monster mandiri tanpa pengulangan.
+// Mengedit satu occurrence Monster berulang dan menandai Monster baru untuk push Calendar.
 function applyMonsterEditSingleDate(questId,occDate,newData){
   const q=Q(questId);
   if(!q||q.type!=='monster')return null;
@@ -1308,6 +1316,7 @@ function applyMonsterEditSingleDate(questId,occDate,newData){
     scheduledTime:newData.scheduledTime!==undefined?newData.scheduledTime:(q.scheduledTime||''),
     reminderMinutes:newData.reminderMinutes!==undefined?newData.reminderMinutes:q.reminderMinutes,
     gcalEventId:null,notifiedAt:null,
+    needsCalendarSync:true,updatedAt:Date.now(),gcalUpdatedAt:null,
     recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
     excludedDates:[]
   };
@@ -1323,7 +1332,7 @@ function applyMonsterEditSingleDate(questId,occDate,newData){
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(single,'sync');
   return single;
 }
-// Memperbarui seluruh instans aktif pada seri Monster berulang.
+// Memperbarui instans aktif seri Monster dan menandai perubahan jadwal untuk push Calendar.
 function applyMonsterEditSeries(questId,newData){
   const q=Q(questId);
   if(!q||q.type!=='monster')return 0;
@@ -1338,6 +1347,7 @@ function applyMonsterEditSeries(questId,newData){
     if(newData.reminderMinutes!==undefined)t.reminderMinutes=newData.reminderMinutes;
     if(newData.recurrence)t.recurrence={...newData.recurrence,seriesId:sid||t.id};
     t.notifiedAt=null;
+    if(typeof markCalendarItemChanged==='function')markCalendarItemChanged(t);
     if(typeof normQuest==='function')normQuest(t);
     if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(t,'sync');
@@ -1433,7 +1443,7 @@ function validateEventSchedule(d){
   }
   return{ok:true};
 }
-// Menggeser jadwal Event atau quest/monster ke hari ini atau besok tanpa memotong koin.
+// Menggeser jadwal Event atau quest/monster dan menandai perubahan lokal untuk push Calendar.
 function shiftSchedule(kind,id,targetDay){
   const newDate=targetDay==='tmrw'?dayShift(today(),1):today();
   if(kind==='event'){
@@ -1442,6 +1452,7 @@ function shiftSchedule(kind,id,targetDay){
     ev.date=newDate;
     if(ev.endDate&&ev.endDate<newDate)ev.endDate=newDate;
     ev.notifiedAt=null;
+    if(typeof markCalendarItemChanged==='function')markCalendarItemChanged(ev);
     save();
     if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'sync');
@@ -1457,6 +1468,7 @@ function shiftSchedule(kind,id,targetDay){
     q.scheduledDate=newDate;
     q.notifiedAt=null;
   }
+  if(typeof markCalendarItemChanged==='function'&&hasSyncableSchedule(q))markCalendarItemChanged(q);
   save();
   if(typeof scheduleItemReminder==='function')scheduleItemReminder(q);
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(q,'sync');

@@ -108,16 +108,6 @@ function evaluate(dayLog,account,now=new Date())
 function lifetimePrice(bestWeeklyWs)
 </file>
 
-<file path="js/tampilan/dialog.js">
-function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
-⋮----
-function closeC(run)
-⋮----
-const hp=s=>
-function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
-function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-</file>
-
 <file path="js/vendor/supabase.min.js">
 /**
  * Skipped minification because the original files appears to be already minified.
@@ -134,39 +124,14 @@ var supabase=(function(e){function t(e,t)
 Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
 </file>
 
-<file path="js/inti/notifikasi.js">
-// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
+<file path="js/tampilan/dialog.js">
+function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
 ⋮----
-// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
-function notifNumericId(id)
+function closeC(run)
 ⋮----
-// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
-async function ensureReminderChannel()
-⋮----
-// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
-function parseLocalDateTimeMs(dateStr,timeStr)
-⋮----
-// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
-function computeReminderTrigger(item)
-⋮----
-// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
-async function requestReminderPermission()
-⋮----
-// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
-async function scheduleItemReminder(item)
-⋮----
-// Membatalkan notifikasi sistem berdasarkan ID item.
-async function cancelItemReminder(id)
-⋮----
-// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
-function checkDueReminders(nowMs=Date.now())
-⋮----
-const process=item=>
-⋮----
-// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
-function initReminderLoop()
-⋮----
-const runCheck=()=>
+const hp=s=>
+function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
+function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
 </file>
 
 <file path="js/data/migrasi.js">
@@ -359,6 +324,41 @@ clearPhotos(uid)
 s.openCursor().onsuccess=e=>
 </file>
 
+<file path="js/inti/notifikasi.js">
+// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
+⋮----
+// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
+function notifNumericId(id)
+⋮----
+// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
+async function ensureReminderChannel()
+⋮----
+// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
+function parseLocalDateTimeMs(dateStr,timeStr)
+⋮----
+// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
+function computeReminderTrigger(item)
+⋮----
+// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
+async function requestReminderPermission()
+⋮----
+// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
+async function scheduleItemReminder(item)
+⋮----
+// Membatalkan notifikasi sistem berdasarkan ID item.
+async function cancelItemReminder(id)
+⋮----
+// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
+function checkDueReminders(nowMs=Date.now())
+⋮----
+const process=item=>
+⋮----
+// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
+function initReminderLoop()
+⋮----
+const runCheck=()=>
+</file>
+
 <file path="js/pet/pet.js">
 // @tugas: Maskot pet robotik berbulu, mesin emosi berprioritas, gerak mikro, dan pembangkit SVG
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
@@ -500,153 +500,6 @@ function vFsRitual()
 function vFsReliks()
 </file>
 
-<file path="js/inti/kalender-sync.js">
-// @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
-⋮----
-async connect()
-async disconnect()
-async syncTaskReminder()
-async removeReminder()
-⋮----
-// Menolak akses Google Calendar sebelum akun Premium aktif.
-function requirePremiumCalendar()
-⋮----
-// Menggeser tanggal YYYY-MM-DD sebanyak N hari kalender.
-function addCalendarDays(dateStr,days)
-⋮----
-const p=n=>
-⋮----
-// Mengubah tanggal YYYY-MM-DD dan jam HH:mm lokal menjadi objek Date.
-function parseCalendarLocalDateTime(dateStr,timeStr)
-⋮----
-// Mengubah objek Date menjadi tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal.
-function formatCalendarLocalDate(dt)
-function formatCalendarLocalTime(dt)
-⋮----
-// Memeriksa apakah entitas memiliki jadwal atau tenggat yang dapat disinkronkan ke Google Calendar.
-function hasSyncableSchedule(task)
-⋮----
-// Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
-function buildCalendarEventPayload(task)
-⋮----
-// Mengembalikan key localStorage per akun untuk menyimpan accessToken + expiresAt secara persisten.
-function getCalendarTokenStorageKey()
-⋮----
-// Menyimpan accessToken Google Calendar beserta waktu kedaluwarsanya secara persisten per akun.
-function saveCalendarToken(accessToken,expiresInSec=3500)
-⋮----
-// Menghapus token Google Calendar dari sessionStorage maupun penyimpanan persisten akun.
-function clearCalendarToken()
-⋮----
-// Membaca token akses Google yang masih valid dari sessionStorage atau localStorage persisten.
-function getCalendarAccessToken()
-⋮----
-// Mencoba memperbarui token Google Calendar secara senyap di Android native via SocialLogin.login.
-async function refreshCalendarTokenSilently()
-⋮----
-// Mengambil token valid (memperbarui secara senyap di Android native bila perlu) atau melempar pesan jelas.
-async function getValidCalendarAccessToken()
-⋮----
-// Menangani respons API tanpa mengakhiri sesi login BTLB ketika token Google kedaluwarsa.
-async function calendarResponse(response)
-⋮----
-// Menjalankan fetch Google Calendar dengan auto-refresh 1x saat token kosong atau respons 401 di Android native.
-async function fetchCalendarWithAutoRefresh(url,options={})
-⋮----
-const doFetch=t=>
-⋮----
-// Mengirim operasi event Google Calendar menggunakan token akses Google yang aktif.
-async function requestCalendarEvent(method,eventId,payload)
-⋮----
-// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST.
-async function syncTaskReminder(task)
-⋮----
-// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
-async function removeReminder(task)
-⋮----
-// Menyinkronkan semua Acara, Monster terjadwal, Tenggat Quest, dan item pengingat aktif.
-async function syncAllReminders()
-// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang tanpa memblokir simpanan lokal saat offline.
-function syncItemCalendarSafe(item,action='sync')
-⋮----
-// Mengambil event dari Google Calendar (30 hari ke belakang hingga 400 hari ke depan + pagination nextPageToken) dan menyimpannya ke S.events tanpa duplikasi.
-async function pullCalendarEvents()
-⋮----
-// Menjalankan sinkronisasi dua arah secara aman jika Google Calendar sudah terhubung.
-function syncCalendarIfReady()
-⋮----
-// Menyelesaikan koneksi Web setelah redirect OAuth dan menyimpan status Premium.
-async function completeConnect()
-⋮----
-// Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
-async function connect()
-⋮----
-// Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.
-async function disconnect()
-⋮----
-// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
-function configureCalendarProvider(provider)
-⋮----
-connect(...args)
-disconnect(...args)
-syncTaskReminder(...args)
-removeReminder(...args)
-completeConnect(...args)
-syncAllReminders(...args)
-pullCalendarEvents(...args)
-</file>
-
-<file path="js/inti/supabase-adapter.js">
-// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
-⋮----
-// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
-function normalizePremiumQuote(value)
-⋮----
-// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
-function createClient()
-⋮----
-// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
-function getNativeGooglePlugin()
-⋮----
-// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
-async function initializeNativeGoogle()
-⋮----
-// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
-async function connect()
-⋮----
-// Membaca profil dan snapshot state milik UID dari tabel Supabase.
-async function loadState(uid)
-⋮----
-// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
-async function getPremiumQuote(uid)
-⋮----
-// Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
-async function purchaseLifetimePremium(uid)
-⋮----
-// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
-async function connectCalendar()
-⋮----
-// Menyimpan status sinkronisasi Google Calendar pada profil akun.
-async function setCalendarSyncEnabled(uid,enabled)
-⋮----
-// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-async function syncState(uid,snapshot,profile)
-⋮----
-// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
-async function disconnect()
-⋮----
-// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
-async function restoreSession(session)
-⋮----
-// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
-async function recoverSession()
-⋮----
-// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
-function startRecovery()
-⋮----
-const flushPendingSync=()=>
-</file>
-
 <file path="js/ekonomi/economy.js">
 // @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
@@ -729,6 +582,156 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
+<file path="js/inti/kalender-sync.js">
+// @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
+⋮----
+async connect()
+async disconnect()
+async syncTaskReminder()
+async removeReminder()
+⋮----
+// Menolak akses Google Calendar sebelum akun Premium aktif.
+function requirePremiumCalendar()
+⋮----
+// Menggeser tanggal YYYY-MM-DD sebanyak N hari kalender.
+function addCalendarDays(dateStr,days)
+⋮----
+const p=n=>
+⋮----
+// Mengubah tanggal YYYY-MM-DD dan jam HH:mm lokal menjadi objek Date.
+function parseCalendarLocalDateTime(dateStr,timeStr)
+⋮----
+// Mengubah objek Date menjadi tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal.
+function formatCalendarLocalDate(dt)
+function formatCalendarLocalTime(dt)
+⋮----
+// Memeriksa apakah entitas memiliki jadwal atau tenggat yang dapat disinkronkan ke Google Calendar.
+function hasSyncableSchedule(task)
+⋮----
+// Menandai perubahan jadwal yang berasal dari edit langsung pengguna di BTLB.
+function markCalendarItemChanged(task)
+⋮----
+// Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
+function buildCalendarEventPayload(task)
+⋮----
+// Mengembalikan key localStorage per akun untuk menyimpan accessToken + expiresAt secara persisten.
+function getCalendarTokenStorageKey()
+⋮----
+// Menyimpan accessToken Google Calendar beserta waktu kedaluwarsanya secara persisten per akun.
+function saveCalendarToken(accessToken,expiresInSec=3500)
+⋮----
+// Menghapus token Google Calendar dari sessionStorage maupun penyimpanan persisten akun.
+function clearCalendarToken()
+⋮----
+// Membaca token akses Google yang masih valid dari sessionStorage atau localStorage persisten.
+function getCalendarAccessToken()
+⋮----
+// Mencoba memperbarui token Google Calendar secara senyap di Android native via SocialLogin.login.
+async function refreshCalendarTokenSilently()
+⋮----
+// Mengambil token valid (memperbarui secara senyap di Android native bila perlu) atau melempar pesan jelas.
+async function getValidCalendarAccessToken()
+⋮----
+// Menangani respons API tanpa mengakhiri sesi login BTLB ketika token Google kedaluwarsa.
+async function calendarResponse(response)
+⋮----
+// Menjalankan fetch Google Calendar dengan auto-refresh 1x saat token kosong atau respons 401 di Android native.
+async function fetchCalendarWithAutoRefresh(url,options={})
+⋮----
+const doFetch=t=>
+⋮----
+// Mengirim operasi event Google Calendar menggunakan token akses Google yang aktif.
+async function requestCalendarEvent(method,eventId,payload)
+⋮----
+// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST, lalu menandainya tersinkron.
+async function syncTaskReminder(task)
+⋮----
+// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
+async function removeReminder(task)
+⋮----
+// Mengirim hanya item kalender lokal yang berubah atau belum memiliki ID Google Calendar.
+async function syncAllReminders()
+// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang tanpa memblokir simpanan lokal saat offline.
+function syncItemCalendarSafe(item,action='sync')
+⋮----
+// Mengambil event Google Calendar, memperbarui perubahan remote, lalu merekonsiliasi event lokal yang dihapus.
+async function pullCalendarEvents()
+⋮----
+// Menarik perubahan Google Calendar terlebih dahulu, lalu mengirim perubahan lokal.
+function syncCalendarIfReady()
+⋮----
+// Menyelesaikan koneksi Web setelah redirect OAuth dan menyimpan status Premium.
+async function completeConnect()
+⋮----
+// Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
+async function connect()
+⋮----
+// Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.
+async function disconnect()
+⋮----
+// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
+function configureCalendarProvider(provider)
+⋮----
+connect(...args)
+disconnect(...args)
+syncTaskReminder(...args)
+removeReminder(...args)
+completeConnect(...args)
+syncAllReminders(...args)
+pullCalendarEvents(...args)
+</file>
+
+<file path="js/inti/supabase-adapter.js">
+// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
+⋮----
+// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+function normalizePremiumQuote(value)
+⋮----
+// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
+function createClient()
+⋮----
+// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
+function getNativeGooglePlugin()
+⋮----
+// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
+async function initializeNativeGoogle()
+⋮----
+// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
+async function connect()
+⋮----
+// Membaca profil dan snapshot state milik UID dari tabel Supabase.
+async function loadState(uid)
+⋮----
+// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+async function getPremiumQuote(uid)
+⋮----
+// Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
+async function purchaseLifetimePremium(uid)
+⋮----
+// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
+async function connectCalendar()
+⋮----
+// Menyimpan status sinkronisasi Google Calendar pada profil akun.
+async function setCalendarSyncEnabled(uid,enabled)
+⋮----
+// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
+async function syncState(uid,snapshot,profile)
+⋮----
+// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
+async function disconnect()
+⋮----
+// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
+async function restoreSession(session)
+⋮----
+// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
+async function recoverSession()
+⋮----
+// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
+function startRecovery()
+⋮----
+const flushPendingSync=()=>
+</file>
+
 <file path="js/inti/akun.js">
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 ⋮----
@@ -775,7 +778,7 @@ async function setCalendarSyncEnabled(enabled)
 async function connectCalendar()
 // Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
 function scheduleAccountSync()
-// Menyinkronkan hanya snapshot owner akun yang sedang aktif dan mencatat waktu setelah adapter berhasil.
+// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
 function syncAccountNow()
 // Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
 function flushPendingAccountSync()
@@ -1453,19 +1456,19 @@ function getEventSeriesSiblings(ev)
 function isEventRecurringSeries(ev)
 // Menghitung durasi menit fokus yang wajar dari jam mulai & jam selesai Event.
 function calcEventMonsterMinutes(ev)
-// Mengonversi hanya 1 kemunculan Event (pada occDate) menjadi 1 Monster tunggal tanpa mengubah tanggal lain pada seri.
+// Mengonversi 1 kemunculan Event menjadi Monster dan menandainya untuk sinkronisasi Google Calendar.
 function convertEventToMonsterSingle(eventId,occDate)
-// Mengonversi seluruh seri Event (baik BTLB recurrence maupun grup gcalRecurringEventId) menjadi Monster.
+// Mengonversi seluruh seri Event menjadi Monster dan menandai jadwal hasil konversi untuk sinkronisasi.
 function convertEventToMonsterSeries(eventId)
-// Mengonversi Event (tunggal maupun seri berulang) menjadi Monster (atau seri Monster berulang) dengan mempertahankan judul, jam, pola pengulangan, pengingat, dan excludedDates.
+// Mengonversi Event menjadi Monster berulang sambil mempertahankan jadwal dan menandai perubahan kalender.
 function convertEventToMonster(eventId)
-// Menambahkan tanggal pengecualian pada Event berulang lalu membuat salinan Event mandiri tanpa pengulangan di tanggal/jam baru (atau memperbarui 1 instans GCal saja).
+// Mengedit satu Event atau occurrence dan menandai item lokal hasil edit untuk push Calendar.
 function applyEventEditSingleDate(eventId,occDate,newData)
-// Memperbarui seluruh seri Event berulang (BTLB recurrence atau grup gcalRecurringEventId).
+// Memperbarui seri Event berulang dan menandai setiap occurrence lokal untuk push Calendar.
 function applyEventEditSeries(eventId,newData)
-// Menambahkan tanggal pengecualian pada seri Monster berulang lalu membuat 1 Monster mandiri tanpa pengulangan.
+// Mengedit satu occurrence Monster berulang dan menandai Monster baru untuk push Calendar.
 function applyMonsterEditSingleDate(questId,occDate,newData)
-// Memperbarui seluruh instans aktif pada seri Monster berulang.
+// Memperbarui instans aktif seri Monster dan menandai perubahan jadwal untuk push Calendar.
 function applyMonsterEditSeries(questId,newData)
 // Menghapus hanya 1 tanggal kemunculan Event berulang (menambah excludedDates atau menghapus 1 instans GCal & mencatat deletedGcalIds).
 function deleteEventSingleDate(eventId,occDate)
@@ -1477,7 +1480,7 @@ function deleteMonsterSingleDate(questId,occDate)
 function deleteMonsterSeries(seriesId)
 // Memvalidasi tanggal dan jam Event (endDate tidak sebelum date; endTime opsional dan harus setelah startTime jika di hari yang sama).
 function validateEventSchedule(d)
-// Menggeser jadwal Event atau quest/monster ke hari ini atau besok tanpa memotong koin.
+// Menggeser jadwal Event atau quest/monster dan menandai perubahan lokal untuk push Calendar.
 function shiftSchedule(kind,id,targetDay)
 // Menjalankan pencairan Koin Menunggu, evaluasi inflasi, evaluasi bonus menunggu, dan reset Daily saat ganti hari
 function dailyReset()

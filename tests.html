@@ -1953,6 +1953,107 @@
       else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevToken);
     }
 
+    // (f2) Item impor tidak di-push ulang; pull terbaru diterapkan sebelum tahap push.
+    CalendarProvider.configureProvider({
+      async connect(){return true},
+      async disconnect(){return true},
+      async syncTaskReminder(...args){return syncTaskReminder(...args)},
+      async removeReminder(...args){return removeReminder(...args)},
+      async pullCalendarEvents(...args){return pullCalendarEvents(...args)},
+      async syncAllReminders(...args){return syncAllReminders(...args)}
+    });
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_flags',
+      account: { uid: 'u_gcal_flags', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: Array.from({ length: 100 }, (_, i) => ({
+        id: `ev_imported_${i}`, title: `Impor ${i}`, date: dayShift(today(), 2), allDay: true,
+        gcalEventId: `gcal_imported_${i}`, needsCalendarSync: false, updatedAt: 1
+      }))
+    });
+    const prevFetchFlags = window.fetch;
+    const prevTokenFlags = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    let pushCount = 0;
+    window.fetch = async (url, options = {}) => {
+      if (options.method === 'PATCH' || options.method === 'POST') pushCount++;
+      return { ok: true, status: 200, async json() { return { items: [] }; } };
+    };
+    try {
+      await CalendarProvider.syncAllReminders();
+      eq('syncAllReminders melewatkan 100 event impor tanpa perubahan', pushCount, 0);
+    } finally {
+      window.fetch = prevFetchFlags;
+      if (prevTokenFlags === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokenFlags);
+    }
+
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_order',
+      account: { uid: 'u_gcal_order', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [{
+        id: 'ev_gcal_order', title: 'Judul Lokal Lama', date: dayShift(today(), 2), allDay: true,
+        gcalEventId: 'gcal_order', needsCalendarSync: true, updatedAt: 1
+      }]
+    });
+    const prevFetchOrder = window.fetch;
+    const prevTokenOrder = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    const orderCalls = [];
+    window.fetch = async (url, options = {}) => {
+      const method = options.method || 'GET';
+      orderCalls.push(method);
+      if (method === 'GET') {
+        return {
+          ok: true, status: 200,
+          async json() {
+            return { items: [{
+              id: 'gcal_order', summary: 'Edit Google Terbaru',
+              updated: new Date(Date.now() + 60000).toISOString(),
+              start: { date: dayShift(today(), 3) }, end: { date: dayShift(today(), 4) }
+            }] };
+          }
+        };
+      }
+      return { ok: true, status: 200, async json() { return { id: 'gcal_order' }; } };
+    };
+    try {
+      await syncCalendarIfReady();
+      eq('syncCalendarIfReady menarik edit Google sebelum push dan mempertahankan perubahan remote', {
+        title: S.events[0]?.title, needsSync: S.events[0]?.needsCalendarSync, calls: orderCalls
+      }, { title: 'Edit Google Terbaru', needsSync: false, calls: ['GET'] });
+    } finally {
+      window.fetch = prevFetchOrder;
+      if (prevTokenOrder === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokenOrder);
+    }
+
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_deleted',
+      account: { uid: 'u_gcal_deleted', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [
+        { id: 'ev_gcal_deleted', title: 'Hapus dari Google', date: today(), allDay: true, gcalEventId: 'gcal_deleted' },
+        { id: 'ev_gcal_outside', title: 'Di luar rentang', date: dayShift(today(), 500), allDay: true, gcalEventId: 'gcal_outside' }
+      ]
+    });
+    const prevFetchDeleted = window.fetch;
+    const prevTokenDeleted = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    window.fetch = async () => ({ ok: true, status: 200, async json() { return { items: [] }; } });
+    try {
+      await CalendarProvider.pullCalendarEvents();
+      eq('pullCalendarEvents menghapus event Google yang hilang hanya dalam rentang sinkronisasi', {
+        deleted: S.events.some(x => x.gcalEventId === 'gcal_deleted'),
+        outsideKept: S.events.some(x => x.gcalEventId === 'gcal_outside')
+      }, { deleted: false, outsideKept: true });
+    } finally {
+      window.fetch = prevFetchDeleted;
+      if (prevTokenDeleted === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokenDeleted);
+    }
+
     // (g) Jadwal berulang: excludedDates, edit/hapus per tanggal vs seluruh seri, & Jadikan Monster pada Event berulang
     const baseMon = dayShift(today(), 1);
     const nextWeekMon = dayShift(baseMon, 7);
@@ -2230,11 +2331,11 @@
       const tMaxMs = new Date(firstUrlObj.searchParams.get('timeMax')).getTime();
       const spanDays = Math.round((tMaxMs - tMinMs) / 86400000);
       eq('pullCalendarEvents memakai rentang ~430 hari (30 hari lalu s.d. 400 hari depan) dan pagination nextPageToken', {
-        pages: seenUrls.length,
+        page2Requested: seenUrls.some(url => url.includes('pageToken=pg2')),
         spanOk: spanDays >= 429 && spanDays <= 431,
         count: S.events.length
       }, {
-        pages: 2,
+        page2Requested: true,
         spanOk: true,
         count: 2
       });

@@ -260,6 +260,9 @@ function fsSubmit(e){
       recurrence:rec,
       excludedDates:existingEv&&Array.isArray(existingEv.excludedDates)?[...existingEv.excludedDates]:[],
       gcalEventId:null,
+      needsCalendarSync:true,
+      updatedAt:Date.now(),
+      gcalUpdatedAt:existingEv?.gcalUpdatedAt||null,
       notifiedAt:null,
       createdAt:Date.now()
     };
@@ -379,6 +382,9 @@ function fsSubmit(e){
   syncTodayLog();
   if(t.type!=='daily'&&t.status!=='belum')t.isLocked=true;
   if(t.type==='monster'&&t.recurrence&&t.recurrence.freq!=='none')syncRecurringMonsters();
+  if(typeof hasSyncableSchedule==='function'&&hasSyncableSchedule(t)&&typeof markCalendarItemChanged==='function'){
+    markCalendarItemChanged(t);
+  }
   if(t.type!=='daily'&&t.status!=='selesai'&&t.done!==true){
     t.notifiedAt=null;
     const hasRem=(t.type==='monster'&&t.scheduledDate&&t.reminderMinutes!=null)||Boolean(t.deadline);
