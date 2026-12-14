@@ -338,8 +338,12 @@ function fix(raw){
       const reminderMinutes=normRemMin(q.reminderMinutes);
       const notifiedAt=num(q.notifiedAt)&&q.notifiedAt>0?Math.round(q.notifiedAt):null;
       const recurrence=normRecurrence(q.recurrence);
+      const rawSeriesId=typeof q.seriesId==='string'&&q.seriesId.trim()?q.seriesId.trim().slice(0,80):'';
+      const gcalRecurringEventId=typeof q.gcalRecurringEventId==='string'&&q.gcalRecurringEventId.trim()?q.gcalRecurringEventId.trim().slice(0,256):'';
+      const seriesId=recurrence.seriesId||rawSeriesId||(gcalRecurringEventId?'gcal-'+gcalRecurringEventId:'');
+      if(seriesId&&!recurrence.seriesId)recurrence.seriesId=seriesId;
       const excludedDates=normExcludedDates(q.excludedDates);
-      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,excludedDates};
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,seriesId,gcalRecurringEventId,excludedDates};
     }
 
     const canBonus=type==='mini'||type==='bos';
@@ -400,7 +404,7 @@ function fix(raw){
     delete cleanQ.chapterId;
     delete cleanQ.relikId;
     delete cleanQ.relicId;
-    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence;delete cleanQ.excludedDates}
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence;delete cleanQ.seriesId;delete cleanQ.gcalRecurringEventId;delete cleanQ.excludedDates}
     if(type==='daily')delete cleanQ.deadline;
     delete cleanQ.difficulty;
     delete cleanQ.minutes;

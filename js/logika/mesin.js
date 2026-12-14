@@ -1155,7 +1155,7 @@ function convertEventToMonsterSeries(eventId){
       done:false,paid:false,isLocked:false,aturanLama:false,items:[],
       scheduledDate:s.date,scheduledTime:s.allDay?'':(s.startTime||''),
       reminderMinutes:s.reminderMinutes!=null?s.reminderMinutes:null,
-      gcalEventId:s.gcalEventId||null,notifiedAt:null,
+      gcalEventId:s.gcalEventId||null,gcalRecurringEventId:s.gcalRecurringEventId||'',seriesId:sid,notifiedAt:null,
       needsCalendarSync:true,updatedAt:Date.now(),gcalUpdatedAt:s.gcalUpdatedAt||null,
       recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:sid},
       excludedDates:Array.isArray(s.excludedDates)?[...s.excludedDates]:[]
@@ -1201,7 +1201,7 @@ function convertEventToMonster(eventId){
     done:false,paid:false,isLocked:false,aturanLama:false,items:[],
     scheduledDate:firstDate,scheduledTime:ev.allDay?'':(ev.startTime||''),
     reminderMinutes:ev.reminderMinutes!=null?ev.reminderMinutes:null,
-    gcalEventId:ev.gcalEventId||null,notifiedAt:null,
+    gcalEventId:ev.gcalEventId||null,gcalRecurringEventId:ev.gcalRecurringEventId||'',seriesId:rec.seriesId||'',notifiedAt:null,
     needsCalendarSync:true,updatedAt:Date.now(),gcalUpdatedAt:ev.gcalUpdatedAt||null,
     recurrence:rec,excludedDates
   };
@@ -1213,6 +1213,137 @@ function convertEventToMonster(eventId){
   if(typeof scheduleItemReminder==='function')scheduleItemReminder(mon);
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(mon,'sync');
   return mon;
+}
+// Mengembalikan semua Monster dalam S.quests yang tergabung dalam seri yang sama.
+function getMonsterSeriesSiblings(q){
+  if(!q||q.type!=='monster')return[];
+  const recId=q.gcalRecurringEventId||'';
+  const sid=q.seriesId||q.recurrence?.seriesId||'';
+  if(!recId&&!sid)return[q];
+  return(S.quests||[]).filter(x=>{
+    if(!x||x.type!=='monster')return false;
+    if(recId&&(x.gcalRecurringEventId===recId||x.seriesId==='gcal-'+recId||x.recurrence?.seriesId==='gcal-'+recId))return true;
+    if(sid&&(x.seriesId===sid||x.recurrence?.seriesId===sid))return true;
+    return false;
+  });
+}
+// Memeriksa apakah Monster merupakan bagian dari seri berulang.
+function isMonsterRecurringSeries(q){
+  if(!q||q.type!=='monster')return false;
+  if(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none')return true;
+  if((q.seriesId||q.recurrence?.seriesId||q.gcalRecurringEventId)&&getMonsterSeriesSiblings(q).length>1)return true;
+  return false;
+}
+// Membentuk objek Event baru dari Monster terjadwal.
+function buildEventFromMonster(q,occDate,overrideRec){
+  const date=occDate||q.scheduledDate||today();
+  const startTime=q.scheduledTime||'';
+  const allDay=!startTime;
+  let endTime='';
+  if(!allDay){
+    const[sh,sm]=startTime.split(':').map(Number);
+    const dur=Number(q.menit!==undefined?q.menit:q.minutes)||25;
+    const total=sh*60+sm+dur;
+    if(total<1440){
+      endTime=`${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+    }
+  }
+  const rec=overrideRec||{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''};
+  return{
+    id:uid(),
+    title:String(q.title||'Event').slice(0,120),
+    date,
+    endDate:'',
+    allDay,
+    startTime,
+    endTime,
+    note:String(q.note||'').trim().slice(0,500),
+    reminderMinutes:q.reminderMinutes!==undefined?q.reminderMinutes:null,
+    recurrence:rec,
+    seriesId:rec.seriesId||'',
+    excludedDates:Array.isArray(q.excludedDates)?[...new Set(q.excludedDates)].sort():[],
+    gcalEventId:q.gcalEventId||null,
+    gcalRecurringEventId:q.gcalRecurringEventId||'',
+    needsCalendarSync:true,
+    updatedAt:Date.now(),
+    gcalUpdatedAt:q.gcalUpdatedAt||null,
+    notifiedAt:null,
+    createdAt:Date.now()
+  };
+}
+// Mengonversi hanya 1 instans Monster menjadi Event tunggal di S.events dan menghapus Monster tersebut dari S.quests.
+function convertMonsterToEventSingle(questId,occDate){
+  const q=Q(questId);
+  if(!q||q.type!=='monster'||isProtectedMonster(q))return null;
+  const targetDate=occDate||q.scheduledDate||today();
+  const isRec=isMonsterRecurringSeries(q);
+  const siblings=isRec?getMonsterSeriesSiblings(q):[q];
+  const ev=buildEventFromMonster(q,targetDate,{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''});
+  ev.excludedDates=[];
+  if(isRec&&q.recurrence?.freq&&q.recurrence.freq!=='none'){
+    ev.gcalEventId=null;
+    ev.gcalRecurringEventId='';
+  }
+  if(isRec){
+    siblings.forEach(x=>{
+      if(x.id!==q.id){
+        x.excludedDates=[...new Set([...(Array.isArray(x.excludedDates)?x.excludedDates:[]),targetDate])].sort();
+      }
+    });
+  }
+  if(typeof cancelItemReminder==='function')cancelItemReminder(q.id);
+  const ancestors=leluhur(q);
+  S.quests=S.quests.filter(x=>x.id!==q.id);
+  ancestors.forEach(p=>{upd(p);if(p.type==='bos')payBosDiv(p)});
+  if(typeof syncAll==='function'&&ancestors.length)syncAll(ancestors[0]);
+  if(!Array.isArray(S.events))S.events=[];
+  S.events.push(ev);
+  save();
+  if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'sync');
+  return ev;
+}
+// Mengonversi seluruh instans Monster yang belum selesai/dicicil dalam satu seri menjadi Event di S.events.
+function convertMonsterToEventSeries(questId){
+  const q=Q(questId);
+  if(!q||q.type!=='monster')return null;
+  const siblings=getMonsterSeriesSiblings(q);
+  const convertible=siblings.filter(x=>!isProtectedMonster(x));
+  if(!convertible.length)return null;
+  const isBtlbRec=Boolean(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none');
+  const affectedParents=new Set();
+  const created=[];
+  if(!Array.isArray(S.events))S.events=[];
+  if(isBtlbRec){
+    const sorted=convertible.slice().sort((a,b)=>(a.scheduledDate||'').localeCompare(b.scheduledDate||''));
+    const base=sorted[0];
+    const sid=q.recurrence.seriesId||q.seriesId||q.id;
+    const mergedEx=[...new Set(siblings.flatMap(x=>Array.isArray(x.excludedDates)?x.excludedDates:[]))].sort();
+    const ev=buildEventFromMonster(base,base.scheduledDate,{...q.recurrence,seriesId:sid});
+    ev.excludedDates=mergedEx;
+    S.events.push(ev);
+    created.push(ev);
+  }else{
+    convertible.forEach(m=>{
+      const sid=m.seriesId||m.recurrence?.seriesId||(m.gcalRecurringEventId?'gcal-'+m.gcalRecurringEventId:'');
+      const ev=buildEventFromMonster(m,m.scheduledDate,{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:sid});
+      S.events.push(ev);
+      created.push(ev);
+    });
+  }
+  const removeIds=new Set(convertible.map(x=>x.id));
+  convertible.forEach(m=>{
+    if(typeof cancelItemReminder==='function')cancelItemReminder(m.id);
+    leluhur(m).forEach(p=>affectedParents.add(p));
+  });
+  S.quests=S.quests.filter(x=>!removeIds.has(x.id));
+  affectedParents.forEach(p=>{upd(p);if(p.type==='bos')payBosDiv(p)});
+  save();
+  created.forEach(ev=>{
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'sync');
+  });
+  return created[0]||null;
 }
 // Mengedit satu Event atau occurrence dan menandai item lokal hasil edit untuk push Calendar.
 function applyEventEditSingleDate(eventId,occDate,newData){

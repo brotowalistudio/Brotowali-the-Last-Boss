@@ -1814,7 +1814,7 @@
         { id: 'list_today', type: 'monster', title: 'Monster Hari Ini', status: 'belum', seriesId: 'serial', scheduledDate: today() },
         { id: 'list_future', type: 'monster', title: 'Monster Mendatang', status: 'belum', seriesId: 'serial', scheduledDate: dayShift(today(), 2) },
         { id: 'list_past', type: 'monster', title: 'Monster Lampau', status: 'belum', seriesId: 'serial', scheduledDate: dayShift(today(), -2) },
-        { id: 'list_regular', type: 'monster', title: 'Monster Tunggal', status: 'belum', seriesId: '', scheduledDate: dayShift(today(), 2) },
+        { id: 'list_regular', type: 'monster', title: 'Monster Tunggal', status: 'belum', seriesId: '', scheduledDate: '' },
         { id: 'list_bos', type: 'bos', title: 'Bos Daftar', status: 'belum' },
         { id: 'list_mini', type: 'mini', title: 'Mini Daftar', status: 'belum', parentId: 'list_bos' },
         { id: 'child_today', type: 'monster', title: 'Anak Hari Ini', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: today() },
@@ -2487,6 +2487,95 @@
       if (prevTokPage === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
       else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokPage);
     }
+
+    // (j) Saring Monster mandiri di vQList() & konversi balik Jadikan Event (tunggal & seri)
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_mon_ev',
+      account: { uid: 'u_mon_ev', isPremium: true },
+      events: [],
+      quests: [
+        { id: 'm_no_date', type: 'monster', title: 'Monster Tanpa Tanggal', status: 'belum', menit: 25, kesulitan: 'easy' },
+        { id: 'm_today', type: 'monster', title: 'Monster Hari Ini', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '14:00' },
+        { id: 'm_tmrw', type: 'monster', title: 'Monster Besok', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: dayShift(today(), 1), scheduledTime: '14:00' },
+        { id: 'm_week', type: 'monster', title: 'Monster Minggu Depan', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: dayShift(today(), 7), scheduledTime: '14:00' },
+        { id: 'm_past', type: 'monster', title: 'Monster Kemarin', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: dayShift(today(), -1), scheduledTime: '14:00' }
+      ]
+    });
+    filter = 'all';
+    qSearch = '';
+    const qListHtml = vQList();
+    eq('vQList menampilkan Monster tanpa tanggal & hari ini, serta menyembunyikan Monster tanggal besok/minggu depan/kemarin', {
+      hasNoDate: qListHtml.includes('Monster Tanpa Tanggal'),
+      hasToday: qListHtml.includes('Monster Hari Ini'),
+      hasTmrw: qListHtml.includes('Monster Besok'),
+      hasWeek: qListHtml.includes('Monster Minggu Depan'),
+      hasPast: qListHtml.includes('Monster Kemarin')
+    }, {
+      hasNoDate: true,
+      hasToday: true,
+      hasTmrw: false,
+      hasWeek: false,
+      hasPast: false
+    });
+
+    // Jadikan Event pada Monster tunggal
+    const singleEv = convertMonsterToEventSingle('m_today', today());
+    eq('convertMonsterToEventSingle mengonversi Monster tunggal menjadi Event dan menghapusnya dari S.quests', {
+      evTitle: singleEv?.title,
+      evDate: singleEv?.date,
+      evStart: singleEv?.startTime,
+      evEnd: singleEv?.endTime,
+      needsSync: singleEv?.needsCalendarSync,
+      monGone: !Q('m_today'),
+      inEvents: S.events.some(x => x.id === singleEv?.id)
+    }, {
+      evTitle: 'Monster Hari Ini',
+      evDate: today(),
+      evStart: '14:00',
+      evEnd: '14:25',
+      needsSync: true,
+      monGone: true,
+      inEvents: true
+    });
+
+    // Jadikan Event pada Monster berulang (Hanya tanggal ini vs Semua jadwal beruntun tanpa menghapus Monster selesai/dicicil)
+    const d1 = dayShift(today(), 1), d2 = dayShift(today(), 8), d3 = dayShift(today(), 15);
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_mon_rec',
+      account: { uid: 'u_mon_rec', isPremium: true },
+      events: [],
+      quests: [
+        { id: 'mr_done', type: 'monster', title: 'Rutin Lari', status: 'selesai', done: true, paid: true, isLocked: true, menit: 30, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
+        { id: 'mr_1', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d1, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
+        { id: 'mr_2', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d2, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
+        { id: 'mr_3', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d3, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } }
+      ]
+    });
+    const oneEv = convertMonsterToEventSingle('mr_1', d1);
+    eq('Jadikan Event "Hanya tanggal ini" pada Monster berulang hanya memindahkan 1 tanggal ke Event', {
+      mr1Gone: !Q('mr_1'),
+      mr2Still: Boolean(Q('mr_2')),
+      evDate: oneEv?.date
+    }, {
+      mr1Gone: true,
+      mr2Still: true,
+      evDate: d1
+    });
+
+    convertMonsterToEventSeries('mr_2');
+    eq('Jadikan Event "Semua jadwal beruntun" memindahkan semua Monster belum selesai ke Event tanpa menghapus Monster selesai', {
+      doneKept: Boolean(Q('mr_done')),
+      mr2Gone: !Q('mr_2'),
+      mr3Gone: !Q('mr_3'),
+      evCount: S.events.filter(x => x.title === 'Rutin Lari').length
+    }, {
+      doneKept: true,
+      mr2Gone: true,
+      mr3Gone: true,
+      evCount: 3
+    });
   }
 
   render();

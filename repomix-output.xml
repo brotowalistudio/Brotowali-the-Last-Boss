@@ -1470,6 +1470,16 @@ function convertEventToMonsterSingle(eventId,occDate)
 function convertEventToMonsterSeries(eventId)
 // Mengonversi Event menjadi Monster berulang sambil mempertahankan jadwal dan menandai perubahan kalender.
 function convertEventToMonster(eventId)
+// Mengembalikan semua Monster dalam S.quests yang tergabung dalam seri yang sama.
+function getMonsterSeriesSiblings(q)
+// Memeriksa apakah Monster merupakan bagian dari seri berulang.
+function isMonsterRecurringSeries(q)
+// Membentuk objek Event baru dari Monster terjadwal.
+function buildEventFromMonster(q,occDate,overrideRec)
+// Mengonversi hanya 1 instans Monster menjadi Event tunggal di S.events dan menghapus Monster tersebut dari S.quests.
+function convertMonsterToEventSingle(questId,occDate)
+// Mengonversi seluruh instans Monster yang belum selesai/dicicil dalam satu seri menjadi Event di S.events.
+function convertMonsterToEventSeries(questId)
 // Mengedit satu Event atau occurrence dan menandai item lokal hasil edit untuk push Calendar.
 function applyEventEditSingleDate(eventId,occDate,newData)
 // Memperbarui seri Event berulang dan menandai setiap occurrence lokal untuk push Calendar.

@@ -433,7 +433,15 @@ function openMonsterStartModal(q){
 }
 // Menyaring Monster berulang agar daftar Quest hanya menampilkan instans hari ini.
 function isQuestListItemVisible(item){
-  return !(item?.type==='monster'&&Boolean(item.seriesId)&&item.scheduledDate!==today());
+  if(!item||item.type!=='monster')return true;
+  if(item.status==='selesai'||item.done===true)return true;
+  const todayStr=today();
+  if(!item.parentId){
+    return !item.scheduledDate||item.scheduledDate===todayStr;
+  }
+  const isRec=Boolean(item.seriesId||item.gcalRecurringEventId||(item.recurrence&&item.recurrence.freq&&item.recurrence.freq!=='none'));
+  if(isRec&&item.scheduledDate&&item.scheduledDate!==todayStr)return false;
+  return true;
 }
 
 // Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
@@ -553,7 +561,7 @@ function vCalendar(){
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
     const act=it.kind==='event'
       ?`<span class="bar2" style="gap:6px"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button><button type="button" class="b s" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></span>`
-      :`<span class="bar2" style="gap:6px"><button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${it.kind==='monster'?`<button type="button" class="b s" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</span>`;
+      :`<span class="bar2" style="gap:6px">${it.kind==='monster'&&!it.done?`<button type="button" class="b s" data-a="montoev" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_mon_to_ev')}</button>`:''}<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${it.kind==='monster'?`<button type="button" class="b s" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</span>`;
     const shiftBtns=it.overdue?`<div class="bar2"><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button></div>`:'';
     return `<div class="cal-item">
       <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span>${act}</div>

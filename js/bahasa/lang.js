@@ -609,6 +609,10 @@ ev_delq::Hapus Event ini?::Delete this Event?
 ev_deleted::Event dihapus.::Event deleted.
 cal_ev_to_mon::Jadikan Monster::Make Monster
 cal_ev_converted::Event diubah menjadi Monster.::Event converted to Monster.
+cal_mon_to_ev::Jadikan Event::Make Event
+cal_mon_converted::Monster diubah menjadi Event.::Monster converted to Event.
+rec_ev_title::Jadikan Event::Make Event
+rec_ev_msg::Monster ini bagian dari rangkaian berulang. Ubah hanya tanggal ini atau semua jadwal beruntun menjadi Event?::This Monster is part of a recurring series. Convert only this date or all recurring schedules to Event?
 rec_edit_title::Ubah Jadwal Berulang::Edit Recurring Schedule
 rec_edit_msg::Terapkan perubahan ini untuk tanggal ini saja atau semua jadwal beruntun?::Apply these changes to this date only or all recurring schedules?
 rec_del_title::Hapus Jadwal Berulang::Delete Recurring Schedule
