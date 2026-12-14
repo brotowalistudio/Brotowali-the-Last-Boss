@@ -1522,6 +1522,44 @@ function delQuest(id) {
   }
   if (q.type === 'daily') syncTodayLog();
 }
+// Mempertahankan Monster yang sudah selesai/dicicil saat subtree wadah dihapus.
+function isProtectedMonster(q){
+  return Boolean(q&&q.type==='monster'&&(
+    q.status==='selesai'||Boolean(q.doneAt)||q.done===true||q.paid===true||q.isLocked===true||
+    (q.statusSesi&&q.statusSesi!=='idle')||(q.akumulasiDetik||0)>0
+  ));
+}
+// Menghapus satu wadah saja dan melepas semua anak langsungnya menjadi quest mandiri.
+function deleteContainerOnly(id){
+  const q=Q(id);
+  if(!q||!['bos','mini','elite'].includes(q.type))return false;
+  const childIds=anakDari(q.id).map(child=>child.id);
+  delQuest(q);
+  childIds.forEach(childId=>{const child=Q(childId);if(child)child.parentId=''});
+  return true;
+}
+// Menghapus wadah beserta subtree-nya, mempertahankan Monster terlindungi sebagai quest mandiri.
+function deleteContainerAndChildren(id){
+  const root=Q(id);
+  if(!root||!['bos','mini','elite'].includes(root.type))return false;
+  const descendants=[],visited=new Set([root.id]);
+  const collect=(parentId,depth)=>{
+    anakDari(parentId).forEach(child=>{
+      if(!child||visited.has(child.id))return;
+      visited.add(child.id);
+      descendants.push({quest:child,depth});
+      collect(child.id,depth+1);
+    });
+  };
+  collect(root.id,1);
+  const protectedMonsters=descendants.filter(entry=>isProtectedMonster(entry.quest));
+  protectedMonsters.forEach(({quest})=>{quest.parentId=''});
+  descendants.filter(entry=>!isProtectedMonster(entry.quest))
+    .sort((a,b)=>b.depth-a.depth)
+    .forEach(({quest})=>delQuest(quest));
+  delQuest(root);
+  return true;
+}
 function commit(){save();render();askNext()}
 // Mengecek apakah modal form sedang terbuka atau fokus pengguna berada di elemen input/select/textarea.
 function isModalOrInputActive(){

@@ -29,6 +29,11 @@ function showAccountConflict(result){
   $('#dlg').innerHTML=`<h2>${tx('acc_conflict_title')}</h2><p class="cm">${tx('acc_conflict_message')}</p><div class="acts"><button type="button" class="b" data-a="account-conflict-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="account-resolve" data-mode="merge">${tx('acc_merge')}</button><button type="button" class="b p" data-a="account-resolve" data-mode="replace">${tx('acc_replace')}</button></div>`;
   showD();
 }
+// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
+function containerDeleteChoicesMarkup(q){
+  const typeLabel=tx(q.type==='bos'?'tp_bos':q.type==='mini'?'tp_mini':'q_container_elite');
+  return `<h2>${tx('q_delete_container_title')}</h2><p class="cm">${tx('q_delete_container_message')}</p><div class="acts"><button type="button" class="b" data-a="delete-container-only" data-q="${esc(q.id)}">${tx('q_delete_container_only',esc(typeLabel))}</button><button type="button" class="b p" data-a="delete-container-all" data-q="${esc(q.id)}">${tx('q_delete_container_all')}</button></div>`;
+}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const d=b.dataset, q=Q(d.q);
@@ -206,7 +211,28 @@ document.addEventListener('click',e=>{
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q,null,d.date)}break;
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
     case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
-    case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});break;
+    case 'delq':
+      if(q&&['bos','mini','elite'].includes(q.type)){
+        $('#dlg').innerHTML=containerDeleteChoicesMarkup(q);
+        showD();
+      }else{
+        askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});
+      }
+      break;
+    case 'delete-container-only':
+      closeD();
+      if(deleteContainerOnly(d.q)){
+        if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));
+        syncTodayLog();commit();
+      }
+      break;
+    case 'delete-container-all':
+      closeD();
+      if(deleteContainerAndChildren(d.q)){
+        if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));
+        syncTodayLog();commit();
+      }
+      break;
     case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;it.coins=it.star?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin;save();render()}}break;
     case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;

@@ -582,6 +582,57 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
+<file path="js/inti/supabase-adapter.js">
+// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
+⋮----
+// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+function normalizePremiumQuote(value)
+⋮----
+// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
+function createClient()
+⋮----
+// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
+function getNativeGooglePlugin()
+⋮----
+// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
+async function initializeNativeGoogle()
+⋮----
+// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
+async function connect()
+⋮----
+// Membaca profil dan snapshot state milik UID dari tabel Supabase.
+async function loadState(uid)
+⋮----
+// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+async function getPremiumQuote(uid)
+⋮----
+// Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
+async function purchaseLifetimePremium(uid)
+⋮----
+// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
+async function connectCalendar()
+⋮----
+// Menyimpan status sinkronisasi Google Calendar pada profil akun.
+async function setCalendarSyncEnabled(uid,enabled)
+⋮----
+// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
+async function syncState(uid,snapshot,profile)
+⋮----
+// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
+async function disconnect()
+⋮----
+// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
+async function restoreSession(session)
+⋮----
+// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
+async function recoverSession()
+⋮----
+// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
+function startRecovery()
+⋮----
+const flushPendingSync=()=>
+</file>
+
 <file path="js/inti/kalender-sync.js">
 // @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
 ⋮----
@@ -681,57 +732,6 @@ syncAllReminders(...args)
 pullCalendarEvents(...args)
 </file>
 
-<file path="js/inti/supabase-adapter.js">
-// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
-⋮----
-// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
-function normalizePremiumQuote(value)
-⋮----
-// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
-function createClient()
-⋮----
-// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
-function getNativeGooglePlugin()
-⋮----
-// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
-async function initializeNativeGoogle()
-⋮----
-// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
-async function connect()
-⋮----
-// Membaca profil dan snapshot state milik UID dari tabel Supabase.
-async function loadState(uid)
-⋮----
-// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
-async function getPremiumQuote(uid)
-⋮----
-// Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
-async function purchaseLifetimePremium(uid)
-⋮----
-// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
-async function connectCalendar()
-⋮----
-// Menyimpan status sinkronisasi Google Calendar pada profil akun.
-async function setCalendarSyncEnabled(uid,enabled)
-⋮----
-// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-async function syncState(uid,snapshot,profile)
-⋮----
-// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
-async function disconnect()
-⋮----
-// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
-async function restoreSession(session)
-⋮----
-// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
-async function recoverSession()
-⋮----
-// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
-function startRecovery()
-⋮----
-const flushPendingSync=()=>
-</file>
-
 <file path="js/inti/akun.js">
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 ⋮----
@@ -791,23 +791,6 @@ getActiveAccount:()=>
 ⋮----
 // Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
 function isCalendarPremium()
-</file>
-
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
-⋮----
-// Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
 <file path="js/data/penyimpanan.js">
@@ -888,6 +871,23 @@ function trackAdded(id)
 // Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
 async function onPhotoFile(input)
 function detachPhoto(slot,id)
+</file>
+
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
+⋮----
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
 <file path="js/inti/konfig.js">
@@ -1081,6 +1081,9 @@ function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (stati
 const currentNavId=()=>
 // Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
 function openMonsterStartModal(q)
+// Menyaring Monster berulang agar daftar Quest hanya menampilkan instans hari ini.
+function isQuestListItemVisible(item)
+⋮----
 // Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
 function vQList()
 ⋮----
@@ -1280,6 +1283,11 @@ if ('serviceWorker' in navigator &&
 </script>
 </body>
 </html>
+</file>
+
+<file path="js/bahasa/lang.js">
+// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
+/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 </file>
 
 <file path="js/logika/mesin.js">
@@ -1493,6 +1501,15 @@ S.lastDaily=today();homeDailyDay='today';save();return true} // rekaman hari ini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
 // Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
 function delQuest(id)
+// Mempertahankan Monster yang sudah selesai/dicicil saat subtree wadah dihapus.
+function isProtectedMonster(q)
+// Menghapus satu wadah saja dan melepas semua anak langsungnya menjadi quest mandiri.
+function deleteContainerOnly(id)
+// Menghapus wadah beserta subtree-nya, mempertahankan Monster terlindungi sebagai quest mandiri.
+function deleteContainerAndChildren(id)
+⋮----
+const collect=(parentId,depth)=>
+⋮----
 function commit()
 // Mengecek apakah modal form sedang terbuka atau fokus pengguna berada di elemen input/select/textarea.
 function isModalOrInputActive()
@@ -1511,11 +1528,6 @@ const bad=v=>
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
 </file>
 
-<file path="js/bahasa/lang.js">
-// @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
-/* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
-</file>
-
 <file path="js/logika/aksi.js">
 // @tugas: Penanganan aksi klik pengguna melalui atribut data-a
 function readBackupFile(file)
@@ -1526,6 +1538,8 @@ reader.onerror=()=>
 async function shareBackupWithWeb(json,filename,nativeError)
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result)
+// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
+function containerDeleteChoicesMarkup(q)
 ⋮----
 case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
 ⋮----

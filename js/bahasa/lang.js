@@ -292,6 +292,11 @@ d_z::Mulai dari nol::Start fresh
 d_zn::Menghapus semua quest, koin, Shop, dan riwayat.::Deletes all quests, coins, Shop, and history.
 d_zb::Hapus semua data::Delete all data
 d_c1::Hapus quest ini beserta checklist-nya?::Delete this quest and its checklist?
+q_delete_container_title::Hapus wadah Quest::Delete Quest container
+q_delete_container_message::Pilih apakah hanya wadah ini atau seluruh bawahannya yang dihapus. Monster yang selesai atau sudah dicicil akan dipertahankan.::Choose whether to delete only this container or all descendants. Completed or partially completed Monsters will be kept.
+q_delete_container_only::Hapus {0} ini saja::Delete only this {0}
+q_delete_container_all::Hapus semua beserta bawahannya::Delete all with descendants
+q_container_elite::Elit::Elite
 d_c2::Hapus semua data? Ini tidak bisa dibatalkan.::Delete all data? This cannot be undone.
 imp_c::Data saat ini akan diganti dengan isi file. Lanjutkan?::Current data will be replaced by the file. Continue?
 imp_mode_t::Pilih Mode Impor::Choose Import Mode

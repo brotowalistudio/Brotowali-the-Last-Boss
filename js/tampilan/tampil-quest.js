@@ -431,6 +431,11 @@ function openMonsterStartModal(q){
   </div>`;
   showD();
 }
+// Menyaring Monster berulang agar daftar Quest hanya menampilkan instans hari ini.
+function isQuestListItemVisible(item){
+  return !(item?.type==='monster'&&Boolean(item.seriesId)&&item.scheduledDate!==today());
+}
+
 // Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
 function vQList(){
   const term=qSearch.trim().toLowerCase(), byId=new Map(S.quests.map(q=>[q.id,q])), hits=new Set();
@@ -443,6 +448,7 @@ function vQList(){
     });
   }
   const list=S.quests.filter(q=>!(q.parentId&&byId.has(q.parentId))
+    &&isQuestListItemVisible(q)
     &&(filter==='all'||q.type===filter)
     &&(!term||hits.has(q.id)));
   const pend=list.filter(q=>q.status!=='selesai'), fini=list.filter(q=>q.status==='selesai');
@@ -459,7 +465,7 @@ function vQList(){
 
 // Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
 function vQuestDetail(q){
-  const kids=anakDari(q.id), [n,t]=prog(q,kids), tt=tautanInfo(q);
+  const allKids=anakDari(q.id), kids=allKids.filter(isQuestListItemVisible), [n,t]=prog(q,allKids), tt=tautanInfo(q);
   const estMiniBonus=q.type==='mini'&&!q.bonusState&&!q.bonusSnapshotPaid?hitungBonusMini(q):0;
   const bnsPending=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
   const bnsCek=bnsPending?cekBonusWadah(q):null;

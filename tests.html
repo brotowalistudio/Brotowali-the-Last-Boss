@@ -46,6 +46,7 @@
 <script src="js/inti/capacitor-plugins.js"></script>
 <script>
   let nTagF = 'all';
+  let qSearch = '', doneOpen = null, doneAuto = true, questLim = 25, doneLim = 25;
   let petProudCount = 0;
   let fokusTutupCount = 0;
   function cleanPhotoIds(a) { return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : []; }
@@ -53,12 +54,16 @@
   function tutupLayarFokus() { fokusTutupCount++; }
   function render() {}
   function askNext() {}
+  function showD() {}
   function askConfirm(message, fn) { fn(); }
   function applyTheme() {}
   function hasData() { return false; }
+  function photoView() { return ''; }
 </script>
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-shop.js"></script>
+<script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/logika/aksi.js"></script>
 <script>
 (async() => {
   const daftar = [];
@@ -1802,7 +1807,132 @@
     const pq = premiumQuoteInfo();
     eq('premiumQuoteInfo menghitung diskon Win Streak user', pq.discountPct > 0, true);
 
-    // 7. Tahap 3: Notifikasi Multi-Lapis & Sinkronisasi Google Calendar
+    // 7. Visibilitas Monster berulang dan penghapusan wadah Quest
+    S = fix({
+      ...DEF(),
+      quests: [
+        { id: 'list_today', type: 'monster', title: 'Monster Hari Ini', status: 'belum', seriesId: 'serial', scheduledDate: today() },
+        { id: 'list_future', type: 'monster', title: 'Monster Mendatang', status: 'belum', seriesId: 'serial', scheduledDate: dayShift(today(), 2) },
+        { id: 'list_past', type: 'monster', title: 'Monster Lampau', status: 'belum', seriesId: 'serial', scheduledDate: dayShift(today(), -2) },
+        { id: 'list_regular', type: 'monster', title: 'Monster Tunggal', status: 'belum', seriesId: '', scheduledDate: dayShift(today(), 2) },
+        { id: 'list_bos', type: 'bos', title: 'Bos Daftar', status: 'belum' },
+        { id: 'list_mini', type: 'mini', title: 'Mini Daftar', status: 'belum', parentId: 'list_bos' },
+        { id: 'child_today', type: 'monster', title: 'Anak Hari Ini', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: today() },
+        { id: 'child_future', type: 'monster', title: 'Anak Mendatang', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: dayShift(today(), 2) },
+        { id: 'child_past', type: 'monster', title: 'Anak Lampau', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: dayShift(today(), -2) },
+        { id: 'child_regular', type: 'monster', title: 'Anak Tunggal', status: 'belum', parentId: 'list_mini', seriesId: '', scheduledDate: dayShift(today(), 2) }
+      ]
+    });
+    const prevVCard = vCard, prevQuestSearch = qSearch, prevQuestFilter = filter;
+    const prevQuestLim = questLim, prevDoneLim = doneLim, prevDoneOpen = doneOpen;
+    vCard = quest => `<i data-test-quest="${quest.id}">${quest.id}</i>`;
+    qSearch = '';
+    filter = 'all';
+    questLim = 100;
+    doneLim = 100;
+    doneOpen = true;
+    try {
+      const topListHtml = vQList();
+      const detailHtml = vQuestDetail(Q('list_mini'));
+      const futureDate = dayShift(today(), 2);
+      eq('vQList hanya menampilkan Monster berulang hari ini dan tetap menampilkan Monster tunggal', {
+        today: topListHtml.includes('list_today'),
+        future: topListHtml.includes('list_future'),
+        past: topListHtml.includes('list_past'),
+        regular: topListHtml.includes('list_regular')
+      }, { today: true, future: false, past: false, regular: true });
+      eq('vQuestDetail menyaring instans berulang di luar hari ini tanpa mengubah agenda Kalender', {
+        today: detailHtml.includes('child_today'),
+        future: detailHtml.includes('child_future'),
+        past: detailHtml.includes('child_past'),
+        regular: detailHtml.includes('child_regular'),
+        calendarFuture: agendaForDate(futureDate).some(item => item.id === 'child_future')
+      }, { today: true, future: false, past: false, regular: true, calendarFuture: true });
+    } finally {
+      vCard = prevVCard;
+      qSearch = prevQuestSearch;
+      filter = prevQuestFilter;
+      questLim = prevQuestLim;
+      doneLim = prevDoneLim;
+      doneOpen = prevDoneOpen;
+    }
+
+    const containerLabels = [
+      ['bos', 'Hapus Bos ini saja'],
+      ['mini', 'Hapus Mini Bos ini saja'],
+      ['elite', 'Hapus Elit ini saja']
+    ];
+    S = fix({ ...DEF(), quests: containerLabels.map(([type], index) => ({
+      id: `container_${type}`, type, title: `Wadah ${index}`, status: 'belum'
+    })) });
+    const deleteDialog = document.createElement('div');
+    deleteDialog.id = 'dlg';
+    document.body.appendChild(deleteDialog);
+    try {
+      containerLabels.forEach(([type, expectedLabel]) => {
+        const button = document.createElement('button');
+        button.dataset.a = 'delq';
+        button.dataset.q = `container_${type}`;
+        document.body.appendChild(button);
+        button.click();
+        const labels = [...deleteDialog.innerHTML.matchAll(/<button\b[^>]*>(.*?)<\/button>/g)].map(match => match[1]);
+        eq(`Tombol hapus ${type} membuka dua pilihan penghapusan seragam`, labels, [
+          expectedLabel, 'Hapus semua beserta bawahannya'
+        ]);
+        button.remove();
+      });
+    } finally {
+      deleteDialog.remove();
+    }
+
+    S = fix({
+      ...DEF(),
+      quests: [
+        { id: 'delete_bos', type: 'bos', title: 'Bos Target', status: 'belum', gcalEventId: 'gcal_bos' },
+        { id: 'delete_mini', type: 'mini', title: 'Mini Perantara', status: 'belum', parentId: 'delete_bos' },
+        { id: 'delete_elite', type: 'elite', title: 'Elit A', status: 'belum', parentId: 'delete_mini' },
+        { id: 'delete_protected', type: 'monster', title: 'Monster Dicicil', status: 'belum', parentId: 'delete_elite', akumulasiDetik: 45, gcalEventId: 'gcal_protected' },
+        { id: 'delete_pending', type: 'monster', title: 'Monster Belum', status: 'belum', parentId: 'delete_elite', gcalEventId: 'gcal_pending' }
+      ]
+    });
+    const removedReminderIds = [], removedCalendarIds = [];
+    const prevCancelItemReminder = cancelItemReminder, prevSyncItemCalendarSafe = syncItemCalendarSafe;
+    cancelItemReminder = id => { removedReminderIds.push(id); return Promise.resolve(true); };
+    syncItemCalendarSafe = (item, action) => { if (action === 'remove' && item.gcalEventId) removedCalendarIds.push(item.gcalEventId); };
+    try {
+      deleteContainerAndChildren('delete_bos');
+      eq('Hapus semua menghapus wadah/Monster belum selesai dan mempertahankan hanya Monster dicicil sebagai mandiri', {
+        remaining: S.quests.map(quest => quest.id),
+        parentId: Q('delete_protected')?.parentId
+      }, { remaining: ['delete_protected'], parentId: '' });
+      eq('Hapus semua membatalkan notifikasi dan jadwal Google item yang dihapus saja', {
+        reminderIds: removedReminderIds.sort(),
+        calendarIds: removedCalendarIds.sort()
+      }, {
+        reminderIds: ['delete_bos', 'delete_elite', 'delete_mini', 'delete_pending'],
+        calendarIds: ['gcal_bos', 'gcal_pending']
+      });
+    } finally {
+      cancelItemReminder = prevCancelItemReminder;
+      syncItemCalendarSafe = prevSyncItemCalendarSafe;
+    }
+
+    S = fix({
+      ...DEF(),
+      quests: [
+        { id: 'only_bos', type: 'bos', title: 'Bos Saja', status: 'belum' },
+        { id: 'only_mini', type: 'mini', title: 'Mini Dipisah', status: 'belum', parentId: 'only_bos' },
+        { id: 'only_monster', type: 'monster', title: 'Monster Anak', status: 'belum', parentId: 'only_mini' }
+      ]
+    });
+    deleteContainerOnly('only_bos');
+    eq('Hapus wadah saja melepas anak langsung tanpa menghapus subtree anak', {
+      root: Boolean(Q('only_bos')),
+      directParent: Q('only_mini')?.parentId,
+      grandchildParent: Q('only_monster')?.parentId
+    }, { root: false, directParent: '', grandchildParent: 'only_mini' });
+
+    // 8. Tahap 3: Notifikasi Multi-Lapis & Sinkronisasi Google Calendar
     // (a) Blokir notifikasi & sync untuk akun non-Premium
     S = fix({ ...DEF(), ownerUid: 'u_free', account: { uid: 'u_free', isPremium: false } });
     const permFree = await requestReminderPermission();
