@@ -63,6 +63,7 @@ const DEF=()=>{
     ownerUid:null,
     localUpdatedAt:null,
     gcalEvents:[],
+    deletedGcalIds:[],
     account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
     lastBackup:Date.now(),
     labos:null,
@@ -287,6 +288,7 @@ function fix(raw){
     const seriesId=typeof rec.seriesId==='string'&&rec.seriesId.trim()?rec.seriesId.trim().slice(0,80):'';
     return{freq,daysOfWeek,dayOfMonth,until,seriesId};
   };
+  const normExcludedDates=raw=>[...new Set(arr(raw).filter(d=>dk(d)))].sort();
 
   // 3. Sanitasi Quest v2 (5 tipe: bos, mini, elite, monster, daily; field baru & aturan khusus monster)
   o.quests=arr(o.quests).filter(isO).map(q=>{
@@ -336,7 +338,8 @@ function fix(raw){
       const reminderMinutes=normRemMin(q.reminderMinutes);
       const notifiedAt=num(q.notifiedAt)&&q.notifiedAt>0?Math.round(q.notifiedAt):null;
       const recurrence=normRecurrence(q.recurrence);
-      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence};
+      const excludedDates=normExcludedDates(q.excludedDates);
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,excludedDates};
     }
 
     const canBonus=type==='mini'||type==='bos';
@@ -394,7 +397,7 @@ function fix(raw){
     delete cleanQ.chapterId;
     delete cleanQ.relikId;
     delete cleanQ.relicId;
-    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence}
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence;delete cleanQ.excludedDates}
     if(type==='daily')delete cleanQ.deadline;
     delete cleanQ.difficulty;
     delete cleanQ.minutes;
@@ -519,6 +522,11 @@ function fix(raw){
     const rawEndTime=tmOk(ev.endTime)?ev.endTime.trim():'';
     const allDay=ev.allDay===true||(!startTime&&ev.allDay!==false);
     const endTime=allDay||(rawEndTime&&(!endDate||endDate===date)&&(!startTime||rawEndTime<=startTime))?'':rawEndTime;
+    const gcalRecurringEventId=typeof ev.gcalRecurringEventId==='string'&&ev.gcalRecurringEventId.trim()?ev.gcalRecurringEventId.trim().slice(0,256):'';
+    const rec=normRecurrence(ev.recurrence);
+    const rawSeriesId=typeof ev.seriesId==='string'&&ev.seriesId.trim()?ev.seriesId.trim().slice(0,80):'';
+    const seriesId=rec.seriesId||rawSeriesId||(gcalRecurringEventId?'gcal-'+gcalRecurringEventId:'');
+    if(seriesId&&!rec.seriesId)rec.seriesId=seriesId;
     return{
       id:dd(Sev,ev.id),
       title,
@@ -529,11 +537,16 @@ function fix(raw){
       allDay,
       note:sl(ev.note,500),
       reminderMinutes:normRemMin(ev.reminderMinutes),
+      recurrence:rec,
+      seriesId,
+      excludedDates:normExcludedDates(ev.excludedDates),
       gcalEventId:typeof ev.gcalEventId==='string'&&ev.gcalEventId.trim()?ev.gcalEventId.trim().slice(0,256):null,
+      gcalRecurringEventId,
       notifiedAt:num(ev.notifiedAt)&&ev.notifiedAt>0?Math.round(ev.notifiedAt):null,
       createdAt:num(ev.createdAt)&&ev.createdAt>0?Math.min(Math.round(ev.createdAt),Date.now()):Date.now()
     };
   }).filter(Boolean).slice(0,2000);
+  o.deletedGcalIds=[...new Set(arr(o.deletedGcalIds).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,256)))].slice(-2000);
 
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{

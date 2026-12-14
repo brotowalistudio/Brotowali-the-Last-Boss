@@ -299,7 +299,15 @@ function syncAccountNow(){
         reportStorageFailure(error);
         throw error;
       });
-      if(typeof render==='function')render();
+      if(typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'){
+        try{
+          await CalendarProvider.pullCalendarEvents();
+          await CalendarProvider.syncAllReminders();
+        }catch(calErr){
+          console.warn('BTLB Google Calendar sync during account sync failed',calErr);
+        }
+      }
+      if(typeof render==='function')render({background:true});
       return result;
     }finally{
       accountSyncPreparing=false;

@@ -7,7 +7,7 @@ $('#busyDlg').addEventListener('cancel',e=>e.preventDefault());
 const hp=s=>{try{history.pushState(s,'');return true}catch(e){return false}};
 function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-function closeD(){const d=$('#dlg');if(d.open)d.close();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--}
+function closeD(){const d=$('#dlg');if(d.open)d.close();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--;if(typeof pendingBackgroundRender!=='undefined'&&pendingBackgroundRender&&typeof isModalOrInputActive==='function'&&!isModalOrInputActive())render()}
 $('#dlg').addEventListener('close',()=>{abandonNoteEdit();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--});
 $('#phlb').addEventListener('click',e=>{if(e.target.id==='phlb')e.currentTarget.close()});
 window.addEventListener('popstate',()=>{

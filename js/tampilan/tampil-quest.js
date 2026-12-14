@@ -30,7 +30,9 @@ function fsRead(){
     d.allDay=$('#ev_allday')?$('#ev_allday').checked:d.allDay;
     if(!d.allDay){d.startTime=String(v.get('startTime')??d.startTime);d.endTime=String(v.get('endTime')??d.endTime)}
     d.reminderMinutes=String(v.get('reminderMinutes')??d.reminderMinutes);
-    d.note=String(v.get('note')??d.note);return}
+    d.note=String(v.get('note')??d.note);
+    if(v.has('recDom'))d.recDom=String(v.get('recDom')??d.recDom);
+    if(v.has('recUntil'))d.recUntil=String(v.get('recUntil')??d.recUntil);return}
   if(fs.k==='quest'){const v=Object.fromEntries(new FormData(f)),d=fs.d;
     d.title=v.title??d.title;d.note=v.note??d.note;d.steps=v.steps??d.steps;
     if(v.parent!==undefined)d.parent=v.parent;if(v.status!==undefined)d.status=v.status;
@@ -59,7 +61,7 @@ const fsAuto=()=>{const{q,d,isNew}=fs,T=d.type;
   const hasKids=!isNew&&!!q&&(anakDari(q.id).length>0||prog(q)[1]>0);
   return hasSteps||hasKids};
 // Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
-function openQ(q,pre){
+function openQ(q,pre,occDate){
   const isNew=!q;
   const parentObj=isNew&&pre?.parentId?Q(pre.parentId):null;
   const fromParent=Boolean(isNew&&pre?.parentId);
@@ -71,7 +73,7 @@ function openQ(q,pre){
   const chAktif=chapterAktif();
   const initTautan=b.tautan&&b.tautan.jenis&&b.tautan.id?`${b.tautan.jenis}:${b.tautan.id}`:(b.linkedToLabos&&chAktif?`labos:${chAktif.id}`:'');
   const rec=b.recurrence&&typeof b.recurrence==='object'?b.recurrence:{};
-  fsShow({k:'quest',q:q||null,isNew,fromParent,photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
+  fsShow({k:'quest',q:q||null,isNew,fromParent,occDate:occDate||b.scheduledDate||'',photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
     title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',tautan:initTautan,
     minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])],
     deadline:b.deadline||'',scheduledDate:b.scheduledDate||'',scheduledTime:b.scheduledTime||'',
@@ -80,33 +82,30 @@ function openQ(q,pre){
     recDom:rec.dayOfMonth!=null?String(rec.dayOfMonth):'',recUntil:rec.until||'',seriesId:rec.seriesId||''
   }})}
 // Membuka form layar penuh untuk membuat atau mengubah Event Kalender
-function openEv(ev,preDate){
+function openEv(ev,preDate,occDate){
   const isNew=!ev;
-  const b=ev||{id:null,title:'',date:preDate||calSel||today(),endDate:'',allDay:true,startTime:'09:00',endTime:'',reminderMinutes:10,note:''};
-  fsShow({k:'event',id:ev?ev.id:null,isNew,d:{
-    title:b.title||'',date:b.date||today(),endDate:b.endDate||'',allDay:b.allDay!==false,
+  const b=ev||{id:null,title:'',date:preDate||calSel||today(),endDate:'',allDay:true,startTime:'09:00',endTime:'',reminderMinutes:10,note:'',recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''}};
+  const rec=b.recurrence&&typeof b.recurrence==='object'?b.recurrence:{};
+  const activeDate=occDate||b.date||today();
+  fsShow({k:'event',id:ev?ev.id:null,isNew,occDate:activeDate,d:{
+    title:b.title||'',date:activeDate,endDate:b.endDate||'',allDay:b.allDay!==false,
     startTime:b.startTime||'09:00',endTime:b.endTime||'',
-    reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',note:b.note||''
+    reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',note:b.note||'',
+    recFreq:rec.freq||'none',recDays:Array.isArray(rec.daysOfWeek)?[...rec.daysOfWeek]:[],
+    recDom:rec.dayOfMonth!=null?String(rec.dayOfMonth):'',recUntil:rec.until||'',seriesId:rec.seriesId||''
   }});
 }
-// Memvalidasi tanggal dan jam Event (endDate tidak sebelum date; endTime harus setelah startTime jika di hari yang sama).
-function validateEventSchedule(d){
-  const date=String(d?.date||'').trim();
-  const endDate=String(d?.endDate||'').trim();
-  if(endDate&&date&&endDate<date)return{ok:false,key:'ev_end_before_start',focus:'#ev_ed'};
-  if(!d?.allDay){
-    const startTime=String(d?.startTime||'').trim();
-    const endTime=String(d?.endTime||'').trim();
-    if((!endDate||endDate===date)&&endTime&&(!startTime||endTime<=startTime)){
-      return{ok:false,key:'ev_etime_before_start',focus:'#ev_et'};
-    }
-  }
-  return{ok:true};
-}
-// Merender form layar penuh Event Kalender (judul, tanggal, jam/seharian, pengingat, catatan)
+// Merender form layar penuh Event Kalender (judul, tanggal, jam/seharian, pengingat, perulangan, catatan)
 function vFsEvent(){
   const{isNew,d,id}=fs;
   const remOpts=[['','rem_none'],['0','rem_0'],['10','rem_10'],['30','rem_30'],['60','rem_60']];
+  const wdNames=tx('cal_wd').split(',');
+  const recOpts=[['none','qs_rec_none'],['weekly','qs_rec_weekly'],['monthly','qs_rec_monthly']];
+  const recBlock=(typeof isCalendarPremium==='function'&&isCalendarPremium())?`<label>${tx('qs_rec')}</label>
+  <div class="bar2">${recOpts.map(([k,lbl])=>`<button type="button" class="b s${d.recFreq===k?' on':''}" data-a="evrecf" data-k="${k}" aria-pressed="${d.recFreq===k}">${tx(lbl)}</button>`).join('')}</div>
+  ${d.recFreq==='weekly'?`<label>${tx('qs_rec_days')}</label><div class="cal-dow">${wdNames.map((nm,idx)=>{const on=(d.recDays||[]).includes(idx);return`<button type="button" class="b s${on?' on':''}" data-a="evrecdow" data-d="${idx}" aria-pressed="${on}">${esc(nm)}</button>`}).join('')}</div>`:''}
+  ${d.recFreq==='monthly'?`<label for="ev_dom">${tx('qs_rec_dom')}</label><input type="number" id="ev_dom" name="recDom" min="1" max="31" value="${esc(d.recDom||'')}">`:''}
+  ${d.recFreq!=='none'?`<label for="ev_until">${tx('qs_rec_until')}</label><input type="date" id="ev_until" name="recUntil" value="${esc(d.recUntil||'')}">`:''}`:'';
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(isNew?'ev_new':'ev_edit')}</h2></div>
   <label for="ev_t">${tx('ev_title')}</label><input type="text" id="ev_t" name="title" maxlength="120" value="${esc(d.title)}" required>
   <div class="qs-grid2">
@@ -119,8 +118,9 @@ function vFsEvent(){
     <div><label for="ev_et">${tx('ev_etime')}</label><input type="time" id="ev_et" name="endTime" value="${esc(d.endTime)}"></div>
   </div>`}
   <label for="ev_rem">${tx('ev_rem')}</label><select id="ev_rem" name="reminderMinutes">${remOpts.map(([v,k])=>`<option value="${v}" ${d.reminderMinutes===v?'selected':''}>${tx(k)}</option>`).join('')}</select>
+  ${recBlock}
   <label for="ev_n">${tx('ev_note')}</label><textarea id="ev_n" name="note" rows="3" maxlength="500">${esc(d.note)}</textarea>
-  <div class="fsa">${!isNew&&id?`<button type="button" class="b" data-a="delev" data-i="${esc(id)}">${tx('del')}</button>`:''}<button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
+  <div class="fsa">${!isNew&&id?`<button type="button" class="b" data-a="delev" data-i="${esc(id)}" data-d="${esc(fs.occDate||d.date)}">${tx('del')}</button>`:''}<button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
 }
 // Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest(){
@@ -229,8 +229,26 @@ function fsSubmit(e){
     if(!Array.isArray(S.events))S.events=[];
     const rem=d.reminderMinutes!==''&&Number.isInteger(Number(d.reminderMinutes))?Number(d.reminderMinutes):null;
     const endDate=(d.endDate||'').trim();
+    const evId=fs.id||uid();
+    const freq=['weekly','monthly'].includes(d.recFreq)?d.recFreq:'none';
+    const rec={
+      freq,
+      daysOfWeek:freq==='weekly'?[...(d.recDays||[])]:[],
+      dayOfMonth:freq==='monthly'?(Number(d.recDom)||Number(date.slice(8,10))||1):null,
+      until:(d.recUntil||'').trim(),
+      seriesId:freq!=='none'?(d.seriesId||evId):''
+    };
+    const existingEv=fs.id?S.events.find(x=>x.id===fs.id):null;
+    if(existingEv&&typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(existingEv)){
+      window._pendingRecEdit={
+        kind:'event',id:existingEv.id,occDate:fs.occDate||date,
+        data:{title:title.slice(0,120),date,occDate:fs.occDate||date,endDate:endDate&&endDate>=date?endDate:'',allDay:!!d.allDay,startTime:d.allDay?'':(d.startTime||''),endTime:d.allDay?'':(d.endTime||''),note:(d.note||'').trim().slice(0,500),reminderMinutes:rem,recurrence:rec}
+      };
+      $('#dlg').innerHTML=`<h2>${tx('rec_edit_title')}</h2><p class="cm">${tx('rec_edit_msg')}</p><div class="acts"><button type="button" class="b" data-a="recedit-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recedit-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recedit-all">${tx('rec_all_series')}</button></div>`;
+      showD();return null;
+    }
     const payload={
-      id:fs.id||uid(),
+      id:evId,
       title:title.slice(0,120),
       date,
       endDate:endDate&&endDate>=date?endDate:'',
@@ -239,6 +257,8 @@ function fsSubmit(e){
       endTime:d.allDay?'':(d.endTime||''),
       note:(d.note||'').trim().slice(0,500),
       reminderMinutes:rem,
+      recurrence:rec,
+      excludedDates:existingEv&&Array.isArray(existingEv.excludedDates)?[...existingEv.excludedDates]:[],
       gcalEventId:null,
       notifiedAt:null,
       createdAt:Date.now()
@@ -263,6 +283,25 @@ function fsSubmit(e){
     fsClose();toast(tx('ev_saved'));return payload}
   const q=fs.q, isNew=fs.isNew, f=fs.d, title=f.title.trim();
   if(!title){toast(tx('f_need'));$('#fx_t')?.focus();return null}
+  if(!isNew&&q&&q.type==='monster'&&f.type==='monster'&&q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none'){
+    const sd=(f.scheduledDate||'').trim()||q.scheduledDate||'';
+    const st=(f.scheduledTime||'').trim();
+    const rem=f.reminderMinutes!==''&&Number.isInteger(Number(f.reminderMinutes))?Number(f.reminderMinutes):null;
+    const freq=['weekly','monthly'].includes(f.recFreq)?f.recFreq:'none';
+    const rec={
+      freq,
+      daysOfWeek:freq==='weekly'?[...(f.recDays||[])]:[],
+      dayOfMonth:freq==='monthly'?(Number(f.recDom)||Number((sd||today()).slice(8,10))||1):null,
+      until:(f.recUntil||'').trim(),
+      seriesId:freq!=='none'?(f.seriesId||q.recurrence.seriesId||q.id):''
+    };
+    window._pendingRecEdit={
+      kind:'monster',id:q.id,occDate:fs.occDate||q.scheduledDate||sd,
+      data:{title,note:f.note.trim(),scheduledDate:sd,scheduledTime:st,reminderMinutes:rem,deadline:(f.deadline||'').trim(),recurrence:rec}
+    };
+    $('#dlg').innerHTML=`<h2>${tx('rec_edit_title')}</h2><p class="cm">${tx('rec_edit_msg')}</p><div class="acts"><button type="button" class="b" data-a="recedit-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recedit-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recedit-all">${tx('rec_all_series')}</button></div>`;
+    showD();return null;
+  }
   const hasCheckedChild=!isNew&&q&&(q.isLocked===true||prog(q)[0]>0||anakDari(q.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(q.items)&&q.items.some(i=>i.done)));
   if(!isNew&&q&&f.type!==q.type&&hasCheckedChild){f.type=q.type;toast(tx('f_type_locked'));render();return null}
   const kandidatInduk=f.parent?Q(f.parent):null;
@@ -501,8 +540,8 @@ function vCalendar(){
     const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
     const act=it.kind==='event'
-      ?`<button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}">${tx('edit')}</button>`
-      :`<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}">${tx('edit')}</button>`;
+      ?`<span class="bar2" style="gap:6px"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button><button type="button" class="b s" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></span>`
+      :`<span class="bar2" style="gap:6px"><button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${it.kind==='monster'?`<button type="button" class="b s" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</span>`;
     const shiftBtns=it.overdue?`<div class="bar2"><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button></div>`:'';
     return `<div class="cal-item">
       <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span>${act}</div>

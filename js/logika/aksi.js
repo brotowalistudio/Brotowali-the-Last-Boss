@@ -37,22 +37,110 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case 'retrySave':retrySave();break;
     case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();break;
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
-    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render()}break;
+    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
     case 'toprem':{if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;setTab='pref';tab='pengaturan';render();const el=$('#acc-premium-card');if(el){el.scrollIntoView?.({behavior:'smooth',block:'center'});el.classList?.add('acc-hl');setTimeout(()=>el.classList?.remove('acc-hl'),1800)}break}
-    case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();break;
+    case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
     case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
     case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
     case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
     case 'calsel':if(d.d){calSel=d.d;const[y,m]=d.d.split('-').map(Number);if(y&&m){calYr=y;calMo=m-1}render()}break;
     case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;
     case 'newev':openEv(null,calSel);break;
-    case 'edev':{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev)openEv(ev);break}
-    case 'delev':askConfirm(tx('ev_delq'),()=>{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev){if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'remove')}S.events=(S.events||[]).filter(x=>x.id!==d.i);save();fsClose();toast(tx('ev_deleted'))});break;
+    case 'edev':{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev)openEv(ev,null,d.date);break}
+    case 'evrecf':if(fs?.k==='event'){fsRead();fs.d.recFreq=d.k||'none';if(fs.d.recFreq==='weekly'&&!(fs.d.recDays||[]).length){const base=fs.d.date||today();const[by,bm,bd]=base.split('-').map(Number);fs.d.recDays=[new Date(by,bm-1,bd).getDay()]}if(fs.d.recFreq==='monthly'&&!fs.d.recDom){fs.d.recDom=String(Number((fs.d.date||today()).slice(8,10))||1)}render()}break;
+    case 'evrecdow':if(fs?.k==='event'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(!Array.isArray(fs.d.recDays))fs.d.recDays=[];if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
+    case 'caldel':{
+      if(d.k==='event'){
+        const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
+        if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
+          window._pendingRecDel={kind:'event',id:ev.id,occDate:d.d||ev.date,fromFs:false};
+          $('#dlg').innerHTML=`<h2>${tx('rec_del_title')}</h2><p class="cm">${tx('rec_del_msg')}</p><div class="acts"><button type="button" class="b" data-a="recdel-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recdel-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recdel-all">${tx('rec_all_series')}</button></div>`;
+          showD();
+        }else{
+          askConfirm(tx('ev_delq'),()=>{deleteEventSeries(ev.id);toast(tx('ev_deleted'));render()});
+        }
+      }else if(d.k==='monster'){
+        const qm=Q(d.i);if(!qm)break;
+        if(qm.recurrence&&qm.recurrence.freq&&qm.recurrence.freq!=='none'){
+          window._pendingRecDel={kind:'monster',id:qm.id,occDate:d.d||qm.scheduledDate,seriesId:qm.recurrence.seriesId||'',fromFs:false};
+          $('#dlg').innerHTML=`<h2>${tx('rec_del_title')}</h2><p class="cm">${tx('rec_del_msg')}</p><div class="acts"><button type="button" class="b" data-a="recdel-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recdel-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recdel-all">${tx('rec_all_series')}</button></div>`;
+          showD();
+        }else{
+          askConfirm(tx('d_c1'),()=>{delQuest(qm.id);syncTodayLog();commit()});
+        }
+      }
+      break;
+    }
+    case 'delev':{
+      const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
+      if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
+        window._pendingRecDel={kind:'event',id:ev.id,occDate:d.d||fs?.occDate||ev.date,fromFs:true};
+        $('#dlg').innerHTML=`<h2>${tx('rec_del_title')}</h2><p class="cm">${tx('rec_del_msg')}</p><div class="acts"><button type="button" class="b" data-a="recdel-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recdel-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recdel-all">${tx('rec_all_series')}</button></div>`;
+        showD();
+      }else{
+        askConfirm(tx('ev_delq'),()=>{deleteEventSeries(ev.id);fsClose();toast(tx('ev_deleted'))});
+      }
+      break;
+    }
+    case 'recedit-cancel':window._pendingRecEdit=null;closeD();break;
+    case 'recedit-one':{
+      const p=window._pendingRecEdit;window._pendingRecEdit=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){applyEventEditSingleDate(p.id,p.occDate,p.data);calSel=p.data.date||p.occDate;toast(tx('ev_saved'))}
+      else if(p.kind==='monster'){applyMonsterEditSingleDate(p.id,p.occDate,p.data);if(p.data.scheduledDate)calSel=p.data.scheduledDate}
+      fsClose();render();break;
+    }
+    case 'recedit-all':{
+      const p=window._pendingRecEdit;window._pendingRecEdit=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){applyEventEditSeries(p.id,p.data);toast(tx('ev_saved'))}
+      else if(p.kind==='monster'){applyMonsterEditSeries(p.id,p.data)}
+      fsClose();render();break;
+    }
+    case 'recdel-cancel':window._pendingRecDel=null;closeD();break;
+    case 'recdel-one':{
+      const p=window._pendingRecDel;window._pendingRecDel=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){deleteEventSingleDate(p.id,p.occDate);toast(tx('ev_deleted'))}
+      else if(p.kind==='monster'){deleteMonsterSingleDate(p.id,p.occDate);syncTodayLog()}
+      if(p.fromFs)fsClose();else render();
+      break;
+    }
+    case 'recdel-all':{
+      const p=window._pendingRecDel;window._pendingRecDel=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){deleteEventSeries(p.id);toast(tx('ev_deleted'))}
+      else if(p.kind==='monster'){if(p.seriesId)deleteMonsterSeries(p.seriesId);else delQuest(p.id);syncTodayLog()}
+      if(p.fromFs)fsClose();else render();
+      break;
+    }
+    case 'evtomon-cancel':window._pendingRecMon=null;closeD();break;
+    case 'evtomon-one':{
+      const p=window._pendingRecMon;window._pendingRecMon=null;closeD();
+      if(p&&convertEventToMonsterSingle(p.id,p.occDate)){toast(tx('cal_ev_converted'));render()}
+      break;
+    }
+    case 'evtomon-all':{
+      const p=window._pendingRecMon;window._pendingRecMon=null;closeD();
+      if(p&&convertEventToMonsterSeries(p.id)){toast(tx('cal_ev_converted'));render()}
+      break;
+    }
+    case 'evtomon':{
+      const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
+      if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
+        window._pendingRecMon={id:ev.id,occDate:d.date||ev.date};
+        $('#dlg').innerHTML=`<h2>${tx('rec_mon_title')}</h2><p class="cm">${tx('rec_mon_msg')}</p><div class="acts"><button type="button" class="b" data-a="evtomon-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="evtomon-one">${tx('rec_mon_one')}</button><button type="button" class="b p" data-a="evtomon-all">${tx('rec_mon_all')}</button></div>`;
+        showD();
+      }else if(convertEventToMonsterSingle(ev.id,d.date||ev.date)){
+        toast(tx('cal_ev_converted'));render();
+      }
+      break;
+    }
     case 'schedm':openQ(null,{type:'monster',scheduledDate:calSel});break;
     case 'qrecf':if(fs?.k==='quest'){fsRead();fs.d.recFreq=d.k||'none';if(fs.d.recFreq==='weekly'&&!fs.d.recDays.length){const base=fs.d.scheduledDate||today();const[by,bm,bd]=base.split('-').map(Number);fs.d.recDays=[new Date(by,bm-1,bd).getDay()]}if(fs.d.recFreq==='monthly'&&!fs.d.recDom){fs.d.recDom=String(Number((fs.d.scheduledDate||today()).slice(8,10))||1)}render()}break;
     case 'qrecdow':if(fs?.k==='quest'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
@@ -115,7 +203,7 @@ document.addEventListener('click',e=>{
     case 'tgl':{if(!d.q)break;const opening=!open.has(d.q);if(opening)open.add(d.q);else open.delete(d.q);if(opening&&q&&(q.type==='bos'||q.type==='mini'||q.type==='elite'))Pet.markFocus();render();break}
     case 'atur':{if(!d.q)break;aturS.has(d.q)?aturS.delete(d.q):aturS.add(d.q);render();break}
     case 'newq':openQ();break;
-    case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q)}break;
+    case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q,null,d.date)}break;
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
     case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
     case 'delq':askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});break;
@@ -210,8 +298,10 @@ document.addEventListener('click',e=>{
     })();break;
     case 'account-conflict-cancel':pendingAccountConflict=null;closeD();break;
     case 'account-sync':(async()=>{
-      try{await AccountManager.syncNow();toast(tx('acc_sync_done'))}
-      catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
+      try{
+        await AccountManager.syncNow();
+        toast(tx('acc_sync_done'));
+      }catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
     })();break;
     case 'account-premium-test':(async()=>{
       if(!S.ownerUid){toast(tx('acc_sync_guest'));return}

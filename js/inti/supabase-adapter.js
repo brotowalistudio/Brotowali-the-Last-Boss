@@ -140,7 +140,8 @@
       if(typeof accessToken!=='string'||!accessToken.trim()){
         throw new Error('Google Calendar tidak mengembalikan access token.');
       }
-      window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,accessToken);
+      if(typeof saveCalendarToken==='function')saveCalendarToken(accessToken);
+      else window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,accessToken);
       return accessToken;
     }
     const activeClient=createClient();
@@ -170,7 +171,11 @@
     }).eq('id',uid);
     if(error)throw error;
     if(!enabled){
-      window.sessionStorage.removeItem(CALENDAR_TOKEN_KEY);
+      if(typeof clearCalendarToken==='function')clearCalendarToken();
+      else{
+        window.sessionStorage.removeItem(CALENDAR_TOKEN_KEY);
+        try{window.localStorage?.removeItem(`btlb-gcal-token:${uid||'default'}`)}catch(_){}
+      }
       window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
     }
   }

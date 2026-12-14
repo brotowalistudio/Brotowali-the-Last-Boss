@@ -21,8 +21,14 @@ const hasData=(st=S)=>{
     ||(Array.isArray(e.dailyBalanceHistory)&&e.dailyBalanceHistory.some(h=>h.closingBalance>0||h.earnedCoins>0||h.completedMinutes>0))};
 const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5;
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+let pendingBackgroundRender=false;
 // Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
-function render(){
+function render(opts){
+  if(opts&&opts.background&&typeof isModalOrInputActive==='function'&&isModalOrInputActive()){
+    pendingBackgroundRender=true;
+    return false;
+  }
+  pendingBackgroundRender=false;
   updateStorageAlert();
   if(bootFailed){
     Pet.stop();

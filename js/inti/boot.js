@@ -64,4 +64,4 @@ boot().catch(e=>{
   reportStorageFailure(e,'db_failed',true,'state');
   render();
 });
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render()},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam

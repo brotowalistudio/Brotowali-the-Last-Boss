@@ -1830,12 +1830,15 @@
     // (c) Pembatalan pengingat saat item selesai/dihapus & opsi channel/allowWhileIdle (simulasi LocalNotifications)
     const canceledIds = [];
     const scheduledPayloads = [];
+    let checkCalls = 0, reqCalls = 0, mockDisplayPerm = 'prompt';
     const prevCap = window.Capacitor;
     window.Capacitor = {
+      isNativePlatform: () => true,
       isPluginAvailable: name => name === 'LocalNotifications',
       Plugins: {
         LocalNotifications: {
-          async requestPermissions() { return { display: 'granted' }; },
+          async checkPermissions() { checkCalls++; return { display: mockDisplayPerm }; },
+          async requestPermissions() { reqCalls++; return { display: 'granted' }; },
           async createChannel() {},
           async schedule(arg) { (arg?.notifications || []).forEach(n => scheduledPayloads.push(n)); },
           async cancel(arg) { (arg?.notifications || []).forEach(n => canceledIds.push(n.id)); }
@@ -1843,6 +1846,11 @@
       }
     };
     try {
+      const permViaReq = await requestReminderPermission();
+      eq('requestReminderPermission memanggil checkPermissions lalu requestPermissions saat belum granted', { perm: permViaReq, checkCalls, reqCalls }, { perm: 'granted', checkCalls: 1, reqCalls: 1 });
+      mockDisplayPerm = 'granted';
+      const permViaCheck = await requestReminderPermission();
+      eq('requestReminderPermission langsung granted dari checkPermissions tanpa request ulang', { perm: permViaCheck, checkCalls, reqCalls }, { perm: 'granted', checkCalls: 2, reqCalls: 1 });
       const mCancel = { id: 'm_cancel_1', type: 'monster', title: 'Monster Selesai', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '10:00', reminderMinutes: 10 };
       const qDel = { id: 'q_del_1', type: 'bos', title: 'Bos Hapus', status: 'belum', deadline: today() };
       S.quests.push(mCancel, qDel);
@@ -1901,6 +1909,353 @@
 
     const dlTimePayload = CalendarProvider.buildEventPayload({ type: 'elite', title: 'Submit Laporan', deadline: '2026-12-31T17:00' });
     eq('Payload Google Calendar Tenggat Quest berjam memakai dateTime 30 menit', Math.round((new Date(dlTimePayload.end.dateTime) - new Date(dlTimePayload.start.dateTime)) / 60000), 30);
+
+    // (f) Sinkronisasi 2 arah pullCalendarEvents() tanpa duplikasi gcalEventId
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_pull',
+      account: { uid: 'u_pull', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [{ id: 'ev_exist', title: 'Judul Lama', date: '2026-12-18', allDay: true, gcalEventId: 'gcal_ev_1' }],
+      quests: [{ id: 'q_exist', type: 'monster', title: 'Monster Lama', status: 'belum', scheduledDate: '2026-12-19', scheduledTime: '08:00', gcalEventId: 'gcal_q_1' }]
+    });
+    const prevFetch = window.fetch;
+    const prevToken = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    let lastPullUrl = '';
+    window.fetch = async (url) => {
+      lastPullUrl = String(url);
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            items: [
+              { id: 'gcal_new_1', summary: 'Impor Event Baru', start: { date: '2026-12-20' }, end: { date: '2026-12-21' } },
+              { id: 'gcal_ev_1', summary: 'Judul Baru Event', start: { date: '2026-12-22' }, end: { date: '2026-12-23' } },
+              { id: 'gcal_q_1', summary: 'Judul Baru Monster', start: { dateTime: '2026-12-24T10:30:00Z' }, end: { dateTime: '2026-12-24T11:00:00Z' } }
+            ]
+          };
+        }
+      };
+    };
+    try {
+      await CalendarProvider.pullCalendarEvents();
+      await CalendarProvider.pullCalendarEvents();
+      const imported = S.events.filter(x => x.gcalEventId === 'gcal_new_1');
+      const updatedEv = S.events.filter(x => x.gcalEventId === 'gcal_ev_1');
+      const dupQuestInEv = S.events.filter(x => x.gcalEventId === 'gcal_q_1');
+      eq('pullCalendarEvents memanggil endpoint primary/events dengan timeMin & timeMax', lastPullUrl.includes('calendars/primary/events') && lastPullUrl.includes('timeMin=') && lastPullUrl.includes('timeMax='), true);
+      eq('pullCalendarEvents mengimpor Event baru ke S.events tanpa duplikasi saat dipanggil ulang', { count: imported.length, title: imported[0]?.title, allDay: imported[0]?.allDay }, { count: 1, title: 'Impor Event Baru', allDay: true });
+      eq('pullCalendarEvents memperbarui Event dan Quest ber-gcalEventId tanpa membuat duplikat', { evCount: updatedEv.length, evTitle: updatedEv[0]?.title, qInEv: dupQuestInEv.length, qTitle: Q('q_exist')?.title }, { evCount: 1, evTitle: 'Judul Baru Event', qInEv: 0, qTitle: 'Judul Baru Monster' });
+    } finally {
+      window.fetch = prevFetch;
+      if (prevToken === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevToken);
+    }
+
+    // (g) Jadwal berulang: excludedDates, edit/hapus per tanggal vs seluruh seri, & Jadikan Monster pada Event berulang
+    const baseMon = dayShift(today(), 1);
+    const nextWeekMon = dayShift(baseMon, 7);
+    const dowMon = new Date(baseMon + 'T00:00:00').getDay();
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_rec',
+      account: { uid: 'u_rec', isPremium: true },
+      events: [{
+        id: 'ev_rec_1',
+        title: 'Standup Mingguan',
+        date: baseMon,
+        allDay: false,
+        startTime: '09:00',
+        endTime: '09:30',
+        reminderMinutes: 10,
+        recurrence: { freq: 'weekly', daysOfWeek: [dowMon], dayOfMonth: null, until: '', seriesId: 'ev_rec_1' },
+        excludedDates: []
+      }],
+      quests: []
+    });
+    // (a) Hapus "hanya tanggal ini" menambah excludedDates tanpa menghilangkan minggu berikutnya
+    deleteEventSingleDate('ev_rec_1', baseMon);
+    eq('deleteEventSingleDate menambah excludedDates & menyembunyikan tanggal itu tanpa menghapus minggu depan', {
+      ex: S.events[0].excludedDates,
+      hitBase: agendaForDate(baseMon).some(x => x.id === 'ev_rec_1'),
+      hitNext: agendaForDate(nextWeekMon).some(x => x.id === 'ev_rec_1')
+    }, {
+      ex: [baseMon],
+      hitBase: false,
+      hitNext: true
+    });
+
+    // (b) Ubah jam "hanya tanggal ini" memisahkan tanggal tersebut dari seri induk
+    const detachedEv = applyEventEditSingleDate('ev_rec_1', nextWeekMon, {
+      title: 'Standup Khusus',
+      date: nextWeekMon,
+      allDay: false,
+      startTime: '11:00',
+      endTime: '11:30',
+      note: '',
+      reminderMinutes: 10
+    });
+    eq('applyEventEditSingleDate memisahkan 1 tanggal menjadi Event mandiri dan menambah excludedDates di induk', {
+      indukEx: S.events.find(x => x.id === 'ev_rec_1').excludedDates.includes(nextWeekMon),
+      detachedFreq: detachedEv?.recurrence?.freq,
+      detachedTime: detachedEv?.startTime,
+      indukTime: S.events.find(x => x.id === 'ev_rec_1').startTime
+    }, {
+      indukEx: true,
+      detachedFreq: 'none',
+      detachedTime: '11:00',
+      indukTime: '09:00'
+    });
+
+    // (c) Ubah "semua jadwal beruntun" memperbarui seluruh seri (Event & Monster)
+    applyEventEditSeries('ev_rec_1', {
+      title: 'Standup Diperbarui',
+      date: baseMon,
+      occDate: nextWeekMon,
+      allDay: false,
+      startTime: '10:15',
+      endTime: '10:45',
+      note: 'Catatan baru',
+      reminderMinutes: 30
+    });
+    eq('applyEventEditSeries memperbarui seluruh seri Event tanpa mengubah tanggal mulai induk', {
+      title: S.events.find(x => x.id === 'ev_rec_1').title,
+      time: S.events.find(x => x.id === 'ev_rec_1').startTime,
+      date: S.events.find(x => x.id === 'ev_rec_1').date
+    }, {
+      title: 'Standup Diperbarui',
+      time: '10:15',
+      date: baseMon
+    });
+
+    // (d) "Jadikan Monster" pada Event berulang mengubah seluruh seri menjadi Monster berulang
+    const convertedMon = convertEventToMonster('ev_rec_1');
+    const recMonsters = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === convertedMon?.recurrence?.seriesId);
+    eq('convertEventToMonster pada Event berulang mengubah seluruh seri menjadi Monster berulang & menghapus Event asal', {
+      evStillExists: S.events.some(x => x.id === 'ev_rec_1'),
+      freq: convertedMon?.recurrence?.freq,
+      time: convertedMon?.scheduledTime,
+      ex: convertedMon?.excludedDates,
+      multiCreated: recMonsters.length >= 2,
+      skipsExcluded: recMonsters.some(m => m.scheduledDate === baseMon || m.scheduledDate === nextWeekMon)
+    }, {
+      evStillExists: false,
+      freq: 'weekly',
+      time: '10:15',
+      ex: [baseMon, nextWeekMon],
+      multiCreated: true,
+      skipsExcluded: false
+    });
+
+    // Uji applyMonsterEditSeries memperbarui seluruh instans Monster berulang
+    applyMonsterEditSeries(convertedMon.id, { title: 'Monster Seri Baru', scheduledTime: '13:00', reminderMinutes: 15 });
+    const allUpdated = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === convertedMon.recurrence.seriesId);
+    eq('applyMonsterEditSeries memperbarui seluruh instans Monster berulang', {
+      allTitle: allUpdated.every(m => m.title === 'Monster Seri Baru'),
+      allTime: allUpdated.every(m => m.scheduledTime === '13:00')
+    }, {
+      allTitle: true,
+      allTime: true
+    });
+
+    // (h) Google Calendar recurringEventId -> gcalRecurringEventId, konversi Monster 1x vs seri, edit/hapus seri GCal, & guard modal/input
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_rec',
+      account: { uid: 'u_gcal_rec', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [],
+      quests: []
+    });
+    const prevFetchRec = window.fetch;
+    const prevTokRec = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-rec-token');
+    window.fetch = async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          items: [
+            { id: 'gcal_occ_1', recurringEventId: 'gcal_master_1', summary: 'Kelas Yoga', start: { dateTime: '2026-12-20T07:00:00Z' }, end: { dateTime: '2026-12-20T08:00:00Z' } },
+            { id: 'gcal_occ_2', recurringEventId: 'gcal_master_1', summary: 'Kelas Yoga', start: { dateTime: '2026-12-27T07:00:00Z' }, end: { dateTime: '2026-12-27T08:00:00Z' } },
+            { id: 'gcal_occ_3', recurringEventId: 'gcal_master_1', summary: 'Kelas Yoga', start: { dateTime: '2027-01-03T07:00:00Z' }, end: { dateTime: '2027-01-03T08:00:00Z' } }
+          ]
+        };
+      }
+    });
+    try {
+      await CalendarProvider.pullCalendarEvents();
+    } finally {
+      window.fetch = prevFetchRec;
+      if (prevTokRec === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokRec);
+    }
+    const occ1 = S.events.find(x => x.gcalEventId === 'gcal_occ_1');
+    const occ2 = S.events.find(x => x.gcalEventId === 'gcal_occ_2');
+    eq('pullCalendarEvents menyimpan recurringEventId ke gcalRecurringEventId & seriesId', {
+      r1: occ1?.gcalRecurringEventId,
+      s1: occ1?.seriesId,
+      recS1: occ1?.recurrence?.seriesId,
+      isSer: isEventRecurringSeries(occ1)
+    }, {
+      r1: 'gcal_master_1',
+      s1: 'gcal-gcal_master_1',
+      recS1: 'gcal-gcal_master_1',
+      isSer: true
+    });
+
+    // Edit "hanya tanggal ini" vs "semua jadwal beruntun" pada seri GCal
+    applyEventEditSingleDate(occ1.id, occ1.date, { title: 'Yoga Pagi Khusus', date: occ1.date, allDay: false, startTime: '08:30', endTime: '09:30', note: '', reminderMinutes: 10 });
+    eq('applyEventEditSingleDate pada seri GCal hanya mengubah 1 event tanpa mengubah sibling lain', {
+      t1: S.events.find(x => x.id === occ1.id)?.title,
+      t2: S.events.find(x => x.id === occ2.id)?.title
+    }, {
+      t1: 'Yoga Pagi Khusus',
+      t2: 'Kelas Yoga'
+    });
+    applyEventEditSeries(occ2.id, { title: 'Yoga Seri Baru', allDay: false, startTime: '06:30', endTime: '07:30', note: 'Matras', reminderMinutes: 15 });
+    eq('applyEventEditSeries pada seri GCal memperbarui semua sibling dengan gcalRecurringEventId sama', {
+      allTitle: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').every(x => x.title === 'Yoga Seri Baru'),
+      allTime: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').every(x => x.startTime === '06:30')
+    }, {
+      allTitle: true,
+      allTime: true
+    });
+
+    // Jadikan Monster: Hanya event ini vs Semua event beruntun
+    const singleMon = convertEventToMonsterSingle(occ1.id, occ1.date);
+    eq('convertEventToMonsterSingle hanya mengubah 1 event menjadi Monster tanpa menghapus sibling seri', {
+      monTitle: singleMon?.title,
+      ev1Gone: !S.events.some(x => x.id === occ1.id),
+      remEvCount: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').length
+    }, {
+      monTitle: 'Yoga Seri Baru',
+      ev1Gone: true,
+      remEvCount: 2
+    });
+    convertEventToMonsterSeries(occ2.id);
+    const seriesMons = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === 'gcal-gcal_master_1');
+    eq('convertEventToMonsterSeries mengubah seluruh sisa seri Event menjadi Monster dan membersihkan seri Event', {
+      remEvCount: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').length,
+      monCount: seriesMons.length
+    }, {
+      remEvCount: 0,
+      monCount: 2
+    });
+
+    // Guard render: menunda render background saat modal fs/dlg atau input form aktif
+    const prevFs = typeof fs !== 'undefined' ? fs : null;
+    const prevGetEl = document.getElementById;
+    let mockDlgOpen = false;
+    document.getElementById = id => (id === 'dlg' ? { open: mockDlgOpen } : prevGetEl.call(document, id));
+    try {
+      window.fs = null;
+      eq('isModalOrInputActive false saat tidak ada modal atau input aktif', isModalOrInputActive(), false);
+      window.fs = { k: 'event', d: {} };
+      eq('isModalOrInputActive true saat modal form fs terbuka', isModalOrInputActive(), true);
+      window.fs = null;
+      mockDlgOpen = true;
+      eq('isModalOrInputActive true saat dialog #dlg terbuka', isModalOrInputActive(), true);
+    } finally {
+      window.fs = prevFs;
+      document.getElementById = prevGetEl;
+    }
+
+    // (i) fix() mempertahankan gcalRecurringEventId & seriesId, pagination 400 hari + nextPageToken, & deletedGcalIds
+    const fixedRecState = fix({
+      ...DEF(),
+      events: [{
+        id: 'ev_fix_1',
+        title: 'Event Seri Fix',
+        date: '2026-12-20',
+        allDay: true,
+        gcalEventId: 'gcal_fix_1',
+        gcalRecurringEventId: 'master_fix',
+        seriesId: 'gcal-master_fix',
+        recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'gcal-master_fix' },
+        excludedDates: ['2026-12-27']
+      }]
+    });
+    eq('fix() mempertahankan gcalRecurringEventId, seriesId, dan excludedDates pada S.events', {
+      grec: fixedRecState.events[0]?.gcalRecurringEventId,
+      sid: fixedRecState.events[0]?.seriesId,
+      recSid: fixedRecState.events[0]?.recurrence?.seriesId,
+      ex: fixedRecState.events[0]?.excludedDates
+    }, {
+      grec: 'master_fix',
+      sid: 'gcal-master_fix',
+      recSid: 'gcal-master_fix',
+      ex: ['2026-12-27']
+    });
+
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_page',
+      account: { uid: 'u_page', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [],
+      deletedGcalIds: []
+    });
+    const prevFetchPage = window.fetch;
+    const prevTokPage = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-page-token');
+    const seenUrls = [];
+    window.fetch = async (url) => {
+      const u = String(url);
+      seenUrls.push(u);
+      const isPage2 = u.includes('pageToken=pg2');
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          if (!isPage2) {
+            return {
+              nextPageToken: 'pg2',
+              items: [
+                { id: 'pg_occ_1', recurringEventId: 'pg_master', summary: 'Rutin Halaman 1', start: { date: '2027-01-10' }, end: { date: '2027-01-11' } }
+              ]
+            };
+          }
+          return {
+            items: [
+              { id: 'pg_occ_2', recurringEventId: 'pg_master', summary: 'Rutin Halaman 2', start: { date: '2027-11-20' }, end: { date: '2027-11-21' } }
+            ]
+          };
+        }
+      };
+    };
+    try {
+      await CalendarProvider.pullCalendarEvents();
+      const firstUrlObj = new URL(seenUrls[0]);
+      const tMinMs = new Date(firstUrlObj.searchParams.get('timeMin')).getTime();
+      const tMaxMs = new Date(firstUrlObj.searchParams.get('timeMax')).getTime();
+      const spanDays = Math.round((tMaxMs - tMinMs) / 86400000);
+      eq('pullCalendarEvents memakai rentang ~430 hari (30 hari lalu s.d. 400 hari depan) dan pagination nextPageToken', {
+        pages: seenUrls.length,
+        spanOk: spanDays >= 429 && spanDays <= 431,
+        count: S.events.length
+      }, {
+        pages: 2,
+        spanOk: true,
+        count: 2
+      });
+
+      const pg1 = S.events.find(x => x.gcalEventId === 'pg_occ_1');
+      deleteEventSingleDate(pg1.id, pg1.date);
+      await CalendarProvider.pullCalendarEvents();
+      eq('Hapus 1 tanggal dari seri gcalRecurringEventId tidak menghapus minggu/halaman berikutnya & tidak terimpor ulang', {
+        hasDeleted: S.deletedGcalIds.includes('pg_occ_1'),
+        pg1Reimported: S.events.some(x => x.gcalEventId === 'pg_occ_1'),
+        pg2StillThere: S.events.some(x => x.gcalEventId === 'pg_occ_2')
+      }, {
+        hasDeleted: true,
+        pg1Reimported: false,
+        pg2StillThere: true
+      });
+    } finally {
+      window.fetch = prevFetchPage;
+      if (prevTokPage === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokPage);
+    }
   }
 
   render();

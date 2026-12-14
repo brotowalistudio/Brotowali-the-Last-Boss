@@ -95,12 +95,20 @@
   async function requestReminderPermission(){
     if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return 'denied';
     const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
-    if(ln&&typeof ln.requestPermissions==='function'){
+    if(ln){
       try{
-        const res=await ln.requestPermissions();
-        return res?.display==='granted'?'granted':'denied';
+        if(typeof ln.checkPermissions==='function'){
+          const cur=await ln.checkPermissions();
+          if(cur?.display==='granted')return 'granted';
+        }
+        if(typeof ln.requestPermissions==='function'){
+          const res=await ln.requestPermissions();
+          return res?.display==='granted'?'granted':'denied';
+        }
       }catch(_){return 'denied'}
+      return 'denied';
     }
+    if(typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.())return 'denied';
     if(typeof Notification==='undefined')return 'denied';
     if(Notification.permission==='granted')return 'granted';
     if(Notification.permission!=='denied'&&typeof Notification.requestPermission==='function'){
@@ -160,7 +168,8 @@
       triggered++;
       const msg=typeof tx==='function'?tx('rem_fire',info.title,info.body):`${info.title} (${info.body})`;
       if(typeof toast==='function')toast(msg);
-      if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+      const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
+      if(!isNative&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
         try{new Notification(info.title,{body:info.body})}catch(_){}
       }
     };

@@ -880,9 +880,11 @@ function syncRecurringMonsters(baseToday){
     const startStr=tpl.scheduledDate&&tpl.scheduledDate>todayStr?tpl.scheduledDate:todayStr;
     if(startStr>limitStr)return;
     const existingDates=new Set();
+    const excludedSet=new Set();
     list.forEach(x=>{
       if(x.scheduledDate)existingDates.add(x.scheduledDate);
       else if(x.selesai)existingDates.add(x.selesai);
+      if(Array.isArray(x.excludedDates))x.excludedDates.forEach(d=>excludedSet.add(d));
     });
     const baseDate=tpl.scheduledDate||todayStr;
     const [by,bm,bd]=baseDate.split('-').map(Number);
@@ -890,7 +892,7 @@ function syncRecurringMonsters(baseToday){
     const days=Array.isArray(rec.daysOfWeek)&&rec.daysOfWeek.length?rec.daysOfWeek:[fallbackDow];
     const targetDom=Number.isInteger(rec.dayOfMonth)&&rec.dayOfMonth>=1&&rec.dayOfMonth<=31?rec.dayOfMonth:bd;
     for(let cur=startStr;cur<=limitStr;cur=dayShift(cur,1)){
-      if(existingDates.has(cur))continue;
+      if(existingDates.has(cur)||excludedSet.has(cur))continue;
       const [y,m,d]=cur.split('-').map(Number);
       let match=false;
       if(rec.freq==='weekly'){
@@ -931,7 +933,8 @@ function syncRecurringMonsters(baseToday){
           dayOfMonth:rec.freq==='monthly'?targetDom:(rec.dayOfMonth??null),
           until:rec.until||'',
           seriesId
-        }
+        },
+        excludedDates:[...excludedSet].sort()
       };
       S.quests.push(inst);
       existingDates.add(cur);
@@ -969,14 +972,60 @@ function premiumQuoteInfo(){
   const discountPct=Number(q.discountPct??q.discountPercentage??local.discountPct)||0;
   return{price:price.toFixed(2),discountPct};
 }
-// Mengembalikan daftar item kalender (acara, jadwal monster, tenggat quest) pada tanggal tertentu.
+// Memeriksa apakah Event muncul pada tanggal YYYY-MM-DD tertentu dengan memperhitungkan recurrence dan excludedDates.
+function eventMatchesDate(ev,dateStr){
+  if(!ev||!ev.date||!dateStr)return false;
+  if(Array.isArray(ev.excludedDates)&&ev.excludedDates.includes(dateStr))return false;
+  const rec=ev.recurrence;
+  if(!rec||!rec.freq||rec.freq==='none'){
+    return ev.date===dateStr||(Boolean(ev.endDate)&&ev.date<=dateStr&&dateStr<=ev.endDate);
+  }
+  if(dateStr<ev.date)return false;
+  if(rec.until&&dateStr>rec.until)return false;
+  const[by,bm,bd]=ev.date.split('-').map(Number);
+  const[y,m,d]=dateStr.split('-').map(Number);
+  if(rec.freq==='weekly'){
+    const fallbackDow=new Date(by,bm-1,bd).getDay();
+    const days=Array.isArray(rec.daysOfWeek)&&rec.daysOfWeek.length?rec.daysOfWeek:[fallbackDow];
+    return days.includes(new Date(y,m-1,d).getDay());
+  }
+  if(rec.freq==='monthly'){
+    const targetDom=Number.isInteger(rec.dayOfMonth)&&rec.dayOfMonth>=1&&rec.dayOfMonth<=31?rec.dayOfMonth:bd;
+    const lastDom=new Date(y,m,0).getDate();
+    return d===Math.min(targetDom,lastDom);
+  }
+  return false;
+}
+// Mengembalikan tanggal kemunculan berikutnya untuk Event mulai dari fromDateStr (melewati excludedDates).
+function nextEventOccurrence(ev,fromDateStr){
+  if(!ev||!ev.date)return null;
+  const rec=ev.recurrence;
+  const excluded=Array.isArray(ev.excludedDates)?ev.excludedDates:[];
+  if(!rec||!rec.freq||rec.freq==='none'){
+    if(ev.endDate&&ev.endDate>=fromDateStr){
+      const start=ev.date>fromDateStr?ev.date:fromDateStr;
+      for(let cur=start;cur<=ev.endDate;cur=dayShift(cur,1)){
+        if(!excluded.includes(cur))return cur;
+      }
+      return null;
+    }
+    return ev.date>=fromDateStr&&!excluded.includes(ev.date)?ev.date:null;
+  }
+  const start=ev.date>fromDateStr?ev.date:fromDateStr;
+  const maxStr=dayShift(fromDateStr,60);
+  const limit=rec.until&&rec.until<maxStr?rec.until:maxStr;
+  for(let cur=start;cur<=limit;cur=dayShift(cur,1)){
+    if(eventMatchesDate(ev,cur))return cur;
+  }
+  return null;
+}
+// Mengembalikan daftar item kalender (Event, jadwal Monster, tenggat Quest) pada tanggal tertentu.
 function agendaForDate(dateStr){
   const todayStr=today(), items=[];
   (S.events||[]).forEach(ev=>{
-    if(!ev||!ev.date)return;
-    const hit=ev.date===dateStr||(ev.endDate&&ev.date<=dateStr&&dateStr<=ev.endDate);
-    if(!hit)return;
-    items.push({kind:'event',id:ev.id,title:ev.title,date:dateStr,time:ev.allDay?'':(ev.startTime||''),endTime:ev.allDay?'':(ev.endTime||''),allDay:!!ev.allDay,overdue:dateStr<todayStr,obj:ev});
+    if(!eventMatchesDate(ev,dateStr))return;
+    const isRec=Boolean(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none');
+    items.push({kind:'event',id:ev.id,title:ev.title,date:dateStr,time:ev.allDay?'':(ev.startTime||''),endTime:ev.allDay?'':(ev.endTime||''),allDay:!!ev.allDay,overdue:!isRec&&dateStr<todayStr,isRecurring:isRec,obj:ev});
   });
   (S.quests||[]).forEach(q=>{
     if(!q||q.type==='daily')return;
@@ -984,7 +1033,8 @@ function agendaForDate(dateStr){
     const dlDate=q.deadline?q.deadline.slice(0,10):'';
     const dlTime=q.deadline&&q.deadline.length>10?q.deadline.slice(11,16):'';
     if(q.type==='monster'&&q.scheduledDate===dateStr){
-      items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:!isDone&&dateStr<todayStr,obj:q});
+      if(Array.isArray(q.excludedDates)&&q.excludedDates.includes(dateStr))return;
+      items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:!isDone&&dateStr<todayStr,isRecurring:Boolean(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none'),obj:q});
     }else if(dlDate===dateStr){
       items.push({kind:'deadline',id:q.id,title:q.title,date:dateStr,time:dlTime,done:isDone,overdue:!isDone&&dateStr<todayStr,obj:q});
     }
@@ -996,15 +1046,15 @@ function agendaForDate(dateStr){
 function upcomingAgenda(limit=3){
   const todayStr=today(), out=[];
   (S.events||[]).forEach(ev=>{
-    if(!ev||!ev.date)return;
-    const eff=ev.endDate&&ev.endDate>=todayStr&&ev.date<todayStr?todayStr:ev.date;
-    if(eff>=todayStr)out.push({kind:'event',id:ev.id,title:ev.title,date:eff,time:ev.allDay?'':(ev.startTime||''),overdue:false,obj:ev});
+    const nextDate=nextEventOccurrence(ev,todayStr);
+    if(nextDate)out.push({kind:'event',id:ev.id,title:ev.title,date:nextDate,time:ev.allDay?'':(ev.startTime||''),overdue:false,obj:ev});
   });
   (S.quests||[]).forEach(q=>{
     if(!q||q.type==='daily'||q.status==='selesai'||q.done===true)return;
     const dlDate=q.deadline?q.deadline.slice(0,10):'';
     const dlTime=q.deadline&&q.deadline.length>10?q.deadline.slice(11,16):'';
     if(q.type==='monster'&&q.scheduledDate){
+      if(Array.isArray(q.excludedDates)&&q.excludedDates.includes(q.scheduledDate))return;
       out.push({kind:'monster',id:q.id,title:q.title,date:q.scheduledDate,time:q.scheduledTime||'',overdue:q.scheduledDate<todayStr,obj:q});
     }else if(dlDate){
       out.push({kind:'deadline',id:q.id,title:q.title,date:dlDate,time:dlTime,overdue:dlDate<todayStr,obj:q});
@@ -1013,7 +1063,377 @@ function upcomingAgenda(limit=3){
   out.sort((a,b)=>a.date!==b.date?(a.date<b.date?-1:1):(a.time||'99:99').localeCompare(b.time||'99:99'));
   return out.slice(0,limit);
 }
-// Menggeser jadwal acara atau quest/monster ke hari ini atau besok tanpa memotong koin.
+// Mencatat ID event Google Calendar yang sengaja dihapus agar tidak ditarik ulang saat pullCalendarEvents().
+function recordDeletedGcalId(gcalId){
+  if(typeof gcalId!=='string'||!gcalId.trim())return;
+  if(!Array.isArray(S.deletedGcalIds))S.deletedGcalIds=[];
+  const clean=gcalId.trim().slice(0,256);
+  if(!S.deletedGcalIds.includes(clean))S.deletedGcalIds.push(clean);
+  if(S.deletedGcalIds.length>2000)S.deletedGcalIds=S.deletedGcalIds.slice(-2000);
+}
+// Mengembalikan semua Event dalam S.events yang tergabung dalam seri yang sama (via gcalRecurringEventId atau seriesId).
+function getEventSeriesSiblings(ev){
+  if(!ev)return[];
+  const recId=ev.gcalRecurringEventId||'';
+  const sid=ev.seriesId||ev.recurrence?.seriesId||'';
+  if(!recId&&!sid)return[ev];
+  return(S.events||[]).filter(x=>{
+    if(!x)return false;
+    if(recId&&(x.gcalRecurringEventId===recId||x.seriesId==='gcal-'+recId||x.recurrence?.seriesId==='gcal-'+recId))return true;
+    if(sid&&(x.seriesId===sid||x.recurrence?.seriesId===sid))return true;
+    return false;
+  });
+}
+// Memeriksa apakah Event merupakan bagian dari jadwal berulang (BTLB recurrence atau Google Calendar recurringEventId).
+function isEventRecurringSeries(ev){
+  if(!ev)return false;
+  if(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none')return true;
+  if(ev.gcalRecurringEventId)return true;
+  if((ev.seriesId||ev.recurrence?.seriesId)&&getEventSeriesSiblings(ev).length>1)return true;
+  return false;
+}
+// Menghitung durasi menit fokus yang wajar dari jam mulai & jam selesai Event.
+function calcEventMonsterMinutes(ev){
+  let mins=25;
+  if(ev&&!ev.allDay&&ev.startTime&&ev.endTime&&(!ev.endDate||ev.endDate===ev.date)){
+    const[sh,sm]=ev.startTime.split(':').map(Number);
+    const[eh,em]=ev.endTime.split(':').map(Number);
+    const diff=(eh*60+em)-(sh*60+sm);
+    if(diff>=5&&diff<=180)mins=diff;
+  }
+  return mins;
+}
+// Mengonversi hanya 1 kemunculan Event (pada occDate) menjadi 1 Monster tunggal tanpa mengubah tanggal lain pada seri.
+function convertEventToMonsterSingle(eventId,occDate){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return null;
+  const targetDate=occDate||ev.date;
+  const mins=calcEventMonsterMinutes(ev);
+  const isBtlbRec=Boolean(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none');
+  const mon={
+    id:uid(),title:ev.title,note:ev.note||'',type:'monster',status:'belum',
+    parentId:null,tautan:null,menit:mins,kesulitan:'easy',
+    sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',
+    done:false,paid:false,isLocked:false,aturanLama:false,items:[],
+    scheduledDate:targetDate,scheduledTime:ev.allDay?'':(ev.startTime||''),
+    reminderMinutes:ev.reminderMinutes!=null?ev.reminderMinutes:null,
+    gcalEventId:isBtlbRec?null:(ev.gcalEventId||null),notifiedAt:null,
+    recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
+    excludedDates:[]
+  };
+  if(typeof normQuest==='function')normQuest(mon);
+  if(isBtlbRec){
+    ev.excludedDates=[...new Set([...(Array.isArray(ev.excludedDates)?ev.excludedDates:[]),targetDate])].sort();
+  }else{
+    if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);
+    S.events=(S.events||[]).filter(x=>x.id!==ev.id);
+  }
+  S.quests.unshift(mon);
+  save();
+  if(typeof scheduleItemReminder==='function')scheduleItemReminder(mon);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(mon,'sync');
+  return mon;
+}
+// Mengonversi seluruh seri Event (baik BTLB recurrence maupun grup gcalRecurringEventId) menjadi Monster.
+function convertEventToMonsterSeries(eventId){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return null;
+  if(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none'){
+    return convertEventToMonster(eventId);
+  }
+  const siblings=getEventSeriesSiblings(ev);
+  const sid=ev.seriesId||ev.recurrence?.seriesId||(ev.gcalRecurringEventId?'gcal-'+ev.gcalRecurringEventId:uid());
+  const created=[];
+  const siblingIds=new Set(siblings.map(s=>s.id));
+  siblings.forEach(s=>{
+    if(typeof cancelItemReminder==='function')cancelItemReminder(s.id);
+    const mon={
+      id:uid(),title:s.title,note:s.note||'',type:'monster',status:'belum',
+      parentId:null,tautan:null,menit:calcEventMonsterMinutes(s),kesulitan:'easy',
+      sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',
+      done:false,paid:false,isLocked:false,aturanLama:false,items:[],
+      scheduledDate:s.date,scheduledTime:s.allDay?'':(s.startTime||''),
+      reminderMinutes:s.reminderMinutes!=null?s.reminderMinutes:null,
+      gcalEventId:s.gcalEventId||null,notifiedAt:null,
+      recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:sid},
+      excludedDates:Array.isArray(s.excludedDates)?[...s.excludedDates]:[]
+    };
+    if(typeof normQuest==='function')normQuest(mon);
+    S.quests.unshift(mon);
+    created.push(mon);
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(mon);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(mon,'sync');
+  });
+  S.events=(S.events||[]).filter(x=>!siblingIds.has(x.id));
+  save();
+  return created[0]||null;
+}
+// Mengonversi Event (tunggal maupun seri berulang) menjadi Monster (atau seri Monster berulang) dengan mempertahankan judul, jam, pola pengulangan, pengingat, dan excludedDates.
+function convertEventToMonster(eventId){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return null;
+  if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);
+  let mins=25;
+  if(!ev.allDay&&ev.startTime&&ev.endTime&&(!ev.endDate||ev.endDate===ev.date)){
+    const[sh,sm]=ev.startTime.split(':').map(Number);
+    const[eh,em]=ev.endTime.split(':').map(Number);
+    const diff=(eh*60+em)-(sh*60+sm);
+    if(diff>=5&&diff<=180)mins=diff;
+  }
+  const monId=uid();
+  const evRec=ev.recurrence&&typeof ev.recurrence==='object'?ev.recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''};
+  const isRec=evRec.freq==='weekly'||evRec.freq==='monthly';
+  const rec=isRec?{
+    freq:evRec.freq,
+    daysOfWeek:Array.isArray(evRec.daysOfWeek)?[...evRec.daysOfWeek]:[],
+    dayOfMonth:evRec.dayOfMonth??null,
+    until:evRec.until||'',
+    seriesId:evRec.seriesId||monId
+  }:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''};
+  const excludedDates=Array.isArray(ev.excludedDates)?[...new Set(ev.excludedDates)].sort():[];
+  const firstDate=isRec&&excludedDates.includes(ev.date)?(nextEventOccurrence(ev,ev.date)||ev.date):ev.date;
+  const mon={
+    id:monId,title:ev.title,note:ev.note||'',type:'monster',status:'belum',
+    parentId:null,tautan:null,menit:mins,kesulitan:'easy',
+    sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',
+    done:false,paid:false,isLocked:false,aturanLama:false,items:[],
+    scheduledDate:firstDate,scheduledTime:ev.allDay?'':(ev.startTime||''),
+    reminderMinutes:ev.reminderMinutes!=null?ev.reminderMinutes:null,
+    gcalEventId:ev.gcalEventId||null,notifiedAt:null,
+    recurrence:rec,excludedDates
+  };
+  if(typeof normQuest==='function')normQuest(mon);
+  S.events=(S.events||[]).filter(x=>x.id!==ev.id);
+  S.quests.unshift(mon);
+  if(isRec)syncRecurringMonsters();
+  save();
+  if(typeof scheduleItemReminder==='function')scheduleItemReminder(mon);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(mon,'sync');
+  return mon;
+}
+// Menambahkan tanggal pengecualian pada Event berulang lalu membuat salinan Event mandiri tanpa pengulangan di tanggal/jam baru (atau memperbarui 1 instans GCal saja).
+function applyEventEditSingleDate(eventId,occDate,newData){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return null;
+  const exDate=occDate||newData.date||ev.date;
+  const isBtlbRec=Boolean(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none');
+  if(!isBtlbRec){
+    ev.title=String(newData.title||ev.title).slice(0,120);
+    ev.date=newData.date||exDate;
+    ev.endDate=newData.endDate&&newData.endDate>=ev.date?newData.endDate:'';
+    ev.allDay=!!newData.allDay;
+    ev.startTime=ev.allDay?'':(newData.startTime||'');
+    ev.endTime=ev.allDay?'':(newData.endTime||'');
+    ev.note=String(newData.note||'').slice(0,500);
+    ev.reminderMinutes=newData.reminderMinutes!==undefined?newData.reminderMinutes:ev.reminderMinutes;
+    ev.notifiedAt=null;
+    save();
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'sync');
+    return ev;
+  }
+  ev.excludedDates=[...new Set([...(Array.isArray(ev.excludedDates)?ev.excludedDates:[]),exDate])].sort();
+  const single={
+    id:uid(),
+    title:String(newData.title||ev.title).slice(0,120),
+    date:newData.date||exDate,
+    endDate:newData.endDate&&newData.endDate>=(newData.date||exDate)?newData.endDate:'',
+    allDay:!!newData.allDay,
+    startTime:newData.allDay?'':(newData.startTime||''),
+    endTime:newData.allDay?'':(newData.endTime||''),
+    note:String(newData.note||'').slice(0,500),
+    reminderMinutes:newData.reminderMinutes!==undefined?newData.reminderMinutes:ev.reminderMinutes,
+    recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
+    excludedDates:[],
+    gcalEventId:null,
+    gcalRecurringEventId:'',
+    notifiedAt:null,
+    createdAt:Date.now()
+  };
+  S.events.push(single);
+  save();
+  if(typeof scheduleItemReminder==='function')scheduleItemReminder(single);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(single,'sync');
+  return single;
+}
+// Memperbarui seluruh seri Event berulang (BTLB recurrence atau grup gcalRecurringEventId).
+function applyEventEditSeries(eventId,newData){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return null;
+  const isBtlbRec=Boolean(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none');
+  const targets=isBtlbRec?[ev]:getEventSeriesSiblings(ev);
+  targets.forEach(t=>{
+    t.title=String(newData.title||t.title).slice(0,120);
+    if(isBtlbRec&&newData.date&&(!newData.occDate||newData.date!==newData.occDate))t.date=newData.date;
+    t.endDate=newData.endDate&&newData.endDate>=t.date?newData.endDate:'';
+    t.allDay=!!newData.allDay;
+    t.startTime=t.allDay?'':(newData.startTime||'');
+    t.endTime=t.allDay?'':(newData.endTime||'');
+    t.note=String(newData.note||'').slice(0,500);
+    t.reminderMinutes=newData.reminderMinutes!==undefined?newData.reminderMinutes:t.reminderMinutes;
+    if(isBtlbRec&&newData.recurrence)t.recurrence=newData.recurrence;
+    t.notifiedAt=null;
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(t,'sync');
+  });
+  save();
+  return ev;
+}
+// Menambahkan tanggal pengecualian pada seri Monster berulang lalu membuat 1 Monster mandiri tanpa pengulangan.
+function applyMonsterEditSingleDate(questId,occDate,newData){
+  const q=Q(questId);
+  if(!q||q.type!=='monster')return null;
+  const exDate=occDate||q.scheduledDate||newData.scheduledDate;
+  const sid=q.recurrence?.seriesId;
+  if(sid){
+    S.quests.forEach(x=>{
+      if(x&&x.type==='monster'&&x.recurrence?.seriesId===sid){
+        x.excludedDates=[...new Set([...(Array.isArray(x.excludedDates)?x.excludedDates:[]),exDate])].sort();
+      }
+    });
+  }
+  const single={
+    id:uid(),
+    title:String(newData.title||q.title).slice(0,120),
+    note:String(newData.note??q.note??'').slice(0,300),
+    type:'monster',status:'belum',
+    parentId:newData.parentId!==undefined?newData.parentId:(q.parentId||null),
+    tautan:newData.tautan!==undefined?newData.tautan:(q.tautan?{...q.tautan}:null),
+    menit:q.menit!==undefined?q.menit:(q.minutes||15),
+    kesulitan:q.kesulitan!==undefined?q.kesulitan:(q.difficulty||'easy'),
+    sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',
+    done:false,paid:false,isLocked:false,aturanLama:false,items:[],
+    deadline:newData.deadline!==undefined?newData.deadline:(q.deadline||''),
+    scheduledDate:newData.scheduledDate||exDate,
+    scheduledTime:newData.scheduledTime!==undefined?newData.scheduledTime:(q.scheduledTime||''),
+    reminderMinutes:newData.reminderMinutes!==undefined?newData.reminderMinutes:q.reminderMinutes,
+    gcalEventId:null,notifiedAt:null,
+    recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
+    excludedDates:[]
+  };
+  if(typeof normQuest==='function')normQuest(single);
+  if(sid&&q.scheduledDate===exDate){
+    syncRecurringMonsters();
+    const others=S.quests.filter(x=>x.id!==q.id&&x.type==='monster'&&x.recurrence?.seriesId===sid&&x.status!=='selesai'&&!x.done);
+    if(others.length)delQuest(q.id);
+  }
+  S.quests.unshift(single);
+  save();
+  if(typeof scheduleItemReminder==='function')scheduleItemReminder(single);
+  if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(single,'sync');
+  return single;
+}
+// Memperbarui seluruh instans aktif pada seri Monster berulang.
+function applyMonsterEditSeries(questId,newData){
+  const q=Q(questId);
+  if(!q||q.type!=='monster')return 0;
+  const sid=q.recurrence?.seriesId;
+  const targets=sid
+    ?S.quests.filter(x=>x&&x.type==='monster'&&x.recurrence?.seriesId===sid&&x.status!=='selesai'&&!x.done)
+    :[q];
+  targets.forEach(t=>{
+    if(newData.title)t.title=String(newData.title).slice(0,120);
+    if(newData.note!==undefined)t.note=String(newData.note).slice(0,300);
+    if(newData.scheduledTime!==undefined)t.scheduledTime=newData.scheduledTime;
+    if(newData.reminderMinutes!==undefined)t.reminderMinutes=newData.reminderMinutes;
+    if(newData.recurrence)t.recurrence={...newData.recurrence,seriesId:sid||t.id};
+    t.notifiedAt=null;
+    if(typeof normQuest==='function')normQuest(t);
+    if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(t,'sync');
+  });
+  syncRecurringMonsters();
+  save();
+  return targets.length;
+}
+// Menghapus hanya 1 tanggal kemunculan Event berulang (menambah excludedDates atau menghapus 1 instans GCal & mencatat deletedGcalIds).
+function deleteEventSingleDate(eventId,occDate){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return false;
+  const isBtlbRec=Boolean(ev.recurrence&&ev.recurrence.freq&&ev.recurrence.freq!=='none');
+  if(isBtlbRec){
+    if(!occDate)return false;
+    ev.excludedDates=[...new Set([...(Array.isArray(ev.excludedDates)?ev.excludedDates:[]),occDate])].sort();
+  }else{
+    if(ev.gcalEventId)recordDeletedGcalId(ev.gcalEventId);
+    if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(ev,'remove');
+    S.events=(S.events||[]).filter(x=>x.id!==ev.id);
+  }
+  save();
+  return true;
+}
+// Menghapus seluruh seri Event (BTLB recurrence maupun grup gcalRecurringEventId) beserta pengingat dan master/entri Google Calendar-nya.
+function deleteEventSeries(eventId){
+  const ev=(S.events||[]).find(x=>x.id===eventId);
+  if(!ev)return false;
+  const siblings=getEventSeriesSiblings(ev);
+  const siblingIds=new Set(siblings.map(s=>s.id));
+  const masterId=ev.gcalRecurringEventId||'';
+  if(masterId){
+    recordDeletedGcalId(masterId);
+    if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe({gcalEventId:masterId},'remove');
+  }
+  siblings.forEach(s=>{
+    if(typeof cancelItemReminder==='function')cancelItemReminder(s.id);
+    if(s.gcalEventId){
+      recordDeletedGcalId(s.gcalEventId);
+      if(!masterId&&typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(s,'remove');
+    }
+  });
+  S.events=(S.events||[]).filter(x=>!siblingIds.has(x.id));
+  save();
+  return true;
+}
+// Menghapus hanya 1 tanggal kemunculan Monster berulang (menambah excludedDates & menghapus instans tanggal tersebut).
+function deleteMonsterSingleDate(questId,occDate){
+  const q=Q(questId);
+  if(!q||q.type!=='monster')return false;
+  const exDate=occDate||q.scheduledDate;
+  const sid=q.recurrence?.seriesId;
+  if(sid&&exDate){
+    S.quests.forEach(x=>{
+      if(x&&x.type==='monster'&&x.recurrence?.seriesId===sid){
+        x.excludedDates=[...new Set([...(Array.isArray(x.excludedDates)?x.excludedDates:[]),exDate])].sort();
+      }
+    });
+    syncRecurringMonsters();
+    const others=S.quests.filter(x=>x.id!==q.id&&x.type==='monster'&&x.recurrence?.seriesId===sid&&x.status!=='selesai'&&!x.done);
+    if(others.length)delQuest(q.id);
+  }else{
+    delQuest(q.id);
+  }
+  save();
+  return true;
+}
+// Menghapus seluruh seri Monster berulang (instans aktif & mendatang beserta pengingat dan Google Calendar).
+function deleteMonsterSeries(seriesId){
+  if(!seriesId)return 0;
+  const toDelete=S.quests.filter(x=>x&&x.type==='monster'&&x.recurrence?.seriesId===seriesId&&x.status!=='selesai'&&!x.done);
+  toDelete.forEach(x=>delQuest(x.id));
+  S.quests.forEach(x=>{
+    if(x&&x.type==='monster'&&x.recurrence?.seriesId===seriesId){
+      x.recurrence={freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''};
+    }
+  });
+  save();
+  return toDelete.length;
+}
+// Memvalidasi tanggal dan jam Event (endDate tidak sebelum date; endTime opsional dan harus setelah startTime jika di hari yang sama).
+function validateEventSchedule(d){
+  const date=String(d?.date||'').trim();
+  const endDate=String(d?.endDate||'').trim();
+  if(endDate&&date&&endDate<date)return{ok:false,key:'ev_end_before_start',focus:'#ev_ed'};
+  if(!d?.allDay){
+    const startTime=String(d?.startTime||'').trim();
+    const endTime=String(d?.endTime||'').trim();
+    if((!endDate||endDate===date)&&endTime&&(!startTime||endTime<=startTime)){
+      return{ok:false,key:'ev_etime_before_start',focus:'#ev_et'};
+    }
+  }
+  return{ok:true};
+}
+// Menggeser jadwal Event atau quest/monster ke hari ini atau besok tanpa memotong koin.
 function shiftSchedule(kind,id,targetDay){
   const newDate=targetDay==='tmrw'?dayShift(today(),1):today();
   if(kind==='event'){
@@ -1091,6 +1511,14 @@ function delQuest(id) {
   if (q.type === 'daily') syncTodayLog();
 }
 function commit(){save();render();askNext()}
+// Mengecek apakah modal form sedang terbuka atau fokus pengguna berada di elemen input/select/textarea.
+function isModalOrInputActive(){
+  const dlgOpen=typeof document!=='undefined'&&Boolean(document.getElementById('dlg')?.open);
+  const fsOpen=(typeof fs!=='undefined'&&Boolean(fs))||(typeof window!=='undefined'&&Boolean(window.fs));
+  const activeTag=typeof document!=='undefined'?String(document.activeElement?.tagName||'').toUpperCase():'';
+  const inputFocused=['INPUT','SELECT','TEXTAREA'].includes(activeTag);
+  return fsOpen||dlgOpen||inputFocused;
+}
 let homeDailyDay='today', qTab='list', calMo=new Date().getMonth(), calYr=new Date().getFullYear(), calSel=today();
 function resetUI(){
   resetPhotoUrls();clearTimeout(qSearchTimer);clearTimeout(nSearchTimer);qSearchTimer=0;nSearchTimer=0;
