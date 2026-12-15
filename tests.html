@@ -2579,15 +2579,28 @@
     // 10. Audit Diskon Win Streak, Checkout Eksternal & Pratinjau Terkunci
     const wsZero = WeeklyWS.lifetimePrice(0);
     const wsTwo = WeeklyWS.lifetimePrice(2);
+    const wsFive = WeeklyWS.lifetimePrice(5);
     const wsMax = WeeklyWS.lifetimePrice(8);
     eq('WeeklyWS.lifetimePrice menghitung 0 minggu, sebagian diskon, dan batas maksimal 50%', {
       zero: { d: wsZero.discountPct, p: wsZero.price },
       two: { d: wsTwo.discountPct, p: wsTwo.price },
+      five: { d: wsFive.discountPct, p: wsFive.price },
       max: { d: wsMax.discountPct, p: wsMax.price }
     }, {
       zero: { d: 0, p: 3 },
       two: { d: 20, p: 2.4 },
+      five: { d: 50, p: 1.5 },
       max: { d: 50, p: 1.5 }
+    });
+
+    S = fix({ ...DEF(), ownerUid: 'u_clamp', account: { uid: 'u_clamp', isPremium: false, bestWeeklyWs: 6, premiumQuote: { baseUsd: 3, discountPct: 0, finalUsd: 3, bestWeeklyWs: 6 } } });
+    const clampedQuote = premiumQuoteInfo();
+    eq('premiumQuoteInfo menjaga diskon 50% ($1.50) saat bestWeeklyWs >= 5 meski quote RPC bernilai 0%', {
+      discountPct: clampedQuote.discountPct,
+      price: clampedQuote.price
+    }, {
+      discountPct: 50,
+      price: '1.50'
     });
 
     const wsDayLog = {

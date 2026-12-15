@@ -6,9 +6,13 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const BASE_PRICE_CENTS = 300;
-const DISCOUNT_PER_STREAK_PCT = 10;
-const MAX_DISCOUNT_PCT = 50;
+const POLAR_DISCOUNT_IDS: Record<number, string> = {
+  1: "c3b14465-9006-4338-a3be-d7e04330ad56",
+  2: "514718db-4d83-4bc4-8f5c-7e394699d272",
+  3: "cdc271fb-fdb4-48b2-9c0e-192441e88366",
+  4: "de82f412-7d6b-42d9-9646-6694d2de2769",
+  5: "63c03834-f74f-46bf-b6c1-901497a70a5f",
+};
 const SUCCESS_URL = "https://brotowali-the-last-boss.btlbt.workers.dev/app/index.html?checkout=success";
 
 function jsonResponse(body: unknown, status = 200) {
@@ -68,37 +72,32 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Lifetime Premium is already active on this account" }, 409);
     }
 
-    const winStreak = Math.max(
-      0,
-      Math.floor(Number(profile?.best_weekly_ws ?? profile?.win_streak ?? 0) || 0),
-    );
-    const discountPct = Math.min(winStreak * DISCOUNT_PER_STREAK_PCT, MAX_DISCOUNT_PCT);
-    const finalAmountCents = Math.max(
-      150,
-      Math.round((BASE_PRICE_CENTS * (100 - discountPct)) / 100),
+    const effectiveWs = Math.min(
+      Math.max(Math.floor(Number(profile?.best_weekly_ws) || 0), 0),
+      5,
     );
 
-    const polarBaseUrl =
+    const polarApiRoot =
       Deno.env.get("POLAR_ENV") === "sandbox"
-        ? "https://sandbox-api.polar.sh/v1/checkouts/"
-        : "https://api.polar.sh/v1/checkouts/";
+        ? "https://sandbox-api.polar.sh"
+        : "https://api.polar.sh";
 
     const checkoutPayload: Record<string, unknown> = {
       products: [polarProductId],
       success_url: SUCCESS_URL,
       metadata: {
         supabase_user_id: user.id,
-        win_streak: String(winStreak),
+        win_streak: String(effectiveWs),
       },
     };
-    if (discountPct > 0) {
-      checkoutPayload.amount = finalAmountCents;
+    if (effectiveWs >= 1 && POLAR_DISCOUNT_IDS[effectiveWs]) {
+      checkoutPayload.discount_id = POLAR_DISCOUNT_IDS[effectiveWs];
     }
     if (user.email) {
       checkoutPayload.customer_email = user.email;
     }
 
-    const polarRes = await fetch(polarBaseUrl, {
+    const polarRes = await fetch(`${polarApiRoot}/v1/checkouts/`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${polarAccessToken}`,

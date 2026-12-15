@@ -61,8 +61,8 @@ const WeeklyWS=(()=>{
     }}
   // Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
   function lifetimePrice(bestWeeklyWs){
-    const record=Math.max(0,Math.floor(Number(bestWeeklyWs)||0));
-    const discount=Math.min(record*10,MAX_DISCOUNT);
+    const effectiveWs=Math.min(Math.max(Math.floor(Number(bestWeeklyWs)||0),0),5);
+    const discount=Math.min(effectiveWs*10,MAX_DISCOUNT);
     const price=Math.round(BASE_PRICE*(100-discount))/100;
     return{basePrice:BASE_PRICE,discountPct:discount,price}}
   return{weekStart,isValidWeek,evaluate,lifetimePrice,BASE_PRICE,MAX_DISCOUNT,MIN_DAILIES};
