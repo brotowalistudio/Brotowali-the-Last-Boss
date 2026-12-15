@@ -190,7 +190,8 @@ function fix(raw){
       baseUsd:Math.max(0,Number(account.premiumQuote.baseUsd)||2),
       discountPct:Math.max(0,Math.min(50,Math.floor(Number(account.premiumQuote.discountPct)||0))),
       finalUsd:Math.max(0,Number(account.premiumQuote.finalUsd)||2),
-      bestWeeklyWs:Math.max(0,Math.floor(Number(account.premiumQuote.bestWeeklyWs)||0))
+      bestWeeklyWs:Math.max(0,Math.floor(Number(account.premiumQuote.bestWeeklyWs)||0)),
+      checkoutUrl:typeof account.premiumQuote.checkoutUrl==='string'&&/^https?:\/\/.+/i.test(account.premiumQuote.checkoutUrl.trim())?account.premiumQuote.checkoutUrl.trim().slice(0,500):null
     }:null,
     bestWeeklyWs:Math.max(wsCurrent,Math.min(MAXN,Math.floor(Number(account.bestWeeklyWs)||0))),
     currentWeeklyWs:wsCurrent,

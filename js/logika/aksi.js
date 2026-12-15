@@ -351,10 +351,19 @@ document.addEventListener('click',e=>{
         toast(tx('acc_sync_done'));
       }catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
     })();break;
-    case 'account-premium-test':(async()=>{
+    case 'buy-premium':(async()=>{
       if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
-      try{await AccountManager.purchaseLifetimePremium();toast(tx('acc_premium_done'))}
-      catch(error){console.error('BTLB Lifetime Premium simulation failed',error);toast(tx('acc_premium_failed'))}
+      try{
+        const res=await AccountManager.startPremiumCheckout();
+        if(!res||!res.opened)toast(tx('acc_checkout_preparing'));
+      }catch(error){console.error('BTLB Lifetime Premium checkout failed',error);toast(tx('acc_checkout_preparing'))}
+    })();break;
+    case 'check-premium':(async()=>{
+      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
+      try{
+        const res=await AccountManager.checkPremiumStatus();
+        toast(tx(res&&res.isPremium?'acc_premium_unlocked':'acc_premium_pending'));
+      }catch(error){console.error('BTLB check premium status failed',error);toast(tx('acc_sync_failed'))}
     })();break;
     case 'account-logout':askConfirm(tx('acc_logout_confirm'),()=>{
       (async()=>{

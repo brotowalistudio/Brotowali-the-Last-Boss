@@ -965,12 +965,20 @@ function stopRecurrence(seriesId){
 }
 // Menghitung harga dan diskon Win Streak Lifetime Premium user untuk tampilan pratinjau terkunci.
 function premiumQuoteInfo(){
-  const ws=S.account?.bestWeeklyWs||0;
-  const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{price:2,discountPct:0};
-  const q=S.account?.premiumQuote||local;
-  const price=Number(q.finalUsd??q.price??local.price)||2;
-  const discountPct=Number(q.discountPct??q.discountPercentage??local.discountPct)||0;
-  return{price:price.toFixed(2),discountPct};
+  const ws=Math.max(0,Math.floor(Number(S.account?.bestWeeklyWs)||0));
+  const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{basePrice:2,price:2,discountPct:0};
+  const remote=S.account?.premiumQuote;
+  const useRemote=remote&&typeof remote==='object'&&(Number(remote.bestWeeklyWs)||0)>=ws;
+  const q=useRemote?remote:local;
+  const baseUsd=Number(q.baseUsd??q.basePrice??local.basePrice);
+  const price=Number(q.finalUsd??q.price??local.price);
+  const discountPct=Number(q.discountPct??q.discountPercentage??local.discountPct);
+  return{
+    basePrice:(Number.isFinite(baseUsd)?baseUsd:local.basePrice).toFixed(2),
+    price:(Number.isFinite(price)?price:local.price).toFixed(2),
+    discountPct:Number.isFinite(discountPct)?discountPct:local.discountPct,
+    bestWeeklyWs:ws
+  };
 }
 // Memeriksa apakah Event muncul pada tanggal YYYY-MM-DD tertentu dengan memperhitungkan recurrence dan excludedDates.
 function eventMatchesDate(ev,dateStr){

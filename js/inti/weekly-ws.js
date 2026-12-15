@@ -14,9 +14,11 @@ const WeeklyWS=(()=>{
     return dateKey(date)}
   // Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
   function isValidWeek(dayLog,start){
+    const startDate=dayDate(start);
+    if(!startDate)return false;
     let total=0,done=0;
     for(let offset=0;offset<7;offset++){
-      const date=dayDate(start);
+      const date=new Date(startDate.getTime());
       date.setDate(date.getDate()+offset);
       const entry=dayLog&&dayLog[dateKey(date)];
       if(!entry)continue;

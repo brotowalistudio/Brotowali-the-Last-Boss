@@ -8,7 +8,7 @@ let accountProvider={
   async loadState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
   async syncState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
   async getPremiumQuote(){throw new Error('Penyedia quote Premium belum dikonfigurasi.')},
-  async purchaseLifetimePremium(){throw new Error('Penyedia pembelian Premium belum dikonfigurasi.')},
+  async startPremiumCheckout(){throw new Error('Penyedia checkout Premium belum dikonfigurasi.')},
   async connectCalendar(){throw new Error('Penyedia Google Calendar belum dikonfigurasi.')},
   async setCalendarSyncEnabled(){throw new Error('Penyedia Google Calendar belum dikonfigurasi.')},
   async disconnect(){}
@@ -19,7 +19,7 @@ const accountLoginTasks=new Map();
 let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false;
 // Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
 function configureAccountProvider(provider){
-  const methods=['connect','loadState','syncState','getPremiumQuote','purchaseLifetimePremium','connectCalendar','setCalendarSyncEnabled','disconnect'];
+  const methods=['connect','loadState','syncState','getPremiumQuote','startPremiumCheckout','connectCalendar','setCalendarSyncEnabled','disconnect'];
   if(!provider||methods.some(method=>typeof provider[method]!=='function')){
     throw new TypeError('AccountProvider harus menyediakan connect, loadState, syncState, dan disconnect.');
   }
@@ -186,7 +186,7 @@ function hydrateCloudAccount(loaded,user){
     displayName:typeof profile.display_name==='string'&&profile.display_name.trim()
       ?profile.display_name.trim()
       :typeof user.displayName==='string'?user.displayName:null,
-    bestWeeklyWs:Number(profile.best_weekly_ws)||Number(account.bestWeeklyWs)||0,
+    bestWeeklyWs:Math.max(Number(profile.best_weekly_ws)||0,Number(account.bestWeeklyWs)||0),
     currentWeeklyWs:Number(profile.current_weekly_ws)||Number(account.currentWeeklyWs)||0,
     isPremium:profile.is_premium===true,
     premiumType:profile.is_premium===true?'lifetime':account.premiumType,
@@ -209,7 +209,7 @@ function applyPremiumProfile(loaded){
     premiumPurchasedAt:typeof profile.premium_purchased_at==='string'?profile.premium_purchased_at:null,
     premiumPaidUsd:Number(profile.premium_paid_usd)||null,
     premiumQuote:quote,
-    bestWeeklyWs:Number(profile.best_weekly_ws)||S.account.bestWeeklyWs,
+    bestWeeklyWs:Math.max(Number(profile.best_weekly_ws)||0,Number(S.account.bestWeeklyWs)||0),
     gcalConnected:profile.calendar_sync_enabled===true,
     calendarSyncEnabled:profile.calendar_sync_enabled===true
   });
@@ -247,13 +247,33 @@ async function getPremiumQuote(){
   save();render();
   return quote;
 }
-// Menjalankan simulasi pembelian server lalu memuat ulang profil Premium yang telah diperbarui.
-async function purchaseLifetimePremium(){
+// Memulai alur checkout eksternal Lifetime Premium melalui server/Edge Function.
+async function startPremiumCheckout(){
   if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Pembelian Premium memerlukan akun aktif.');
-  const loaded=await accountProvider.purchaseLifetimePremium(S.ownerUid);
+  let checkoutUrl=S.account?.premiumQuote?.checkoutUrl||null;
+  if(!checkoutUrl){
+    const result=await accountProvider.startPremiumCheckout(S.ownerUid);
+    checkoutUrl=typeof result==='string'?result:(result?.checkoutUrl||result?.checkout_url||result?.url||null);
+  }
+  if(typeof checkoutUrl==='string'&&/^https?:\/\/.+/i.test(checkoutUrl.trim())){
+    const url=checkoutUrl.trim();
+    const browserPlugin=typeof window!=='undefined'&&window.Capacitor?.Plugins?.Browser;
+    if(browserPlugin&&typeof browserPlugin.open==='function'){
+      await browserPlugin.open({url});
+    }else if(typeof window!=='undefined'&&typeof window.open==='function'){
+      window.open(url,'_blank','noopener');
+    }
+    return{opened:true,checkoutUrl:url};
+  }
+  return{opened:false,unavailable:true,checkoutUrl:null};
+}
+// Memuat ulang profil akun dari cloud dan langsung membuka fitur Premium jika sudah aktif.
+async function checkPremiumStatus(){
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Pemeriksaan status Premium memerlukan akun aktif.');
+  const loaded=await accountProvider.loadState(S.ownerUid);
   applyPremiumProfile(loaded);
   save();render();
-  return loaded;
+  return{isPremium:S.account?.isPremium===true,account:S.account};
 }
 // Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
 async function setCalendarSyncEnabled(enabled){
@@ -351,14 +371,18 @@ function evaluateAccountWeeklyWs(now=new Date()){
   const changed=result.changed||result.currentWeeklyWs!==S.account.currentWeeklyWs||
     result.bestWeeklyWs!==S.account.bestWeeklyWs||
     result.weeklyWsEvaluatedThrough!==S.account.weeklyWsEvaluatedThrough;
-  if(changed)Object.assign(S.account,{
-    currentWeeklyWs:result.currentWeeklyWs,
-    bestWeeklyWs:result.bestWeeklyWs,
-    weeklyWsEvaluatedThrough:result.weeklyWsEvaluatedThrough
-  });
+  if(changed){
+    const prevBest=Number(S.account.bestWeeklyWs)||0;
+    Object.assign(S.account,{
+      currentWeeklyWs:result.currentWeeklyWs,
+      bestWeeklyWs:result.bestWeeklyWs,
+      weeklyWsEvaluatedThrough:result.weeklyWsEvaluatedThrough
+    });
+    if(result.bestWeeklyWs>prevBest)S.account.premiumQuote=null;
+  }
   return changed}
 const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
-  completeLogin:completeAccountLogin,getPremiumQuote,purchaseLifetimePremium,connectCalendar,setCalendarSyncEnabled,
+  completeLogin:completeAccountLogin,getPremiumQuote,startPremiumCheckout,checkPremiumStatus,connectCalendar,setCalendarSyncEnabled,
   syncNow:syncAccountNow,scheduleSync:scheduleAccountSync,flushPendingSync:flushPendingAccountSync,
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,

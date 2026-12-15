@@ -2,15 +2,20 @@
 // Merender kartu akun, sinkronisasi, harga Lifetime Premium, dan status kesiapan Google Calendar.
 function vAccountSettings(){
   const account=S.account||DEFAULT_ACCOUNT,connected=!!S.ownerUid,identity=account.displayName||account.email||account.uid||'';
-  const localPrice=WeeklyWS.lifetimePrice(account.bestWeeklyWs),quote=account.premiumQuote||localPrice;
-  const baseUsd=Number(quote.baseUsd??quote.basePrice??localPrice.basePrice)||2;
-  const discountPct=Number(quote.discountPct??quote.discountPercentage??localPrice.discountPct)||0;
-  const finalUsd=Number(quote.finalUsd??quote.price??localPrice.price)||2;
+  const q=typeof premiumQuoteInfo==='function'?premiumQuoteInfo():(()=>{
+    const lp=WeeklyWS.lifetimePrice(account.bestWeeklyWs);
+    return{basePrice:lp.basePrice.toFixed(2),discountPct:lp.discountPct,price:lp.price.toFixed(2),bestWeeklyWs:account.bestWeeklyWs||0};
+  })();
   const lastSync=account.lastSyncAt
     ?new Date(account.lastSyncAt).toLocaleString(loc(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
   const calendar=account.isPremium
     ?`<button type="button" class="b s" data-a="${account.gcalConnected?'gcal-disconnect':'gcal-connect'}">${tx(account.gcalConnected?'acc_calendar_disconnect':'acc_calendar_connect')}</button><p class="note">${tx('acc_calendar_ready')}</p>`
     :`<p class="note">${tx('acc_calendar_locked')}</p>`;
+  const premiumActions=account.isPremium
+    ?`<p class="note" style="color:var(--pri);font-weight:700">${tx('acc_premium_active')}</p>`
+    :connected
+      ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
+      :`<p class="note">${tx('acc_premium_login_req')}</p>`;
   return`<div class="c"><b>${tx('acc_head')}</b>
       <p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
       <p class="note">${tx('acc_last_sync',lastSync)}</p>
@@ -21,13 +26,11 @@ function vAccountSettings(){
       </div>
     </div>
     <div class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
-      ${account.isPremium
-        ?`<p class="note" style="color:var(--pri);font-weight:700">${tx('acc_premium_active')}</p>`
-        :`<button type="button" class="b p" data-a="account-premium-test" ${connected?'':'disabled'}>${tx('acc_premium_test')}</button>`}
-      <p class="note">${tx('acc_base_price',baseUsd.toFixed(2))}</p>
+      <p class="note">${tx('acc_base_price',q.basePrice)}</p>
       <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)}</p>
-      <p class="note">${tx('acc_discount',discountPct)}</p>
-      <p class="note">${tx('acc_price',finalUsd.toFixed(2))}</p>
+      <p class="note">${tx('acc_discount',q.discountPct)}</p>
+      <p class="note">${tx('acc_price',q.price)}</p>
+      ${premiumActions}
       <b>${tx('acc_calendar')}</b>${calendar}
     </div>`}
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema

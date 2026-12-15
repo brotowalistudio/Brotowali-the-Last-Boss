@@ -554,9 +554,12 @@ acc_merge::Gabungkan data tamu::Merge guest data
 acc_replace::Gunakan data akun::Use account data
 acc_premium_title::BTLB Lifetime Premium ($2.00 USD)::BTLB Lifetime Premium ($2.00 USD)
 acc_premium_active::Lifetime Premium Aktif::Lifetime Premium Active
-acc_premium_test::Simulasi Upgrade Premium (Testing)::Simulate Premium Upgrade (Testing)
-acc_premium_done::Simulasi Lifetime Premium berhasil.::Lifetime Premium simulation complete.
-acc_premium_failed::Simulasi Lifetime Premium gagal. Coba lagi.::Lifetime Premium simulation failed. Try again.
+acc_buy_premium::Beli Lifetime Premium (\${0} USD)::Buy Lifetime Premium (\${0} USD)
+acc_check_premium::Periksa Status Pembayaran::Check Payment Status
+acc_checkout_preparing::Halaman pembayaran global sedang disiapkan. Silakan coba lagi nanti.::Global checkout page is being prepared. Please try again later.
+acc_premium_unlocked::Lifetime Premium aktif! Fitur Premium telah dibuka.::Lifetime Premium active! Premium features are now unlocked.
+acc_premium_pending::Pembayaran belum terdeteksi. Coba periksa lagi setelah pembayaran selesai.::Payment not detected yet. Check again after completing payment.
+acc_premium_login_req::Masuk dengan Google terlebih dahulu untuk membeli Lifetime Premium.::Sign in with Google first to buy Lifetime Premium.
 acc_base_price::Harga dasar: \${0} USD::Base price: \${0} USD
 acc_ws_record::Rekor WS Mingguan: {0}::Best Weekly WS: {0}
 acc_discount::Diskon aktif: {0}%::Active discount: {0}%

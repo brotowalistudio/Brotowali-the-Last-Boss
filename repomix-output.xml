@@ -606,8 +606,8 @@ async function loadState(uid)
 // Mengambil quote Lifetime Premium resmi dari RPC Supabase.
 async function getPremiumQuote(uid)
 ⋮----
-// Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
-async function purchaseLifetimePremium(uid)
+// Memanggil Edge Function create-premium-checkout dengan token sesi aktif untuk memperoleh URL checkout global.
+async function startPremiumCheckout(uid)
 ⋮----
 // Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
 async function connectCalendar()
@@ -739,7 +739,7 @@ async connect()
 async loadState()
 async syncState()
 async getPremiumQuote()
-async purchaseLifetimePremium()
+async startPremiumCheckout()
 async connectCalendar()
 async setCalendarSyncEnabled()
 async disconnect()
@@ -770,8 +770,10 @@ async function completeAccountLogin(user)
 async function loginGoogleAccount()
 // Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
 async function getPremiumQuote()
-// Menjalankan simulasi pembelian server lalu memuat ulang profil Premium yang telah diperbarui.
-async function purchaseLifetimePremium()
+// Memulai alur checkout eksternal Lifetime Premium melalui server/Edge Function.
+async function startPremiumCheckout()
+// Memuat ulang profil akun dari cloud dan langsung membuka fitur Premium jika sudah aktif.
+async function checkPremiumStatus()
 // Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
 async function setCalendarSyncEnabled(enabled)
 // Memulai incremental OAuth Google Calendar melalui provider akun.
@@ -1114,6 +1116,72 @@ function vBody(q)
 const row=(it,k)=>
 </file>
 
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F0EA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTLB — Brotowali The Last Boss</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+</div></header>
+<div class="wrap"><div id="storage-alert" hidden></div></div>
+<main class="wrap" id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<dialog id="dlg"></dialog>
+<dialog id="cdlg"></dialog>
+<dialog id="busyDlg" aria-live="polite"></dialog>
+<div id="pomo-ov" class="pomo-ov" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
+
+<script src="js/inti/db.js"></script>
+<script src="capacitor.js"></script>
+<script src="js/inti/capacitor-plugins.js"></script>
+<script src="js/pet/pet.js"></script>
+<script src="js/ekonomi/economy.js"></script>
+<script src="js/inti/konfig.js"></script>
+<script src="js/bahasa/lang.js"></script>
+<script src="js/ikon/ikon.js"></script>
+<script src="js/data/skema.js"></script>
+<script src="js/data/migrasi.js"></script>
+<script src="js/data/penyimpanan.js"></script>
+<script src="js/inti/weekly-ws.js"></script>
+<script src="js/inti/akun.js"></script>
+<script src="js/vendor/supabase.min.js"></script>
+<script src="js/inti/supabase-config.js"></script>
+<script src="js/inti/supabase-adapter.js"></script>
+<script src="js/inti/kalender-sync.js"></script>
+<script src="js/inti/notifikasi.js"></script>
+<script src="js/logika/mesin.js"></script>
+<script src="js/tampilan/tampil-inti.js"></script>
+<script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/tampilan/tampil-relik.js"></script>
+<script src="js/tampilan/tampil-shop.js"></script>
+<script src="js/tampilan/tampil-profil.js"></script>
+<script src="js/tampilan/tampil-setelan.js"></script>
+<script src="js/tampilan/dialog.js"></script>
+<script src="js/data/import/cadangan.js"></script>
+<script src="js/logika/aksi.js"></script>
+<script src="js/inti/boot.js"></script>
+<script>
+if ('serviceWorker' in navigator &&
+    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+}
+</script>
+</body>
+</html>
+</file>
+
 <file path="js/data/skema.js">
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
@@ -1217,72 +1285,6 @@ const tsOk=(v,capMs)=>
 const kg=v=>
 ⋮----
 const shp=a=>
-</file>
-
-<file path="index.html">
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F6F0EA">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>BTLB — Brotowali The Last Boss</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><div class="coin" aria-label="Jumlah koin"><i></i><span id="coins">0</span></div><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
-</div></header>
-<div class="wrap"><div id="storage-alert" hidden></div></div>
-<main class="wrap" id="app"></main>
-<nav id="nav" aria-label="Menu utama"></nav>
-<dialog id="dlg"></dialog>
-<dialog id="cdlg"></dialog>
-<dialog id="busyDlg" aria-live="polite"></dialog>
-<div id="pomo-ov" class="pomo-ov" hidden></div>
-<div id="toast" role="status"></div>
-<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
-
-<script src="js/inti/db.js"></script>
-<script src="capacitor.js"></script>
-<script src="js/inti/capacitor-plugins.js"></script>
-<script src="js/pet/pet.js"></script>
-<script src="js/ekonomi/economy.js"></script>
-<script src="js/inti/konfig.js"></script>
-<script src="js/bahasa/lang.js"></script>
-<script src="js/ikon/ikon.js"></script>
-<script src="js/data/skema.js"></script>
-<script src="js/data/migrasi.js"></script>
-<script src="js/data/penyimpanan.js"></script>
-<script src="js/inti/weekly-ws.js"></script>
-<script src="js/inti/akun.js"></script>
-<script src="js/vendor/supabase.min.js"></script>
-<script src="js/inti/supabase-config.js"></script>
-<script src="js/inti/supabase-adapter.js"></script>
-<script src="js/inti/kalender-sync.js"></script>
-<script src="js/inti/notifikasi.js"></script>
-<script src="js/logika/mesin.js"></script>
-<script src="js/tampilan/tampil-inti.js"></script>
-<script src="js/tampilan/tampil-quest.js"></script>
-<script src="js/tampilan/tampil-relik.js"></script>
-<script src="js/tampilan/tampil-shop.js"></script>
-<script src="js/tampilan/tampil-profil.js"></script>
-<script src="js/tampilan/tampil-setelan.js"></script>
-<script src="js/tampilan/dialog.js"></script>
-<script src="js/data/import/cadangan.js"></script>
-<script src="js/logika/aksi.js"></script>
-<script src="js/inti/boot.js"></script>
-<script>
-if ('serviceWorker' in navigator &&
-    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
-}
-</script>
-</body>
-</html>
 </file>
 
 <file path="js/bahasa/lang.js">

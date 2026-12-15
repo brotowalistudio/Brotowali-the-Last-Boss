@@ -515,12 +515,15 @@ function vQuestDetail(q){
 
 // Merender pratinjau terkunci Kalender Premium dengan info harga/diskon Win Streak user.
 function vCalendarLocked(){
-  const q=premiumQuoteInfo();
+  const q=premiumQuoteInfo(),connected=!!S.ownerUid;
+  const actions=connected
+    ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
+    :`<button type="button" class="b p" data-a="toprem">${tx('cal_go_prem')}</button>`;
   return `<section class="c cal-lock">
     <div class="cal-item-badges" style="margin-bottom:6px"><span class="t prem">${tx('cal_prem_badge')}</span><b>${tx('cal_lock_t')}</b></div>
     <p class="note" style="margin-top:0">${tx('cal_lock_d')}</p>
-    <p class="note"><b>${tx('cal_lock_ws',q.price,q.discountPct)}</b></p>
-    <button type="button" class="b p" data-a="toprem">${tx('cal_go_prem')}</button>
+    <p class="note">${tx('acc_base_price',q.basePrice)} · ${tx('acc_discount',q.discountPct)} · <b>${tx('acc_price',q.price)}</b></p>
+    ${actions}
   </section>`;
 }
 // Merender sub-tab Kalender bulanan untuk user Premium lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.

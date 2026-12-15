@@ -1547,7 +1547,7 @@
     },
     async syncState(uid,snapshot){restoredAccountSync={uid,snapshot};automaticSyncCount++;return{saved:true}},
     async getPremiumQuote(){return null},
-    async purchaseLifetimePremium(){return null},
+    async startPremiumCheckout(){return{checkoutUrl:null,unavailable:true}},
     async connectCalendar(){return null},
     async setCalendarSyncEnabled(){return null},
     async disconnect(){}
@@ -1579,7 +1579,7 @@
     async loadState(){return null},
     async syncState(...args){syncedAccountArgs=args;return{saved:true}},
     async getPremiumQuote(){return null},
-    async purchaseLifetimePremium(){return null},
+    async startPremiumCheckout(){return{checkoutUrl:null,unavailable:true}},
     async connectCalendar(){return null},
     async setCalendarSyncEnabled(){return null},
     async disconnect(){}
@@ -2575,6 +2575,121 @@
       mr2Gone: true,
       mr3Gone: true,
       evCount: 3
+    });
+    // 10. Audit Diskon Win Streak, Checkout Eksternal & Pratinjau Terkunci
+    const wsZero = WeeklyWS.lifetimePrice(0);
+    const wsTwo = WeeklyWS.lifetimePrice(2);
+    const wsMax = WeeklyWS.lifetimePrice(8);
+    eq('WeeklyWS.lifetimePrice menghitung 0 minggu, sebagian diskon, dan batas maksimal 50%', {
+      zero: { d: wsZero.discountPct, p: wsZero.price },
+      two: { d: wsTwo.discountPct, p: wsTwo.price },
+      max: { d: wsMax.discountPct, p: wsMax.price }
+    }, {
+      zero: { d: 0, p: 2 },
+      two: { d: 20, p: 1.6 },
+      max: { d: 50, p: 1 }
+    });
+
+    const wsDayLog = {
+      '2026-11-30': { t: 5, d: 5 }, // Senin-Minggu pekan 1 (valid)
+      '2026-12-07': { t: 5, d: 5 }, // pekan 2 (valid)
+      '2026-12-14': { t: 5, d: 5 }  // pekan berjalan saat now = 2026-12-15 (belum ditutup)
+    };
+    const eval1 = WeeklyWS.evaluate(wsDayLog, { currentWeeklyWs: 0, bestWeeklyWs: 0, weeklyWsEvaluatedThrough: '' }, new Date(2026, 11, 15, 12));
+    const eval2 = WeeklyWS.evaluate(wsDayLog, eval1, new Date(2026, 11, 15, 12));
+    eq('WeeklyWS.evaluate menghitung pekan Senin-Minggu tanpa evaluasi ganda', {
+      c1: eval1.currentWeeklyWs,
+      b1: eval1.bestWeeklyWs,
+      through1: eval1.weeklyWsEvaluatedThrough,
+      changed2: eval2.changed,
+      c2: eval2.currentWeeklyWs
+    }, {
+      c1: 2,
+      b1: 2,
+      through1: '2026-12-07',
+      changed2: false,
+      c2: 2
+    });
+
+    S = fix({ ...DEF(), ownerUid: 'u_prem_ui', account: { uid: 'u_prem_ui', isPremium: false, bestWeeklyWs: 3, premiumQuote: null } });
+    const offlineQuote = premiumQuoteInfo();
+    eq('premiumQuoteInfo akurat saat offline tanpa quote RPC', {
+      basePrice: offlineQuote.basePrice,
+      discountPct: offlineQuote.discountPct,
+      price: offlineQuote.price
+    }, {
+      basePrice: '2.00',
+      discountPct: 30,
+      price: '1.40'
+    });
+
+    const settingsHtml = vAccountSettings();
+    const calLockedHtml = vCalendarLocked();
+    eq('UI Pengaturan dan Kalender terkunci mengganti simulasi dengan tombol beli dan cek status', {
+      noSimSettings: !settingsHtml.includes('account-premium-test'),
+      hasBuySettings: settingsHtml.includes('data-a="buy-premium"'),
+      hasCheckSettings: settingsHtml.includes('data-a="check-premium"'),
+      hasPriceSettings: settingsHtml.includes('1.40'),
+      noSimCal: !calLockedHtml.includes('account-premium-test'),
+      hasBuyCal: calLockedHtml.includes('data-a="buy-premium"'),
+      hasCheckCal: calLockedHtml.includes('data-a="check-premium"'),
+      hasPriceCal: calLockedHtml.includes('1.40')
+    }, {
+      noSimSettings: true,
+      hasBuySettings: true,
+      hasCheckSettings: true,
+      hasPriceSettings: true,
+      noSimCal: true,
+      hasBuyCal: true,
+      hasCheckCal: true,
+      hasPriceCal: true
+    });
+
+    let openedUrls = [];
+    const prevWinOpen = window.open;
+    window.open = (url, target, features) => { openedUrls.push({ url, target, features }); return {}; };
+    let mockCheckoutResp = { checkoutUrl: 'https://checkout.btlb.app/session/123' };
+    let mockProfilePremium = false;
+    AccountManager.configureProvider({
+      async connect(){return null},
+      async loadState(){
+        return {
+          profile: { id: 'u_prem_ui', is_premium: mockProfilePremium, best_weekly_ws: 3 },
+          state: null,
+          quote: null
+        };
+      },
+      async syncState(){return{saved:true}},
+      async getPremiumQuote(){return null},
+      async startPremiumCheckout(){return mockCheckoutResp},
+      async connectCalendar(){return null},
+      async setCalendarSyncEnabled(){return null},
+      async disconnect(){}
+    });
+    const checkoutOk = await AccountManager.startPremiumCheckout();
+    mockCheckoutResp = { checkoutUrl: null, unavailable: true };
+    const checkoutUnavailable = await AccountManager.startPremiumCheckout();
+    window.open = prevWinOpen;
+    eq('startPremiumCheckout membuka checkoutUrl bila tersedia dan aman bila server belum siap', {
+      opened: checkoutOk.opened,
+      openedUrl: openedUrls[0]?.url,
+      unavailOpened: checkoutUnavailable.opened,
+      unavailFlag: checkoutUnavailable.unavailable
+    }, {
+      opened: true,
+      openedUrl: 'https://checkout.btlb.app/session/123',
+      unavailOpened: false,
+      unavailFlag: true
+    });
+
+    mockProfilePremium = true;
+    const statusRes = await AccountManager.checkPremiumStatus();
+    eq('checkPremiumStatus memuat ulang profil dan langsung membuka fitur Premium', {
+      isPremium: statusRes.isPremium,
+      calUnlocked: isCalendarPremium()
+    }, {
+      isPremium: true,
+      calUnlocked: true
     });
   }
 

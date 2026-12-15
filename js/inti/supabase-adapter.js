@@ -13,11 +13,14 @@
   function normalizePremiumQuote(value){
     if(!value||typeof value!== 'object')throw new Error('Quote Lifetime Premium tidak valid.');
     const quote=Array.isArray(value)?value[0]:value;
+    const rawUrl=quote.checkout_url??quote.checkoutUrl??quote.url;
+    const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
     return{
       baseUsd:Number(quote.base_usd??quote.baseUsd??quote.base_price_usd??2),
       discountPct:Number(quote.discount_pct??quote.discountPct??quote.discount_percentage??0),
       finalUsd:Number(quote.final_usd??quote.finalUsd??quote.final_price_usd??2),
-      bestWeeklyWs:Number(quote.best_weekly_ws??quote.bestWeeklyWs??0)
+      bestWeeklyWs:Number(quote.best_weekly_ws??quote.bestWeeklyWs??0),
+      checkoutUrl
     };
   }
 
@@ -101,12 +104,17 @@
       throw profileResult.error;
     }
     if(stateResult.error)throw stateResult.error;
-    if(quoteResult.error)throw quoteResult.error;
+    let quote=null;
+    if(quoteResult.error){
+      console.warn('BTLB premium quote RPC unavailable, falling back to local calculation',quoteResult.error);
+    }else if(quoteResult.data){
+      try{quote=normalizePremiumQuote(quoteResult.data)}catch(_){quote=null}
+    }
     return{
       profile,
       state:stateResult.data?.state_json||null,
       stateUpdatedAt:stateResult.data?.updated_at||null,
-      quote:normalizePremiumQuote(quoteResult.data)
+      quote
     };
   }
 
@@ -119,13 +127,46 @@
     return normalizePremiumQuote(data);
   }
 
-  // Menjalankan simulasi pembelian testing lalu memuat ulang profil dan quote.
-  async function purchaseLifetimePremium(uid){
+  // Memanggil Edge Function create-premium-checkout dengan token sesi aktif untuk memperoleh URL checkout global.
+  async function startPremiumCheckout(uid){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
-    const {error}=await activeClient.rpc('simulate_lifetime_premium_purchase',{target_uid:uid});
-    if(error)throw error;
-    return loadState(uid);
+    const {data:sessionData,error:sessionError}=await activeClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    const accessToken=sessionData?.session?.access_token;
+    if(!accessToken)throw new Error('Sesi login tidak ditemukan.');
+    try{
+      if(activeClient.functions&&typeof activeClient.functions.invoke==='function'){
+        const {data,error}=await activeClient.functions.invoke('create-premium-checkout',{
+          body:{uid},
+          headers:{Authorization:`Bearer ${accessToken}`}
+        });
+        if(error){
+          console.warn('BTLB create-premium-checkout unavailable',error);
+          return{checkoutUrl:null,unavailable:true};
+        }
+        const rawUrl=data?.checkoutUrl??data?.checkout_url??data?.url;
+        const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
+        return checkoutUrl?{checkoutUrl}:{checkoutUrl:null,unavailable:true};
+      }
+      const resp=await fetch(`${SUPABASE_URL}/functions/v1/create-premium-checkout`,{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          Authorization:`Bearer ${accessToken}`,
+          apikey:SUPABASE_ANON_KEY
+        },
+        body:JSON.stringify({uid})
+      });
+      if(!resp.ok)return{checkoutUrl:null,unavailable:true};
+      const data=await resp.json();
+      const rawUrl=data?.checkoutUrl??data?.checkout_url??data?.url;
+      const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
+      return checkoutUrl?{checkoutUrl}:{checkoutUrl:null,unavailable:true};
+    }catch(error){
+      console.warn('BTLB create-premium-checkout request failed',error);
+      return{checkoutUrl:null,unavailable:true};
+    }
   }
 
   // Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
@@ -275,7 +316,7 @@
   const activeClient=createClient();
   if(activeClient){
     AccountManager.configureProvider({
-      connect,loadState,syncState,getPremiumQuote,purchaseLifetimePremium,
+      connect,loadState,syncState,getPremiumQuote,startPremiumCheckout,
       connectCalendar,setCalendarSyncEnabled,disconnect
     });
     activeClient.auth.onAuthStateChange((event,session)=>{
