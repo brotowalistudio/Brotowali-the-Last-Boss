@@ -1,0 +1,541 @@
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+function readBackupFile(file){
+  if(typeof file.text==='function')return file.text();
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result||''));
+    reader.onerror=()=>reject(reader.error||new Error('Could not read backup file.'));
+    reader.readAsText(file);
+  });
+}
+async function shareBackupWithWeb(json,filename,nativeError){
+  try{
+    if(typeof File!=='function')throw new Error('File API tidak tersedia.');
+    const file=new File([json],filename,{type:'application/json'});
+    if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||!navigator.canShare({files:[file]})){
+      throw new Error('Web Share API tidak mendukung berbagi file.');
+    }
+    await navigator.share({files:[file],title:'Backup Data BTLB'});
+  }catch(error){
+    if(error?.name==='AbortError')throw error;
+    const primary=String(nativeError?.message||nativeError||'unknown error');
+    const fallback=String(error?.message||error||'unknown error');
+    throw new Error(`Capacitor export failed: ${primary}; Web Share fallback failed: ${fallback}`);
+  }
+}
+// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
+function showAccountConflict(result){
+  pendingAccountConflict=result;
+  $('#dlg').innerHTML=`<h2>${tx('acc_conflict_title')}</h2><p class="cm">${tx('acc_conflict_message')}</p><div class="acts"><button type="button" class="b" data-a="account-conflict-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="account-resolve" data-mode="merge">${tx('acc_merge')}</button><button type="button" class="b p" data-a="account-resolve" data-mode="replace">${tx('acc_replace')}</button></div>`;
+  showD();
+}
+// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
+function containerDeleteChoicesMarkup(q){
+  const typeLabel=tx(q.type==='bos'?'tp_bos':q.type==='mini'?'tp_mini':'q_container_elite');
+  return `<h2>${tx('q_delete_container_title')}</h2><p class="cm">${tx('q_delete_container_message')}</p><div class="acts"><button type="button" class="b" data-a="delete-container-only" data-q="${esc(q.id)}">${tx('q_delete_container_only',esc(typeLabel))}</button><button type="button" class="b p" data-a="delete-container-all" data-q="${esc(q.id)}">${tx('q_delete_container_all')}</button></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const d=b.dataset, q=Q(d.q);
+  if(d.a==='reloadApp'){location.reload();return}
+  if(bootFailed){if(d.a==='retrydb')boot();return}
+  switch(d.a){
+    case 'retrySave':retrySave();break;
+    case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
+    case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
+    case 'newd':openQ(null,{type:'daily'});break;
+    case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
+    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
+    case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
+    case 'toprem':{if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;setTab='pref';tab='pengaturan';render();const el=$('#acc-premium-card');if(el){el.scrollIntoView?.({behavior:'smooth',block:'center'});el.classList?.add('acc-hl');setTimeout(()=>el.classList?.remove('acc-hl'),1800)}break}
+    case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
+    case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
+    case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
+    case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
+    case 'calsel':if(d.d){calSel=d.d;const[y,m]=d.d.split('-').map(Number);if(y&&m){calYr=y;calMo=m-1}render()}break;
+    case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;
+    case 'newev':openEv(null,calSel);break;
+    case 'edev':{const ev=(S.events||[]).find(x=>x.id===d.i);if(ev)openEv(ev,null,d.date);break}
+    case 'evrecf':if(fs?.k==='event'){fsRead();fs.d.recFreq=d.k||'none';if(fs.d.recFreq==='weekly'&&!(fs.d.recDays||[]).length){const base=fs.d.date||today();const[by,bm,bd]=base.split('-').map(Number);fs.d.recDays=[new Date(by,bm-1,bd).getDay()]}if(fs.d.recFreq==='monthly'&&!fs.d.recDom){fs.d.recDom=String(Number((fs.d.date||today()).slice(8,10))||1)}render()}break;
+    case 'evrecdow':if(fs?.k==='event'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(!Array.isArray(fs.d.recDays))fs.d.recDays=[];if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
+    case 'caldel':{
+      if(d.k==='event'){
+        const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
+        if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
+          window._pendingRecDel={kind:'event',id:ev.id,occDate:d.d||ev.date,fromFs:false};
+          $('#dlg').innerHTML=`<h2>${tx('rec_del_title')}</h2><p class="cm">${tx('rec_del_msg')}</p><div class="acts"><button type="button" class="b" data-a="recdel-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recdel-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recdel-all">${tx('rec_all_series')}</button></div>`;
+          showD();
+        }else{
+          askConfirm(tx('ev_delq'),()=>{deleteEventSeries(ev.id);toast(tx('ev_deleted'));render()});
+        }
+      }else if(d.k==='monster'){
+        const qm=Q(d.i);if(!qm)break;
+        if(qm.recurrence&&qm.recurrence.freq&&qm.recurrence.freq!=='none'){
+          window._pendingRecDel={kind:'monster',id:qm.id,occDate:d.d||qm.scheduledDate,seriesId:qm.recurrence.seriesId||'',fromFs:false};
+          $('#dlg').innerHTML=`<h2>${tx('rec_del_title')}</h2><p class="cm">${tx('rec_del_msg')}</p><div class="acts"><button type="button" class="b" data-a="recdel-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recdel-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recdel-all">${tx('rec_all_series')}</button></div>`;
+          showD();
+        }else{
+          askConfirm(tx('d_c1'),()=>{delQuest(qm.id);syncTodayLog();commit()});
+        }
+      }
+      break;
+    }
+    case 'delev':{
+      const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
+      if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
+        window._pendingRecDel={kind:'event',id:ev.id,occDate:d.d||fs?.occDate||ev.date,fromFs:true};
+        $('#dlg').innerHTML=`<h2>${tx('rec_del_title')}</h2><p class="cm">${tx('rec_del_msg')}</p><div class="acts"><button type="button" class="b" data-a="recdel-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recdel-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recdel-all">${tx('rec_all_series')}</button></div>`;
+        showD();
+      }else{
+        askConfirm(tx('ev_delq'),()=>{deleteEventSeries(ev.id);fsClose();toast(tx('ev_deleted'))});
+      }
+      break;
+    }
+    case 'recedit-cancel':window._pendingRecEdit=null;closeD();break;
+    case 'recedit-one':{
+      const p=window._pendingRecEdit;window._pendingRecEdit=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){applyEventEditSingleDate(p.id,p.occDate,p.data);calSel=p.data.date||p.occDate;toast(tx('ev_saved'))}
+      else if(p.kind==='monster'){applyMonsterEditSingleDate(p.id,p.occDate,p.data);if(p.data.scheduledDate)calSel=p.data.scheduledDate}
+      fsClose();render();break;
+    }
+    case 'recedit-all':{
+      const p=window._pendingRecEdit;window._pendingRecEdit=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){applyEventEditSeries(p.id,p.data);toast(tx('ev_saved'))}
+      else if(p.kind==='monster'){applyMonsterEditSeries(p.id,p.data)}
+      fsClose();render();break;
+    }
+    case 'recdel-cancel':window._pendingRecDel=null;closeD();break;
+    case 'recdel-one':{
+      const p=window._pendingRecDel;window._pendingRecDel=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){deleteEventSingleDate(p.id,p.occDate);toast(tx('ev_deleted'))}
+      else if(p.kind==='monster'){deleteMonsterSingleDate(p.id,p.occDate);syncTodayLog()}
+      if(p.fromFs)fsClose();else render();
+      break;
+    }
+    case 'recdel-all':{
+      const p=window._pendingRecDel;window._pendingRecDel=null;closeD();
+      if(!p)break;
+      if(p.kind==='event'){deleteEventSeries(p.id);toast(tx('ev_deleted'))}
+      else if(p.kind==='monster'){if(p.seriesId)deleteMonsterSeries(p.seriesId);else delQuest(p.id);syncTodayLog()}
+      if(p.fromFs)fsClose();else render();
+      break;
+    }
+    case 'evtomon-cancel':window._pendingRecMon=null;closeD();break;
+    case 'evtomon-one':{
+      const p=window._pendingRecMon;window._pendingRecMon=null;closeD();
+      if(p&&convertEventToMonsterSingle(p.id,p.occDate)){toast(tx('cal_ev_converted'));render()}
+      break;
+    }
+    case 'evtomon-all':{
+      const p=window._pendingRecMon;window._pendingRecMon=null;closeD();
+      if(p&&convertEventToMonsterSeries(p.id)){toast(tx('cal_ev_converted'));render()}
+      break;
+    }
+    case 'evtomon':{
+      const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
+      if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
+        window._pendingRecMon={id:ev.id,occDate:d.date||ev.date};
+        $('#dlg').innerHTML=`<h2>${tx('rec_mon_title')}</h2><p class="cm">${tx('rec_mon_msg')}</p><div class="acts"><button type="button" class="b" data-a="evtomon-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="evtomon-one">${tx('rec_mon_one')}</button><button type="button" class="b p" data-a="evtomon-all">${tx('rec_mon_all')}</button></div>`;
+        showD();
+      }else if(convertEventToMonsterSingle(ev.id,d.date||ev.date)){
+        toast(tx('cal_ev_converted'));render();
+      }
+      break;
+    }
+    case 'montoev-cancel':window._pendingRecEv=null;closeD();break;
+    case 'montoev-one':{
+      const p=window._pendingRecEv;window._pendingRecEv=null;closeD();
+      if(p&&convertMonsterToEventSingle(p.id,p.occDate)){toast(tx('cal_mon_converted'));render()}
+      break;
+    }
+    case 'montoev-all':{
+      const p=window._pendingRecEv;window._pendingRecEv=null;closeD();
+      if(p&&convertMonsterToEventSeries(p.id)){toast(tx('cal_mon_converted'));render()}
+      break;
+    }
+    case 'montoev':{
+      const qm=Q(d.q);if(!qm||qm.type!=='monster')break;
+      if(typeof isMonsterRecurringSeries==='function'&&isMonsterRecurringSeries(qm)){
+        window._pendingRecEv={id:qm.id,occDate:d.date||qm.scheduledDate};
+        $('#dlg').innerHTML=`<h2>${tx('rec_ev_title')}</h2><p class="cm">${tx('rec_ev_msg')}</p><div class="acts"><button type="button" class="b" data-a="montoev-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="montoev-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="montoev-all">${tx('rec_all_series')}</button></div>`;
+        showD();
+      }else if(convertMonsterToEventSingle(qm.id,d.date||qm.scheduledDate)){
+        toast(tx('cal_mon_converted'));render();
+      }
+      break;
+    }
+    case 'schedm':openQ(null,{type:'monster',scheduledDate:calSel});break;
+    case 'qrecf':if(fs?.k==='quest'){fsRead();fs.d.recFreq=d.k||'none';if(fs.d.recFreq==='weekly'&&!fs.d.recDays.length){const base=fs.d.scheduledDate||today();const[by,bm,bd]=base.split('-').map(Number);fs.d.recDays=[new Date(by,bm-1,bd).getDay()]}if(fs.d.recFreq==='monthly'&&!fs.d.recDom){fs.d.recDom=String(Number((fs.d.scheduledDate||today()).slice(8,10))||1)}render()}break;
+    case 'qrecdow':if(fs?.k==='quest'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
+    case 'qrecstop':if(fs?.k==='quest'&&d.s){stopRecurrence(d.s);fs.d.recFreq='none';fs.d.recDays=[];fs.d.recDom='';fs.d.recUntil='';fs.d.seriesId='';save();toast(tx('qs_rec_stopped'));render()}break;
+    case 'newb':openQ(null,{type:'bos'});break;
+    case 'newm':openQ(null,{type:'monster'});break;
+    case 'bkx':bkHide=true;render();break;
+    case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
+    case 'labos':
+    case 'edlabos':{const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});break}
+    case 'relik':lbd=null;fsShow({k:'reliks'});break;
+    case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
+    case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
+    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
+    case 'fsx':fsClose();break;
+    case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;
+    case 'lbn':fs.conf=null;render();break;
+    case 'lby':{const ch=chapterAktif();if(ch){const v=lbd||lbRead();
+      const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(v.photoIds,3));
+      tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next});
+      lbd=null;
+      if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
+      else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}}break}
+    case 'fst':{
+      if(!fs||fs.k!=='quest'||fs.fromParent||fs.d.type===d.k)break;
+      const qEdit=fs.q;
+      const terkunci=!fs.isNew&&qEdit&&(qEdit.isLocked===true||prog(qEdit)[0]>0||anakDari(qEdit.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(qEdit.items)&&qEdit.items.some(i=>i.done)));
+      if(terkunci){toast(tx('f_type_locked'));break}
+      fsRead();
+      fs.d.type=d.k;
+      const pLama=fs.d.parent?Q(fs.d.parent):null;
+      if(!pLama||!bolehBerisi(pLama.type,d.k)||(qEdit&&(pLama.id===qEdit.id||membuatSiklus(qEdit,pLama))))fs.d.parent='';
+      render();
+      break;
+    }
+    case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;render()}break;
+    case 'qnav':if(q&&(q.type==='bos'||q.type==='mini'||q.type==='elite')){if(typeof navStack!=='undefined'&&navStack[navStack.length-1]!==q.id)navStack.push(q.id);Pet.markFocus();scrollTo(0,0);render()}break;
+    case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
+    case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
+    case 'mstart':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai')openMonsterStartModal(q);break;
+    case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
+    case 'mpmin':{pickMin=Number(d.m)||25;document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
+    case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
+    case 'mgo':{closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
+    case 'mfree':{closeD();if(mulaiMonster(d.q,null,pickDif,'countup')){fokusMonsterId=d.q;save();render()}break}
+    case 'mfinish':{
+      if(!q||q.type!=='monster'||!['running','paused'].includes(q.statusSesi))break;
+      const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>selesaikanDanTampilkan(q.id,minutes);
+      if(minutes<1)askConfirm(tx('pomo_finish_short'),finish,tx('pomo_finish_now'));else finish();
+      break}
+    case 'mresume':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'){lanjutkanMonster(q.id);fokusMonsterId=q.id;save();render()}break;
+    case 'mpause':if(q&&q.type==='monster'){jedaMonster(q.id);save();render()}break;
+    case 'mlater':if(q&&q.type==='monster'){lanjutNantiMonster(q.id);save();render()}break;
+    case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
+    case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;
+    case 'qmore':questLim+=PAGE;render();break;
+    case 'dmore':doneLim+=PAGE;render();break;
+    case 'nmore':nLim+=PAGE;render();break;
+    case 'dtgl':doneOpen=!(doneOpen===null?doneAuto:doneOpen);render();break;
+    case 'tgl':{if(!d.q)break;const opening=!open.has(d.q);if(opening)open.add(d.q);else open.delete(d.q);if(opening&&q&&(q.type==='bos'||q.type==='mini'||q.type==='elite'))Pet.markFocus();render();break}
+    case 'atur':{if(!d.q)break;aturS.has(d.q)?aturS.delete(d.q):aturS.add(d.q);render();break}
+    case 'newq':openQ();break;
+    case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q,null,d.date)}break;
+    case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
+    case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
+    case 'delq':
+      if(q&&['bos','mini','elite'].includes(q.type)){
+        $('#dlg').innerHTML=containerDeleteChoicesMarkup(q);
+        showD();
+      }else{
+        askConfirm(tx('d_c1'),()=>{delQuest(d.q);if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));syncTodayLog();commit()});
+      }
+      break;
+    case 'delete-container-only':
+      closeD();
+      if(deleteContainerOnly(d.q)){
+        if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));
+        syncTodayLog();commit();
+      }
+      break;
+    case 'delete-container-all':
+      closeD();
+      if(deleteContainerAndChildren(d.q)){
+        if(typeof navStack!=='undefined')navStack=navStack.filter(id=>Q(id));
+        syncTodayLog();commit();
+      }
+      break;
+    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;it.coins=it.star?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin;save();render()}}break;
+    case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
+    case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
+    case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
+      if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
+      syncAll(q);commit()}break;
+    case 'skip':ask.shift();closeD();askNext();break;
+    case 'close':closeD();break;
+    case 'phopen':{const box=$('#phlb'),img=$('#phlbi');if(!box||!img||!d.ph)break;img.dataset.phsrc=d.ph;img.alt=tx('ph_open');img.src=photoUrls.get(d.ph)||'';if(!box.open)box.showModal();hydratePhotos(box);break}
+    case 'phx':$('#phlb')?.close();break;
+    case 'phdel':detachPhoto(d.slot,d.ph);break;
+    case 'yes':closeC(1);break;
+    case 'no':closeC(0);break;
+    case 'impo':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,false);break}
+    case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
+    case 'sht':shTab=d.k;render();break;
+    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p)break;
+      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);catatJejakTahunan('shop',x);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
+    case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
+      if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
+    case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
+    case 'jt':jTab=d.k;cbDay=0;render();break;
+    case 'cb':cbDay=+d.i;render();break;
+    case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
+    case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
+      const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
+      const tags=Array.isArray(nd.tags)?[...new Set(nd.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
+      const linked=cariIndukMonsterHariIni();
+      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:linked,text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+    case 'ntog':{const ntEl=$('#nt');if(ntEl)nd.text=ntEl.value;
+      if(!Array.isArray(nd.tags))nd.tags=[];
+      if(nd.tags.includes(d.k))nd.tags=nd.tags.filter(t=>t!==d.k);
+      else if(NOTE_MOODS.includes(d.k))nd.tags=[...nd.tags,d.k];
+      render();break}
+    case 'entog':{if(!noteEdit)break;
+      if(noteEdit.tags.includes(d.k))noteEdit.tags=noteEdit.tags.filter(t=>t!==d.k);
+      else if(NOTE_MOODS.includes(d.k))noteEdit.tags.push(d.k);
+      const on=noteEdit.tags.includes(d.k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));break}
+    case 'nft':nTagF=d.k;nLim=PAGE;render();break;
+    case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
+    case 'edn':{const x=S.notes.find(n=>n.id===d.i);if(!x)break;
+      abandonNoteEdit();
+      noteEdit={id:x.id,tags:Array.isArray(x.tags)?[...new Set(x.tags.filter(t=>NOTE_MOODS.includes(t)))]:[],photoIds:[...(x.photoIds||[])],base:[...(x.photoIds||[])],added:[],saved:false};
+      $('#dlg').innerHTML=`<form id="enf" autocomplete="off"><h2>${tx('n_edit')}</h2>
+        <label>${tx('n_mood_lbl')}</label><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=noteEdit.tags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="entog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>
+        <label for="enx">${tx('f_note')}</label><textarea id="enx" rows="4" maxlength="2000">${esc(x.text)}</textarea>
+        ${photoEditor('note-edit',noteEdit.photoIds)}
+        <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
+      showD();$('#enf').onsubmit=ev=>{ev.preventDefault();const v=$('#enx').value.trim();if(!v){toast(tx('n_need'));$('#enx')?.focus();return}
+        x.text=v;x.tags=[...new Set((noteEdit?.tags||[]).filter(t=>NOTE_MOODS.includes(t)))];
+        const next=cleanPhotoIds(noteEdit?.photoIds,1);
+        dropPhotos((noteEdit?.base||[]).concat(noteEdit?.added||[]).filter(id=>!next.includes(id)));
+        if(next.length)x.photoIds=next;else delete x.photoIds;
+        if(noteEdit)noteEdit.saved=true;noteEdit=null;closeD();save();render()};break}
+    case 'refq':if(q){ask=[q.id];askNext()}break;
+    case 'copy':(async()=>{const t=story();try{await navigator.clipboard.writeText(t);toast(tx('copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'copied':'copyfail'))}})();break;
+    case 'biog':bioOpen=!bioOpen;render();break;
+    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio});break;
+    case 'pcat':openPcat(d.g);break;
+    case 'pcsx':pcq='';render();$('#pcs')?.focus();break;
+    case 'pv':openPview(d.g,d.i);break;
+    case 'addp':openPedit(d.g);break;
+    case 'edpi':openPedit(d.g,d.i);break;
+    case 'delp':askConfirm(tx('p_delq'),()=>{S.profile[d.g]=S.profile[d.g].filter(x=>x.id!==d.i);save();fsClose()});break;
+    case 'picki':openIcon(d.m,d.n!==undefined?+d.n:undefined);break;
+    case 'seti':{const pv=fsStack[fsStack.length-1];if(pv?.k==='pedit')pv.icon=d.ic;else if(pv?.k==='pfrows'&&pv.rows[fs.n])pv.rows[fs.n].icon=d.ic;fsClose();break}
+    case 'addtr':{const el=$('#tn');if(el&&el.value.trim()){fs.traits.push(el.value.trim());fs.traitDraft='';fs.noread=true;render();$('#tn')?.focus()}break}
+    case 'rmtr':fs.traits.splice(+d.n,1);render();break;
+    case 'edr':openPfRows(d.g);break;
+    case 'pfra':{const r=d.g==='hobbies'?{name:'',icon:''}:d.g==='personality'?{label:'',value:'',icon:''}:{topic:'',status:'sedang',icon:''};fs.rows.push(r);render();$('#app [data-pr]:last-of-type')?.focus();break}
+    case 'pfrd':fs.rows.splice(+d.n,1);render();break;
+    case 'st':if(d.k!=='gm')draft=null;setTab=d.k;render();break;
+    case 'account-login':(async()=>{
+      try{
+        const result=await AccountManager.loginGoogle();
+        if(result.needsResolution){showAccountConflict(result);return}
+        render();
+      }catch(error){console.error('BTLB account sign-in failed',error);toast(tx('acc_login_error'))}
+    })();break;
+    case 'account-resolve':(async()=>{
+      const conflict=pendingAccountConflict;
+      if(!conflict||!['merge','replace'].includes(d.mode))return;
+      try{
+        await AccountManager.switchAccount(conflict.user,{cloudState:conflict.cloudState,strategy:d.mode});
+        pendingAccountConflict=null;
+        closeD();
+        render();
+      }catch(error){console.error('BTLB account conflict resolution failed',error);toast(tx('acc_login_error'))}
+    })();break;
+    case 'account-conflict-cancel':pendingAccountConflict=null;closeD();break;
+    case 'account-sync':(async()=>{
+      try{
+        await AccountManager.syncNow();
+        toast(tx('acc_sync_done'));
+      }catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
+    })();break;
+    case 'buy-premium':(async()=>{
+      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
+      try{
+        const res=await AccountManager.startPremiumCheckout();
+        if(!res||!res.opened)toast(tx('acc_checkout_preparing'));
+      }catch(error){console.error('BTLB Lifetime Premium checkout failed',error);toast(tx('acc_checkout_preparing'))}
+    })();break;
+    case 'check-premium':(async()=>{
+      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
+      try{
+        const res=await AccountManager.checkPremiumStatus();
+        toast(tx(res&&res.isPremium?'acc_premium_unlocked':'acc_premium_pending'));
+      }catch(error){console.error('BTLB check premium status failed',error);toast(tx('acc_sync_failed'))}
+    })();break;
+    case 'account-logout':askConfirm(tx('acc_logout_confirm'),()=>{
+      (async()=>{
+        try{await AccountManager.logout();toast(tx('acc_logout_done'))}
+        catch(error){console.error('BTLB account logout failed',error);toast(tx('acc_sync_failed'))}
+      })();
+    },tx('acc_logout'));break;
+    case 'gcal-connect':(async()=>{
+      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
+      try{await CalendarProvider.connect();S.account.gcalConnected=true;S.account.calendarSyncEnabled=true;save();render()}
+      catch(error){console.error('BTLB Google Calendar connection failed',error);toast(error?.message||tx('acc_login_error'))}
+    })();break;
+    case 'gcal-disconnect':(async()=>{
+      if(!S.account?.isPremium)return;
+      try{await CalendarProvider.disconnect();S.account.gcalConnected=false;S.account.calendarSyncEnabled=false;save();render()}
+      catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(error?.message||tx('acc_login_error'))}
+    })();break;
+    case 'lang':S.lang=d.k;save();render();break;
+    case 'petm':{
+      S.prefs.petMode=d.k;
+      const vr=$('#pf-petvar-row');if(vr)vr.hidden=d.k==='off';
+      save();render();break;
+    }
+    case 'petv':{
+      const v=d.k==='dark'?'dark':'light';
+      S.prefs.petVariant=v;
+      document.querySelectorAll('[data-a="petv"]').forEach(btn=>{
+        const active=btn.dataset.k===v;
+        btn.classList.toggle('on',active);
+        btn.setAttribute('aria-pressed',String(active));
+      });
+      if(typeof Pet!=='undefined'&&Pet.setVariant)Pet.setVariant(v);
+      save();render();break;
+    }
+    case 'bg':S.theme.bg=d.c;applyTheme();save();render();break;
+    case 'pri':S.theme.pri=d.c;applyTheme();save();render();break;
+    case 'th0':S.theme=DEF().theme;applyTheme();save();render();break;
+    case 'sadd':if(!locked()){draft.shop.push({id:uid(),name:tx('gm_new'),minutes:15});render()}break;
+    case 'sdel':if(!locked()){draft.shop.splice(+d.n,1);render()}break;
+    case 'gmsave':if(!locked())gmSave();else toast(tx('gm_locked'));break;
+    case 'exp':(async()=>{
+      const fn='btlb-backup-'+today()+'.json';
+      let js;
+      try{js=await backupJSON()}
+      catch(error){
+        console.error('BTLB backup serialization failed',error);
+        toast(tx('d_bk_serial_fail'));return;
+      }
+      try{
+        if(window.Capacitor?.isNativePlatform()){
+         try{
+           const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+           if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+           await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
+           const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
+           await share.share({title:'Backup Data BTLB',files:[uri],dialogTitle:'Simpan atau Bagikan Backup BTLB'});
+         }catch(error){
+           if(error?.name==='AbortError')return;
+           await shareBackupWithWeb(js,fn,error);
+         }
+        }else{
+          const blob=new Blob([js],{type:'application/json'});
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        }
+        S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
+      }catch(error){
+        if(error?.name==='AbortError')return;
+        const detail=String(error?.message||error||'unknown error').slice(0,120);
+        console.error('BTLB data file export failed',error);
+        toast(tx('d_exp_device_fail',detail));
+      }
+    })();break;
+    case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+      i.onchange=async()=>{if(!i.files[0])return;try{await imp(await readBackupFile(i.files[0]))}
+        catch(error){console.error('BTLB backup file read failed',error);toast(tx('imp_bad'))}};i.click();break}
+    case 'cpj':(async()=>{
+      let json;
+      try{json=await backupJSON()}
+      catch(error){console.error('BTLB backup serialization failed',error);toast(tx('d_bk_serial_fail'));return}
+      try{
+        const tooLarge=await copyBackupJSON(json);
+        S.lastBackup=Date.now();bkHide=false;save();bkDot();
+        toast(tx(tooLarge?'d_cj_large':'d_cjok'));
+      }catch(error){console.error('BTLB JSON copy failed',error);toast(tx('d_cpfail'))}
+    })();break;
+    case 'pji':{const v=$('#pj')?.value||'';if(v.trim())imp(v);else toast(tx('imp_bad'));break}
+    case 'zero':{
+      if(appOutdated){markAppOutdated();break}
+      askConfirm(tx('d_c2'),()=>{
+        if(appOutdated)return;
+        const ownerUid=S.ownerUid||null;
+        (async()=>{
+          try{
+            if(ownerUid)await BTLBDB.deleteOwnerState(ownerUid);
+            await BTLBDB.clearPhotos(ownerUid);
+            S=DEF();applyTheme();resetUI();save();render();
+          }catch(error){reportStorageFailure(error)}
+        })();
+      });
+      break;
+    }
+  }
+});
+
+// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+function syncThemeColor(el,finalize){
+  const key=el.dataset.themeColor;
+  if(!['bg','pri'].includes(key))return;
+  const value=el.value.trim();
+  if(!/^#[0-9a-f]{6}$/i.test(value)){
+    if(finalize){el.value=S.theme[key];flushSave();render()}
+    return;
+  }
+  const color=value.toLowerCase(), picker=$(`#${key==='bg'?'bgc':'pric'}`), hexInput=$(`#${key==='bg'?'bghex':'prihex'}`);
+  S.theme[key]=color;
+  if(picker&&picker!==el)picker.value=color;
+  if(hexInput&&hexInput!==el)hexInput.value=color;
+  applyTheme();
+  if(finalize){flushSave();render()}else saveSoon();
+}
+
+document.addEventListener('change',e=>{
+  const el=e.target, d=el.dataset;
+  if(el.classList?.contains('phfile')){onPhotoFile(el);return}
+  if(d.a==='evallday'&&fs?.k==='event'){fsRead();fs.d.allDay=el.checked;render();return}
+  if((el.id==='ev_rem'||el.id==='fx_rem')&&el.value!==''&&typeof requestReminderPermission==='function'){
+    requestReminderPermission().then(perm=>{
+      if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+    });
+  }
+  if(d.a==='chk'){const q=Q(d.q);if(!q||q.type!=='daily')return;
+    const it=q.items.find(i=>i.id===d.i);if(!it)return;
+    it.done=el.checked;
+    if(it.done){if(it.paid)toast(tx('chk_paid'));else{it.paid=true;payDaily(it)}
+      if(q.items.length&&q.items.every(i=>i.done))Pet.markProud()}
+    syncAll(q);commit()}
+  if(d.a==='chky'){const q=Q(d.q);if(!q||q.type!=='daily')return;
+    const it=q.items.find(i=>i.id===d.i);if(!it)return;
+    if(toggleDailyYesterday(q,it,el.checked))commit();return}
+  if(d.sel)selChange(el,d);
+  if(el.id==='mo'){mo=+el.value;cbDay=0;render()}
+  if(el.id==='yr'){yr=+el.value;cbDay=0;render()}
+  if(d.themeColor){syncThemeColor(el,true);return}
+});
+
+document.addEventListener('input',e=>{
+  const el=e.target, d=el.dataset;
+  if(d.a==='sn'||d.a==='sp'){updateGmShopDraft(el);return}
+  if(!d.themeColor)return;
+  syncThemeColor(el,false);
+});
+
+document.addEventListener('focusout',e=>{
+  const el=e.target, d=el.dataset;
+  if(d?.a==='ren'&&!el.value.trim()){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it)el.value=it.text}});
+document.addEventListener('submit',e=>{
+  if(!e.target.matches('form.row'))return;
+  e.preventDefault();
+  const q=Q(e.target.dataset.q), inp=e.target.querySelector('input'), v=inp.value.trim();
+  if(!q||!v||q.type!=='daily')return;
+  q.items.push({id:uid(),text:v,done:false,paid:false,coins:Economy.RULES.daily.nonPriorityCoin,star:false,pri:false,sb:false,aturanLama:false});
+  inp.value='';
+  syncAll(q);commit();
+});
+/* ===== 14. JALANKAN ===== */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&typeof syncPomoSession==='function')syncPomoSession();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&fokusMonsterId)return;
+  if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+  if(e.key==='Escape'&&typeof navStack!=='undefined'&&navStack.length&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();navStack.pop();render()}
+});

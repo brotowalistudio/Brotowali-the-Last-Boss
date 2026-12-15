@@ -1,0 +1,369 @@
+// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+const DEFAULT_ACCOUNT={
+  uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,
+  bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''
+};
+let accountProvider={
+  async connect(){throw new Error('Google OAuth belum dikonfigurasi.')},
+  async loadState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
+  async syncState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
+  async getPremiumQuote(){throw new Error('Penyedia quote Premium belum dikonfigurasi.')},
+  async purchaseLifetimePremium(){throw new Error('Penyedia pembelian Premium belum dikonfigurasi.')},
+  async connectCalendar(){throw new Error('Penyedia Google Calendar belum dikonfigurasi.')},
+  async setCalendarSyncEnabled(){throw new Error('Penyedia Google Calendar belum dikonfigurasi.')},
+  async disconnect(){}
+};
+let accountProviderConfigured=false;
+let pendingAccountConflict=null;
+const accountLoginTasks=new Map();
+let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false;
+// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
+function configureAccountProvider(provider){
+  const methods=['connect','loadState','syncState','getPremiumQuote','purchaseLifetimePremium','connectCalendar','setCalendarSyncEnabled','disconnect'];
+  if(!provider||methods.some(method=>typeof provider[method]!=='function')){
+    throw new TypeError('AccountProvider harus menyediakan connect, loadState, syncState, dan disconnect.');
+  }
+  accountProvider=provider;
+  accountProviderConfigured=true;
+}
+const accountClone=value=>JSON.parse(JSON.stringify(value));
+// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
+function hasAccountData(state){
+  if(!state||typeof state!=='object')return false;
+  return Boolean((state.quests||[]).length||(state.notes||[]).length||(state.relik||[]).length||
+    (state.chapters||[]).length||(state.menunggu||[]).length||(state.ledger||[]).length||
+    (state.coinLog||[]).length||(state.buyLog||[]).length||Number(state.coins)||
+    Object.keys(state.dayLog||{}).length||state.labos||(state.labosArchive||[]).length||
+    JSON.stringify(state.profile)!==JSON.stringify(DEF().profile)||
+    JSON.stringify(state.theme)!==JSON.stringify(DEF().theme)||
+    JSON.stringify(state.prefs)!==JSON.stringify(DEF().prefs)||
+    JSON.stringify(state.shop)!==JSON.stringify(DEF().shop)||state.lang!=='id');
+}
+// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
+function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud})){
+  const map=new Map();
+  (Array.isArray(guestList)?guestList:[]).forEach(item=>{
+    const key=item&&item.id?String(item.id):JSON.stringify(item);
+    map.set(key,item);
+  });
+  (Array.isArray(cloudList)?cloudList:[]).forEach(item=>{
+    const key=item&&item.id?String(item.id):JSON.stringify(item);
+    map.set(key,map.has(key)?mergeItem(item,map.get(key)):item);
+  });
+  return[...map.values()]}
+// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
+function mergeAccountStates(cloudState,guestState){
+  const cloud=fix(cloudState),guest=fix(guestState),result={...guest,...cloud};
+  const mergeList=(key,fn)=>{result[key]=mergeAccountEntities(cloud[key],guest[key],fn)};
+  mergeList('quests',(remote,local)=>{
+    const items=mergeAccountEntities(remote.items,local.items,(r,l)=>({...l,...r,done:!!(r.done||l.done),paid:!!(r.paid||l.paid)}));
+    const status=remote.status==='selesai'||local.status==='selesai'?'selesai':remote.status==='berjalan'||local.status==='berjalan'?'berjalan':'belum';
+    return{...local,...remote,items,status,doneAt:Math.max(Number(remote.doneAt)||0,Number(local.doneAt)||0)};
+  });
+  ['notes','relik','chapters','events','menunggu','ledger','coinLog','buyLog','labosArchive','shop'].forEach(key=>mergeList(key));
+  result.coins=Math.max(cloud.coins||0,guest.coins||0);
+  result.dayLog={...(guest.dayLog||{}),...(cloud.dayLog||{})};
+  Object.keys(guest.dayLog||{}).forEach(day=>{
+    const a=cloud.dayLog&&cloud.dayLog[day],b=guest.dayLog[day];
+    if(a&&b)result.dayLog[day]={t:Math.max(a.t,b.t),d:Math.min(Math.max(a.d,b.d),Math.max(a.t,b.t))};
+  });
+  const hasDailyHistory=Object.keys(result.dayLog).length>0;
+  result.account={
+    ...guest.account,...cloud.account,
+    bestWeeklyWs:Math.max(guest.account.bestWeeklyWs||0,cloud.account.bestWeeklyWs||0),
+    currentWeeklyWs:hasDailyHistory?0:Math.max(guest.account.currentWeeklyWs||0,cloud.account.currentWeeklyWs||0),
+    weeklyWsEvaluatedThrough:hasDailyHistory?'':cloud.account.weeklyWsEvaluatedThrough||guest.account.weeklyWsEvaluatedThrough||''
+  };
+  result.yearlyStats={...(guest.yearlyStats||{}),...(cloud.yearlyStats||{})};
+  Object.keys(guest.yearlyStats||{}).forEach(year=>{
+    const remote=cloud.yearlyStats&&cloud.yearlyStats[year],local=guest.yearlyStats[year];
+    if(!remote)return;
+    const rewards=new Map();
+    [...(local.favoriteRewards||[]),...(remote.favoriteRewards||[])].forEach(reward=>{
+      const key=String(reward.name||'').trim().toLowerCase(),previous=rewards.get(key);
+      if(!key)return;
+      if(!previous)rewards.set(key,{name:reward.name,count:Number(reward.count)||0});
+      else previous.count=Math.max(previous.count,Number(reward.count)||0);
+    });
+    const moodCounts={...(local.moodCounts||{})};
+    Object.keys(remote.moodCounts||{}).forEach(key=>{
+      moodCounts[key]=Math.max(Number(moodCounts[key])||0,Number(remote.moodCounts[key])||0);
+    });
+    result.yearlyStats[year]={
+      ...local,...remote,
+      activeDays:[...new Set([...(local.activeDays||[]),...(remote.activeDays||[])])],
+      completedChapters:[...new Set([...(local.completedChapters||[]),...(remote.completedChapters||[])])],
+      completedBosses:[...new Set([...(local.completedBosses||[]),...(remote.completedBosses||[])])],
+      favoriteRewards:[...rewards.values()],
+      moodCounts
+    };
+  });
+  result.profile={...guest.profile,...cloud.profile};
+  ['personality','characteristics','hobbies','learning','skills'].forEach(key=>{
+    result.profile[key]=mergeAccountEntities(cloud.profile[key],guest.profile[key]);
+  });
+  result.profile.name=cloud.profile.name||guest.profile.name;
+  result.profile.bio=cloud.profile.bio||guest.profile.bio;
+  return fix(result)}
+// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
+async function flushAccountState(){
+  if(typeof flushSave==='function')flushSave();
+  if(typeof saveQ!=='undefined')await saveQ;
+  if(typeof saveFailed!=='undefined'&&saveFailed)throw new Error('State aktif belum berhasil disimpan ke perangkat.');
+  if(typeof storageReady!=='undefined'&&!storageReady)throw new Error('Penyimpanan lokal belum siap.')}
+// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={}){
+  const uid=typeof user?.uid==='string'?user.uid.trim():'';
+  if(!uid)throw new TypeError('Akun harus memiliki UID yang valid.');
+  await flushAccountState();
+  const previous=accountClone(S),cached=await BTLBDB.loadOwnerState(uid);
+  const remote=cloudState&&typeof cloudState==='object'?fix(cloudState):null;
+  const known=remote||cached;
+  const localUpdatedAt=Number(previous.localUpdatedAt)||0;
+  const cloudTimestamp=typeof cloudUpdatedAt==='number'?cloudUpdatedAt:Date.parse(cloudUpdatedAt||'');
+  const keepLocal=previous.ownerUid===uid&&previous.account?.uid===uid&&localUpdatedAt>0&&
+    (!Number.isFinite(cloudTimestamp)||localUpdatedAt>cloudTimestamp);
+  const hasGuest=previous.ownerUid==null&&hasAccountData(previous);
+  const knownHasData=known&&hasAccountData(known);
+  if(!keepLocal&&knownHasData&&hasGuest&&!['merge','replace'].includes(strategy)){
+    return{needsResolution:true,user:{...user,uid},guestState:previous,cloudState:known};
+  }
+  let next;
+  if(keepLocal){
+    next=previous;
+  }else if(known){
+    next=strategy==='merge'||(hasGuest&&!knownHasData)?mergeAccountStates(known,previous):known;
+  }else{
+    next=hasGuest?previous:DEF();
+  }
+  next=fix({...next,ownerUid:uid,account:{
+    ...DEFAULT_ACCOUNT,...(next.account||{}),uid,
+    email:typeof user.email==='string'?user.email:null,
+    displayName:typeof user.displayName==='string'?user.displayName:null
+  }});
+  const moveGuestData=hasGuest&&(strategy==='merge'||strategy!=='replace'&&!knownHasData);
+  const photoIds=moveGuestData?[...allPhotoIds(previous)]:[];
+  for(const id of photoIds){
+    const photo=await BTLBDB.getPhoto(id,previous.ownerUid||null);
+    if(photo instanceof Blob)await BTLBDB.putPhoto(id,photo,uid);
+  }
+  S=next;
+  evaluateAccountWeeklyWs();
+  if(typeof resetUI==='function')resetUI();
+  if(typeof applyTheme==='function')applyTheme();
+  save();
+  await flushAccountState();
+  if(typeof render==='function')render();
+  return{needsResolution:false,state:S,keptLocal:keepLocal}}
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user){
+  const wrapped=loaded&&typeof loaded==='object'&&Object.prototype.hasOwnProperty.call(loaded,'state');
+  const profile=wrapped&&loaded.profile&&typeof loaded.profile==='object'?loaded.profile:{};
+  const quote=wrapped&&loaded.quote&&typeof loaded.quote==='object'?loaded.quote:null;
+  const cloudState=wrapped?loaded.state:loaded;
+  if(!cloudState||typeof cloudState!== 'object'){
+    if(!profile.id)return null;
+    return fix({...DEF(),account:{
+      uid:user.uid,
+      email:typeof user.email==='string'?user.email:null,
+      displayName:typeof profile.display_name==='string'?profile.display_name.trim():typeof user.displayName==='string'?user.displayName:null,
+      bestWeeklyWs:Number(profile.best_weekly_ws)||0,
+      currentWeeklyWs:Number(profile.current_weekly_ws)||0,
+      isPremium:profile.is_premium===true,
+      premiumType:profile.is_premium===true?'lifetime':null,
+      premiumPurchasedAt:typeof profile.premium_purchased_at==='string'?profile.premium_purchased_at:null,
+      premiumPaidUsd:Number(profile.premium_paid_usd)||null,
+      premiumQuote:quote,
+      gcalConnected:profile.calendar_sync_enabled===true,
+      calendarSyncEnabled:profile.calendar_sync_enabled===true
+    }});
+  }
+  const account=cloudState.account&&typeof cloudState.account==='object'?cloudState.account:{};
+  return fix({...cloudState,account:{
+    ...account,
+    uid:user.uid,
+    email:typeof user.email==='string'?user.email:null,
+    displayName:typeof profile.display_name==='string'&&profile.display_name.trim()
+      ?profile.display_name.trim()
+      :typeof user.displayName==='string'?user.displayName:null,
+    bestWeeklyWs:Number(profile.best_weekly_ws)||Number(account.bestWeeklyWs)||0,
+    currentWeeklyWs:Number(profile.current_weekly_ws)||Number(account.currentWeeklyWs)||0,
+    isPremium:profile.is_premium===true,
+    premiumType:profile.is_premium===true?'lifetime':account.premiumType,
+    premiumPurchasedAt:typeof profile.premium_purchased_at==='string'?profile.premium_purchased_at:account.premiumPurchasedAt,
+    premiumPaidUsd:Number(profile.premium_paid_usd)||account.premiumPaidUsd,
+    premiumQuote:quote||account.premiumQuote,
+    gcalConnected:profile.calendar_sync_enabled===true,
+    calendarSyncEnabled:profile.calendar_sync_enabled===true
+  }});
+}
+// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
+function applyPremiumProfile(loaded){
+  if(!S.account)return null;
+  const profile=loaded&&typeof loaded==='object'&&loaded.profile&&typeof loaded.profile==='object'?loaded.profile:loaded;
+  const quote=loaded&&typeof loaded==='object'&&loaded.quote&&typeof loaded.quote==='object'?loaded.quote:S.account.premiumQuote;
+  if(!profile||typeof profile!== 'object')return null;
+  Object.assign(S.account,{
+    isPremium:profile.is_premium===true,
+    premiumType:profile.is_premium===true?'lifetime':null,
+    premiumPurchasedAt:typeof profile.premium_purchased_at==='string'?profile.premium_purchased_at:null,
+    premiumPaidUsd:Number(profile.premium_paid_usd)||null,
+    premiumQuote:quote,
+    bestWeeklyWs:Number(profile.best_weekly_ws)||S.account.bestWeeklyWs,
+    gcalConnected:profile.calendar_sync_enabled===true,
+    calendarSyncEnabled:profile.calendar_sync_enabled===true
+  });
+  return S.account;
+}
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user){
+  const uid=typeof user?.uid==='string'?user.uid.trim():'';
+  if(!uid)throw new TypeError('Akun harus memiliki UID yang valid.');
+  if(accountLoginTasks.has(uid))return accountLoginTasks.get(uid);
+  const task=(async()=>{
+    const loaded=await accountProvider.loadState(uid);
+    const cloudState=hydrateCloudAccount(loaded,user);
+    const result=await switchAccount(user,{cloudState,cloudUpdatedAt:loaded?.stateUpdatedAt||null});
+    if(result.needsResolution)pendingAccountConflict=result;
+    if(result.keptLocal)await syncAccountNow();
+    return result;
+  })();
+  accountLoginTasks.set(uid,task);
+  try{
+    return await task;
+  }finally{
+    accountLoginTasks.delete(uid);
+  }
+}
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
+async function loginGoogleAccount(){
+  const user=await accountProvider.connect();
+  return completeAccountLogin(user)}
+// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
+async function getPremiumQuote(){
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Quote Premium memerlukan akun aktif.');
+  const quote=await accountProvider.getPremiumQuote(S.ownerUid);
+  S.account.premiumQuote=quote;
+  save();render();
+  return quote;
+}
+// Menjalankan simulasi pembelian server lalu memuat ulang profil Premium yang telah diperbarui.
+async function purchaseLifetimePremium(){
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Pembelian Premium memerlukan akun aktif.');
+  const loaded=await accountProvider.purchaseLifetimePremium(S.ownerUid);
+  applyPremiumProfile(loaded);
+  save();render();
+  return loaded;
+}
+// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
+async function setCalendarSyncEnabled(enabled){
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Google Calendar memerlukan akun aktif.');
+  if(S.account.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
+  await accountProvider.setCalendarSyncEnabled(S.ownerUid,enabled===true);
+  S.account.gcalConnected=enabled===true;
+  S.account.calendarSyncEnabled=enabled===true;
+  save();render();
+}
+// Memulai incremental OAuth Google Calendar melalui provider akun.
+async function connectCalendar(){
+  if(S.account?.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
+  return accountProvider.connectCalendar(S.ownerUid);
+}
+// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
+function scheduleAccountSync(){
+  if(accountSyncPreparing)return;
+  if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid||!accountProviderConfigured)return;
+  if(accountSyncTask){accountSyncRequested=true;return}
+  clearTimeout(accountSyncTimer);
+  accountSyncTimer=setTimeout(()=>{
+    accountSyncTimer=0;
+    syncAccountNow().catch(error=>console.warn('BTLB automatic account sync failed',error));
+  },800)}
+// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
+function syncAccountNow(){
+  if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid)throw new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
+  if(!accountProviderConfigured)throw new Error('Penyedia sinkronisasi cloud belum dikonfigurasi.');
+  clearTimeout(accountSyncTimer);accountSyncTimer=0;
+  if(accountSyncTask)return accountSyncTask;
+  accountSyncPreparing=true;
+  accountSyncTask=(async()=>{
+    try{
+      await flushAccountState();
+      evaluateAccountWeeklyWs();
+      save();
+      await flushAccountState();
+      accountSyncPreparing=false;
+      const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
+      S.account.lastSyncAt=Date.now();
+      await queueWrite(()=>BTLBDB.persistState(accountClone(S))).catch(error=>{
+        reportStorageFailure(error);
+        throw error;
+      });
+      if(typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'){
+        try{
+          await CalendarProvider.pullCalendarEvents();
+          await CalendarProvider.syncAllReminders();
+        }catch(calErr){
+          console.warn('BTLB Google Calendar sync during account sync failed',calErr);
+          if(calErr?.status===403&&typeof toast==='function')toast(tx('acc_calendar_reconnect'));
+        }
+      }
+      if(typeof render==='function')render({background:true});
+      return result;
+    }finally{
+      accountSyncPreparing=false;
+      accountSyncTask=null;
+      if(accountSyncRequested){
+        accountSyncRequested=false;
+        scheduleAccountSync();
+      }
+    }
+  })();
+  return accountSyncTask}
+// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
+function flushPendingAccountSync(){
+  if(!accountProviderConfigured||!S.ownerUid||S.ownerUid!==S.account?.uid)return Promise.resolve(null);
+  if(typeof flushSave==='function')flushSave();
+  return syncAccountNow()}
+// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+async function logoutAccount(){
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Tidak ada akun pemilik state yang cocok untuk keluar.');
+  await flushAccountState();
+  evaluateAccountWeeklyWs();
+  save();
+  await flushAccountState();
+  if(accountProviderConfigured){
+    await syncAccountNow();
+    await accountProvider.disconnect();
+  }
+  S=fix(DEF());
+  pendingAccountConflict=null;
+  if(typeof resetUI==='function')resetUI();
+  if(typeof applyTheme==='function')applyTheme();
+  save();
+  await flushAccountState();
+  if(typeof render==='function')render();
+  return S}
+// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
+function evaluateAccountWeeklyWs(now=new Date()){
+  if(!S||!S.account)return false;
+  const result=WeeklyWS.evaluate(S.dayLog,S.account,now);
+  const changed=result.changed||result.currentWeeklyWs!==S.account.currentWeeklyWs||
+    result.bestWeeklyWs!==S.account.bestWeeklyWs||
+    result.weeklyWsEvaluatedThrough!==S.account.weeklyWsEvaluatedThrough;
+  if(changed)Object.assign(S.account,{
+    currentWeeklyWs:result.currentWeeklyWs,
+    bestWeeklyWs:result.bestWeeklyWs,
+    weeklyWsEvaluatedThrough:result.weeklyWsEvaluatedThrough
+  });
+  return changed}
+const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
+  completeLogin:completeAccountLogin,getPremiumQuote,purchaseLifetimePremium,connectCalendar,setCalendarSyncEnabled,
+  syncNow:syncAccountNow,scheduleSync:scheduleAccountSync,flushPendingSync:flushPendingAccountSync,
+  logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
+  getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,
+  hasData:hasAccountData,mergeStates:mergeAccountStates};
+// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
+function isCalendarPremium(){
+  return typeof AccountManager!=='undefined'&&AccountManager.getActiveAccount()?.isPremium===true;
+}
