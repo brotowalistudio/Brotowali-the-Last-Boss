@@ -64,7 +64,7 @@
     if(!window.Capacitor?.isNativePlatform()){
       const {data,error}=await activeClient.auth.signInWithOAuth({
         provider:'google',
-        options:{redirectTo:window.location.origin}
+        options:{redirectTo:window.location.origin+window.location.pathname}
       });
       if(error)throw error;
       return new Promise(()=>{});
@@ -192,7 +192,7 @@
       provider:'google',
       options:{
         scopes:'https://www.googleapis.com/auth/calendar.events',
-        redirectTo:window.location.origin
+        redirectTo:window.location.origin+window.location.pathname
       }
     });
     if(error){
