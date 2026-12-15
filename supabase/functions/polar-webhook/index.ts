@@ -108,9 +108,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     const metadata = (data.metadata ?? {}) as Record<string, unknown>;
     let userId =
@@ -129,7 +127,7 @@ Deno.serve(async (req: Request) => {
         perPage: 1000,
       });
       if (listUsersError) {
-        console.error("polar-webhook listUsers error:", listUsersError);
+        console.error("Supabase listUsers failed:", JSON.stringify(listUsersError));
       } else {
         const matched = usersPage?.users?.find((u) => (u.email ?? "").toLowerCase() === email);
         if (matched?.id) userId = matched.id;
@@ -137,53 +135,53 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!userId) {
-      console.error("polar-webhook missing userId:", { eventType, email, metadata });
+      console.error("polar-webhook missing userId:", JSON.stringify({ eventType, email, metadata }));
       return jsonResponse({ error: "User identifier not found in webhook payload" }, 400);
     }
 
-    const orderId =
-      typeof data.id === "string" && data.id.trim()
-        ? data.id.trim()
-        : typeof data.order_id === "string" && data.order_id.trim()
-          ? data.order_id.trim()
-          : null;
-
-    const rawAmountCents = Number(data.total_amount ?? data.net_amount ?? data.amount ?? 0);
-    const paidUsd =
-      Number.isFinite(rawAmountCents) && rawAmountCents > 0
-        ? Math.round(rawAmountCents) / 100
-        : null;
-
+    const rawAmount = Number(data.total_amount ?? data.net_amount ?? data.amount ?? 0);
+    const paidUsd = Number.isFinite(rawAmount) ? Math.round(rawAmount) / 100 : 0;
     const nowIso = new Date().toISOString();
-    const profilePatch: Record<string, unknown> = {
-      id: userId,
+    const orderId = String(data.id ?? "");
+
+    const updatePayload = {
       is_premium: true,
       premium_purchased_at: nowIso,
       polar_order_id: orderId,
+      premium_paid_usd: paidUsd,
     };
-    if (paidUsd !== null) {
-      profilePatch.premium_paid_usd = paidUsd;
-    }
 
-    const { error: updateError } = await supabaseAdmin
+    const { data: updatedRows, error: updateError } = await supabaseAdmin
       .from("profiles")
-      .upsert(profilePatch, { onConflict: "id" });
+      .update(updatePayload)
+      .eq("id", userId)
+      .select("id");
 
     if (updateError) {
-      console.error("polar-webhook profile upsert failed:", updateError);
+      console.error("Supabase update failed:", JSON.stringify(updateError));
       return jsonResponse(
-        {
-          error: "Failed to update profile",
-          details: updateError.message,
-          code: updateError.code ?? null,
-        },
+        { error: "Supabase update failed", details: updateError },
         500,
       );
     }
 
+    if (!updatedRows || updatedRows.length === 0) {
+      const { error: upsertError } = await supabaseAdmin
+        .from("profiles")
+        .upsert({ id: userId, ...updatePayload }, { onConflict: "id" });
+
+      if (upsertError) {
+        console.error("Supabase update failed:", JSON.stringify(upsertError));
+        return jsonResponse(
+          { error: "Supabase update failed", details: upsertError },
+          500,
+        );
+      }
+    }
+
     return jsonResponse({ received: true, userId, orderId, paidUsd }, 200);
   } catch (err) {
-    console.error("polar-webhook unexpected error:", err);
+    console.error("Supabase update failed:", JSON.stringify(err));
     return jsonResponse(
       {
         error: "Unexpected webhook processing error",
