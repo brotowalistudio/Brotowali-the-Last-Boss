@@ -1,0 +1,10 @@
+{
+  "output": {
+    "filePath": "repomix-output.xml",
+    "compress": true
+  },
+  "include": ["js/**/*", "index.html"],
+  "ignore": {
+    "customPatterns": ["backup/**", "fixtures/**", "docs/**", "tests.html", "style.css"]
+  }
+}

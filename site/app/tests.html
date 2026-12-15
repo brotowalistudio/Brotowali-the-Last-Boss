@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTLB — Uji Unit Ekonomi v2</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 24px auto; padding: 0 16px 40px; background: #F6F0EA; color: #3B312C; }
+  h1 { font-size: 1.25rem; margin-bottom: 12px; }
+  h2 { font-size: 1.05rem; margin: 28px 0 8px; }
+  p.ket { font-size: 0.9rem; color: #6B5C54; margin: 0 0 12px; }
+  #ringkasan { padding: 12px 16px; border-radius: 10px; font-weight: 700; margin-bottom: 16px; }
+  #ringkasan.ok { background: #DFF0E4; color: #225434; border: 1px solid #9FD1B0; }
+  #ringkasan.fail { background: #FDE2E1; color: #8A1F1C; border: 1px solid #F2A6A2; }
+  .item { padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; background: #FFFFFF; border-left: 5px solid #CCC; font-size: 0.95rem; }
+  .item.pass { border-left-color: #2E7D4B; }
+  .item.fail { border-left-color: #C93B36; background: #FFF8F8; }
+  .diff { margin-top: 6px; font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre-wrap; color: #7A1C19; }
+  .sim-wrap { background: #FFFFFF; border-radius: 12px; padding: 16px; border: 1px solid #E5DDD5; margin-top: 12px; overflow-x: auto; }
+  table.sim { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  table.sim th, table.sim td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #EFE9E2; }
+  table.sim th { background: #FAF6F2; font-weight: 700; color: #4A3E38; white-space: nowrap; }
+  table.sim tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #EEF4F0; color: #2B5E42; }
+</style>
+</head>
+<body>
+<h1>Pengujian Unit — BTLB (LABOS) v2</h1>
+<div id="ringkasan">Menjalankan pengujian...</div>
+<div id="hasil"></div>
+<div id="simulasi-rl"></div>
+
+<script src="js/ekonomi/economy.js"></script>
+<script src="js/inti/konfig.js"></script>
+<script src="js/inti/weekly-ws.js"></script>
+<script src="js/bahasa/lang.js"></script>
+<script src="js/ikon/ikon.js"></script>
+<script src="js/data/skema.js"></script>
+<script src="js/data/migrasi.js"></script>
+<script src="js/inti/db.js"></script>
+<script src="js/data/penyimpanan.js"></script>
+<script src="js/data/import/cadangan.js"></script>
+<script src="js/inti/akun.js"></script>
+<script src="js/inti/kalender-sync.js"></script>
+<script src="js/inti/notifikasi.js"></script>
+<script src="js/inti/capacitor-plugins.js"></script>
+<script>
+  let nTagF = 'all';
+  let qSearch = '', doneOpen = null, doneAuto = true, questLim = 25, doneLim = 25;
+  let petProudCount = 0;
+  let fokusTutupCount = 0;
+  function cleanPhotoIds(a) { return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : []; }
+  const Pet = { markProud() { petProudCount++; } };
+  function tutupLayarFokus() { fokusTutupCount++; }
+  function render() {}
+  function askNext() {}
+  function showD() {}
+  function askConfirm(message, fn) { fn(); }
+  function applyTheme() {}
+  function hasData() { return false; }
+  function photoView() { return ''; }
+</script>
+<script src="js/logika/mesin.js"></script>
+<script src="js/tampilan/tampil-shop.js"></script>
+<script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/logika/aksi.js"></script>
+<script>
+(async() => {
+  const daftar = [];
+
+  function sama(a, b) {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!sama(a[i], b[i])) return false;
+      return true;
+    }
+    const kA = Object.keys(a), kB = Object.keys(b);
+    if (kA.length !== kB.length) return false;
+    for (const k of kA) {
+      if (!Object.prototype.hasOwnProperty.call(b, k) || !sama(a[k], b[k])) return false;
+    }
+    return true;
+  }
+
+  function formatNilai(v) {
+    try { return JSON.stringify(v); } catch (_) { return String(v); }
+  }
+
+  function eq(nama, aktual, harapan) {
+    const lulus = sama(aktual, harapan);
+    daftar.push({ nama, lulus, aktual, harapan });
+  }
+
+  function render() {
+    const total = daftar.length;
+    const lulusCount = daftar.filter(x => x.lulus).length;
+    const gagalCount = total - lulusCount;
+
+    const elRingkasan = document.getElementById('ringkasan');
+    elRingkasan.className = gagalCount === 0 ? 'ok' : 'fail';
+    elRingkasan.textContent = gagalCount === 0
+      ? `SEMUA LULUS: ${lulusCount}/${total} tes berhasil`
+      : `GAGAL: ${gagalCount} dari ${total} tes gagal (${lulusCount} lulus)`;
+
+    const elHasil = document.getElementById('hasil');
+    elHasil.innerHTML = '';
+    for (const t of daftar) {
+      const baris = document.createElement('div');
+      baris.className = 'item ' + (t.lulus ? 'pass' : 'fail');
+      baris.textContent = (t.lulus ? '✓ ' : '✕ ') + t.nama;
+      if (!t.lulus) {
+        const detail = document.createElement('div');
+        detail.className = 'diff';
+        detail.textContent = `Harapan: ${formatNilai(t.harapan)}\nAktual : ${formatNilai(t.aktual)}`;
+        baris.appendChild(detail);
+      }
+      elHasil.appendChild(baris);
+    }
+  }
+
+  /* ===== DAFTAR PENGUJIAN ===== */
+  const V2 = Economy.RULES;
+
+  const previousCapacitor=window.Capacitor;
+  const pluginRegistrations=[],pluginCalls=[];
+  const mockFilesystem={
+    async writeFile(options){pluginCalls.push({method:'writeFile',options})},
+    async getUri(options){pluginCalls.push({method:'getUri',options});return{uri:'content://backup.json'}}
+  };
+  const mockShare={async share(options){pluginCalls.push({method:'share',options})}};
+  window.Capacitor={
+    Plugins:{},
+    registerPlugin(name){
+      pluginRegistrations.push(name);
+      return name==='Filesystem'?mockFilesystem:mockShare;
+    },
+    isPluginAvailable(name){return pluginRegistrations.includes(name)}
+  };
+  try{
+    const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+    await filesystem.writeFile({path:'backup.json',data:'{}',directory:'CACHE',encoding:'utf8'});
+    const {uri}=await filesystem.getUri({path:'backup.json',directory:'CACHE'});
+    await share.share({title:'Backup Data BTLB',files:[uri]});
+    eq('Capacitor plugin getters mendaftarkan dan memanggil Filesystem serta Share saat dibutuhkan',{
+      registrations:pluginRegistrations,
+      calls:pluginCalls
+    },{
+      registrations:['Filesystem','Share'],
+      calls:[
+        {method:'writeFile',options:{path:'backup.json',data:'{}',directory:'CACHE',encoding:'utf8'}},
+        {method:'getUri',options:{path:'backup.json',directory:'CACHE'}},
+        {method:'share',options:{title:'Backup Data BTLB',files:['content://backup.json']}}
+      ]
+    });
+  }catch(error){
+    eq('Capacitor plugin getters mendaftarkan dan memanggil Filesystem serta Share saat dibutuhkan',String(error),'no error');
+  }finally{
+    if(previousCapacitor===undefined)delete window.Capacitor;
+    else window.Capacitor=previousCapacitor;
+  }
+
+  eq('Economy._ping() terhubung dengan benar', Economy._ping(), 'pong');
+
+  // Monster & Pengali
+  eq('V2.monster.minutes & legacyMinutes', { m: V2.monster.minutes, l: V2.monster.legacyMinutes }, { m: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], l: [] });
+  eq('V2.monster.mult', V2.monster.mult, { easy: 1, medium: 1.5, hard: 2 });
+
+  // Bonus Mini Bos & Dividen Bos
+  eq('V2.bonus.mini', V2.bonus.mini, { ratio: 0.15, max: 300, minPaidMinutes: 120, minWorkDays: 3 });
+  eq('V2.bonus.bos', V2.bonus.bos, { ratio: 0.10, max: 1500, minPaidMinutes: 600, minWorkDays: 14 });
+
+  // Daily Quest & Streak
+  eq('V2.daily', V2.daily, { maxPriority: 5, priorityCoin: 20, nonPriorityCoin: 1 });
+  eq('V2.streak', V2.streak, { missPenalty: 2, minLevel: 1, bonusPerDay: 0.05, maxBonus: 0.25 });
+
+  // Shop, Kurs GM, & Inflasi RL
+  eq('V2.shop dasar & kurs', {
+    kursOptions: V2.shop.kursOptions,
+    defaultKurs: V2.shop.defaultKurs,
+    gmLockDays: V2.shop.gmLockDays,
+    maxMinutes: V2.shop.maxMinutes,
+    longThreshold: V2.shop.longThreshold,
+    longMult: V2.shop.longMult
+  }, {
+    kursOptions: [2, 3, 4, 5],
+    defaultKurs: 3,
+    gmLockDays: 14,
+    maxMinutes: 480,
+    longThreshold: 60,
+    longMult: 1.25
+  });
+  eq('V2.inflation', V2.inflation, {
+    graceDays: 14,
+    evalActiveDays: 2,
+    rlFreeLimit: 21,
+    rlStepDays: 7,
+    stepPct: 10,
+    maxPct: 100,
+    maxStepPct: 10,
+    kursAdviceRlThreshold: 14,
+    kursAdviceConsecutiveEvals: 2
+  });
+
+  // Verifikasi Deep Freeze (Immutability)
+  try { V2.daily.priorityCoin = 999; } catch (_) {}
+  try { V2.monster.minutes.push(65); } catch (_) {}
+  try { V2.bonus.bos.max = 5000; } catch (_) {}
+  eq('V2 bersifat immutable (deep frozen)', {
+    frozenRoot: Object.isFrozen(V2),
+    frozenNested: Object.isFrozen(V2.bonus.bos),
+    frozenArray: Object.isFrozen(V2.monster.minutes),
+    dailyPriUnchanged: V2.daily.priorityCoin,
+    arrLenUnchanged: V2.monster.minutes.length,
+    bosMaxUnchanged: V2.bonus.bos.max
+  }, {
+    frozenRoot: true,
+    frozenNested: true,
+    frozenArray: true,
+    dailyPriUnchanged: 20,
+    arrLenUnchanged: 12,
+    bosMaxUnchanged: 1500
+  });
+
+  // ===== FASE 1 — LANGKAH 1.1: Koin Monster =====
+  eq('koinMonster(15, easy, true) = 15', Economy.koinMonster(15, 'easy', true), 15);
+  eq('koinMonster(15, medium, true) = 23 (half-up dari 22.5)', Economy.koinMonster(15, 'medium', true), 23);
+  eq('koinMonster(15, hard, true) = 30', Economy.koinMonster(15, 'hard', true), 30);
+
+  eq('koinMonster(25, easy, true) = 25', Economy.koinMonster(25, 'easy', true), 25);
+  eq('koinMonster(25, medium, true) = 38 (half-up dari 37.5)', Economy.koinMonster(25, 'medium', true), 38);
+  eq('koinMonster(25, hard, true) = 50', Economy.koinMonster(25, 'hard', true), 50);
+
+  eq('koinMonster(30, easy, true) = 30', Economy.koinMonster(30, 'easy', true), 30);
+  eq('koinMonster(30, medium, true) = 45', Economy.koinMonster(30, 'medium', true), 45);
+  eq('koinMonster(30, hard, true) = 60', Economy.koinMonster(30, 'hard', true), 60);
+
+  eq('koinMonster(45, easy, true) = 45', Economy.koinMonster(45, 'easy', true), 45);
+  eq('koinMonster(45, medium, true) = 68 (half-up dari 67.5)', Economy.koinMonster(45, 'medium', true), 68);
+  eq('koinMonster(45, hard, true) = 90', Economy.koinMonster(45, 'hard', true), 90);
+
+  eq('koinMonster(15, hard, false) = 30 (selalu pengali penuh 2x tanpa kuota)', Economy.koinMonster(15, 'hard', false), 30);
+  eq('koinMonster(30, hard, false) = 60 (selalu pengali penuh 2x tanpa kuota)', Economy.koinMonster(30, 'hard', false), 60);
+
+  // ===== FASE 1 — LANGKAH 1.2: Pengali Penuh Monster Tanpa Batas Kuota =====
+  const inputWadah = [
+    { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard' },
+    { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy' },
+    { id: 'm3', judul: 'Tulis Spesifikasi', menit: 30, kesulitan: 'hard' },
+    { id: 'm4', judul: 'Uji Edge Case', menit: 25, kesulitan: 'hard' }
+  ];
+  const salinanPembanding = JSON.parse(JSON.stringify(inputWadah));
+  const hasilPengali = Economy.tentukanPengali(inputWadah);
+
+  eq('tentukanPengali: semua Monster hard selalu memperoleh pengali penuh 2x tanpa batas kuota', hasilPengali, [
+    { id: 'm1', judul: 'Riset Arsitektur', menit: 30, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 60 },
+    { id: 'm2', judul: 'Rapikan Catatan', menit: 15, kesulitan: 'easy', dalamKuota: true, pengali: 1, koin: 15 },
+    { id: 'm3', judul: 'Tulis Spesifikasi', menit: 30, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 60 },
+    { id: 'm4', judul: 'Uji Edge Case', menit: 25, kesulitan: 'hard', dalamKuota: true, pengali: 2, koin: 50 }
+  ]);
+
+  eq('tentukanPengali tidak memutasi array maupun objek input asli', {
+    referensiBerbeda: hasilPengali !== inputWadah,
+    inputTetapUtuh: inputWadah
+  }, {
+    referensiBerbeda: true,
+    inputTetapUtuh: salinanPembanding
+  });
+
+  // ===== FASE 1 — LANGKAH 1.3: Bonus Mini Bos & Dividen Bos =====
+  const koinSatuMini = 8 * Economy.koinMonster(30, 'medium', true);
+  const hasilBonusMini = Economy.bonusMini(koinSatuMini);
+  eq('bonusMini(360) = 54 (contoh dokumen: 8 Monster Sedang 30m)', hasilBonusMini, 54);
+
+  const koinDasarBos = 3 * koinSatuMini;
+  const totalBonusMiniCair = 3 * hasilBonusMini;
+  const hasilDividenBos = Economy.dividenBos(koinDasarBos, totalBonusMiniCair);
+  eq('dividenBos(1080, 162) = 124 (10% dari 1242 dibulatkan half-up)', hasilDividenBos, 124);
+  eq('Total bonus skenario dokumen (162 + 124) = 286', totalBonusMiniCair + hasilDividenBos, 286);
+
+  eq('bonusMini(3000) tertahan di batas maksimal 300 (15% = 450)', Economy.bonusMini(3000), 300);
+  eq('dividenBos(20000, 0) tertahan di batas maksimal 1500 (10% = 2000)', Economy.dividenBos(20000, 0), 1500);
+  eq('dividenBos(20000) aman saat bonusMiniCair tidak diisi (default 0) -> 1500', Economy.dividenBos(20000), 1500);
+
+  eq('bonusMini(0) = 0', Economy.bonusMini(0), 0);
+  eq('bonusMini(-100) = 0', Economy.bonusMini(-100), 0);
+  eq('dividenBos(0, 0) = 0', Economy.dividenBos(0, 0), 0);
+  eq('dividenBos(0) = 0 (tanpa argumen kedua)', Economy.dividenBos(0), 0);
+  eq('dividenBos(-50, 0) = 0', Economy.dividenBos(-50, 0), 0);
+
+  // ===== FASE 1 — LANGKAH 1.4: Syarat Kelayakan Bonus =====
+  const cekMiniKecil = Economy.cekBonus('mini', {
+    menitTerbayar: 5,
+    hariKerja: 1,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini 5 menit -> tidakBerlaku', cekMiniKecil.status, 'tidakBerlaku');
+
+  const cekMiniMasaKerja = Economy.cekBonus('mini', {
+    menitTerbayar: 120,
+    hariKerja: 2,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini 120m, 2 hari -> menunggu ("masa kerja 2 dari 3 hari")', {
+    status: cekMiniMasaKerja.status,
+    alasan: cekMiniMasaKerja.alasan,
+    hariKerja: cekMiniMasaKerja.detail.hariKerja,
+    minHari: cekMiniMasaKerja.detail.minHari
+  }, {
+    status: 'menunggu',
+    alasan: 'masa kerja 2 dari 3 hari',
+    hariKerja: 2,
+    minHari: 3
+  });
+
+  const cekMiniTanpaRefleksi = Economy.cekBonus('mini', {
+    menitTerbayar: 120,
+    hariKerja: 3,
+    punyaRefleksi: false,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini tanpa refleksi -> menunggu ("refleksi belum ditulis")', {
+    status: cekMiniTanpaRefleksi.status,
+    alasan: cekMiniTanpaRefleksi.alasan
+  }, {
+    status: 'menunggu',
+    alasan: 'refleksi belum ditulis'
+  });
+
+  const cekMiniCair = Economy.cekBonus('mini', {
+    menitTerbayar: 120,
+    hariKerja: 3,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus mini semua syarat terpenuhi -> cair', {
+    status: cekMiniCair.status,
+    alasan: cekMiniCair.alasan
+  }, {
+    status: 'cair',
+    alasan: ''
+  });
+
+  const cekBosKecil = Economy.cekBonus('bos', {
+    menitTerbayar: 599,
+    hariKerja: 20,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus bos 599 menit -> tidakBerlaku', cekBosKecil.status, 'tidakBerlaku');
+
+  const cekBosMasaKerja = Economy.cekBonus('bos', {
+    menitTerbayar: 600,
+    hariKerja: 10,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus bos 600m, 10 hari -> menunggu ("masa kerja 10 dari 14 hari")', {
+    status: cekBosMasaKerja.status,
+    alasan: cekBosMasaKerja.alasan,
+    hariKerja: cekBosMasaKerja.detail.hariKerja,
+    minHari: cekBosMasaKerja.detail.minHari
+  }, {
+    status: 'menunggu',
+    alasan: 'masa kerja 10 dari 14 hari',
+    hariKerja: 10,
+    minHari: 14
+  });
+
+  const cekBosPrasyarat = Economy.cekBonus('bos', {
+    menitTerbayar: 600,
+    hariKerja: 14,
+    punyaRefleksi: true,
+    prasyaratTuntas: false
+  });
+  eq('cekBonus bos prasyarat belum tuntas -> menunggu ("prasyarat belum tuntas")', {
+    status: cekBosPrasyarat.status,
+    alasan: cekBosPrasyarat.alasan
+  }, {
+    status: 'menunggu',
+    alasan: 'prasyarat belum tuntas'
+  });
+
+  const cekBosCair = Economy.cekBonus('bos', {
+    menitTerbayar: 600,
+    hariKerja: 14,
+    punyaRefleksi: true,
+    prasyaratTuntas: true
+  });
+  eq('cekBonus bos semua syarat terpenuhi -> cair', {
+    status: cekBosCair.status,
+    alasan: cekBosCair.alasan
+  }, {
+    status: 'cair',
+    alasan: ''
+  });
+
+  // ===== FASE 1 — LANGKAH 1.5: Streak dan Bonus Streak =====
+  eq('hariBeruntun pengguna baru (null) -> { last: hariIni, n: 1 }',
+    Economy.hariBeruntun(null, '2026-12-01'),
+    { last: '2026-12-01', n: 1 }
+  );
+
+  eq('hariBeruntun normal: n=4 kemarin -> n=5 hari ini',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 4 }, '2026-12-02'),
+    { last: '2026-12-02', n: 5 }
+  );
+
+  eq('hariBeruntun di hari yang sama tidak menambah ganda (n=5)',
+    Economy.hariBeruntun({ last: '2026-12-02', n: 5 }, '2026-12-02'),
+    { last: '2026-12-02', n: 5 }
+  );
+  eq('hariBeruntun saat jam perangkat mundur mempertahankan streak tanpa penalti',
+    Economy.hariBeruntun({ last: '2026-12-05', n: 5 }, '2026-12-04'),
+    { last: '2026-12-05', n: 5 }
+  );
+
+  eq('hariBeruntun bolong 1 hari: n=6 -> turun 2 tingkat jadi n=4',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 6 }, '2026-12-03'),
+    { last: '2026-12-03', n: 4 }
+  );
+  eq('hariBeruntun bolong 1 hari: n=2 -> tertahan di batas bawah n=1',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 2 }, '2026-12-03'),
+    { last: '2026-12-03', n: 1 }
+  );
+
+  eq('hariBeruntun bolong 2 hari: n=7 -> turun 4 tingkat jadi n=3',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 7 }, '2026-12-04'),
+    { last: '2026-12-04', n: 3 }
+  );
+  eq('hariBeruntun bolong 2 hari: n=4 -> tertahan di batas bawah n=1',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 4 }, '2026-12-04'),
+    { last: '2026-12-04', n: 1 }
+  );
+
+  eq('hariBeruntun bolong 10 hari: n=25 -> turun 20 tingkat jadi n=5',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 25 }, '2026-12-12'),
+    { last: '2026-12-12', n: 5 }
+  );
+  eq('hariBeruntun bolong 10 hari: n=15 -> tertahan di batas bawah n=1',
+    Economy.hariBeruntun({ last: '2026-12-01', n: 15 }, '2026-12-12'),
+    { last: '2026-12-12', n: 1 }
+  );
+
+  const streakAsli = { last: '2026-12-01', n: 6 };
+  const streakSesudah = Economy.hariBeruntun(streakAsli, '2026-12-02');
+  eq('hariBeruntun tidak memutasi objek streak input asli', {
+    referensiBerbeda: streakSesudah !== streakAsli,
+    asliTetapUtuh: streakAsli
+  }, {
+    referensiBerbeda: true,
+    asliTetapUtuh: { last: '2026-12-01', n: 6 }
+  });
+
+  eq('rasioStreak(0) = 0 (0%)', Economy.rasioStreak(0), 0);
+  eq('rasioStreak(3) = 0.15 (15%)', Economy.rasioStreak(3), 0.15);
+  eq('rasioStreak(5) = 0.25 (25% batas atas)', Economy.rasioStreak(5), 0.25);
+  eq('rasioStreak(8) = 0.25 (tertahan di batas atas 25%)', Economy.rasioStreak(8), 0.25);
+
+  eq('hitungBonusStreak: adaMonsterTuntas=false mengembalikan 0',
+    Economy.hitungBonusStreak(60, 5, false),
+    0
+  );
+  eq('hitungBonusStreak: adaMonsterTuntas=true mencairkan 15% dari 60 = 9',
+    Economy.hitungBonusStreak(60, 3, true),
+    9
+  );
+  eq('hitungBonusStreak: pembulatan half-up 5% dari 50 (2.5) = 3',
+    Economy.hitungBonusStreak(50, 1, true),
+    3
+  );
+
+  // ===== FASE 1 — LANGKAH 1.6: Pencairan Sisa Koin Menunggu (Kompatibilitas Cadangan Lama) =====
+  const jadwal100 = [
+    { tanggalCair: '2026-12-03', koin: 25, hariKe: 1, tanggalAsal: '2026-12-02' },
+    { tanggalCair: '2026-12-04', koin: 25, hariKe: 2, tanggalAsal: '2026-12-02' },
+    { tanggalCair: '2026-12-05', koin: 25, hariKe: 3, tanggalAsal: '2026-12-02' },
+    { tanggalCair: '2026-12-06', koin: 25, hariKe: 4, tanggalAsal: '2026-12-02' }
+  ];
+
+  const salinanJadwal100 = JSON.parse(JSON.stringify(jadwal100));
+  const cairHari1 = Economy.cairkanKoinMenunggu(jadwal100, '2026-12-03');
+  eq('cairkanKoinMenunggu hari ke-1 ("2026-12-03") -> cair 25 (1 cicilan), sisa 3 cicilan',
+    {
+      koinCair: cairHari1.koinCair,
+      jumlahItemCair: cairHari1.itemCair.length,
+      jumlahSisa: cairHari1.sisaAntrean.length,
+      tanggalSisa: cairHari1.sisaAntrean.map(x => x.tanggalCair)
+    },
+    {
+      koinCair: 25,
+      jumlahItemCair: 1,
+      jumlahSisa: 3,
+      tanggalSisa: ['2026-12-04', '2026-12-05', '2026-12-06']
+    }
+  );
+
+  const cairLompatHari3 = Economy.cairkanKoinMenunggu(cairHari1.sisaAntrean, '2026-12-05');
+  eq('cairkanKoinMenunggu lompat ke hari ke-3 ("2026-12-05") -> cicilan hari ke-2 & ke-3 cair sekaligus (50), sisa 1',
+    {
+      koinCair: cairLompatHari3.koinCair,
+      tanggalCair: cairLompatHari3.itemCair.map(x => x.tanggalCair),
+      jumlahSisa: cairLompatHari3.sisaAntrean.length,
+      tanggalSisa: cairLompatHari3.sisaAntrean.map(x => x.tanggalCair)
+    },
+    {
+      koinCair: 50,
+      tanggalCair: ['2026-12-04', '2026-12-05'],
+      jumlahSisa: 1,
+      tanggalSisa: ['2026-12-06']
+    }
+  );
+
+  eq('cairkanKoinMenunggu tidak memutasi array antrean input asli',
+    jadwal100,
+    salinanJadwal100
+  );
+
+  // ===== FASE 1 — LANGKAH 1.7: Shop, Kuota Mingguan, dan Inflasi RL =====
+  eq('hargaItemShop(30, 3, 0) -> { hargaDasar: 90, hargaAkhir: 90 }',
+    Economy.hargaItemShop(30, 3, 0),
+    { hargaDasar: 90, hargaAkhir: 90 }
+  );
+  eq('hargaItemShop(60, 3, 0) -> { hargaDasar: 225, hargaAkhir: 225 } (premi 1.25x)',
+    Economy.hargaItemShop(60, 3, 0),
+    { hargaDasar: 225, hargaAkhir: 225 }
+  );
+  eq('hargaItemShop(60, 3, 20) -> { hargaDasar: 225, hargaAkhir: 270 } (+20% inflasi)',
+    Economy.hargaItemShop(60, 3, 20),
+    { hargaDasar: 225, hargaAkhir: 270 }
+  );
+
+  eq('hitungRL menghitung langsung dari saldo koin (2000 / 100 = 20)',
+    Economy.hitungRL(2000, 100),
+    20
+  );
+  eq('hitungRL aman saat rataPengeluaranHarian = 0 (ada saldo -> 999, saldo 0 -> 0)', {
+    adaSaldoMengendap: Economy.hitungRL(500, 0),
+    saldoNol: Economy.hitungRL(0, 0)
+  }, {
+    adaSaldoMengendap: 999,
+    saldoNol: 0
+  });
+
+  (() => {
+    const prevS = S;
+    try {
+      const t = today();
+      const history7 = Array.from({ length: 7 }, (_, i) => ({
+        date: dayShift(t, -i),
+        closingBalance: 400,
+        earnedCoins: 50,
+        completedMinutes: 30
+      }));
+      const legacy = fix({
+        v: 2,
+        coins: 400,
+        shop: [{ id: 's1', name: 'Istirahat', minutes: 15 }],
+        buyLog: [{ t: Date.now(), sid: 's1', name: 'Istirahat', price: 100 }],
+        economy: {
+          firstUsedAt: Date.now() - 10 * 86400000,
+          dailyBalanceHistory: history7,
+          pinId: 's1',
+          pinGantiAt: '2026-12-01'
+        }
+      });
+      S = legacy;
+      eq('fix() mereset pinId & pinGantiAt cadangan lama menjadi string kosong',
+        { pinId: legacy.economy.pinId, pinGantiAt: legacy.economy.pinGantiAt },
+        { pinId: '', pinGantiAt: '' }
+      );
+      S.economy.pinId = 's1'; // meski pinId tersisa di memori, calcRL() tetap tidak memotongnya
+      eq('calcRL() menghitung RL langsung dari saldo koin tanpa potongan Hadiah Tersemat',
+        calcRL(),
+        28
+      );
+    } finally {
+      S = prevS;
+    }
+  })();
+
+  eq('targetInflasiRL masa tenggang hari ke-13 meski RL 50 -> 0%',
+    Economy.targetInflasiRL(50, 13),
+    0
+  );
+  eq('targetInflasiRL hari ke-14 tepat di bawah batas bebas (RL 20.9) -> 0%',
+    Economy.targetInflasiRL(20.9, 14),
+    0
+  );
+  eq('targetInflasiRL hari ke-14 menyentuh RL 21 -> 10%',
+    Economy.targetInflasiRL(21, 14),
+    10
+  );
+  eq('targetInflasiRL hari ke-20 dengan RL 45 -> target 40%, RL ekstrem 120 -> mentok 100%', {
+    rl45: Economy.targetInflasiRL(45, 20),
+    rl120: Economy.targetInflasiRL(120, 20)
+  }, {
+    rl45: 40,
+    rl120: 100
+  });
+
+  eq('evaluasiInflasi naik bertahap maks +10% (dari 0% ke target 40% -> jadi 10%)',
+    Economy.evaluasiInflasi(0, 45, 20),
+    { inflasiBaru: 10, targetInflasi: 40, berubah: true }
+  );
+  eq('evaluasiInflasi turun langsung ke 0% saat RL turun ke 15 dari inflasi 30%',
+    Economy.evaluasiInflasi(30, 15, 20),
+    { inflasiBaru: 0, targetInflasi: 0, berubah: true }
+  );
+
+  eq('cekSaranKurs([10, 14], 3) -> false (baru 1x >= 14)',
+    Economy.cekSaranKurs([10, 14], 3),
+    { tampilkanSaran: false, kursDisarankan: 3 }
+  );
+  eq('cekSaranKurs([14, 15], 3) -> true, sarankan kurs 4',
+    Economy.cekSaranKurs([14, 15], 3),
+    { tampilkanSaran: true, kursDisarankan: 4 }
+  );
+  eq('cekSaranKurs([14, 15], 5) -> false saat kurs sudah maksimal (5)',
+    Economy.cekSaranKurs([14, 15], 5),
+    { tampilkanSaran: false, kursDisarankan: 5 }
+  );
+
+  // ===== FASE 1 — LANGKAH 1.8: Simulasi Mingguan & Ambang RL =====
+  const simMinimal = Economy.simulasiMingguan('minimal');
+  const simRingan = Economy.simulasiMingguan('ringan');
+  const simSedang = Economy.simulasiMingguan('sedang');
+  const simIntens = Economy.simulasiMingguan('intens');
+
+  eq('simulasiMingguan("minimal").totalKoinMingguan === 105',
+    simMinimal,
+    {
+      namaProfil: 'minimal',
+      koinDasarMingguan: 105,
+      totalBonusMingguan: 0,
+      totalKoinMingguan: 105,
+      rataKoinHarian: 15
+    }
+  );
+
+  eq('simulasiMingguan("ringan").totalKoinMingguan === 630',
+    simRingan,
+    {
+      namaProfil: 'ringan',
+      koinDasarMingguan: 630,
+      totalBonusMingguan: 0,
+      totalKoinMingguan: 630,
+      rataKoinHarian: 90
+    }
+  );
+
+  eq('simulasiMingguan("sedang").totalKoinMingguan === 2100',
+    simSedang,
+    {
+      namaProfil: 'sedang',
+      koinDasarMingguan: 1820,
+      totalBonusMingguan: 280,
+      totalKoinMingguan: 2100,
+      rataKoinHarian: 300
+    }
+  );
+
+  eq('simulasiMingguan("intens").totalKoinMingguan === 7728',
+    simIntens,
+    {
+      namaProfil: 'intens',
+      koinDasarMingguan: 6720,
+      totalBonusMingguan: 1008,
+      totalKoinMingguan: 7728,
+      rataKoinHarian: 1104
+    }
+  );
+
+  const paramKustom = {
+    namaProfil: 'pekerja-paruh-waktu',
+    daftarMonsterHarian: [
+      { menit: 30, kesulitan: 'hard' },
+      { menit: 30, kesulitan: 'easy' },
+      { menit: 30, kesulitan: 'easy' }
+    ],
+    dailyPrioritasHarian: 20,
+    hariStreak: 3,
+    dapatBonusMini: true,
+    dapatDividenBos: true,
+    hariAktifPerMinggu: 5
+  };
+  const salinanParamKustom = JSON.parse(JSON.stringify(paramKustom));
+  const simKustom = Economy.simulasiMingguan(paramKustom);
+  // Harian: Monster (60 + 30 + 30 = 120) + Daily (20) = 140 dasar; 5 hari = 700 dasar
+  // Bonus/hari: bonusMini(120)=18 + streak 15% dari 20=3 -> 21/hari × 5 = 105; dividenBos(700, 90) = 79 -> total bonus 184
+  eq('simulasiMingguan parameter kustom (termasuk dividenBos & 5 hari aktif) tidak memutasi input',
+    {
+      hasil: simKustom,
+      inputUtuh: paramKustom
+    },
+    {
+      hasil: {
+        namaProfil: 'pekerja-paruh-waktu',
+        koinDasarMingguan: 700,
+        totalBonusMingguan: 184,
+        totalKoinMingguan: 884,
+        rataKoinHarian: 177
+      },
+      inputUtuh: salinanParamKustom
+    }
+  );
+
+  const profilList = ['minimal', 'ringan', 'sedang', 'intens'];
+  const rlSimulasi = profilList.map(p => Economy.simulasiAmbangRL(p, { rasioTabung: 0.5, nilaiHadiahTersemat: 0, maksHari: 60 }));
+
+  eq('simulasiAmbangRL: Saran Kurs aktif lebih awal daripada RL 21 di semua profil',
+    rlSimulasi.every(r => r.hariSaranKurs !== null && r.hariRL21 !== null && r.hariSaranKurs < r.hariRL21 && r.hariRL21 < r.hariRL28 && r.hariRL28 < r.hariRL35),
+    true
+  );
+
+  // ===== FASE 1 (v0.4.0) — Versi, Skema Sesi Monster, & Mesin Pomodoro =====
+  eq('APP_VERSION === "0.1.2"', APP_VERSION, '0.1.2');
+
+  // Sanitasi Monster tanpa menit/kesulitan awal dan dengan state sesi fokus di fix()
+  const stateFix = fix({
+    quests: [
+      { id: 'm-baru', title: 'Monster Baru', type: 'monster' },
+      { id: 'm-run', title: 'Monster Berjalan', type: 'monster', statusSesi: 'running', sisaDetik: 420.4, waktuSelesai: 1700000000000 },
+      { id: 'm-countup', title: 'Monster Hitung Naik', type: 'monster', modeSesi: 'countup', statusSesi: 'running', sisaDetik: 12.75, waktuMulai: Date.now() - 5000 },
+      { id: 'm-countup-bad', title: 'Monster Tanpa Timestamp', type: 'monster', modeSesi: 'countup', statusSesi: 'running', sisaDetik: 12.75, waktuMulai: 0 },
+      { id: 'm-pause', title: 'Monster Dijeda', type: 'monster', statusSesi: 'paused', sisaDetik: -10, waktuSelesai: 1700000000000 },
+      { id: 'm-bad', title: 'Monster Status Invalid', type: 'monster', statusSesi: 'aneh', sisaDetik: 'abc', waktuSelesai: 999 }
+    ]
+  });
+  const qBaru = stateFix.quests.find(q => q.id === 'm-baru');
+  const qRun = stateFix.quests.find(q => q.id === 'm-run');
+  const qCountup = stateFix.quests.find(q => q.id === 'm-countup');
+  const qCountupBad = stateFix.quests.find(q => q.id === 'm-countup-bad');
+  const qPause = stateFix.quests.find(q => q.id === 'm-pause');
+  const qBad = stateFix.quests.find(q => q.id === 'm-bad');
+
+  eq('Monster baru tanpa menit/kesulitan mendapat default aman & sesi idle', {
+    menit: qBaru.menit,
+    kesulitan: qBaru.kesulitan,
+    sisaDetik: qBaru.sisaDetik,
+    waktuSelesai: qBaru.waktuSelesai,
+    waktuMulai: qBaru.waktuMulai,
+    modeSesi: qBaru.modeSesi,
+    statusSesi: qBaru.statusSesi,
+    isLocked: qBaru.isLocked
+  }, {
+    menit: 15,
+    kesulitan: 'easy',
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    waktuMulai: 0,
+    modeSesi: 'countdown',
+    statusSesi: 'idle',
+    isLocked: false
+  });
+
+  eq('Monster running mempertahankan waktuSelesai dan otomatis terkunci', {
+    sisaDetik: qRun.sisaDetik,
+    waktuSelesai: qRun.waktuSelesai,
+    statusSesi: qRun.statusSesi,
+    isLocked: qRun.isLocked
+  }, {
+    sisaDetik: 420.4,
+    waktuSelesai: 1700000000000,
+    statusSesi: 'running',
+    isLocked: true
+  });
+
+  eq('fix() mempertahankan sesi hitung naik dan memulihkan sesi tanpa timestamp sebagai jeda', {
+    mode: qCountup.modeSesi,
+    status: qCountup.statusSesi,
+    elapsed: qCountup.sisaDetik,
+    hasStart: qCountup.waktuMulai > 0,
+    invalidStatus: qCountupBad.statusSesi,
+    invalidStart: qCountupBad.waktuMulai,
+    invalidElapsed: qCountupBad.sisaDetik
+  }, {
+    mode: 'countup',
+    status: 'running',
+    elapsed: 12.75,
+    hasStart: true,
+    invalidStatus: 'paused',
+    invalidStart: 0,
+    invalidElapsed: 12.75
+  });
+
+  eq('Monster paused mereset waktuSelesai menjadi 0, sisaDetik >= 0, dan tetap terkunci', {
+    sisaDetik: qPause.sisaDetik,
+    waktuSelesai: qPause.waktuSelesai,
+    statusSesi: qPause.statusSesi,
+    isLocked: qPause.isLocked
+  }, {
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'paused',
+    isLocked: true
+  });
+
+  eq('Monster dengan statusSesi/sisaDetik tidak valid dinormalisasi ke idle & 0', {
+    sisaDetik: qBad.sisaDetik,
+    waktuSelesai: qBad.waktuSelesai,
+    statusSesi: qBad.statusSesi,
+    isLocked: qBad.isLocked
+  }, {
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'idle',
+    isLocked: false
+  });
+
+  // Alur penuh Pomodoro: mulaiMonster -> jedaMonster / lanjutNantiMonster -> lanjutkanMonster -> selesaikanMonster
+  S = fix({
+    quests: [
+      { id: 'bos-1', title: 'Bos Uji', type: 'bos', status: 'belum' },
+      { id: 'mini-1', title: 'Mini Uji', type: 'mini', status: 'belum', parentId: 'bos-1' },
+      { id: 'mon-1', title: 'Monster Fokus', type: 'monster', parentId: 'mini-1' }
+    ]
+  });
+  petProudCount = 0;
+  fokusTutupCount = 0;
+
+  const m1 = Q('mon-1');
+  eq('Sebelum mulaiMonster: isLocked(m1) === false, coins === 0', { locked: isLocked(m1), coins: S.coins }, { locked: false, coins: 0 });
+
+  mulaiMonster('mon-1', 25, 'medium');
+  eq('Setelah mulaiMonster(25, medium): menit/kesulitan terkunci, statusSesi running, sisaDetik 1500', {
+    menit: m1.menit,
+    kesulitan: m1.kesulitan,
+    sisaDetik: m1.sisaDetik,
+    waktuSelesaiValid: m1.waktuSelesai > Date.now() - 1000,
+    statusSesi: m1.statusSesi,
+    locked: isLocked(m1),
+    coins: S.coins,
+    doneAt: m1.doneAt
+  }, {
+    menit: 25,
+    kesulitan: 'medium',
+    sisaDetik: 1500,
+    waktuSelesaiValid: true,
+    statusSesi: 'running',
+    locked: true,
+    coins: 0,
+    doneAt: undefined
+  });
+
+  // Mencoba mulaiMonster lagi dengan menit/kesulitan berbeda tidak boleh mengubah yang sudah terkunci
+  mulaiMonster('mon-1', 45, 'hard');
+  eq('menit dan kesulitan tetap terkunci setelah sesi pertama dimulai', {
+    menit: m1.menit,
+    kesulitan: m1.kesulitan
+  }, {
+    menit: 25,
+    kesulitan: 'medium'
+  });
+
+  // Simulasikan 5 detik berlalu sebelum jedaMonster
+  m1.waktuSelesai = Date.now() + 1495 * 1000;
+  const activeCountdownSeconds = durasiAktifMonster(m1);
+  jedaMonster('mon-1');
+  eq('Setelah jedaMonster: statusSesi paused, waktuSelesai 0, sisaDetik tersimpan, koin belum masuk & doneAt kosong', {
+    statusSesi: m1.statusSesi,
+    waktuSelesai: m1.waktuSelesai,
+    activeCountdownNear: Math.abs(activeCountdownSeconds - 5) < 0.1,
+    sisaDetikValid: m1.sisaDetik >= 1494 && m1.sisaDetik <= 1496,
+    coins: S.coins,
+    doneAt: m1.doneAt ?? null,
+    paid: Boolean(m1.paid)
+  }, {
+    statusSesi: 'paused',
+    waktuSelesai: 0,
+    activeCountdownNear: true,
+    sisaDetikValid: true,
+    coins: 0,
+    doneAt: null,
+    paid: false
+  });
+
+  lanjutkanMonster('mon-1');
+  eq('Setelah lanjutkanMonster: statusSesi running kembali dari sisaDetik tersimpan', {
+    statusSesi: m1.statusSesi,
+    waktuSelesaiValid: m1.waktuSelesai > Date.now(),
+    coins: S.coins,
+    doneAt: m1.doneAt ?? null
+  }, {
+    statusSesi: 'running',
+    waktuSelesaiValid: true,
+    coins: 0,
+    doneAt: null
+  });
+
+  // lanjutNantiMonster saat running: menjeda sesi & menutup layar fokus tanpa menyelesaikan / membayar koin
+  fokusMonsterId = 'mon-1';
+  m1.waktuSelesai = Date.now() + 1200 * 1000;
+  lanjutNantiMonster('mon-1');
+  eq('Setelah lanjutNantiMonster: sesi dijeda, layar fokus ditutup, koin belum masuk & doneAt masih kosong', {
+    statusSesi: m1.statusSesi,
+    waktuSelesai: m1.waktuSelesai,
+    sisaDetikValid: m1.sisaDetik >= 1199 && m1.sisaDetik <= 1201,
+    fokusMonsterId,
+    fokusTutupCount,
+    coins: S.coins,
+    done: Boolean(m1.done),
+    doneAt: m1.doneAt ?? null,
+    paid: Boolean(m1.paid)
+  }, {
+    statusSesi: 'paused',
+    waktuSelesai: 0,
+    sisaDetikValid: true,
+    fokusMonsterId: null,
+    fokusTutupCount: 1,
+    coins: 0,
+    done: false,
+    doneAt: null,
+    paid: false
+  });
+
+  // selesaikanMonster: reset sesi ke idle, tandai doneAt, bayar sekali (25 menit medium = 38 koin), update induk, panggil Pet.markProud()
+  const koinHarapan = Economy.koinMonster(25, 'medium', true);
+  selesaikanMonster('mon-1');
+  const koinSetelahSelesai1 = S.coins;
+  eq('Setelah selesaikanMonster: sesi idle, doneAt terisi, koin masuk tepat sekali, induk selesai, Pet.markProud terpanggil', {
+    sisaDetik: m1.sisaDetik,
+    waktuSelesai: m1.waktuSelesai,
+    statusSesi: m1.statusSesi,
+    done: m1.done,
+    hasDoneAt: typeof m1.doneAt === 'number' && m1.doneAt > 0,
+    paid: m1.paid,
+    coins: koinSetelahSelesai1,
+    miniStatus: Q('mini-1').status,
+    bosStatus: Q('bos-1').status,
+    petProudCountMin: petProudCount >= 1
+  }, {
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    statusSesi: 'idle',
+    done: true,
+    hasDoneAt: true,
+    paid: true,
+    coins: koinHarapan,
+    miniStatus: 'selesai',
+    bosStatus: 'selesai',
+    petProudCountMin: true
+  });
+
+  // Panggil selesaikanMonster lagi tidak boleh membayar dua kali
+  selesaikanMonster('mon-1');
+  eq('Memanggil selesaikanMonster kedua kali tidak menggandakan koin', S.coins, koinSetelahSelesai1);
+
+  S = fix({ quests: [{ id: 'mon-countup', title: 'Monster Stopwatch', type: 'monster' }] });
+  const mc = Q('mon-countup');
+  mulaiMonster('mon-countup', null, 'hard', 'countup');
+  const countupStart = mc.waktuMulai;
+  const elapsedAtTest = durasiAktifMonster(mc, countupStart + 65000);
+  mc.waktuMulai = Date.now() - 65500;
+  jedaMonster('mon-countup');
+  const accumulated = mc.sisaDetik;
+  lanjutkanMonster('mon-countup');
+  mc.waktuMulai = Date.now() - 60000;
+  const activeMinutes = Math.floor(durasiAktifMonster(mc) / 60);
+  selesaikanMonster('mon-countup', activeMinutes);
+  eq('Count-up akurat saat jeda/lanjut dan selesai membayar berdasarkan menit aktif dibulatkan ke bawah', {
+    mode: mc.modeSesi,
+    elapsedAtTest,
+    pausedElapsedNear: Math.abs(accumulated - 65.5) < 0.2,
+    actualMinutes: mc.menitSelesai,
+    coins: S.coins,
+    zeroMinuteCoins: Economy.koinMonster(0, 'hard')
+  }, {
+    mode: 'countup',
+    elapsedAtTest: 65,
+    pausedElapsedNear: true,
+    actualMinutes: 2,
+    coins: Economy.koinMonster(2, 'hard'),
+    zeroMinuteCoins: 0
+  });
+  S = fix({ quests: [{ id: 'mon-zero', title: 'Monster Kurang Semenit', type: 'monster' }] });
+  mulaiMonster('mon-zero', null, 'easy', 'countup');
+  selesaikanMonster('mon-zero', 0);
+  eq('Penyelesaian langsung di bawah semenit tetap tersimpan sebagai tuntas tanpa koin', {
+    done: Q('mon-zero').done,
+    paid: Q('mon-zero').paid,
+    minutes: Q('mon-zero').menitSelesai,
+    earned: Q('mon-zero').koinSelesai,
+    coins: S.coins
+  }, { done: true, paid: true, minutes: 0, earned: 0, coins: 0 });
+
+  /* ===== PENGUJIAN KOMPATIBILITAS CADANGAN v0.3.1 (FASE 3 v0.4.0) ===== */
+  const cadanganV031 = {
+    v: 2,
+    lang: 'id',
+    coins: 50,
+    profile: { name: 'Uji', bio: '', personality: [], characteristics: [], hobbies: [], learning: [], skills: [] },
+    shop: [{ id: 's1', name: 'Istirahat 15 menit', minutes: 15 }],
+    chapters: [],
+    relik: [],
+    economy: { kursGM: 3 },
+    quests: [
+      { id: 'bos-lama', type: 'bos', title: 'Bos Lama', note: '', status: 'belum', parentId: null, items: [] },
+      { id: 'mon-lama', type: 'monster', title: 'Monster v0.3.1', note: '', status: 'belum', parentId: 'bos-lama', menit: 25, kesulitan: 'medium', items: [] }
+    ]
+  };
+  const hasilFixV031 = fix(cadanganV031);
+  const monLamaFixed = hasilFixV031.quests.find(q => q.id === 'mon-lama');
+  eq('Cadangan v0.3.1 tanpa field sesi fokus lolos validasi dan mendapat default aman', {
+    valid: validasiInvarianState(hasilFixV031),
+    statusSesi: monLamaFixed.statusSesi,
+    sisaDetik: monLamaFixed.sisaDetik,
+    waktuSelesai: monLamaFixed.waktuSelesai,
+    isLocked: monLamaFixed.isLocked
+  }, {
+    valid: true,
+    statusSesi: 'idle',
+    sisaDetik: 0,
+    waktuSelesai: 0,
+    isLocked: false
+  });
+
+  // Uji applyMerge() dengan cadangan v0.3.1 yang belum memiliki field sesi fokus
+  S = fix(DEF());
+  applyMerge(cadanganV031);
+  const monMerged = S.quests.find(q => q.title === 'Monster v0.3.1');
+  eq('applyMerge() cadangan v0.3.1 mengisi statusSesi idle, sisaDetik 0, waktuSelesai 0', {
+    valid: validasiInvarianState(S),
+    statusSesi: monMerged.statusSesi,
+    sisaDetik: monMerged.sisaDetik,
+    waktuSelesai: monMerged.waktuSelesai
+  }, {
+    valid: true,
+    statusSesi: 'idle',
+    sisaDetik: 0,
+    waktuSelesai: 0
+  });
+
+  /* ===== PENGUJIAN FASE 1 (v0.1.1) — Tanpa Plafon 600m, Daily 20/1, Durasi Monster 5-60m ===== */
+  // 1. payMonster tanpa plafon 600 menit: 100% koin masuk langsung ke saldo aktif
+  S = fix({
+    quests: [
+      { id: 'mon-600', title: 'Monster Plafon', type: 'monster', menit: 60, kesulitan: 'hard' }
+    ]
+  });
+  S.economy.dailyBalanceHistory = [{ date: today(), earnedCoins: 0, completedMinutes: 610, closingBalance: 0 }];
+  const mon600 = Q('mon-600');
+  mon600.done = true;
+  mon600.status = 'selesai';
+  payMonster(mon600);
+  eq('payMonster di atas 600 menit langsung masuk 100% ke saldo aktif tanpa Koin Menunggu', {
+    coins: S.coins,
+    menungguLen: S.menunggu.length,
+    completedMinutes: tEntry().completedMinutes
+  }, {
+    coins: Economy.koinMonster(60, 'hard', true),
+    menungguLen: 0,
+    completedMinutes: 670
+  });
+
+  // 2. Daily Quest otomatis 20 koin (star/pri) & 1 koin (non-star), plus normItems menjaga got lama
+  S = fix({
+    quests: [
+      {
+        id: 'dly-1',
+        title: 'Daily Uji',
+        type: 'daily',
+        items: [
+          { id: 'di-star', text: 'Prioritas', star: true, coins: 10 },
+          { id: 'di-biasa', text: 'Biasa', star: false, coins: 30 },
+          { id: 'di-lama', text: 'Sudah Dibayar', star: false, paid: true, pri: false, got: 15, coins: 15 }
+        ]
+      }
+    ]
+  });
+  const dqUji = Q('dly-1');
+  normItems(dqUji);
+  const diStar = dqUji.items.find(i => i.id === 'di-star');
+  const diBiasa = dqUji.items.find(i => i.id === 'di-biasa');
+  const diLama = dqUji.items.find(i => i.id === 'di-lama');
+  const prUji = prio();
+  const dvStarSebelum = dv(diStar, prUji);
+  const dvBiasaSebelum = dv(diBiasa, prUji);
+  diStar.done = true; diStar.paid = true; payDaily(diStar);
+  diBiasa.done = true; diBiasa.paid = true; payDaily(diBiasa);
+  eq('Daily Quest otomatis 20 koin (★) & 1 koin (tanpa ★), serta got lama tetap terjaga', {
+    dvStarSebelum,
+    dvBiasaSebelum,
+    starGot: diStar.got,
+    starPri: diStar.pri,
+    biasaGot: diBiasa.got,
+    biasaPri: diBiasa.pri,
+    lamaGot: diLama.got,
+    lamaCoins: diLama.coins
+  }, {
+    dvStarSebelum: 20,
+    dvBiasaSebelum: 1,
+    starGot: 20,
+    starPri: true,
+    biasaGot: 1,
+    biasaPri: false,
+    lamaGot: 15,
+    lamaCoins: 1
+  });
+
+  // 3. Durasi Monster 5 dan 10 menit diizinkan untuk semua Monster tanpa legacy:true
+  const fixDurasi = fix({
+    quests: [
+      { id: 'm-5', title: 'Monster 5m', type: 'monster', menit: 5, kesulitan: 'easy' },
+      { id: 'm-10', title: 'Monster 10m', type: 'monster', menit: 10, kesulitan: 'medium' },
+      { id: 'm-55', title: 'Monster 55m', type: 'monster', menit: 55, kesulitan: 'hard' },
+      { id: 'm-60', title: 'Monster 60m', type: 'monster', menit: 60, kesulitan: 'easy' }
+    ]
+  });
+  eq('fix() mengizinkan durasi kelipatan 5 menit (5, 10, 55, 60) tanpa legacy:true', {
+    m5: fixDurasi.quests.find(q => q.id === 'm-5').menit,
+    m10: fixDurasi.quests.find(q => q.id === 'm-10').menit,
+    m55: fixDurasi.quests.find(q => q.id === 'm-55').menit,
+    m60: fixDurasi.quests.find(q => q.id === 'm-60').menit
+  }, {
+    m5: 5,
+    m10: 10,
+    m55: 55,
+    m60: 60
+  });
+
+  // 4. Fase 3 Catatan: normalisasi multi-tag suasana hati, kompatibilitas tag lama, dan linkedQuestId di fix()
+  const fixNotes = fix({
+    notes: [
+      { id: 'n1', t: 1000, tags: ['tenang', 'bingung', 'tenang', 'tidak-valid'], linkedQuestId: 'bos-1', text: 'Catatan multi-mood' },
+      { id: 'n2', t: 2000, tag: 'ide', text: 'Catatan cadangan lama' },
+      { id: 'n3', t: 3000, text: 'Catatan tanpa label' }
+    ]
+  });
+  eq('fix() menormalisasi multi-tag suasana hati unik, tag lama, dan linkedQuestId', {
+    n1Tags: fixNotes.notes[0].tags,
+    n1Link: fixNotes.notes[0].linkedQuestId,
+    n2Tags: fixNotes.notes[1].tags,
+    n2LegacyTag: fixNotes.notes[1].tag,
+    n3Tags: fixNotes.notes[2].tags,
+    n3Link: fixNotes.notes[2].linkedQuestId
+  }, {
+    n1Tags: ['tenang', 'bingung'],
+    n1Link: 'bos-1',
+    n2Tags: [],
+    n2LegacyTag: 'ide',
+    n3Tags: [],
+    n3Link: ''
+  });
+
+  // 5. Fase 3 Catatan: jd() & story() menghitung catatan tanpa label maupun multi-label
+  const nowTs = Date.now();
+  const storyYear = String(new Date(nowTs).getFullYear()), storyMonth = pad(new Date(nowTs).getMonth() + 1);
+  S = fix({
+    lang: 'id',
+    dayLog: {
+      [storyYear + '-' + storyMonth + '-03']: { t: 2, d: 1 },
+      [storyYear + '-' + storyMonth + '-08']: { t: 5, d: 4 },
+      [storyYear + '-' + storyMonth + '-10']: { t: 0, d: 0 }
+    },
+    notes: [
+      { id: 'ns1', t: nowTs, tags: [], text: 'Tanpa label tetap dihitung' },
+      { id: 'ns2', t: nowTs - 1000, tags: ['senang', 'tenang'], text: 'Dua suasana hati' }
+    ]
+  });
+  rev++;
+  mo = new Date(nowTs).getMonth();
+  yr = new Date(nowTs).getFullYear();
+  const jdRes = jd();
+  const storyRes = story();
+  eq('jd() dan story() menyertakan catatan tanpa label maupun multi-label', {
+    count: jdRes.notes.length,
+    hasUntagged: storyRes.includes('Tanpa label tetap dihitung'),
+    hasMultiMood: storyRes.includes('Senang, Tenang') && storyRes.includes('Dua suasana hati')
+  }, {
+    count: 2,
+    hasUntagged: true,
+    hasMultiMood: true
+  });
+  const dayLine1 = `- ${storyYear}-${storyMonth}-03: 1/2 item selesai (50%)`;
+  const dayLine2 = `- ${storyYear}-${storyMonth}-08: 4/5 item selesai (80%)`;
+  const dayLineZero = `- ${storyYear}-${storyMonth}-10: 0/0 item selesai (0%)`;
+  eq('story() merinci Daily per tanggal berurutan dan total nol menghasilkan 0%, bukan NaN', {
+    lines: [storyRes.includes(dayLine1), storyRes.includes(dayLine2), storyRes.includes(dayLineZero)],
+    sorted: storyRes.indexOf(dayLine1) < storyRes.indexOf(dayLine2) && storyRes.indexOf(dayLine2) < storyRes.indexOf(dayLineZero),
+    monthlyTotal: storyRes.includes('71%'),
+    hasNaN: storyRes.includes('NaN%')
+  }, {
+    lines: [true, true, true],
+    sorted: true,
+    monthlyTotal: true,
+    hasNaN: false
+  });
+
+  // 6. Fase 3 Catatan: cariIndukMonsterHariIni() menelusuri induk teratas Monster bersarang & mandiri
+  S = fix({
+    quests: [
+      { id: 'b-top', title: 'Bos Utama', type: 'bos', parentId: null },
+      { id: 'm-mid', title: 'Mini Bos', type: 'mini', parentId: 'b-top' },
+      { id: 'e-sub', title: 'Elite', type: 'elite', parentId: 'm-mid' },
+      { id: 'mon-nested', title: 'Monster Bersarang', type: 'monster', parentId: 'e-sub', statusSesi: 'running', waktuSelesai: nowTs + 60000 },
+      { id: 'mon-solo', title: 'Monster Mandiri', type: 'monster', parentId: null, status: 'selesai', done: true, doneAt: nowTs }
+    ]
+  });
+  const topNested = cariIndukMonsterHariIni();
+  S.quests.find(q => q.id === 'mon-nested').statusSesi = 'idle';
+  const topSolo = cariIndukMonsterHariIni();
+  S.quests = [];
+  const topEmpty = cariIndukMonsterHariIni();
+  eq('cariIndukMonsterHariIni() mengembalikan induk teratas bersarang, mandiri, atau kosong', {
+    topNested,
+    topSolo,
+    topEmpty
+  }, {
+    topNested: 'b-top',
+    topSolo: 'mon-solo',
+    topEmpty: ''
+  });
+
+  // ===== FASE 4 (v0.1.1): Perekam Jejak Tahunan S.yearlyStats =====
+  // 1. Sanitasi S.yearlyStats di fix() untuk cadangan lama & data kotor
+  const legacyNoYearly = fix({ coins: 100 });
+  eq('fix() cadangan lama tanpa yearlyStats menghasilkan {}', legacyNoYearly.yearlyStats, {});
+
+  const dirtyYearly = fix({
+    yearlyStats: {
+      abc: { activeDays: ['2026-01-01'] },
+      '2026': {
+        activeDays: ['2026-03-02', '2025-12-31', '2026-03-01', '2026-03-02', 'invalid'],
+        moodCounts: { tenang: 3, senang: 1, galau: 9, sedih: -2 },
+        completedChapters: ['  Chapter A  ', 'Chapter A', ''],
+        completedBosses: ['Bos 1', 'Bos 1', 'Mini 1'],
+        favoriteRewards: [
+          { name: 'Kopi', count: 2 },
+          { name: 'kopi', count: 3 },
+          { name: 'Game', count: 1 },
+          { name: '', count: 5 }
+        ]
+      }
+    }
+  });
+  eq('fix() menormalisasi yearlyStats secara ketat', dirtyYearly.yearlyStats, {
+    '2026': {
+      activeDays: ['2026-03-01', '2026-03-02'],
+      moodCounts: { tenang: 3, senang: 1 },
+      completedChapters: ['Chapter A'],
+      completedBosses: ['Bos 1', 'Mini 1'],
+      favoriteRewards: [
+        { name: 'Kopi', count: 5 },
+        { name: 'Game', count: 1 }
+      ]
+    }
+  });
+
+  // 2. Pencatatan inkremental Monster, Bos, Chapter, Catatan, dan Shop
+  const thnIni = String(new Date().getFullYear());
+  const tglIni = today();
+  S = fix({
+    chapters: [{ id: 'ch-y1', title: 'LABOS Fokus', status: 'aktif', createdAt: nowTs }],
+    quests: [
+      { id: 'b-y1', title: 'Bos Skripsi', type: 'bos', parentId: null, status: 'belum', tautan: { jenis: 'labos', id: 'ch-y1' } },
+      { id: 'm-y1', title: 'Monster Bab 1', type: 'monster', parentId: 'b-y1', menit: 25, kesulitan: 'medium', statusSesi: 'running' }
+    ]
+  });
+  selesaikanMonster('m-y1');
+  const bosY1 = Q('b-y1');
+  bosY1.status = 'selesai';
+  done(bosY1);
+  tutupChapter('completed');
+  catatJejakTahunan('catatan', { tags: ['tenang', 'senang', 'tidak_valid'] });
+  catatJejakTahunan('shop', { name: 'Kopi Susu' });
+  catatJejakTahunan('shop', { name: 'Kopi Susu' });
+  catatJejakTahunan('shop', { name: 'Es Teh' });
+
+  eq('Pencatatan inkremental S.yearlyStats merekam Monster, Bos, Chapter, Catatan, dan Shop', S.yearlyStats[thnIni], {
+    activeDays: [tglIni],
+    moodCounts: { tenang: 1, senang: 1 },
+    completedChapters: ['LABOS Fokus'],
+    completedBosses: ['Bos Skripsi'],
+    favoriteRewards: [
+      { name: 'Kopi Susu', count: 2 },
+      { name: 'Es Teh', count: 1 }
+    ]
+  });
+
+  // 3. Pengisian ulang murni isiUlangJejakTahunan() dari data historis lama
+  const tsTahunIni = new Date(Number(thnIni), 4, 10, 10, 0, 0).getTime();
+  const stateHistoris = fix({
+    chapters: [{ id: 'ch-old', title: 'LABOS Lama', status: 'completed', completedAt: tsTahunIni }],
+    quests: [
+      { id: 'b-old', title: 'Bos Lama', type: 'bos', status: 'selesai', selesai: `${thnIni}-05-10`, doneAt: tsTahunIni },
+      { id: 'm-old', title: 'Monster Lama', type: 'monster', done: true, selesai: `${thnIni}-05-11`, doneAt: tsTahunIni + 86400000 }
+    ],
+    notes: [
+      { id: 'n-old', t: tsTahunIni, tags: ['lelah', 'tenang'], text: 'Catatan lama' }
+    ],
+    buyLog: [
+      { t: tsTahunIni, sid: 's1', name: 'Istirahat 15 menit', price: 45 },
+      { t: tsTahunIni + 1000, sid: 's1', name: 'Istirahat 15 menit', price: 45 }
+    ],
+    dayLog: {
+      [`${thnIni}-05-12`]: { t: 3, d: 2 },
+      [`${thnIni}-05-13`]: { t: 3, d: 0 }
+    }
+  });
+  const hasilBackfill = isiUlangJejakTahunan(stateHistoris);
+  eq('isiUlangJejakTahunan() murni tanpa memutasi input dan mengisi lengkap dari riwayat', {
+    inputTetapKosong: Object.keys(stateHistoris.yearlyStats).length === 0,
+    hasilTahunIni: hasilBackfill.yearlyStats[thnIni]
+  }, {
+    inputTetapKosong: true,
+    hasilTahunIni: {
+      activeDays: [`${thnIni}-05-10`, `${thnIni}-05-11`, `${thnIni}-05-12`],
+      moodCounts: { lelah: 1, tenang: 1 },
+      completedChapters: ['LABOS Lama'],
+      completedBosses: ['Bos Lama'],
+      favoriteRewards: [{ name: 'Istirahat 15 menit', count: 2 }]
+    }
+  });
+
+  // 4. applyMerge() menggabungkan yearlyStats tanpa duplikasi
+  S = fix({
+    yearlyStats: {
+      '2026': {
+        activeDays: ['2026-01-01'],
+        moodCounts: { tenang: 2 },
+        completedChapters: ['Ch 1'],
+        completedBosses: ['Bos A'],
+        favoriteRewards: [{ name: 'Kopi', count: 2 }]
+      }
+    }
+  });
+  applyMerge(fix({
+    yearlyStats: {
+      '2026': {
+        activeDays: ['2026-01-01', '2026-01-02'],
+        moodCounts: { tenang: 1, senang: 3 },
+        completedChapters: ['Ch 1', 'Ch 2'],
+        completedBosses: ['Bos A', 'Bos B'],
+        favoriteRewards: [{ name: 'Kopi', count: 4 }, { name: 'Teh', count: 1 }]
+      }
+    }
+  }));
+  eq('applyMerge() menggabungkan yearlyStats tanpa duplikasi', S.yearlyStats['2026'], {
+    activeDays: ['2026-01-01', '2026-01-02'],
+    moodCounts: { tenang: 2, senang: 3 },
+    completedChapters: ['Ch 1', 'Ch 2'],
+    completedBosses: ['Bos A', 'Bos B'],
+    favoriteRewards: [{ name: 'Kopi', count: 4 }, { name: 'Teh', count: 1 }]
+  });
+
+  S = fix(DEF());
+  draft = { kurs: S.economy.kursGM, shop: S.shop.map(x => ({ ...x })) };
+  const shopPreview = { textContent: '' };
+  const shopRow = { querySelector: () => shopPreview };
+  updateGmShopDraft({ dataset: { a: 'sn', n: '0' }, value: 'Hadiah baru', closest: () => shopRow });
+  updateGmShopDraft({ dataset: { a: 'sp', n: '0' }, value: '20', closest: () => shopRow });
+  gmSave();
+  eq('Input nama dan menit GM memperbarui draf/pratinjau serta benar-benar menyimpan shop', {
+    name: S.shop[0].name,
+    minutes: S.shop[0].minutes,
+    preview: shopPreview.textContent.includes('20'),
+    saved: draft === null
+  }, {
+    name: 'Hadiah baru',
+    minutes: 20,
+    preview: true,
+    saved: true
+  });
+
+  const wsWeekOne={},wsWeekTwo={};
+  for(let day=8;day<=12;day++)wsWeekOne[`2026-06-${String(day).padStart(2,'0')}`]={t:1,d:1};
+  for(let day=1;day<=5;day++)wsWeekTwo[`2026-06-0${day}`]={t:1,d:1};
+  const weeklyResult=WeeklyWS.evaluate({...wsWeekOne,...wsWeekTwo},{currentWeeklyWs:0,bestWeeklyWs:0},new Date(2026,5,15,12));
+  eq('Weekly WS bertambah untuk minggu dengan minimal lima Daily selesai 100%',{
+    current:weeklyResult.currentWeeklyWs,best:weeklyResult.bestWeeklyWs,through:weeklyResult.weeklyWsEvaluatedThrough
+  },{current:2,best:2,through:'2026-06-08'});
+  const brokenWeek=WeeklyWS.evaluate({...wsWeekOne,'2026-06-12':{t:1,d:0}},
+    {currentWeeklyWs:3,bestWeeklyWs:5,weeklyWsEvaluatedThrough:'2026-06-01'},new Date(2026,5,15,12));
+  eq('Weekly WS terputus jika ada Daily belum selesai dan rekor tertinggi tetap',{
+    current:brokenWeek.currentWeeklyWs,best:brokenWeek.bestWeeklyWs
+  },{current:0,best:5});
+  eq('Diskon Lifetime Premium bertambah 10% per rekor WS dan dibatasi 50%',[
+    WeeklyWS.lifetimePrice(0),WeeklyWS.lifetimePrice(3),WeeklyWS.lifetimePrice(5),WeeklyWS.lifetimePrice(9)
+  ],[
+    {basePrice:2,discountPct:0,price:2},
+    {basePrice:2,discountPct:30,price:1.4},
+    {basePrice:2,discountPct:50,price:1},
+    {basePrice:2,discountPct:50,price:1}
+  ]);
+  const accountSchema=fix({ownerUid:'user-1',account:{email:'a@example.com',bestWeeklyWs:4,currentWeeklyWs:2,isPremium:true},
+    quests:[{id:'calendar-q',title:'Reminder',type:'daily',gcalEventId:'event-1',reminderTime:1800000000000,
+      items:[{id:'calendar-item',text:'Task',gcalEventId:'event-2',reminderTime:1800000001000}]}]});
+  eq('Skema akun menjaga owner dan field Google Calendar quest/item',{
+    ownerUid:accountSchema.ownerUid,uid:accountSchema.account.uid,premium:accountSchema.account.isPremium,
+    best:accountSchema.account.bestWeeklyWs,event:accountSchema.quests[0].gcalEventId,
+    reminder:accountSchema.quests[0].reminderTime,itemEvent:accountSchema.quests[0].items[0].gcalEventId
+  },{ownerUid:'user-1',uid:'user-1',premium:true,best:4,event:'event-1',
+    reminder:1800000000000,itemEvent:'event-2'});
+  const accountMerged=AccountManager.mergeStates(
+    {ownerUid:'user-1',account:{bestWeeklyWs:3},coins:20,quests:[{id:'same',title:'Cloud',type:'daily',status:'belum',items:[]}]},
+    {coins:30,quests:[{id:'same',title:'Guest',type:'daily',status:'selesai',items:[]},{id:'guest-only',title:'Guest only',type:'daily',items:[]}]}
+  );
+  eq('Resolusi merge mempertahankan quest unik dan progres, dengan saldo non-aditif', {
+    coins:accountMerged.coins,quests:accountMerged.quests.map(q=>[q.id,q.title,q.status]).sort()
+  },{coins:30,quests:[['guest-only','Guest only','belum'],['same','Cloud','selesai']]});
+  eq('CalendarProvider mengekspos kontrak empat metode',[
+    typeof CalendarProvider.connect,typeof CalendarProvider.disconnect,
+    typeof CalendarProvider.syncTaskReminder,typeof CalendarProvider.removeReminder
+  ],['function','function','function','function']);
+
+  let persistedState=null;
+  const persistedOwners=new Map();
+  const cloneState=state=>state?JSON.parse(JSON.stringify(state)):null;
+  BTLBDB.persistState=async state=>{
+    persistedState=cloneState(state);
+    if(state.ownerUid)persistedOwners.set(state.ownerUid,cloneState(state));
+  };
+  BTLBDB.loadState=async()=>cloneState(persistedState);
+  BTLBDB.loadOwnerState=async uid=>cloneState(persistedOwners.get(uid));
+  storageReady=true;
+  S=fix({...DEF(),coins:77,theme:{bg:'#123456',pri:'#654321'}});
+  save();
+  await saveQ;
+  const savedBeforeReload=await BTLBDB.loadState();
+  S=fix(DEF());
+  S=fix(mg(savedBeforeReload));
+  eq('Save state lokal bertahan setelah simulasi tutup dan buka ulang',{
+    coins:S.coins,bg:S.theme.bg,pri:S.theme.pri,updatedAt:typeof S.localUpdatedAt
+  },{coins:77,bg:'#123456',pri:'#654321',updatedAt:'number'});
+  eq('Save mencatat waktu pembaruan lokal yang valid',
+    Number.isFinite(S.localUpdatedAt)&&S.localUpdatedAt>0,true);
+
+  const savedAtomicUpdate=BTLBDB.atomicUpdate,savedPhotoKeys=BTLBDB.photoKeys,savedDeletePhotos=BTLBDB.delPhotos;
+  const savedScheduleSync=AccountManager.scheduleSync;
+  let importedState=null,scheduledImportSync=0,copiedBackup='';
+  BTLBDB.atomicUpdate=async state=>{importedState=cloneState(state)};
+  BTLBDB.photoKeys=async()=>[];
+  BTLBDB.delPhotos=async()=>{};
+  AccountManager.scheduleSync=()=>{scheduledImportSync++};
+  S=fix({...DEF(),coins:640,lang:'en',theme:{bg:'#123456',pri:'#654321'},
+    quests:[{id:'backup-quest',title:'Quest cadangan',type:'daily',status:'belum',items:[]}]});
+  const exportedBackup=await backupJSON();
+  const clipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+  let smallCopyWarning=false;
+  try{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedBackup=text}}});
+    smallCopyWarning=await copyBackupJSON(exportedBackup);
+  }finally{
+    if(clipboardDescriptor)Object.defineProperty(navigator,'clipboard',clipboardDescriptor);
+    else delete navigator.clipboard;
+  }
+  eq('Salin JSON menyalin payload ringkas dan valid tanpa peringatan untuk data kecil',{
+    compact:exportedBackup===JSON.stringify(JSON.parse(exportedBackup)),
+    copied:copiedBackup===exportedBackup,
+    warning:smallCopyWarning
+  },{compact:true,copied:true,warning:false});
+  const pastedPayload=JSON.parse(copiedBackup);
+  pastedPayload.state.ownerUid='metadata-owner';
+  pastedPayload.state.localUpdatedAt=Date.now()-10000;
+  pastedPayload.state.account={uid:'metadata-owner',email:'old@example.com',isPremium:true};
+  pastedPayload.state.gcalEvents=[{id:'calendar-event'}];
+  const pastedWithMobileWhitespace='\uFEFF\u200B  '+JSON.stringify(pastedPayload,null,2).replace(/"/g,'“')+' \u2060';
+  S=fix({...DEF(),ownerUid:'active-import-user',account:{uid:'active-import-user'}});
+  const previousImportResetUI=resetUI;
+  resetUI=()=>{};
+  try{await imp(pastedWithMobileWhitespace)}finally{resetUI=previousImportResetUI}
+  eq('Ekspor -> salin/tempel JSON ber-whitespace dan metadata v0.1.3 -> impor memulihkan state',{
+    coins:S.coins,
+    quest:S.quests[0]?.title,
+    language:S.lang,
+    theme:S.theme.bg,
+    ownerUid:S.ownerUid,
+    accountUid:S.account.uid,
+    gcalEvents:S.gcalEvents,
+    hasLocalUpdatedAt:Number.isFinite(S.localUpdatedAt)&&S.localUpdatedAt>0,
+    persistedCoins:importedState?.coins,
+    scheduledImportSync
+  },{
+    coins:640,
+    quest:'Quest cadangan',
+    language:'en',
+    theme:'#123456',
+    ownerUid:'active-import-user',
+    accountUid:'active-import-user',
+    gcalEvents:[{id:'calendar-event'}],
+    hasLocalUpdatedAt:true,
+    persistedCoins:640,
+    scheduledImportSync:1
+  });
+  let malformedJsonMessage='';
+  try{parseBackupJSON('{"state":')}catch(error){malformedJsonMessage=error.message}
+  eq('Impor JSON terpotong memberi pesan sintaks yang spesifik',malformedJsonMessage,(LANG[S.lang]||LANG.id).imp_json_bad);
+
+  const savedGetPhoto=BTLBDB.getPhoto;
+  BTLBDB.getPhoto=async()=>null;
+  const largeQuests=Array.from({length:205},(_,index)=>({
+    id:'large-'+index,title:'Quest cadangan besar '+index,note:'Catatan '.repeat(20),
+    type:'daily',status:'belum',photoId:index===0?'missing-quest-photo':undefined,
+    items:[{id:'item-'+index,text:'Item cadangan '+index+' '+('isi '.repeat(24))}]
+  }));
+  S=fix({...DEF(),coins:444,quests:largeQuests,
+    notes:[{id:'large-note',t:Date.now(),text:'Catatan besar',photoIds:['missing-note-photo']}]});
+  const largeBackup=await backupJSON(),largePayload=JSON.parse(largeBackup);
+  let largeCopyWarning=false;
+  const largeClipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');
+  try{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copiedBackup=text}}});
+    largeCopyWarning=await copyBackupJSON(largeBackup);
+  }finally{
+    if(largeClipboardDescriptor)Object.defineProperty(navigator,'clipboard',largeClipboardDescriptor);
+    else delete navigator.clipboard;
+  }
+  S=fix(DEF());
+  const previousLargeResetUI=resetUI;
+  resetUI=()=>{};
+  try{await imp(copiedBackup)}finally{resetUI=previousLargeResetUI}
+  eq('Ekspor/impor >200 quest tetap utuh meski dangling photoId tidak punya blob',{
+    compact:largeBackup===JSON.stringify(largePayload),
+    count:largePayload.state.quests.length,
+    photos:Object.keys(largePayload.photos).length,
+    danglingQuestRef:'photoId' in largePayload.state.quests[0],
+    danglingNoteRefs:largePayload.state.notes[0]?.photoIds,
+    copiedFullText:copiedBackup===largeBackup,
+    copyWarning:largeCopyWarning,
+    importedCoins:S.coins,
+    importedQuests:S.quests.length,
+    importedNote:S.notes[0]?.text
+  },{
+    compact:true,count:205,photos:0,danglingQuestRef:false,danglingNoteRefs:undefined,
+    copiedFullText:true,copyWarning:true,importedCoins:444,importedQuests:205,importedNote:'Catatan besar'
+  });
+  BTLBDB.getPhoto=savedGetPhoto;
+  BTLBDB.atomicUpdate=savedAtomicUpdate;
+  BTLBDB.photoKeys=savedPhotoKeys;
+  BTLBDB.delPhotos=savedDeletePhotos;
+  AccountManager.scheduleSync=savedScheduleSync;
+
+  let restoredAccountSync=null,automaticSyncCount=0;
+  AccountManager.configureProvider({
+    async connect(){return null},
+    async loadState(){
+      return{
+        profile:{},
+        state:{...DEF(),ownerUid:'restore-user',account:{uid:'restore-user'},coins:2},
+        stateUpdatedAt:new Date(Date.now()-60000).toISOString()
+      };
+    },
+    async syncState(uid,snapshot){restoredAccountSync={uid,snapshot};automaticSyncCount++;return{saved:true}},
+    async getPremiumQuote(){return null},
+    async purchaseLifetimePremium(){return null},
+    async connectCalendar(){return null},
+    async setCalendarSyncEnabled(){return null},
+    async disconnect(){}
+  });
+  S=fix({...DEF(),ownerUid:'restore-user',account:{uid:'restore-user'},coins:77});
+  save();
+  await saveQ;
+  const previousResetUI=resetUI;
+  resetUI=()=>{};
+  const restoredResult=await AccountManager.completeLogin({uid:'restore-user'});
+  resetUI=previousResetUI;
+  eq('Pemulihan sesi mempertahankan lokal lebih baru dan langsung mengirimnya ke cloud',{
+    keptLocal:restoredResult.keptLocal,
+    coins:S.coins,
+    pushedCoins:restoredAccountSync?.snapshot?.coins,
+    pushedUid:restoredAccountSync?.uid
+  },{keptLocal:true,coins:77,pushedCoins:77,pushedUid:'restore-user'});
+  S.coins=78;
+  save();
+  await new Promise(resolve=>setTimeout(resolve,900));
+  eq('Perubahan state akun otomatis disinkronkan setelah debounce',{
+    coins:restoredAccountSync?.snapshot?.coins,
+    syncCount:automaticSyncCount>1
+  },{coins:78,syncCount:true});
+
+  let syncedAccountArgs=null;
+  AccountManager.configureProvider({
+    async connect(){return null},
+    async loadState(){return null},
+    async syncState(...args){syncedAccountArgs=args;return{saved:true}},
+    async getPremiumQuote(){return null},
+    async purchaseLifetimePremium(){return null},
+    async connectCalendar(){return null},
+    async setCalendarSyncEnabled(){return null},
+    async disconnect(){}
+  });
+  S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'}});
+  await AccountManager.syncNow().then(()=>{
+    eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',{
+      uid:syncedAccountArgs?.[0],
+      ownerUid:syncedAccountArgs?.[1]?.ownerUid,
+      profileName:syncedAccountArgs?.[2]?.name,
+      bestWeeklyWs:syncedAccountArgs?.[1]?.account?.bestWeeklyWs
+    },{uid:'user-contract',ownerUid:'user-contract',profileName:'Pengguna Uji',bestWeeklyWs:4});
+    let calendarCalls=0;
+    CalendarProvider.configureProvider({
+      async connect(){calendarCalls++;return true},
+      async disconnect(){return true},
+      async syncTaskReminder(){calendarCalls++;return true},
+      async removeReminder(){return true}
+    });
+    S=fix({...DEF(),ownerUid:'free-user',account:{uid:'free-user',isPremium:false}});
+    let freeCalendarBlocked=false;
+    try{CalendarProvider.syncTaskReminder({reminderTime:Date.now()})}catch(_){freeCalendarBlocked=true}
+    eq('Google Calendar dibatasi untuk akun non-Premium',freeCalendarBlocked,true);
+    S=fix({...DEF(),ownerUid:'premium-user',account:{uid:'premium-user',isPremium:true}});
+    CalendarProvider.syncTaskReminder({reminderTime:Date.now()}).then(()=>{
+      eq('Google Calendar tersedia untuk akun Premium',{calls:calendarCalls}, {calls:1});
+      render();
+    });
+    const calendarPayload=CalendarProvider.buildEventPayload({
+      title:'Fokus Menulis',
+      reminderTime:Date.UTC(2026,11,20,9,30)
+    });
+    eq('Payload event Google Calendar membentuk judul dan interval 30 menit',{
+      summary:calendarPayload.summary,
+      start:calendarPayload.start.dateTime,
+      end:calendarPayload.end.dateTime,
+      description:calendarPayload.description
+    },{
+      summary:'Fokus Menulis',
+      start:'2026-12-20T09:30:00.000Z',
+      end:'2026-12-20T10:00:00.000Z',
+      description:'Dibuat oleh BTLB — Brotowali The Last Boss.'
+    });
+    render();
+  }).catch(error=>{
+    eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',error.message,'sinkronisasi berhasil');
+    render();
+  });
+
+  // ===== UJI DAILY QUEST H-1 (KEMARIN) OPSI B =====
+  {
+    const yDate = prevDay(today());
+    S = DEF();
+    S.lastDaily = yDate;
+    S.economy.streak = { last: prevDay(yDate), n: 2 };
+    const dq = {
+      id: 'dq_h1',
+      type: 'daily',
+      title: 'Ritual',
+      status: 'belum',
+      items: [
+        { id: 'dy1', text: 'Sudah kemarin', done: true, paid: true, coins: 20, star: true, pri: true, sb: false, got: 20 },
+        { id: 'dy2', text: 'Lupa prioritas', done: false, paid: false, coins: 20, star: true, pri: false, sb: false },
+        { id: 'dy3', text: 'Lupa biasa', done: false, paid: false, coins: 1, star: false, pri: false, sb: false }
+      ]
+    };
+    S.quests.push(dq);
+    dailyReset();
+
+    eq('dailyReset H-1 membuat snapshot dailyYesterday untuk tanggal kemarin', S.dailyYesterday && S.dailyYesterday.date, yDate);
+    eq('dailyReset H-1 mereset item hari ini ke false', dq.items[0].done, false);
+    eq('snapshot H-1 menjaga status paid item yang sudah selesai kemarin', Boolean(S.dailyYesterday.items.dy1 && S.dailyYesterday.items.dy1.paid), true);
+
+    const koinSebelum = S.coins;
+    // Uncheck lalu check lagi item dy1 yang sudah paid kemarin -> tidak boleh dapat koin ganda
+    toggleDailyYesterday(dq, dq.items[0], false);
+    toggleDailyYesterday(dq, dq.items[0], true);
+    eq('H-1 tidak membayar ulang item yang sudah paid kemarin', S.coins, koinSebelum);
+
+    // Check dy2 (prioritas, belum paid, tanpa Monster kemarin) -> dapat 20 koin, tanpa bonus streak
+    toggleDailyYesterday(dq, dq.items[1], true);
+    eq('H-1 membayar 20 koin untuk item prioritas yang lupa dicentang tanpa bonus streak', S.coins, koinSebelum + 20);
+    eq('H-1 memperbarui dayLog kemarin secara akurat', S.dayLog[yDate], { t: 3, d: 2 });
+    eq('H-1 tidak menandai streak bonus jika kemarin tidak ada Monster tuntas', Boolean(S.dailyYesterday.items.dy2.sb), false);
+
+    // Simulasi ada Monster tuntas kemarin, lalu check dy3 -> non-prioritas tetap 1 koin; buat dy4 prioritas -> dapat bonus streak
+    S.quests.push({ id: 'm_yest', type: 'monster', title: 'Monster Kemarin', done: true, paid: true, paidDay: yDate, status: 'selesai' });
+    dq.items.push({ id: 'dy4', text: 'Prioritas + Monster kemarin', done: false, paid: false, coins: 20, star: true, pri: false, sb: false });
+    const koinSebelumDy4 = S.coins;
+    toggleDailyYesterday(dq, dq.items[3], true);
+    eq('H-1 mencairkan koin prioritas + bonus streak saat kemarin ada Monster tuntas', S.coins > koinSebelumDy4 + 20, true);
+    eq('H-1 menandai sb=true saat bonus streak cair', S.dailyYesterday.items.dy4.sb, true);
+  }
+
+  // ===== UJI KALENDER PREMIUM TAHAP 1 =====
+  {
+    // 1. isCalendarPremium()
+    S = DEF();
+    eq('isCalendarPremium false untuk mode tamu', isCalendarPremium(), false);
+    S.ownerUid = 'u1';
+    S.account.uid = 'u1';
+    S.account.isPremium = false;
+    eq('isCalendarPremium false untuk akun non-premium', isCalendarPremium(), false);
+    S.account.isPremium = true;
+    eq('isCalendarPremium true hanya saat akun aktif berstatus Premium', isCalendarPremium(), true);
+
+    // 2. Sanitasi events, deadline quest, dan chapters bebas deadline
+    const rawState = {
+      v: 2,
+      chapters: [{ id: 'ch1', title: 'Bab 1', why: 'Alasan', futureScene: 'Masa depan', status: 'aktif', deadline: '2026-12-31' }],
+      events: [
+        { id: 'ev1', title: 'Rapat Tim', date: '2026-12-20', startTime: '09:00', endTime: '10:00', allDay: false, reminderMinutes: 30 },
+        { id: 'ev_bad', title: '', date: '2026-12-20' }
+      ],
+      quests: [
+        { id: 'qb', type: 'bos', title: 'Bos Q', deadline: '2026-12-30' },
+        { id: 'qd', type: 'daily', title: 'Daily Q', deadline: '2026-12-30', items: [{ id: 'di1', text: 'Jalan' }] },
+        { id: 'qm', type: 'monster', title: 'Monster Q', deadline: '2026-12-25T14:30', scheduledDate: '2026-12-21', scheduledTime: '08:15', reminderMinutes: 10, recurrence: { freq: 'weekly', daysOfWeek: [1, 3, 1, 9], until: '2027-01-30', seriesId: 's_1' } }
+      ]
+    };
+    const cleaned = fix(rawState);
+    eq('chapters tidak memiliki properti deadline', 'deadline' in cleaned.chapters[0], false);
+    eq('events valid tersanitasi dan event kosong terbuang', cleaned.events.length, 1);
+    eq('event non-allDay menyimpan startTime dan reminderMinutes', { st: cleaned.events[0].startTime, rm: cleaned.events[0].reminderMinutes }, { st: '09:00', rm: 30 });
+    eq('quest bos mempertahankan deadline', cleaned.quests.find(x => x.id === 'qb').deadline, '2026-12-30');
+    eq('quest daily tidak memiliki deadline', 'deadline' in cleaned.quests.find(x => x.id === 'qd'), false);
+    const cm = cleaned.quests.find(x => x.id === 'qm');
+    eq('quest monster mempertahankan deadline datetime, jadwal, dan recurrence bersih', { dl: cm.deadline, sd: cm.scheduledDate, st: cm.scheduledTime, dow: cm.recurrence.daysOfWeek }, { dl: '2026-12-25T14:30', sd: '2026-12-21', st: '08:15', dow: [1, 3] });
+
+    // 3. syncRecurringMonsters() weekly & monthly + gate Premium
+    S = DEF();
+    const tStr = today();
+    const [ty, tm, td] = tStr.split('-').map(Number);
+    const dowToday = new Date(ty, tm - 1, td).getDay();
+    S.quests.push({
+      id: 'm_w1',
+      type: 'monster',
+      title: 'Lari Mingguan',
+      status: 'belum',
+      done: false,
+      scheduledDate: tStr,
+      scheduledTime: '07:00',
+      reminderMinutes: 15,
+      recurrence: { freq: 'weekly', daysOfWeek: [dowToday], dayOfMonth: null, until: '', seriesId: 'ser_w' }
+    });
+    eq('syncRecurringMonsters tidak berjalan jika bukan Premium', syncRecurringMonsters(), 0);
+
+    S.ownerUid = 'u_prem';
+    S.account.uid = 'u_prem';
+    S.account.isPremium = true;
+    const createdWeekly = syncRecurringMonsters();
+    eq('syncRecurringMonsters weekly membuat 5 instans tambahan dalam 35 hari', createdWeekly, 5);
+    eq('syncRecurringMonsters idempoten saat dipanggil ulang', syncRecurringMonsters(), 0);
+
+    // Monthly clamping (tanggal 31 pada bulan Februari)
+    S.quests.push({
+      id: 'm_m1',
+      type: 'monster',
+      title: 'Review Bulanan',
+      status: 'belum',
+      done: false,
+      scheduledDate: '2026-01-31',
+      recurrence: { freq: 'monthly', daysOfWeek: [], dayOfMonth: 31, until: '', seriesId: 'ser_m' }
+    });
+    const createdMonthly = syncRecurringMonsters('2026-02-01');
+    const febInst = S.quests.find(q => q.recurrence?.seriesId === 'ser_m' && q.scheduledDate === '2026-02-28');
+    eq('syncRecurringMonsters monthly menyesuaikan tanggal 31 ke 28 Februari', Boolean(febInst) && createdMonthly >= 1, true);
+
+    // 4. stopRecurrence(seriesId) menghapus instans mendatang 'belum' tanpa menghapus yang 'selesai'
+    const doneHist = {
+      id: 'm_w_done',
+      type: 'monster',
+      title: 'Lari Mingguan',
+      status: 'selesai',
+      done: true,
+      scheduledDate: prevDay(tStr),
+      recurrence: { freq: 'weekly', daysOfWeek: [dowToday], dayOfMonth: null, until: '', seriesId: 'ser_w' }
+    };
+    S.quests.push(doneHist);
+    const removed = stopRecurrence('ser_w');
+    eq('stopRecurrence menghapus 5 instans mendatang yang masih belum', removed, 5);
+    eq('stopRecurrence mempertahankan riwayat Monster yang sudah selesai', S.quests.some(q => q.id === 'm_w_done'), true);
+    eq('stopRecurrence menghentikan freq menjadi none pada sisa seri', S.quests.find(q => q.id === 'm_w_done').recurrence.freq, 'none');
+
+    // 5. applyMerge() menggabungkan events tanpa duplikat ID & menjaga field kalender quest
+    S = fix({
+      v: 2,
+      events: [{ id: 'ev_1', title: 'Event A', date: '2026-12-20', allDay: true }],
+      quests: []
+    });
+    applyMerge(fix({
+      v: 2,
+      events: [
+        { id: 'ev_1', title: 'Event A Duplikat', date: '2026-12-20', allDay: true },
+        { id: 'ev_2', title: 'Event B', date: '2026-12-22', startTime: '10:00', endTime: '11:00', allDay: false, reminderMinutes: 30 }
+      ],
+      quests: [
+        { id: 'q_mrg', type: 'monster', title: 'Monster Merge', status: 'belum', deadline: '2026-12-28', scheduledDate: '2026-12-23', scheduledTime: '09:00', reminderMinutes: 10, recurrence: { freq: 'weekly', daysOfWeek: [2], dayOfMonth: null, until: '', seriesId: 's_mrg' }, items: [] }
+      ]
+    }));
+    eq('applyMerge menggabungkan events tanpa duplikasi ID', S.events.length, 2);
+    const qMrg = S.quests.find(q => q.id === 'q_mrg');
+    eq('applyMerge mempertahankan field kalender dan recurrence quest', { dl: qMrg.deadline, sd: qMrg.scheduledDate, st: qMrg.scheduledTime, rm: qMrg.reminderMinutes, freq: qMrg.recurrence.freq }, { dl: '2026-12-28', sd: '2026-12-23', st: '09:00', rm: 10, freq: 'weekly' });
+
+    // 6. Tahap 2: agendaForDate, upcomingAgenda, shiftSchedule tanpa potong koin, & premiumQuoteInfo
+    S = fix({
+      v: 2,
+      coins: 500,
+      ownerUid: 'u_cal2',
+      account: { uid: 'u_cal2', isPremium: true, bestWeeklyWs: 4 },
+      events: [{ id: 'ev_t2', title: 'Presentasi', date: today(), startTime: '10:00', endTime: '11:00', allDay: false }],
+      quests: [
+        { id: 'q_ov', type: 'monster', title: 'Monster Telat', status: 'belum', scheduledDate: prevDay(today()), scheduledTime: '08:00' },
+        { id: 'q_dl1', type: 'bos', title: 'Bos Tenggat', status: 'belum', deadline: dayShift(today(), 2) },
+        { id: 'q_dl2', type: 'mini', title: 'Mini Tenggat', status: 'belum', deadline: dayShift(today(), 4) }
+      ]
+    });
+    const agToday = agendaForDate(today());
+    eq('agendaForDate mengembalikan Event pada tanggal terpilih', agToday.length, 1);
+    const up3 = upcomingAgenda(3);
+    eq('upcomingAgenda membatasi maksimal 3 item terdekat', up3.length, 3);
+    eq('upcomingAgenda menandai item masa lalu sebagai overdue', up3[0].overdue, true);
+    shiftSchedule('quest', 'q_ov', 'today');
+    eq('shiftSchedule menggeser jadwal Monster ke hari ini tanpa memotong koin', { sd: Q('q_ov').scheduledDate, coins: S.coins }, { sd: today(), coins: 500 });
+    const pq = premiumQuoteInfo();
+    eq('premiumQuoteInfo menghitung diskon Win Streak user', pq.discountPct > 0, true);
+
+    // 7. Visibilitas Monster berulang dan penghapusan wadah Quest
+    S = fix({
+      ...DEF(),
+      quests: [
+        { id: 'list_today', type: 'monster', title: 'Monster Hari Ini', status: 'belum', seriesId: 'serial', scheduledDate: today() },
+        { id: 'list_future', type: 'monster', title: 'Monster Mendatang', status: 'belum', seriesId: 'serial', scheduledDate: dayShift(today(), 2) },
+        { id: 'list_past', type: 'monster', title: 'Monster Lampau', status: 'belum', seriesId: 'serial', scheduledDate: dayShift(today(), -2) },
+        { id: 'list_regular', type: 'monster', title: 'Monster Tunggal', status: 'belum', seriesId: '', scheduledDate: '' },
+        { id: 'list_bos', type: 'bos', title: 'Bos Daftar', status: 'belum' },
+        { id: 'list_mini', type: 'mini', title: 'Mini Daftar', status: 'belum', parentId: 'list_bos' },
+        { id: 'child_today', type: 'monster', title: 'Anak Hari Ini', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: today() },
+        { id: 'child_future', type: 'monster', title: 'Anak Mendatang', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: dayShift(today(), 2) },
+        { id: 'child_past', type: 'monster', title: 'Anak Lampau', status: 'belum', parentId: 'list_mini', seriesId: 'serial', scheduledDate: dayShift(today(), -2) },
+        { id: 'child_regular', type: 'monster', title: 'Anak Tunggal', status: 'belum', parentId: 'list_mini', seriesId: '', scheduledDate: dayShift(today(), 2) }
+      ]
+    });
+    const prevVCard = vCard, prevQuestSearch = qSearch, prevQuestFilter = filter;
+    const prevQuestLim = questLim, prevDoneLim = doneLim, prevDoneOpen = doneOpen;
+    vCard = quest => `<i data-test-quest="${quest.id}">${quest.id}</i>`;
+    qSearch = '';
+    filter = 'all';
+    questLim = 100;
+    doneLim = 100;
+    doneOpen = true;
+    try {
+      const topListHtml = vQList();
+      const detailHtml = vQuestDetail(Q('list_mini'));
+      const futureDate = dayShift(today(), 2);
+      eq('vQList hanya menampilkan Monster berulang hari ini dan tetap menampilkan Monster tunggal', {
+        today: topListHtml.includes('list_today'),
+        future: topListHtml.includes('list_future'),
+        past: topListHtml.includes('list_past'),
+        regular: topListHtml.includes('list_regular')
+      }, { today: true, future: false, past: false, regular: true });
+      eq('vQuestDetail menyaring instans berulang di luar hari ini tanpa mengubah agenda Kalender', {
+        today: detailHtml.includes('child_today'),
+        future: detailHtml.includes('child_future'),
+        past: detailHtml.includes('child_past'),
+        regular: detailHtml.includes('child_regular'),
+        calendarFuture: agendaForDate(futureDate).some(item => item.id === 'child_future')
+      }, { today: true, future: false, past: false, regular: true, calendarFuture: true });
+    } finally {
+      vCard = prevVCard;
+      qSearch = prevQuestSearch;
+      filter = prevQuestFilter;
+      questLim = prevQuestLim;
+      doneLim = prevDoneLim;
+      doneOpen = prevDoneOpen;
+    }
+
+    const containerLabels = [
+      ['bos', 'Hapus Bos ini saja'],
+      ['mini', 'Hapus Mini Bos ini saja'],
+      ['elite', 'Hapus Elit ini saja']
+    ];
+    S = fix({ ...DEF(), quests: containerLabels.map(([type], index) => ({
+      id: `container_${type}`, type, title: `Wadah ${index}`, status: 'belum'
+    })) });
+    const deleteDialog = document.createElement('div');
+    deleteDialog.id = 'dlg';
+    document.body.appendChild(deleteDialog);
+    try {
+      containerLabels.forEach(([type, expectedLabel]) => {
+        const button = document.createElement('button');
+        button.dataset.a = 'delq';
+        button.dataset.q = `container_${type}`;
+        document.body.appendChild(button);
+        button.click();
+        const labels = [...deleteDialog.innerHTML.matchAll(/<button\b[^>]*>(.*?)<\/button>/g)].map(match => match[1]);
+        eq(`Tombol hapus ${type} membuka dua pilihan penghapusan seragam`, labels, [
+          expectedLabel, 'Hapus semua beserta bawahannya'
+        ]);
+        button.remove();
+      });
+    } finally {
+      deleteDialog.remove();
+    }
+
+    S = fix({
+      ...DEF(),
+      quests: [
+        { id: 'delete_bos', type: 'bos', title: 'Bos Target', status: 'belum', gcalEventId: 'gcal_bos' },
+        { id: 'delete_mini', type: 'mini', title: 'Mini Perantara', status: 'belum', parentId: 'delete_bos' },
+        { id: 'delete_elite', type: 'elite', title: 'Elit A', status: 'belum', parentId: 'delete_mini' },
+        { id: 'delete_protected', type: 'monster', title: 'Monster Dicicil', status: 'belum', parentId: 'delete_elite', akumulasiDetik: 45, gcalEventId: 'gcal_protected' },
+        { id: 'delete_pending', type: 'monster', title: 'Monster Belum', status: 'belum', parentId: 'delete_elite', gcalEventId: 'gcal_pending' }
+      ]
+    });
+    const removedReminderIds = [], removedCalendarIds = [];
+    const prevCancelItemReminder = cancelItemReminder, prevSyncItemCalendarSafe = syncItemCalendarSafe;
+    cancelItemReminder = id => { removedReminderIds.push(id); return Promise.resolve(true); };
+    syncItemCalendarSafe = (item, action) => { if (action === 'remove' && item.gcalEventId) removedCalendarIds.push(item.gcalEventId); };
+    try {
+      deleteContainerAndChildren('delete_bos');
+      eq('Hapus semua menghapus wadah/Monster belum selesai dan mempertahankan hanya Monster dicicil sebagai mandiri', {
+        remaining: S.quests.map(quest => quest.id),
+        parentId: Q('delete_protected')?.parentId
+      }, { remaining: ['delete_protected'], parentId: '' });
+      eq('Hapus semua membatalkan notifikasi dan jadwal Google item yang dihapus saja', {
+        reminderIds: removedReminderIds.sort(),
+        calendarIds: removedCalendarIds.sort()
+      }, {
+        reminderIds: ['delete_bos', 'delete_elite', 'delete_mini', 'delete_pending'],
+        calendarIds: ['gcal_bos', 'gcal_pending']
+      });
+    } finally {
+      cancelItemReminder = prevCancelItemReminder;
+      syncItemCalendarSafe = prevSyncItemCalendarSafe;
+    }
+
+    S = fix({
+      ...DEF(),
+      quests: [
+        { id: 'only_bos', type: 'bos', title: 'Bos Saja', status: 'belum' },
+        { id: 'only_mini', type: 'mini', title: 'Mini Dipisah', status: 'belum', parentId: 'only_bos' },
+        { id: 'only_monster', type: 'monster', title: 'Monster Anak', status: 'belum', parentId: 'only_mini' }
+      ]
+    });
+    deleteContainerOnly('only_bos');
+    eq('Hapus wadah saja melepas anak langsung tanpa menghapus subtree anak', {
+      root: Boolean(Q('only_bos')),
+      directParent: Q('only_mini')?.parentId,
+      grandchildParent: Q('only_monster')?.parentId
+    }, { root: false, directParent: '', grandchildParent: 'only_mini' });
+
+    // 8. Tahap 3: Notifikasi Multi-Lapis & Sinkronisasi Google Calendar
+    // (a) Blokir notifikasi & sync untuk akun non-Premium
+    S = fix({ ...DEF(), ownerUid: 'u_free', account: { uid: 'u_free', isPremium: false } });
+    const permFree = await requestReminderPermission();
+    eq('requestReminderPermission ditolak untuk akun non-Premium', permFree, 'denied');
+    const schedFree = await scheduleItemReminder({ id: 'ev_f', title: 'Event Gratis', date: dayShift(today(), 1), allDay: true, reminderMinutes: 10 });
+    eq('scheduleItemReminder diblokir untuk akun non-Premium', schedFree, false);
+    const dueFree = checkDueReminders(Date.now() + 86400000);
+    eq('checkDueReminders tidak memicu apa pun untuk akun non-Premium', dueFree, 0);
+
+    // (b) Pemicu checkDueReminders() & pencatatan notifiedAt agar tidak ganda
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_p3',
+      account: { uid: 'u_p3', isPremium: true },
+      events: [{ id: 'ev_due', title: 'Event Jatuh Tempo', date: today(), startTime: '08:00', endTime: '09:00', allDay: false, reminderMinutes: 10, notifiedAt: null }],
+      quests: [{ id: 'm_due', type: 'monster', title: 'Monster Jatuh Tempo', status: 'belum', scheduledDate: today(), scheduledTime: '08:30', reminderMinutes: 15, notifiedAt: null }]
+    });
+    const farFutureMs = new Date(today() + 'T23:59:00').getTime();
+    const hit1 = checkDueReminders(farFutureMs);
+    eq('checkDueReminders memicu pengingat jatuh tempo untuk Event dan Monster', hit1, 2);
+    eq('checkDueReminders mengisi notifiedAt pada item yang sudah dipicu', Number(S.events[0].notifiedAt) > 0 && Number(Q('m_due').notifiedAt) > 0, true);
+    const hit2 = checkDueReminders(farFutureMs + 60000);
+    eq('checkDueReminders tidak memicu ulang item yang sudah memiliki notifiedAt', hit2, 0);
+
+    // (c) Pembatalan pengingat saat item selesai/dihapus & opsi channel/allowWhileIdle (simulasi LocalNotifications)
+    const canceledIds = [];
+    const scheduledPayloads = [];
+    let checkCalls = 0, reqCalls = 0, mockDisplayPerm = 'prompt';
+    const prevCap = window.Capacitor;
+    window.Capacitor = {
+      isNativePlatform: () => true,
+      isPluginAvailable: name => name === 'LocalNotifications',
+      Plugins: {
+        LocalNotifications: {
+          async checkPermissions() { checkCalls++; return { display: mockDisplayPerm }; },
+          async requestPermissions() { reqCalls++; return { display: 'granted' }; },
+          async createChannel() {},
+          async schedule(arg) { (arg?.notifications || []).forEach(n => scheduledPayloads.push(n)); },
+          async cancel(arg) { (arg?.notifications || []).forEach(n => canceledIds.push(n.id)); }
+        }
+      }
+    };
+    try {
+      const permViaReq = await requestReminderPermission();
+      eq('requestReminderPermission memanggil checkPermissions lalu requestPermissions saat belum granted', { perm: permViaReq, checkCalls, reqCalls }, { perm: 'granted', checkCalls: 1, reqCalls: 1 });
+      mockDisplayPerm = 'granted';
+      const permViaCheck = await requestReminderPermission();
+      eq('requestReminderPermission langsung granted dari checkPermissions tanpa request ulang', { perm: permViaCheck, checkCalls, reqCalls }, { perm: 'granted', checkCalls: 2, reqCalls: 1 });
+      const mCancel = { id: 'm_cancel_1', type: 'monster', title: 'Monster Selesai', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '10:00', reminderMinutes: 10 };
+      const qDel = { id: 'q_del_1', type: 'bos', title: 'Bos Hapus', status: 'belum', deadline: today() };
+      S.quests.push(mCancel, qDel);
+      selesaikanMonster('m_cancel_1', 25);
+      delQuest('q_del_1');
+      eq('cancelItemReminder dipanggil saat Monster selesai dan Quest dihapus', canceledIds.includes(notifNumericId('m_cancel_1')) && canceledIds.includes(notifNumericId('q_del_1')), true);
+      await scheduleItemReminder({ id: 'ev_chan_1', title: 'Event Channel', date: dayShift(today(), 2), allDay: false, startTime: '09:00', reminderMinutes: 10 });
+      const schedN = scheduledPayloads[scheduledPayloads.length - 1];
+      eq('scheduleItemReminder menyertakan channelId btlb-reminders, allowWhileIdle, dan ID 32-bit positif', {
+        ch: schedN?.channelId,
+        idle: schedN?.schedule?.allowWhileIdle,
+        idOk: Number.isInteger(schedN?.id) && schedN.id >= 1 && schedN.id <= 2147483647
+      }, { ch: 'btlb-reminders', idle: true, idOk: true });
+    } finally {
+      window.Capacitor = prevCap;
+    }
+
+    // Uji fallback aman saat plugin LocalNotifications tidak terpasang
+    const prevCapMissing = window.Capacitor;
+    window.Capacitor = undefined;
+    try {
+      eq('getLocalNotificationsPlugin mengembalikan null secara aman saat Capacitor tidak ada', getLocalNotificationsPlugin(), null);
+      const safeSched = await scheduleItemReminder({ id: 'ev_safe', title: 'Safe Event', date: dayShift(today(), 2), allDay: true, reminderMinutes: 10 });
+      eq('scheduleItemReminder berjalan tanpa error saat plugin native tidak terpasang', safeSched, true);
+      const safeCancel = await cancelItemReminder('ev_safe');
+      eq('cancelItemReminder berjalan tanpa error saat plugin native tidak terpasang', safeCancel, true);
+    } finally {
+      window.Capacitor = prevCapMissing;
+    }
+
+    // (d) Pembentukan payload Google Calendar untuk Event, Monster terjadwal, dan Tenggat Quest
+    const evAllDayPayload = CalendarProvider.buildEventPayload({ title: 'Libur Nasional', date: '2026-12-25', allDay: true });
+    eq('Payload Google Calendar Event seharian memakai start.date & end.date eksklusif', { s: evAllDayPayload.start, e: evAllDayPayload.end }, { s: { date: '2026-12-25' }, e: { date: '2026-12-26' } });
+
+    const evTimedPayload = CalendarProvider.buildEventPayload({ title: 'Meeting', date: '2026-12-25', allDay: false, startTime: '09:00', endTime: '10:30' });
+    eq('Payload Google Calendar Event berjam memakai durasi 90 menit', Math.round((new Date(evTimedPayload.end.dateTime) - new Date(evTimedPayload.start.dateTime)) / 60000), 90);
+
+    const evNoEndPayload = CalendarProvider.buildEventPayload({ title: 'Meeting Tanpa Jam Selesai', date: '2026-12-25', allDay: false, startTime: '19:55', endTime: '' });
+    eq('Payload Google Calendar Event tanpa jam selesai memakai durasi default 60 menit', Math.round((new Date(evNoEndPayload.end.dateTime) - new Date(evNoEndPayload.start.dateTime)) / 60000), 60);
+
+    // (e) Validasi jam selesai Event & istilah Event di kedua bahasa
+    eq('validateEventSchedule menolak endDate sebelum date', validateEventSchedule({ date: '2026-12-25', endDate: '2026-12-24', allDay: true }).ok, false);
+    eq('validateEventSchedule menolak endTime <= startTime di hari yang sama (19:55 -> 10:00)', validateEventSchedule({ date: '2026-12-25', endDate: '', allDay: false, startTime: '19:55', endTime: '10:00' }).ok, false);
+    eq('validateEventSchedule menerima endTime kosong (opsional)', validateEventSchedule({ date: '2026-12-25', endDate: '', allDay: false, startTime: '19:55', endTime: '' }).ok, true);
+    eq('validateEventSchedule menerima endTime <= startTime jika endDate setelah date', validateEventSchedule({ date: '2026-12-25', endDate: '2026-12-26', allDay: false, startTime: '19:55', endTime: '10:00' }).ok, true);
+    eq('Istilah Event terkunci di bahasa Indonesia & Inggris', { idAdd: LANG.id.cal_add_ev, idBadge: LANG.id.cal_ev_badge, enAllDay: LANG.en.ev_allday }, { idAdd: '+ Tambah Event', idBadge: 'Event', enAllDay: 'All-day Event' });
+
+    const monPayload = CalendarProvider.buildEventPayload({ type: 'monster', title: 'Latihan Fokus', scheduledDate: '2026-12-26', scheduledTime: '14:00', menit: 45 });
+    eq('Payload Google Calendar Monster terjadwal memakai durasi kolom menit (45m)', Math.round((new Date(monPayload.end.dateTime) - new Date(monPayload.start.dateTime)) / 60000), 45);
+
+    const monDefPayload = CalendarProvider.buildEventPayload({ type: 'monster', title: 'Monster Default', scheduledDate: '2026-12-26', scheduledTime: '14:00' });
+    eq('Payload Google Calendar Monster tanpa menit memakai default 30 menit', Math.round((new Date(monDefPayload.end.dateTime) - new Date(monDefPayload.start.dateTime)) / 60000), 30);
+
+    const dlDatePayload = CalendarProvider.buildEventPayload({ type: 'bos', title: 'Rilis v0.2', deadline: '2026-12-31' });
+    eq('Payload Google Calendar Tenggat Quest tanggal penuh memakai start.date', dlDatePayload.start, { date: '2026-12-31' });
+
+    const dlTimePayload = CalendarProvider.buildEventPayload({ type: 'elite', title: 'Submit Laporan', deadline: '2026-12-31T17:00' });
+    eq('Payload Google Calendar Tenggat Quest berjam memakai dateTime 30 menit', Math.round((new Date(dlTimePayload.end.dateTime) - new Date(dlTimePayload.start.dateTime)) / 60000), 30);
+
+    // (f) Sinkronisasi 2 arah pullCalendarEvents() tanpa duplikasi gcalEventId
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_pull',
+      account: { uid: 'u_pull', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [{ id: 'ev_exist', title: 'Judul Lama', date: '2026-12-18', allDay: true, gcalEventId: 'gcal_ev_1' }],
+      quests: [{ id: 'q_exist', type: 'monster', title: 'Monster Lama', status: 'belum', scheduledDate: '2026-12-19', scheduledTime: '08:00', gcalEventId: 'gcal_q_1' }]
+    });
+    const prevFetch = window.fetch;
+    const prevToken = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    let lastPullUrl = '';
+    window.fetch = async (url) => {
+      lastPullUrl = String(url);
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            items: [
+              { id: 'gcal_new_1', summary: 'Impor Event Baru', start: { date: '2026-12-20' }, end: { date: '2026-12-21' } },
+              { id: 'gcal_ev_1', summary: 'Judul Baru Event', start: { date: '2026-12-22' }, end: { date: '2026-12-23' } },
+              { id: 'gcal_q_1', summary: 'Judul Baru Monster', start: { dateTime: '2026-12-24T10:30:00Z' }, end: { dateTime: '2026-12-24T11:00:00Z' } }
+            ]
+          };
+        }
+      };
+    };
+    try {
+      await CalendarProvider.pullCalendarEvents();
+      await CalendarProvider.pullCalendarEvents();
+      const imported = S.events.filter(x => x.gcalEventId === 'gcal_new_1');
+      const updatedEv = S.events.filter(x => x.gcalEventId === 'gcal_ev_1');
+      const dupQuestInEv = S.events.filter(x => x.gcalEventId === 'gcal_q_1');
+      eq('pullCalendarEvents memanggil endpoint primary/events dengan timeMin & timeMax', lastPullUrl.includes('calendars/primary/events') && lastPullUrl.includes('timeMin=') && lastPullUrl.includes('timeMax='), true);
+      eq('pullCalendarEvents mengimpor Event baru ke S.events tanpa duplikasi saat dipanggil ulang', { count: imported.length, title: imported[0]?.title, allDay: imported[0]?.allDay }, { count: 1, title: 'Impor Event Baru', allDay: true });
+      eq('pullCalendarEvents memperbarui Event dan Quest ber-gcalEventId tanpa membuat duplikat', { evCount: updatedEv.length, evTitle: updatedEv[0]?.title, qInEv: dupQuestInEv.length, qTitle: Q('q_exist')?.title }, { evCount: 1, evTitle: 'Judul Baru Event', qInEv: 0, qTitle: 'Judul Baru Monster' });
+    } finally {
+      window.fetch = prevFetch;
+      if (prevToken === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevToken);
+    }
+
+    // (f2) Item impor tidak di-push ulang; pull terbaru diterapkan sebelum tahap push.
+    CalendarProvider.configureProvider({
+      async connect(){return true},
+      async disconnect(){return true},
+      async syncTaskReminder(...args){return syncTaskReminder(...args)},
+      async removeReminder(...args){return removeReminder(...args)},
+      async pullCalendarEvents(...args){return pullCalendarEvents(...args)},
+      async syncAllReminders(...args){return syncAllReminders(...args)}
+    });
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_flags',
+      account: { uid: 'u_gcal_flags', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: Array.from({ length: 100 }, (_, i) => ({
+        id: `ev_imported_${i}`, title: `Impor ${i}`, date: dayShift(today(), 2), allDay: true,
+        gcalEventId: `gcal_imported_${i}`, needsCalendarSync: false, updatedAt: 1
+      }))
+    });
+    const prevFetchFlags = window.fetch;
+    const prevTokenFlags = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    let pushCount = 0;
+    window.fetch = async (url, options = {}) => {
+      if (options.method === 'PATCH' || options.method === 'POST') pushCount++;
+      return { ok: true, status: 200, async json() { return { items: [] }; } };
+    };
+    try {
+      await CalendarProvider.syncAllReminders();
+      eq('syncAllReminders melewatkan 100 event impor tanpa perubahan', pushCount, 0);
+    } finally {
+      window.fetch = prevFetchFlags;
+      if (prevTokenFlags === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokenFlags);
+    }
+
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_order',
+      account: { uid: 'u_gcal_order', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [{
+        id: 'ev_gcal_order', title: 'Judul Lokal Lama', date: dayShift(today(), 2), allDay: true,
+        gcalEventId: 'gcal_order', needsCalendarSync: true, updatedAt: 1
+      }]
+    });
+    const prevFetchOrder = window.fetch;
+    const prevTokenOrder = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    const orderCalls = [];
+    window.fetch = async (url, options = {}) => {
+      const method = options.method || 'GET';
+      orderCalls.push(method);
+      if (method === 'GET') {
+        return {
+          ok: true, status: 200,
+          async json() {
+            return { items: [{
+              id: 'gcal_order', summary: 'Edit Google Terbaru',
+              updated: new Date(Date.now() + 60000).toISOString(),
+              start: { date: dayShift(today(), 3) }, end: { date: dayShift(today(), 4) }
+            }] };
+          }
+        };
+      }
+      return { ok: true, status: 200, async json() { return { id: 'gcal_order' }; } };
+    };
+    try {
+      await syncCalendarIfReady();
+      eq('syncCalendarIfReady menarik edit Google sebelum push dan mempertahankan perubahan remote', {
+        title: S.events[0]?.title, needsSync: S.events[0]?.needsCalendarSync, calls: orderCalls
+      }, { title: 'Edit Google Terbaru', needsSync: false, calls: ['GET'] });
+    } finally {
+      window.fetch = prevFetchOrder;
+      if (prevTokenOrder === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokenOrder);
+    }
+
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_deleted',
+      account: { uid: 'u_gcal_deleted', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [
+        { id: 'ev_gcal_deleted', title: 'Hapus dari Google', date: today(), allDay: true, gcalEventId: 'gcal_deleted' },
+        { id: 'ev_gcal_outside', title: 'Di luar rentang', date: dayShift(today(), 500), allDay: true, gcalEventId: 'gcal_outside' }
+      ]
+    });
+    const prevFetchDeleted = window.fetch;
+    const prevTokenDeleted = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-token');
+    window.fetch = async () => ({ ok: true, status: 200, async json() { return { items: [] }; } });
+    try {
+      await CalendarProvider.pullCalendarEvents();
+      eq('pullCalendarEvents menghapus event Google yang hilang hanya dalam rentang sinkronisasi', {
+        deleted: S.events.some(x => x.gcalEventId === 'gcal_deleted'),
+        outsideKept: S.events.some(x => x.gcalEventId === 'gcal_outside')
+      }, { deleted: false, outsideKept: true });
+    } finally {
+      window.fetch = prevFetchDeleted;
+      if (prevTokenDeleted === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokenDeleted);
+    }
+
+    // (g) Jadwal berulang: excludedDates, edit/hapus per tanggal vs seluruh seri, & Jadikan Monster pada Event berulang
+    const baseMon = dayShift(today(), 1);
+    const nextWeekMon = dayShift(baseMon, 7);
+    const dowMon = new Date(baseMon + 'T00:00:00').getDay();
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_rec',
+      account: { uid: 'u_rec', isPremium: true },
+      events: [{
+        id: 'ev_rec_1',
+        title: 'Standup Mingguan',
+        date: baseMon,
+        allDay: false,
+        startTime: '09:00',
+        endTime: '09:30',
+        reminderMinutes: 10,
+        recurrence: { freq: 'weekly', daysOfWeek: [dowMon], dayOfMonth: null, until: '', seriesId: 'ev_rec_1' },
+        excludedDates: []
+      }],
+      quests: []
+    });
+    // (a) Hapus "hanya tanggal ini" menambah excludedDates tanpa menghilangkan minggu berikutnya
+    deleteEventSingleDate('ev_rec_1', baseMon);
+    eq('deleteEventSingleDate menambah excludedDates & menyembunyikan tanggal itu tanpa menghapus minggu depan', {
+      ex: S.events[0].excludedDates,
+      hitBase: agendaForDate(baseMon).some(x => x.id === 'ev_rec_1'),
+      hitNext: agendaForDate(nextWeekMon).some(x => x.id === 'ev_rec_1')
+    }, {
+      ex: [baseMon],
+      hitBase: false,
+      hitNext: true
+    });
+
+    // (b) Ubah jam "hanya tanggal ini" memisahkan tanggal tersebut dari seri induk
+    const detachedEv = applyEventEditSingleDate('ev_rec_1', nextWeekMon, {
+      title: 'Standup Khusus',
+      date: nextWeekMon,
+      allDay: false,
+      startTime: '11:00',
+      endTime: '11:30',
+      note: '',
+      reminderMinutes: 10
+    });
+    eq('applyEventEditSingleDate memisahkan 1 tanggal menjadi Event mandiri dan menambah excludedDates di induk', {
+      indukEx: S.events.find(x => x.id === 'ev_rec_1').excludedDates.includes(nextWeekMon),
+      detachedFreq: detachedEv?.recurrence?.freq,
+      detachedTime: detachedEv?.startTime,
+      indukTime: S.events.find(x => x.id === 'ev_rec_1').startTime
+    }, {
+      indukEx: true,
+      detachedFreq: 'none',
+      detachedTime: '11:00',
+      indukTime: '09:00'
+    });
+
+    // (c) Ubah "semua jadwal beruntun" memperbarui seluruh seri (Event & Monster)
+    applyEventEditSeries('ev_rec_1', {
+      title: 'Standup Diperbarui',
+      date: baseMon,
+      occDate: nextWeekMon,
+      allDay: false,
+      startTime: '10:15',
+      endTime: '10:45',
+      note: 'Catatan baru',
+      reminderMinutes: 30
+    });
+    eq('applyEventEditSeries memperbarui seluruh seri Event tanpa mengubah tanggal mulai induk', {
+      title: S.events.find(x => x.id === 'ev_rec_1').title,
+      time: S.events.find(x => x.id === 'ev_rec_1').startTime,
+      date: S.events.find(x => x.id === 'ev_rec_1').date
+    }, {
+      title: 'Standup Diperbarui',
+      time: '10:15',
+      date: baseMon
+    });
+
+    // (d) "Jadikan Monster" pada Event berulang mengubah seluruh seri menjadi Monster berulang
+    const convertedMon = convertEventToMonster('ev_rec_1');
+    const recMonsters = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === convertedMon?.recurrence?.seriesId);
+    eq('convertEventToMonster pada Event berulang mengubah seluruh seri menjadi Monster berulang & menghapus Event asal', {
+      evStillExists: S.events.some(x => x.id === 'ev_rec_1'),
+      freq: convertedMon?.recurrence?.freq,
+      time: convertedMon?.scheduledTime,
+      ex: convertedMon?.excludedDates,
+      multiCreated: recMonsters.length >= 2,
+      skipsExcluded: recMonsters.some(m => m.scheduledDate === baseMon || m.scheduledDate === nextWeekMon)
+    }, {
+      evStillExists: false,
+      freq: 'weekly',
+      time: '10:15',
+      ex: [baseMon, nextWeekMon],
+      multiCreated: true,
+      skipsExcluded: false
+    });
+
+    // Uji applyMonsterEditSeries memperbarui seluruh instans Monster berulang
+    applyMonsterEditSeries(convertedMon.id, { title: 'Monster Seri Baru', scheduledTime: '13:00', reminderMinutes: 15 });
+    const allUpdated = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === convertedMon.recurrence.seriesId);
+    eq('applyMonsterEditSeries memperbarui seluruh instans Monster berulang', {
+      allTitle: allUpdated.every(m => m.title === 'Monster Seri Baru'),
+      allTime: allUpdated.every(m => m.scheduledTime === '13:00')
+    }, {
+      allTitle: true,
+      allTime: true
+    });
+
+    // (h) Google Calendar recurringEventId -> gcalRecurringEventId, konversi Monster 1x vs seri, edit/hapus seri GCal, & guard modal/input
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_gcal_rec',
+      account: { uid: 'u_gcal_rec', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [],
+      quests: []
+    });
+    const prevFetchRec = window.fetch;
+    const prevTokRec = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-rec-token');
+    window.fetch = async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          items: [
+            { id: 'gcal_occ_1', recurringEventId: 'gcal_master_1', summary: 'Kelas Yoga', start: { dateTime: '2026-12-20T07:00:00Z' }, end: { dateTime: '2026-12-20T08:00:00Z' } },
+            { id: 'gcal_occ_2', recurringEventId: 'gcal_master_1', summary: 'Kelas Yoga', start: { dateTime: '2026-12-27T07:00:00Z' }, end: { dateTime: '2026-12-27T08:00:00Z' } },
+            { id: 'gcal_occ_3', recurringEventId: 'gcal_master_1', summary: 'Kelas Yoga', start: { dateTime: '2027-01-03T07:00:00Z' }, end: { dateTime: '2027-01-03T08:00:00Z' } }
+          ]
+        };
+      }
+    });
+    try {
+      await CalendarProvider.pullCalendarEvents();
+    } finally {
+      window.fetch = prevFetchRec;
+      if (prevTokRec === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokRec);
+    }
+    const occ1 = S.events.find(x => x.gcalEventId === 'gcal_occ_1');
+    const occ2 = S.events.find(x => x.gcalEventId === 'gcal_occ_2');
+    eq('pullCalendarEvents menyimpan recurringEventId ke gcalRecurringEventId & seriesId', {
+      r1: occ1?.gcalRecurringEventId,
+      s1: occ1?.seriesId,
+      recS1: occ1?.recurrence?.seriesId,
+      isSer: isEventRecurringSeries(occ1)
+    }, {
+      r1: 'gcal_master_1',
+      s1: 'gcal-gcal_master_1',
+      recS1: 'gcal-gcal_master_1',
+      isSer: true
+    });
+
+    // Edit "hanya tanggal ini" vs "semua jadwal beruntun" pada seri GCal
+    applyEventEditSingleDate(occ1.id, occ1.date, { title: 'Yoga Pagi Khusus', date: occ1.date, allDay: false, startTime: '08:30', endTime: '09:30', note: '', reminderMinutes: 10 });
+    eq('applyEventEditSingleDate pada seri GCal hanya mengubah 1 event tanpa mengubah sibling lain', {
+      t1: S.events.find(x => x.id === occ1.id)?.title,
+      t2: S.events.find(x => x.id === occ2.id)?.title
+    }, {
+      t1: 'Yoga Pagi Khusus',
+      t2: 'Kelas Yoga'
+    });
+    applyEventEditSeries(occ2.id, { title: 'Yoga Seri Baru', allDay: false, startTime: '06:30', endTime: '07:30', note: 'Matras', reminderMinutes: 15 });
+    eq('applyEventEditSeries pada seri GCal memperbarui semua sibling dengan gcalRecurringEventId sama', {
+      allTitle: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').every(x => x.title === 'Yoga Seri Baru'),
+      allTime: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').every(x => x.startTime === '06:30')
+    }, {
+      allTitle: true,
+      allTime: true
+    });
+
+    // Jadikan Monster: Hanya event ini vs Semua event beruntun
+    const singleMon = convertEventToMonsterSingle(occ1.id, occ1.date);
+    eq('convertEventToMonsterSingle hanya mengubah 1 event menjadi Monster tanpa menghapus sibling seri', {
+      monTitle: singleMon?.title,
+      ev1Gone: !S.events.some(x => x.id === occ1.id),
+      remEvCount: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').length
+    }, {
+      monTitle: 'Yoga Seri Baru',
+      ev1Gone: true,
+      remEvCount: 2
+    });
+    convertEventToMonsterSeries(occ2.id);
+    const seriesMons = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === 'gcal-gcal_master_1');
+    eq('convertEventToMonsterSeries mengubah seluruh sisa seri Event menjadi Monster dan membersihkan seri Event', {
+      remEvCount: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').length,
+      monCount: seriesMons.length
+    }, {
+      remEvCount: 0,
+      monCount: 2
+    });
+
+    // Guard render: menunda render background saat modal fs/dlg atau input form aktif
+    const prevFs = typeof fs !== 'undefined' ? fs : null;
+    const prevGetEl = document.getElementById;
+    let mockDlgOpen = false;
+    document.getElementById = id => (id === 'dlg' ? { open: mockDlgOpen } : prevGetEl.call(document, id));
+    try {
+      window.fs = null;
+      eq('isModalOrInputActive false saat tidak ada modal atau input aktif', isModalOrInputActive(), false);
+      window.fs = { k: 'event', d: {} };
+      eq('isModalOrInputActive true saat modal form fs terbuka', isModalOrInputActive(), true);
+      window.fs = null;
+      mockDlgOpen = true;
+      eq('isModalOrInputActive true saat dialog #dlg terbuka', isModalOrInputActive(), true);
+    } finally {
+      window.fs = prevFs;
+      document.getElementById = prevGetEl;
+    }
+
+    // (i) fix() mempertahankan gcalRecurringEventId & seriesId, pagination 400 hari + nextPageToken, & deletedGcalIds
+    const fixedRecState = fix({
+      ...DEF(),
+      events: [{
+        id: 'ev_fix_1',
+        title: 'Event Seri Fix',
+        date: '2026-12-20',
+        allDay: true,
+        gcalEventId: 'gcal_fix_1',
+        gcalRecurringEventId: 'master_fix',
+        seriesId: 'gcal-master_fix',
+        recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'gcal-master_fix' },
+        excludedDates: ['2026-12-27']
+      }]
+    });
+    eq('fix() mempertahankan gcalRecurringEventId, seriesId, dan excludedDates pada S.events', {
+      grec: fixedRecState.events[0]?.gcalRecurringEventId,
+      sid: fixedRecState.events[0]?.seriesId,
+      recSid: fixedRecState.events[0]?.recurrence?.seriesId,
+      ex: fixedRecState.events[0]?.excludedDates
+    }, {
+      grec: 'master_fix',
+      sid: 'gcal-master_fix',
+      recSid: 'gcal-master_fix',
+      ex: ['2026-12-27']
+    });
+
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_page',
+      account: { uid: 'u_page', isPremium: true, gcalConnected: true, calendarSyncEnabled: true },
+      events: [],
+      deletedGcalIds: []
+    });
+    const prevFetchPage = window.fetch;
+    const prevTokPage = window.sessionStorage.getItem('btlb-google-calendar-access-token');
+    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-page-token');
+    const seenUrls = [];
+    window.fetch = async (url) => {
+      const u = String(url);
+      seenUrls.push(u);
+      const isPage2 = u.includes('pageToken=pg2');
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          if (!isPage2) {
+            return {
+              nextPageToken: 'pg2',
+              items: [
+                { id: 'pg_occ_1', recurringEventId: 'pg_master', summary: 'Rutin Halaman 1', start: { date: '2027-01-10' }, end: { date: '2027-01-11' } }
+              ]
+            };
+          }
+          return {
+            items: [
+              { id: 'pg_occ_2', recurringEventId: 'pg_master', summary: 'Rutin Halaman 2', start: { date: '2027-11-20' }, end: { date: '2027-11-21' } }
+            ]
+          };
+        }
+      };
+    };
+    try {
+      await CalendarProvider.pullCalendarEvents();
+      const firstUrlObj = new URL(seenUrls[0]);
+      const tMinMs = new Date(firstUrlObj.searchParams.get('timeMin')).getTime();
+      const tMaxMs = new Date(firstUrlObj.searchParams.get('timeMax')).getTime();
+      const spanDays = Math.round((tMaxMs - tMinMs) / 86400000);
+      eq('pullCalendarEvents memakai rentang ~430 hari (30 hari lalu s.d. 400 hari depan) dan pagination nextPageToken', {
+        page2Requested: seenUrls.some(url => url.includes('pageToken=pg2')),
+        spanOk: spanDays >= 429 && spanDays <= 431,
+        count: S.events.length
+      }, {
+        page2Requested: true,
+        spanOk: true,
+        count: 2
+      });
+
+      const pg1 = S.events.find(x => x.gcalEventId === 'pg_occ_1');
+      deleteEventSingleDate(pg1.id, pg1.date);
+      await CalendarProvider.pullCalendarEvents();
+      eq('Hapus 1 tanggal dari seri gcalRecurringEventId tidak menghapus minggu/halaman berikutnya & tidak terimpor ulang', {
+        hasDeleted: S.deletedGcalIds.includes('pg_occ_1'),
+        pg1Reimported: S.events.some(x => x.gcalEventId === 'pg_occ_1'),
+        pg2StillThere: S.events.some(x => x.gcalEventId === 'pg_occ_2')
+      }, {
+        hasDeleted: true,
+        pg1Reimported: false,
+        pg2StillThere: true
+      });
+    } finally {
+      window.fetch = prevFetchPage;
+      if (prevTokPage === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
+      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokPage);
+    }
+
+    // (j) Saring Monster mandiri di vQList() & konversi balik Jadikan Event (tunggal & seri)
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_mon_ev',
+      account: { uid: 'u_mon_ev', isPremium: true },
+      events: [],
+      quests: [
+        { id: 'm_no_date', type: 'monster', title: 'Monster Tanpa Tanggal', status: 'belum', menit: 25, kesulitan: 'easy' },
+        { id: 'm_today', type: 'monster', title: 'Monster Hari Ini', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '14:00' },
+        { id: 'm_tmrw', type: 'monster', title: 'Monster Besok', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: dayShift(today(), 1), scheduledTime: '14:00' },
+        { id: 'm_week', type: 'monster', title: 'Monster Minggu Depan', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: dayShift(today(), 7), scheduledTime: '14:00' },
+        { id: 'm_past', type: 'monster', title: 'Monster Kemarin', status: 'belum', menit: 25, kesulitan: 'easy', scheduledDate: dayShift(today(), -1), scheduledTime: '14:00' }
+      ]
+    });
+    filter = 'all';
+    qSearch = '';
+    const qListHtml = vQList();
+    eq('vQList menampilkan Monster tanpa tanggal & hari ini, serta menyembunyikan Monster tanggal besok/minggu depan/kemarin', {
+      hasNoDate: qListHtml.includes('Monster Tanpa Tanggal'),
+      hasToday: qListHtml.includes('Monster Hari Ini'),
+      hasTmrw: qListHtml.includes('Monster Besok'),
+      hasWeek: qListHtml.includes('Monster Minggu Depan'),
+      hasPast: qListHtml.includes('Monster Kemarin')
+    }, {
+      hasNoDate: true,
+      hasToday: true,
+      hasTmrw: false,
+      hasWeek: false,
+      hasPast: false
+    });
+
+    // Jadikan Event pada Monster tunggal
+    const singleEv = convertMonsterToEventSingle('m_today', today());
+    eq('convertMonsterToEventSingle mengonversi Monster tunggal menjadi Event dan menghapusnya dari S.quests', {
+      evTitle: singleEv?.title,
+      evDate: singleEv?.date,
+      evStart: singleEv?.startTime,
+      evEnd: singleEv?.endTime,
+      needsSync: singleEv?.needsCalendarSync,
+      monGone: !Q('m_today'),
+      inEvents: S.events.some(x => x.id === singleEv?.id)
+    }, {
+      evTitle: 'Monster Hari Ini',
+      evDate: today(),
+      evStart: '14:00',
+      evEnd: '14:25',
+      needsSync: true,
+      monGone: true,
+      inEvents: true
+    });
+
+    // Jadikan Event pada Monster berulang (Hanya tanggal ini vs Semua jadwal beruntun tanpa menghapus Monster selesai/dicicil)
+    const d1 = dayShift(today(), 1), d2 = dayShift(today(), 8), d3 = dayShift(today(), 15);
+    S = fix({
+      ...DEF(),
+      ownerUid: 'u_mon_rec',
+      account: { uid: 'u_mon_rec', isPremium: true },
+      events: [],
+      quests: [
+        { id: 'mr_done', type: 'monster', title: 'Rutin Lari', status: 'selesai', done: true, paid: true, isLocked: true, menit: 30, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
+        { id: 'mr_1', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d1, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
+        { id: 'mr_2', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d2, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
+        { id: 'mr_3', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d3, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } }
+      ]
+    });
+    const oneEv = convertMonsterToEventSingle('mr_1', d1);
+    eq('Jadikan Event "Hanya tanggal ini" pada Monster berulang hanya memindahkan 1 tanggal ke Event', {
+      mr1Gone: !Q('mr_1'),
+      mr2Still: Boolean(Q('mr_2')),
+      evDate: oneEv?.date
+    }, {
+      mr1Gone: true,
+      mr2Still: true,
+      evDate: d1
+    });
+
+    convertMonsterToEventSeries('mr_2');
+    eq('Jadikan Event "Semua jadwal beruntun" memindahkan semua Monster belum selesai ke Event tanpa menghapus Monster selesai', {
+      doneKept: Boolean(Q('mr_done')),
+      mr2Gone: !Q('mr_2'),
+      mr3Gone: !Q('mr_3'),
+      evCount: S.events.filter(x => x.title === 'Rutin Lari').length
+    }, {
+      doneKept: true,
+      mr2Gone: true,
+      mr3Gone: true,
+      evCount: 3
+    });
+  }
+
+  render();
+
+  /* ===== TABEL RINGKASAN SIMULASI AMBANG RL (LANGKAH 1.8) ===== */
+  const elSim = document.getElementById('simulasi-rl');
+  const fmtHari = h => h === null ? '—' : `Hari ke-${h}`;
+  const buatBaris = r => `
+    <tr>
+      <td><strong>${r.namaProfil}</strong></td>
+      <td>${r.totalKoinMingguan.toLocaleString('id-ID')}</td>
+      <td>${r.rataKoinHarian.toLocaleString('id-ID')}</td>
+      <td>${fmtHari(r.hariSaranKurs)}</td>
+      <td>${fmtHari(r.hariRL21)}</td>
+      <td>${fmtHari(r.hariRL28)}</td>
+      <td>${fmtHari(r.hariRL35)}</td>
+      <td>${r.inflasiAkhir}%</td>
+    </tr>
+  `;
+
+  elSim.innerHTML = `
+    <h2>Ringkasan Simulasi Kalibrasi RL (60 Hari, Menabung 50%)</h2>
+    <p class="ket">Perbandingan pencapaian Saran Kurs (2× evaluasi RL ≥ 14) serta ambang inflasi RL 21 / 28 / 35 dengan evaluasi tiap 2 hari aktif setelah masa tenggang 14 hari.</p>
+    <div class="sim-wrap">
+      <table class="sim">
+        <thead>
+          <tr>
+            <th>Profil</th>
+            <th>Koin/Minggu</th>
+            <th>Koin/Hari</th>
+            <th>Saran Kurs</th>
+            <th>RL 21 (10%)</th>
+            <th>RL 28 (20%)</th>
+            <th>RL 35 (30%)</th>
+            <th>Inflasi H-60</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rlSimulasi.map(r => buatBaris(r)).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+})();
+</script>
+</body>
+</html>
