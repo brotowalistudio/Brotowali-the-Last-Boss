@@ -127,7 +127,7 @@
     return normalizePremiumQuote(data);
   }
 
-  // Memanggil Edge Function create-premium-checkout dengan token sesi aktif untuk memperoleh URL checkout global.
+  // Memanggil Edge Function create-polar-checkout dengan token sesi aktif untuk memperoleh URL checkout Polar.
   async function startPremiumCheckout(uid){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
@@ -137,19 +137,19 @@
     if(!accessToken)throw new Error('Sesi login tidak ditemukan.');
     try{
       if(activeClient.functions&&typeof activeClient.functions.invoke==='function'){
-        const {data,error}=await activeClient.functions.invoke('create-premium-checkout',{
+        const {data,error}=await activeClient.functions.invoke('create-polar-checkout',{
           body:{uid},
           headers:{Authorization:`Bearer ${accessToken}`}
         });
         if(error){
-          console.warn('BTLB create-premium-checkout unavailable',error);
+          console.warn('BTLB create-polar-checkout unavailable',error);
           return{checkoutUrl:null,unavailable:true};
         }
         const rawUrl=data?.checkoutUrl??data?.checkout_url??data?.url;
         const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
         return checkoutUrl?{checkoutUrl}:{checkoutUrl:null,unavailable:true};
       }
-      const resp=await fetch(`${SUPABASE_URL}/functions/v1/create-premium-checkout`,{
+      const resp=await fetch(`${SUPABASE_URL}/functions/v1/create-polar-checkout`,{
         method:'POST',
         headers:{
           'Content-Type':'application/json',
@@ -277,6 +277,22 @@
       if(window.sessionStorage.getItem(CALENDAR_CONNECT_REQUEST_KEY) &&
         typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.completeConnect==='function'){
         await CalendarProvider.completeConnect();
+      }
+      const params=new URLSearchParams(window.location.search||'');
+      if(params.get('checkout')==='success'){
+        let status={isPremium:S.account?.isPremium===true};
+        if(!status.isPremium&&typeof AccountManager.checkPremiumStatus==='function'){
+          try{
+            await new Promise(r=>setTimeout(r,1200));
+            status=await AccountManager.checkPremiumStatus();
+          }catch(_){}
+        }
+        if(typeof toast==='function'){
+          toast(tx(status?.isPremium?'acc_premium_unlocked':'acc_premium_pending'));
+        }
+        params.delete('checkout');
+        const nextQuery=params.toString();
+        window.history.replaceState(null,'',window.location.pathname+(nextQuery?'?'+nextQuery:''));
       }
       if(window.location.hash){
         window.history.replaceState(null,'',window.location.pathname+window.location.search);

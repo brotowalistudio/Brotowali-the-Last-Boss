@@ -47,7 +47,7 @@ Karena peta kode proyek ini dihasilkan otomatis menggunakan `repomix --compress`
   - Quest (`S.quests[]`), tipe: `bos | mini | elite | monster | daily`. Aturan induk (`parentId` yang diizinkan, dikunci di konstanta `INDUK_BOLEH` pada `js/data/skema.js`): `bos` (tidak ada), `mini` (`bos`), `elite` (`bos` atau `mini`), `monster` (`bos`, `mini`, atau `elite`), `daily` (tidak ada). Tidak boleh siklus atau induk yatim (`anakDari`, `leluhur`, `bolehBerisi`, `membuatSiklus` di `js/logika/mesin.js`).
   - Quest dan item juga memiliki `gcalEventId` serta `reminderTime` (timestamp ms; default `null`) sebagai field integrasi kalender. Quest proyek memakai struktur hierarki (`done`, `paid`, `menit`/`minutes`, `kesulitan`/`difficulty`, `mulaiKerja`, `selesai`, `doneAt`, `isLocked`, `aturanLama`). Khusus tipe `monster`, terdapat field sesi fokus: `sisaDetik` (number, default `0`), `waktuSelesai` (timestamp ms, default `0`), dan `statusSesi` (`'idle' | 'running' | 'paused'`, default `'idle'`). Cadangan `v0.3.1` tanpa field ini otomatis dinormalisasi ke `statusSesi: 'idle'` oleh `fix()`. Array `items[]` hanya dipakai pada `daily`; item proyek v1 diubah menjadi quest `monster` oleh `migrasiV1keV2`.
 - **Akun & Integrasi Eksternal:** `BTLBDB` mempartisi salinan lokal akun di kunci `account-state:<uid>` dan foto akun di namespace terpisah tanpa menaikkan versi IndexedDB. `save()` menandai perubahan dengan `localUpdatedAt` dan menjadwalkan sinkronisasi cloud akun aktif dengan debounce 800 ms; `visibilitychange` dan `pagehide` mengirim sinkronisasi tertunda. Saat sesi akun yang sama dipulihkan, state lokal yang lebih baru daripada `user_states.updated_at` dipertahankan dan dikirim ke Supabase; state cloud yang lebih baru dipakai saat pemulihan atau pergantian akun. Logout menyimpan state akun sebelum mengganti state aktif menjadi tamu kosong; jangan mengirim state jika `ownerUid` tidak cocok dengan akun tujuan. `AccountProvider` dan `CalendarProvider` adalah adapter; Supabase mengelola OAuth Google web, pertukaran ID token native Android, quote/pembelian testing Lifetime Premium, dan status Calendar. Google Calendar hanya dapat diaktifkan oleh akun Premium dengan incremental scope `calendar.events`, token akses disimpan sementara di `sessionStorage`, dan event disinkronkan secara idempoten memakai `gcalEventId`. Bundel Supabase lokal wajib dipakai agar aplikasi tetap berjalan saat offline dan tidak bergantung pada CDN.
-- **Win Streak Mingguan & Premium:** `WeeklyWS.evaluate()` mengevaluasi minggu Senin–Minggu yang sudah berakhir dari `dayLog`; satu WS sah membutuhkan minimal 5 Daily dan semua Daily selesai. `bestWeeklyWs` tidak turun saat streak putus. `WeeklyWS.lifetimePrice()` memakai harga dasar USD 2, diskon 10% per rekor WS, maksimal 50%.
+- **Win Streak Mingguan & Premium:** `WeeklyWS.evaluate()` mengevaluasi minggu Senin–Minggu yang sudah berakhir dari `dayLog`; satu WS sah membutuhkan minimal 5 Daily dan semua Daily selesai. `bestWeeklyWs` tidak turun saat streak putus. `WeeklyWS.lifetimePrice()` memakai harga dasar USD 3, diskon 10% per rekor WS, maksimal 50% ($1.50 USD).
 - **State Tampilan (tidak disimpan ke DB):** `tab`, `setTab`, `filter`, `open`, `aturS`, `draft`, `nd`, `jTab/mo/yr/cbDay`, `shTab`, `bioOpen`, `pcq`, `ask`, `curQ`, `lbd`, `fs`, `fsStack`, `fsDepth`, `navStack`, `fokusMonsterId`.
 
 ## 6. Alur Sistem & Status Pengembangan (`v0.1.1`)
@@ -75,4 +75,27 @@ Karena peta kode proyek ini dihasilkan otomatis menggunakan `repomix --compress`
    - Jalankan `npx cap sync android` di root proyek, lalu jalankan `.\gradlew.bat assembleDebug` di dalam folder `android/`.
    - Output APK berada di `android/app/build/outputs/apk/debug/app-debug.apk`.
    - Setelah APK teruji di HP, perbarui `repomix-output.xml`, lakukan `git commit`, dan buat tag rilis (`git tag -a vX.Y.Z -m "Rilis BTLB vX.Y.Z"`).
+
+## Aturan Baku Deployment Cloudflare (Wrangler CLI Only)
+Aturan berikut **wajib dipatuhi** setiap kali memodifikasi website publik (`site/`) maupun versi web aplikasi (`www/` → `site/app/`):
+
+1. **Struktur Direktori Publik (`./site`) & Sinkronisasi `www/`**
+   - Seluruh aset website publik berada di folder `site/` (`index.html`, `style.css`, `terms.html`, `privacy.html`, `refund.html`), sedangkan versi web aplikasi BTLB berada di subpath `site/app/`.
+   - Setiap kali ada perubahan pada `www/`, salin **hanya file web yang valid** dari `www/` (`index.html`, `style.css`, `sw.js`, folder `js/`, dan folder `assets/`) ke `site/app/`.
+   - **Larangan keras:** Jangan pernah menyalin file konfigurasi atau proyek dari root ke dalam `site/app/` (seperti `package.json`, `package-lock.json`, `capacitor.config.json`, `repomix.config.json`, `repomix-output.xml`, `tests.html`, atau `.gitignore`).
+
+2. **Aturan Path & Redirect Autentikasi Web**
+   - Semua pemanggilan aset di `site/app/index.html` wajib menggunakan path relatif (`./`).
+   - Konfigurasi `redirectTo` pada `signInWithOAuth` Supabase untuk platform web wajib menggunakan `window.location.origin + window.location.pathname` agar pengguna kembali ke `/app/index.html` setelah login Google, tanpa merusak deep link native Capacitor (`Capacitor.isNativePlatform()`).
+
+3. **Wajib Deploy Langsung via Wrangler CLI (Tanpa Auto-Build GitHub)**
+   - Dilarang mengandalkan *Cloudflare Workers Builds* otomatis dari GitHub maupun *empty commit* karena sering gagal pada tahap upload aset statis (`code: 10013`) atau salah membaca branch.
+   - Selalu gunakan `npx.cmd` (bukan `npx` biasa, untuk menghindari pemblokiran *PowerShell Execution Policy* di Windows) dengan perintah resmi berikut dari root `C:\BTLB-App`:
+     ```powershell
+     npx.cmd wrangler deploy --name brotowali-the-last-boss --assets=./site --compatibility-date=2026-12-01
+     ```
+   - Deployment dinyatakan berhasil hanya jika terminal menampilkan `Deployed brotowali-the-last-boss` beserta URL `https://brotowali-the-last-boss.btlbt.workers.dev` tanpa error.
+
+4. **Sinkronisasi Repositori GitHub**
+   - Setelah proses `npx.cmd wrangler deploy` selesai dan terverifikasi, tetap jalankan `git add`, `git commit`, dan `git push` ke branch kerja aktif agar kode di GitHub selalu sama dengan versi yang sedang tayang.
   
