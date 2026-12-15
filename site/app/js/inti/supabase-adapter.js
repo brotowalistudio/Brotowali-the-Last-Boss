@@ -136,19 +136,6 @@
     const accessToken=sessionData?.session?.access_token;
     if(!accessToken)throw new Error('Sesi login tidak ditemukan.');
     try{
-      if(activeClient.functions&&typeof activeClient.functions.invoke==='function'){
-        const {data,error}=await activeClient.functions.invoke('create-polar-checkout',{
-          body:{uid},
-          headers:{Authorization:`Bearer ${accessToken}`}
-        });
-        if(error){
-          console.warn('BTLB create-polar-checkout unavailable',error);
-          return{checkoutUrl:null,unavailable:true};
-        }
-        const rawUrl=data?.checkoutUrl??data?.checkout_url??data?.url;
-        const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
-        return checkoutUrl?{checkoutUrl}:{checkoutUrl:null,unavailable:true};
-      }
       const resp=await fetch(`${SUPABASE_URL}/functions/v1/create-polar-checkout`,{
         method:'POST',
         headers:{
@@ -158,13 +145,18 @@
         },
         body:JSON.stringify({uid})
       });
-      if(!resp.ok)return{checkoutUrl:null,unavailable:true};
-      const data=await resp.json();
+      if(!resp.ok){
+        const errBody=await resp.text().catch(()=>'');
+        console.error('BTLB create-polar-checkout error:',resp.status,errBody);
+        return{checkoutUrl:null,unavailable:true,status:resp.status,error:errBody};
+      }
+      const data=await resp.json().catch(()=>null);
       const rawUrl=data?.checkoutUrl??data?.checkout_url??data?.url;
       const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
+      if(!checkoutUrl)console.error('BTLB create-polar-checkout invalid response:',data);
       return checkoutUrl?{checkoutUrl}:{checkoutUrl:null,unavailable:true};
     }catch(error){
-      console.warn('BTLB create-premium-checkout request failed',error);
+      console.error('BTLB create-polar-checkout request failed:',error);
       return{checkoutUrl:null,unavailable:true};
     }
   }

@@ -56,19 +56,22 @@ Deno.serve(async (req: Request) => {
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
-      .select("best_weekly_ws, is_premium")
+      .select("*")
       .eq("id", user.id)
       .maybeSingle();
 
     if (profileError) {
-      return jsonResponse({ error: "Failed to read user profile" }, 500);
+      console.warn("profiles lookup warning (using fallback winStreak=0):", profileError);
     }
 
     if (profile?.is_premium === true) {
       return jsonResponse({ error: "Lifetime Premium is already active on this account" }, 409);
     }
 
-    const winStreak = Math.max(0, Math.floor(Number(profile?.best_weekly_ws) || 0));
+    const winStreak = Math.max(
+      0,
+      Math.floor(Number(profile?.best_weekly_ws ?? profile?.win_streak ?? 0) || 0),
+    );
     const discountPct = Math.min(winStreak * DISCOUNT_PER_STREAK_PCT, MAX_DISCOUNT_PCT);
     const finalAmountCents = Math.max(
       150,
@@ -82,13 +85,15 @@ Deno.serve(async (req: Request) => {
 
     const checkoutPayload: Record<string, unknown> = {
       products: [polarProductId],
-      amount: finalAmountCents,
       success_url: SUCCESS_URL,
       metadata: {
         supabase_user_id: user.id,
         win_streak: String(winStreak),
       },
     };
+    if (discountPct > 0) {
+      checkoutPayload.amount = finalAmountCents;
+    }
     if (user.email) {
       checkoutPayload.customer_email = user.email;
     }
@@ -102,15 +107,23 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify(checkoutPayload),
     });
 
-    const checkoutData = await polarRes.json().catch(() => null);
-    if (!polarRes.ok || !checkoutData?.url) {
+    if (!polarRes.ok) {
+      const errText = await polarRes.text().catch(() => "");
+      console.error("Polar checkout error:", polarRes.status, errText);
       return jsonResponse(
         {
           error: "Failed to create Polar checkout session",
-          details: checkoutData?.detail ?? checkoutData?.error ?? null,
+          polarStatus: polarRes.status,
+          details: errText,
         },
         502,
       );
+    }
+
+    const checkoutData = await polarRes.json().catch(() => null);
+    if (!checkoutData?.url) {
+      console.error("Polar checkout missing url:", checkoutData);
+      return jsonResponse({ error: "Polar checkout response missing url" }, 502);
     }
 
     return jsonResponse({ url: checkoutData.url });
