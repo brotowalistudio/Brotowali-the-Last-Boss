@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — BTLB (Brotowali The Last Boss)</title>
+  <meta name="description" content="Privacy Policy explaining local IndexedDB storage, Supabase/Google Sign-In authentication, and Google Calendar API usage in BTLB.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav-bar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">B</span>
+        <span>BTLB — Brotowali The Last Boss</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="index.html#premium">Lifetime Premium</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="refund.html">Refunds</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <article class="legal-doc">
+      <h1>Privacy Policy</h1>
+      <p class="legal-meta">Effective Date: December 15, 2026 · Operator: Brotowali Studio</p>
+
+      <h2>1. Overview</h2>
+      <p>
+        Brotowali Studio respects your privacy. This Privacy Policy explains how <strong>BTLB — Brotowali The Last Boss</strong> stores, processes, and protects your information across the web app and Android app.
+      </p>
+
+      <h2>2. Local Storage (IndexedDB)</h2>
+      <p>
+        BTLB is designed to be offline-first. Your quests, notes, focus logs, coin economy records, preferences, and attachments are stored locally on your device using browser/WebView <strong>IndexedDB</strong>. If you use the app in Guest Mode without signing in, your productivity data remains strictly on your device.
+      </p>
+
+      <h2>3. Account Authentication &amp; Cloud Sync (Supabase &amp; Google Sign-In)</h2>
+      <p>
+        If you choose to sign in with Google, authentication is handled via <strong>Google Sign-In</strong> and <strong>Supabase</strong>. We store your account identifier (UID), email address, display name, Lifetime Premium status, Weekly Win Streak record, and encrypted/authenticated cloud state snapshots solely to provide cross-device sync, backup, and license verification.
+      </p>
+
+      <h2>4. Google Calendar API Permissions</h2>
+      <p>
+        For Lifetime Premium users who explicitly connect Google Calendar, BTLB requests access to the Google Calendar Events scope solely to perform 2-way synchronization between your BTLB scheduled tasks/events and your personal Google Calendar.
+      </p>
+      <ul>
+        <li>We only read, create, update, or remove calendar entries needed to keep your own schedule in sync.</li>
+        <li>We do <strong>not</strong> use Google Calendar data for advertising, profiling, or AI training.</li>
+        <li>You may disconnect Google Calendar at any time in Settings, which clears the stored access token and stops synchronization.</li>
+      </ul>
+
+      <h2>5. No Sale of Personal Data</h2>
+      <p>
+        We do not sell, rent, or trade your personal data or calendar information to third parties. Payment transactions are processed securely by our global payment provider, and we only receive payment confirmation metadata needed to activate your Lifetime Premium license.
+      </p>
+
+      <h2>6. Data Retention &amp; Deletion</h2>
+      <p>
+        You can clear local data on your device at any time or sign out to return to a clean Guest Mode. To request deletion of your cloud-synced account data, contact <a href="mailto:btlb.support@gmail.com">btlb.support@gmail.com</a>.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span>© 2026 Brotowali Studio · BTLB (Brotowali The Last Boss)</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="refund.html">Refund Policy</a>
+        <a href="mailto:btlb.support@gmail.com">btlb.support@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
