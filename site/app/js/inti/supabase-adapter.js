@@ -272,19 +272,23 @@
       }
       const params=new URLSearchParams(window.location.search||'');
       if(params.get('checkout')==='success'){
-        let status={isPremium:S.account?.isPremium===true};
-        if(!status.isPremium&&typeof AccountManager.checkPremiumStatus==='function'){
-          try{
-            await new Promise(r=>setTimeout(r,1200));
-            status=await AccountManager.checkPremiumStatus();
-          }catch(_){}
-        }
-        if(typeof toast==='function'){
-          toast(tx(status?.isPremium?'acc_premium_unlocked':'acc_premium_pending'));
-        }
         params.delete('checkout');
         const nextQuery=params.toString();
         window.history.replaceState(null,'',window.location.pathname+(nextQuery?'?'+nextQuery:''));
+        let unlocked=S.account?.isPremium===true;
+        if(!unlocked&&typeof AccountManager.checkPremiumStatus==='function'){
+          if(typeof toast==='function')toast(tx('acc_checkout_verifying'));
+          for(let attempt=0;attempt<5&&!unlocked;attempt++){
+            await new Promise(r=>setTimeout(r,2000));
+            try{
+              const status=await AccountManager.checkPremiumStatus();
+              if(status?.isPremium){unlocked=true;break}
+            }catch(_){}
+          }
+        }
+        if(typeof toast==='function'){
+          toast(tx(unlocked?'acc_premium_unlocked':'acc_premium_pending'));
+        }
       }
       if(window.location.hash){
         window.history.replaceState(null,'',window.location.pathname+window.location.search);

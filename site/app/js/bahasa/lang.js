@@ -557,6 +557,7 @@ acc_premium_active::Lifetime Premium Aktif::Lifetime Premium Active
 acc_buy_premium::Beli Lifetime Premium (\${0} USD)::Buy Lifetime Premium (\${0} USD)
 acc_check_premium::Periksa Status Pembayaran::Check Payment Status
 acc_checkout_preparing::Halaman pembayaran global sedang disiapkan. Silakan coba lagi nanti.::Global checkout page is being prepared. Please try again later.
+acc_checkout_verifying::Memverifikasi pembayaran...::Verifying payment...
 acc_premium_unlocked::Lifetime Premium aktif! Fitur Premium telah dibuka.::Lifetime Premium active! Premium features are now unlocked.
 acc_premium_pending::Pembayaran belum terdeteksi. Coba periksa lagi setelah pembayaran selesai.::Payment not detected yet. Check again after completing payment.
 acc_premium_login_req::Masuk dengan Google terlebih dahulu untuk membeli Lifetime Premium.::Sign in with Google first to buy Lifetime Premium.

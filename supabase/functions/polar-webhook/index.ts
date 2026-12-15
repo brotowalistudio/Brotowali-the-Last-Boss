@@ -65,9 +65,16 @@ async function verifyStandardWebhook(
   return false;
 }
 
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
+    return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
   const webhookSecret = Deno.env.get("POLAR_WEBHOOK_SECRET") ?? "";
@@ -75,20 +82,20 @@ Deno.serve(async (req: Request) => {
   const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
   if (!webhookSecret || !supabaseUrl || !supabaseServiceKey) {
-    return new Response("Webhook environment not configured", { status: 503 });
+    return jsonResponse({ error: "Webhook environment not configured" }, 503);
   }
 
   const rawBody = await req.text();
   const valid = await verifyStandardWebhook(rawBody, req.headers, webhookSecret);
   if (!valid) {
-    return new Response("Invalid webhook signature", { status: 401 });
+    return jsonResponse({ error: "Invalid webhook signature" }, 401);
   }
 
   let payload: { type?: string; data?: Record<string, unknown> };
   try {
     payload = JSON.parse(rawBody);
   } catch {
-    return new Response("Invalid JSON payload", { status: 400 });
+    return jsonResponse({ error: "Invalid JSON payload" }, 400);
   }
 
   const eventType = payload?.type;
@@ -97,60 +104,92 @@ Deno.serve(async (req: Request) => {
   const isSucceededCheckout = eventType === "checkout.updated" && data.status === "succeeded";
 
   if (!isPaidOrder && !isSucceededCheckout) {
-    return new Response(JSON.stringify({ received: true, ignored: eventType }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
+    return jsonResponse({ received: true, ignored: eventType }, 200);
+  }
+
+  try {
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
-  }
 
-  const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-  const metadata = (data.metadata ?? {}) as Record<string, unknown>;
-  let supabaseUserId =
-    typeof metadata.supabase_user_id === "string" && metadata.supabase_user_id.trim()
-      ? metadata.supabase_user_id.trim()
-      : null;
-
-  if (!supabaseUserId && typeof data.customer_email === "string" && data.customer_email.trim()) {
-    const email = data.customer_email.trim().toLowerCase();
-    const { data: usersPage } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    const matched = usersPage?.users?.find((u) => (u.email ?? "").toLowerCase() === email);
-    if (matched?.id) supabaseUserId = matched.id;
-  }
-
-  if (!supabaseUserId) {
-    return new Response("User identifier not found in webhook payload", { status: 400 });
-  }
-
-  const polarOrderId =
-    typeof data.order_id === "string" && data.order_id
-      ? data.order_id
-      : typeof data.id === "string" && data.id
-        ? data.id
+    const metadata = (data.metadata ?? {}) as Record<string, unknown>;
+    let userId =
+      typeof metadata.supabase_user_id === "string" && metadata.supabase_user_id.trim()
+        ? metadata.supabase_user_id.trim()
         : null;
 
-  const amountCents = Number(data.total_amount ?? data.amount ?? 0);
-  const premiumPaidUsd =
-    Number.isFinite(amountCents) && amountCents > 0 ? Math.round(amountCents) / 100 : null;
+    const customerObj = (data.customer ?? {}) as Record<string, unknown>;
+    const userObj = (data.user ?? {}) as Record<string, unknown>;
+    const rawEmail = customerObj.email ?? data.customer_email ?? userObj.email ?? null;
+    const email = typeof rawEmail === "string" && rawEmail.trim() ? rawEmail.trim().toLowerCase() : null;
 
-  const nowIso = new Date().toISOString();
-  const { error: updateError } = await supabaseAdmin
-    .from("profiles")
-    .update({
+    if (!userId && email) {
+      const { data: usersPage, error: listUsersError } = await supabaseAdmin.auth.admin.listUsers({
+        page: 1,
+        perPage: 1000,
+      });
+      if (listUsersError) {
+        console.error("polar-webhook listUsers error:", listUsersError);
+      } else {
+        const matched = usersPage?.users?.find((u) => (u.email ?? "").toLowerCase() === email);
+        if (matched?.id) userId = matched.id;
+      }
+    }
+
+    if (!userId) {
+      console.error("polar-webhook missing userId:", { eventType, email, metadata });
+      return jsonResponse({ error: "User identifier not found in webhook payload" }, 400);
+    }
+
+    const orderId =
+      typeof data.id === "string" && data.id.trim()
+        ? data.id.trim()
+        : typeof data.order_id === "string" && data.order_id.trim()
+          ? data.order_id.trim()
+          : null;
+
+    const rawAmountCents = Number(data.total_amount ?? data.net_amount ?? data.amount ?? 0);
+    const paidUsd =
+      Number.isFinite(rawAmountCents) && rawAmountCents > 0
+        ? Math.round(rawAmountCents) / 100
+        : null;
+
+    const nowIso = new Date().toISOString();
+    const profilePatch: Record<string, unknown> = {
+      id: userId,
       is_premium: true,
       premium_purchased_at: nowIso,
-      polar_order_id: polarOrderId,
-      ...(premiumPaidUsd !== null ? { premium_paid_usd: premiumPaidUsd } : {}),
-      updated_at: nowIso,
-    })
-    .eq("id", supabaseUserId);
+      polar_order_id: orderId,
+    };
+    if (paidUsd !== null) {
+      profilePatch.premium_paid_usd = paidUsd;
+    }
 
-  if (updateError) {
-    console.error("polar-webhook profile update failed:", updateError);
-    return new Response("Failed to update profile", { status: 500 });
+    const { error: updateError } = await supabaseAdmin
+      .from("profiles")
+      .upsert(profilePatch, { onConflict: "id" });
+
+    if (updateError) {
+      console.error("polar-webhook profile upsert failed:", updateError);
+      return jsonResponse(
+        {
+          error: "Failed to update profile",
+          details: updateError.message,
+          code: updateError.code ?? null,
+        },
+        500,
+      );
+    }
+
+    return jsonResponse({ received: true, userId, orderId, paidUsd }, 200);
+  } catch (err) {
+    console.error("polar-webhook unexpected error:", err);
+    return jsonResponse(
+      {
+        error: "Unexpected webhook processing error",
+        details: err instanceof Error ? err.message : String(err),
+      },
+      500,
+    );
   }
-
-  return new Response(JSON.stringify({ received: true, userId: supabaseUserId }), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  });
 });
