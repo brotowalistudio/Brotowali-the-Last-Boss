@@ -966,7 +966,7 @@ function stopRecurrence(seriesId){
 // Menghitung harga dan diskon Win Streak Lifetime Premium user untuk tampilan pratinjau terkunci.
 function premiumQuoteInfo(){
   const ws=Math.max(0,Math.floor(Number(S.account?.bestWeeklyWs)||0));
-  const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{basePrice:2,price:2,discountPct:0};
+  const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{basePrice:3,price:3,discountPct:0};
   const remote=S.account?.premiumQuote;
   const useRemote=remote&&typeof remote==='object'&&(Number(remote.bestWeeklyWs)||0)>=ws;
   const q=useRemote?remote:local;

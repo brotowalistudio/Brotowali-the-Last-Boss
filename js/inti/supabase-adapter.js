@@ -16,9 +16,9 @@
     const rawUrl=quote.checkout_url??quote.checkoutUrl??quote.url;
     const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
     return{
-      baseUsd:Number(quote.base_usd??quote.baseUsd??quote.base_price_usd??2),
+      baseUsd:Number(quote.base_usd??quote.baseUsd??quote.base_price_usd??3),
       discountPct:Number(quote.discount_pct??quote.discountPct??quote.discount_percentage??0),
-      finalUsd:Number(quote.final_usd??quote.finalUsd??quote.final_price_usd??2),
+      finalUsd:Number(quote.final_usd??quote.finalUsd??quote.final_price_usd??3),
       bestWeeklyWs:Number(quote.best_weekly_ws??quote.bestWeeklyWs??0),
       checkoutUrl
     };

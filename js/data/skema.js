@@ -187,9 +187,9 @@ function fix(raw){
     premiumPurchasedAt:o.ownerUid&&typeof account.premiumPurchasedAt==='string'&&account.premiumPurchasedAt.trim()?account.premiumPurchasedAt.slice(0,64):null,
     premiumPaidUsd:o.ownerUid&&typeof account.premiumPaidUsd==='number'&&Number.isFinite(account.premiumPaidUsd)&&account.premiumPaidUsd>=0?Math.round(account.premiumPaidUsd*100)/100:null,
     premiumQuote:isO(account.premiumQuote)?{
-      baseUsd:Math.max(0,Number(account.premiumQuote.baseUsd)||2),
+      baseUsd:Math.max(0,Number(account.premiumQuote.baseUsd)||3),
       discountPct:Math.max(0,Math.min(50,Math.floor(Number(account.premiumQuote.discountPct)||0))),
-      finalUsd:Math.max(0,Number(account.premiumQuote.finalUsd)||2),
+      finalUsd:Math.max(0,Number(account.premiumQuote.finalUsd)||3),
       bestWeeklyWs:Math.max(0,Math.floor(Number(account.premiumQuote.bestWeeklyWs)||0)),
       checkoutUrl:typeof account.premiumQuote.checkoutUrl==='string'&&/^https?:\/\/.+/i.test(account.premiumQuote.checkoutUrl.trim())?account.premiumQuote.checkoutUrl.trim().slice(0,500):null
     }:null,

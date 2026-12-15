@@ -1382,10 +1382,10 @@
   eq('Diskon Lifetime Premium bertambah 10% per rekor WS dan dibatasi 50%',[
     WeeklyWS.lifetimePrice(0),WeeklyWS.lifetimePrice(3),WeeklyWS.lifetimePrice(5),WeeklyWS.lifetimePrice(9)
   ],[
-    {basePrice:2,discountPct:0,price:2},
-    {basePrice:2,discountPct:30,price:1.4},
-    {basePrice:2,discountPct:50,price:1},
-    {basePrice:2,discountPct:50,price:1}
+    {basePrice:3,discountPct:0,price:3},
+    {basePrice:3,discountPct:30,price:2.1},
+    {basePrice:3,discountPct:50,price:1.5},
+    {basePrice:3,discountPct:50,price:1.5}
   ]);
   const accountSchema=fix({ownerUid:'user-1',account:{email:'a@example.com',bestWeeklyWs:4,currentWeeklyWs:2,isPremium:true},
     quests:[{id:'calendar-q',title:'Reminder',type:'daily',gcalEventId:'event-1',reminderTime:1800000000000,
@@ -2585,9 +2585,9 @@
       two: { d: wsTwo.discountPct, p: wsTwo.price },
       max: { d: wsMax.discountPct, p: wsMax.price }
     }, {
-      zero: { d: 0, p: 2 },
-      two: { d: 20, p: 1.6 },
-      max: { d: 50, p: 1 }
+      zero: { d: 0, p: 3 },
+      two: { d: 20, p: 2.4 },
+      max: { d: 50, p: 1.5 }
     });
 
     const wsDayLog = {
@@ -2618,9 +2618,9 @@
       discountPct: offlineQuote.discountPct,
       price: offlineQuote.price
     }, {
-      basePrice: '2.00',
+      basePrice: '3.00',
       discountPct: 30,
-      price: '1.40'
+      price: '2.10'
     });
 
     const settingsHtml = vAccountSettings();
@@ -2629,11 +2629,11 @@
       noSimSettings: !settingsHtml.includes('account-premium-test'),
       hasBuySettings: settingsHtml.includes('data-a="buy-premium"'),
       hasCheckSettings: settingsHtml.includes('data-a="check-premium"'),
-      hasPriceSettings: settingsHtml.includes('1.40'),
+      hasPriceSettings: settingsHtml.includes('2.10'),
       noSimCal: !calLockedHtml.includes('account-premium-test'),
       hasBuyCal: calLockedHtml.includes('data-a="buy-premium"'),
       hasCheckCal: calLockedHtml.includes('data-a="check-premium"'),
-      hasPriceCal: calLockedHtml.includes('1.40')
+      hasPriceCal: calLockedHtml.includes('2.10')
     }, {
       noSimSettings: true,
       hasBuySettings: true,

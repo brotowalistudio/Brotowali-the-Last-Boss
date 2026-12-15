@@ -93,21 +93,6 @@ This section contains the contents of the repository's files.
 // @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
 </file>
 
-<file path="js/inti/weekly-ws.js">
-// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
-⋮----
-const dayDate=value=>
-const dateKey=date=>
-// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
-function weekStart(value)
-// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
-function isValidWeek(dayLog,start)
-// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
-function evaluate(dayLog,account,now=new Date())
-// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
-function lifetimePrice(bestWeeklyWs)
-</file>
-
 <file path="js/vendor/supabase.min.js">
 /**
  * Skipped minification because the original files appears to be already minified.
@@ -122,6 +107,21 @@ var supabase=(function(e){function t(e,t)
 \r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
 ⋮----
 Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
+</file>
+
+<file path="js/inti/weekly-ws.js">
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+⋮----
+const dayDate=value=>
+const dateKey=date=>
+// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
+function weekStart(value)
+// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
+function isValidWeek(dayLog,start)
+// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
+function evaluate(dayLog,account,now=new Date())
+// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+function lifetimePrice(bestWeeklyWs)
 </file>
 
 <file path="js/tampilan/dialog.js">
@@ -582,57 +582,6 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
-<file path="js/inti/supabase-adapter.js">
-// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
-⋮----
-// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
-function normalizePremiumQuote(value)
-⋮----
-// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
-function createClient()
-⋮----
-// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
-function getNativeGooglePlugin()
-⋮----
-// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
-async function initializeNativeGoogle()
-⋮----
-// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
-async function connect()
-⋮----
-// Membaca profil dan snapshot state milik UID dari tabel Supabase.
-async function loadState(uid)
-⋮----
-// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
-async function getPremiumQuote(uid)
-⋮----
-// Memanggil Edge Function create-premium-checkout dengan token sesi aktif untuk memperoleh URL checkout global.
-async function startPremiumCheckout(uid)
-⋮----
-// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
-async function connectCalendar()
-⋮----
-// Menyimpan status sinkronisasi Google Calendar pada profil akun.
-async function setCalendarSyncEnabled(uid,enabled)
-⋮----
-// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-async function syncState(uid,snapshot,profile)
-⋮----
-// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
-async function disconnect()
-⋮----
-// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
-async function restoreSession(session)
-⋮----
-// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
-async function recoverSession()
-⋮----
-// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
-function startRecovery()
-⋮----
-const flushPendingSync=()=>
-</file>
-
 <file path="js/inti/kalender-sync.js">
 // @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
 ⋮----
@@ -732,67 +681,55 @@ syncAllReminders(...args)
 pullCalendarEvents(...args)
 </file>
 
-<file path="js/inti/akun.js">
-// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+<file path="js/inti/supabase-adapter.js">
+// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
 ⋮----
-async connect()
-async loadState()
-async syncState()
-async getPremiumQuote()
-async startPremiumCheckout()
-async connectCalendar()
-async setCalendarSyncEnabled()
-async disconnect()
+// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+function normalizePremiumQuote(value)
 ⋮----
-// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
-function configureAccountProvider(provider)
-const accountClone=value=>
-// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
-function hasAccountData(state)
-// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
-function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
-// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
-function mergeAccountStates(cloudState,guestState)
+// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
+function createClient()
 ⋮----
-const mergeList=(key,fn)=>
+// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
+function getNativeGooglePlugin()
 ⋮----
-// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
-async function flushAccountState()
-// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
-async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={})
-// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
-function hydrateCloudAccount(loaded,user)
-// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
-function applyPremiumProfile(loaded)
-// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
-async function completeAccountLogin(user)
-// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
-async function loginGoogleAccount()
-// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
-async function getPremiumQuote()
-// Memulai alur checkout eksternal Lifetime Premium melalui server/Edge Function.
-async function startPremiumCheckout()
-// Memuat ulang profil akun dari cloud dan langsung membuka fitur Premium jika sudah aktif.
-async function checkPremiumStatus()
-// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
-async function setCalendarSyncEnabled(enabled)
-// Memulai incremental OAuth Google Calendar melalui provider akun.
+// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
+async function initializeNativeGoogle()
+⋮----
+// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
+async function connect()
+⋮----
+// Membaca profil dan snapshot state milik UID dari tabel Supabase.
+async function loadState(uid)
+⋮----
+// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+async function getPremiumQuote(uid)
+⋮----
+// Memanggil Edge Function create-premium-checkout dengan token sesi aktif untuk memperoleh URL checkout global.
+async function startPremiumCheckout(uid)
+⋮----
+// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
 async function connectCalendar()
-// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
-function scheduleAccountSync()
-// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
-function syncAccountNow()
-// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
-function flushPendingAccountSync()
-// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
-async function logoutAccount()
-// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
-function evaluateAccountWeeklyWs(now=new Date())
 ⋮----
-getActiveAccount:()=>
+// Menyimpan status sinkronisasi Google Calendar pada profil akun.
+async function setCalendarSyncEnabled(uid,enabled)
 ⋮----
-// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
-function isCalendarPremium()
+// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
+async function syncState(uid,snapshot,profile)
+⋮----
+// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
+async function disconnect()
+⋮----
+// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
+async function restoreSession(session)
+⋮----
+// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
+async function recoverSession()
+⋮----
+// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
+function startRecovery()
+⋮----
+const flushPendingSync=()=>
 </file>
 
 <file path="js/data/penyimpanan.js">
@@ -873,6 +810,69 @@ function trackAdded(id)
 // Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
 async function onPhotoFile(input)
 function detachPhoto(slot,id)
+</file>
+
+<file path="js/inti/akun.js">
+// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+⋮----
+async connect()
+async loadState()
+async syncState()
+async getPremiumQuote()
+async startPremiumCheckout()
+async connectCalendar()
+async setCalendarSyncEnabled()
+async disconnect()
+⋮----
+// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
+function configureAccountProvider(provider)
+const accountClone=value=>
+// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
+function hasAccountData(state)
+// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
+function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
+// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
+function mergeAccountStates(cloudState,guestState)
+⋮----
+const mergeList=(key,fn)=>
+⋮----
+// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
+async function flushAccountState()
+// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={})
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user)
+// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
+function applyPremiumProfile(loaded)
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user)
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
+async function loginGoogleAccount()
+// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
+async function getPremiumQuote()
+// Memulai alur checkout eksternal Lifetime Premium melalui server/Edge Function.
+async function startPremiumCheckout()
+// Memuat ulang profil akun dari cloud dan langsung membuka fitur Premium jika sudah aktif.
+async function checkPremiumStatus()
+// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
+async function setCalendarSyncEnabled(enabled)
+// Memulai incremental OAuth Google Calendar melalui provider akun.
+async function connectCalendar()
+// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
+function scheduleAccountSync()
+// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
+function syncAccountNow()
+// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
+function flushPendingAccountSync()
+// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+async function logoutAccount()
+// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
+function evaluateAccountWeeklyWs(now=new Date())
+⋮----
+getActiveAccount:()=>
+⋮----
+// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
+function isCalendarPremium()
 </file>
 
 <file path="js/inti/boot.js">

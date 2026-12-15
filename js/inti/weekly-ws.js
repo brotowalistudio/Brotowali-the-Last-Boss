@@ -1,6 +1,6 @@
 // @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
 const WeeklyWS=(()=>{
-  const BASE_PRICE=2, MAX_DISCOUNT=50, MIN_DAILIES=5;
+  const BASE_PRICE=3, MAX_DISCOUNT=50, MIN_DAILIES=5;
   const dayDate=value=>{
     if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
     const[y,m,d]=value.split('-').map(Number),date=new Date(y,m-1,d,12);

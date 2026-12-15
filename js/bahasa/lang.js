@@ -552,7 +552,7 @@ acc_conflict_title::Pilih data akun::Choose account data
 acc_conflict_message::Data akun yang tersimpan sudah ada. Gabungkan data tamu tanpa menjumlahkan saldo koin (untuk mencegah duplikasi), atau ganti dengan data akun.::Saved account data already exists. Merge guest data without adding coin balances (to avoid duplicates), or replace it with account data.
 acc_merge::Gabungkan data tamu::Merge guest data
 acc_replace::Gunakan data akun::Use account data
-acc_premium_title::BTLB Lifetime Premium ($2.00 USD)::BTLB Lifetime Premium ($2.00 USD)
+acc_premium_title::BTLB Lifetime Premium ($3.00 USD)::BTLB Lifetime Premium ($3.00 USD)
 acc_premium_active::Lifetime Premium Aktif::Lifetime Premium Active
 acc_buy_premium::Beli Lifetime Premium (\${0} USD)::Buy Lifetime Premium (\${0} USD)
 acc_check_premium::Periksa Status Pembayaran::Check Payment Status
