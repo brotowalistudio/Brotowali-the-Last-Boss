@@ -70,7 +70,7 @@ const DEF=()=>{
     labosArchive:[],
     profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[]},
     theme:{bg:'#F6F0EA',pri:'#3F7A5C'},
-    prefs:{petMode:'full',petVariant:'light',petAcc:true},
+    prefs:{petMode:'full',petVariant:'light',petAcc:true,seenTips:[]},
     pet:{proudUntil:0,focusUntil:0},
     rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
     economy:{
@@ -584,6 +584,7 @@ function fix(raw){
   }else if(!pmValid)o.prefs.petMode='full';
   o.prefs.petVariant=['light','dark'].includes(o.prefs.petVariant)?o.prefs.petVariant:'light';
   o.prefs.petAcc=o.prefs.petAcc!==false;
+  o.prefs.seenTips=[...new Set(arr(o.prefs.seenTips).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)))].slice(0,50);
   const tsOk=(v,capMs)=>{const n=Number(v);return Number.isFinite(n)&&n>0?Math.min(n,Date.now()+capMs):0};
   if(!isO(o.pet))o.pet={};
   o.pet={proudUntil:tsOk(o.pet.proudUntil,21*60*1000),focusUntil:tsOk(o.pet.focusUntil,6*60*1000)};

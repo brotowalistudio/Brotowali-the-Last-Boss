@@ -15,3 +15,19 @@ window.addEventListener('popstate',()=>{
   if(cdlgD>0||$('#cdlg').open){cdlgD=0;closeC(0);return}
   if(dlgD>0){dlgD=0;const d=$('#dlg');if(d.open)d.close();return}
   if(fs&&fsDepth>0){fsDepth--;fsPop()}});
+
+const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','labos','relik','coin','gear','gm'];
+// Menampilkan satu kartu panduan kontekstual jika tipId belum pernah dilihat dan tidak ada dialog lain terbuka.
+function triggerTip(tipId){
+  if(!tipId||typeof S==='undefined'||!S?.prefs)return false;
+  if(!Array.isArray(S.prefs.seenTips))S.prefs.seenTips=[];
+  if(S.prefs.seenTips.includes(tipId))return false;
+  const c=$('#cdlg'), d=$('#dlg');
+  if(!c||c.open||d?.open)return false;
+  const markSeen=()=>{if(!S.prefs.seenTips.includes(tipId))S.prefs.seenTips.push(tipId);if(typeof save==='function')save()};
+  cbFn=markSeen;
+  c.innerHTML=`<h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+tipId+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+tipId+'_d'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div>`;
+  c.oncancel=()=>{markSeen()};
+  showC();
+  return true;
+}

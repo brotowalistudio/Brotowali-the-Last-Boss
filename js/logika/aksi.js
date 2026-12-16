@@ -42,7 +42,8 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case 'retrySave':retrySave();break;
     case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();if(typeof triggerTip==='function'&&['quest','shop','perjalanan','profil','pengaturan'].includes(d.k))triggerTip(d.k==='pengaturan'?'gear':d.k);break;
+    case 'coin-info':if(typeof triggerTip==='function')triggerTip('coin');break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
@@ -177,8 +178,22 @@ document.addEventListener('click',e=>{
     case 'bkx':bkHide=true;render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':
+      if(!chapterAktif()){
+        $('#dlg').innerHTML=`<p class="cm">${esc(tx('rt_q_labos'))}</p><div class="acts"><button type="button" class="b" data-a="gate-labos-no">${esc(tx('gate_no'))}</button><button type="button" class="b p" data-a="gate-labos-yes">${esc(tx('gate_yes'))}</button></div>`;
+        showD();break;
+      }
+      {const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});if(typeof triggerTip==='function')triggerTip('labos');break}
+    case 'gate-labos-yes':closeD();{const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});if(typeof triggerTip==='function')triggerTip('labos')}break;
+    case 'gate-labos-no':closeD();toast(tx('lb_gate_skip'));break;
     case 'edlabos':{const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});break}
-    case 'relik':lbd=null;fsShow({k:'reliks'});break;
+    case 'relik':
+      if(!(S.relik||[]).length){
+        $('#dlg').innerHTML=`<p class="cm">${esc(tx('rt_q_relik'))}</p><div class="acts"><button type="button" class="b" data-a="gate-relik-no">${esc(tx('gate_no'))}</button><button type="button" class="b p" data-a="gate-relik-yes">${esc(tx('gate_yes'))}</button></div>`;
+        showD();break;
+      }
+      lbd=null;fsShow({k:'reliks'});if(typeof triggerTip==='function')triggerTip('relik');break;
+    case 'gate-relik-yes':closeD();lbd=null;fsShow({k:'reliks'});if(typeof triggerTip==='function')triggerTip('relik');break;
+    case 'gate-relik-no':closeD();toast(tx('rl_gate_skip'));break;
     case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
     case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
@@ -327,7 +342,8 @@ document.addEventListener('click',e=>{
     case 'edr':openPfRows(d.g);break;
     case 'pfra':{const r=d.g==='hobbies'?{name:'',icon:''}:d.g==='personality'?{label:'',value:'',icon:''}:{topic:'',status:'sedang',icon:''};fs.rows.push(r);render();$('#app [data-pr]:last-of-type')?.focus();break}
     case 'pfrd':fs.rows.splice(+d.n,1);render();break;
-    case 'st':if(d.k!=='gm')draft=null;setTab=d.k;render();break;
+    case 'st':if(d.k!=='gm')draft=null;setTab=d.k;render();if(d.k==='gm'&&typeof triggerTip==='function')triggerTip('gm');break;
+    case 'tut-reset':if(S?.prefs){S.prefs.seenTips=[];save();toast(tx('pf_tut_reset_done'))}break;
     case 'account-login':(async()=>{
       try{
         const result=await AccountManager.loginGoogle();

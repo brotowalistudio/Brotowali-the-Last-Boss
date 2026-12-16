@@ -64,6 +64,7 @@
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-shop.js"></script>
 <script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/tampilan/tampil-relik.js"></script>
 <script src="js/tampilan/tampil-profil.js"></script>
 <script src="js/tampilan/tampil-setelan.js"></script>
 <script src="js/logika/aksi.js"></script>
@@ -3053,6 +3054,49 @@
     }, {
       storageCrash: false,
       recoveredRaw: null
+    });
+
+    // 14. Gerbang LABOS/Relic, Contoh Lengkap, & seenTips
+    const manyTips = Array.from({ length: 60 }, (_, i) => `tip_${i}`).concat(['tip_0', '  tip_1  ', '', 123]);
+    const fixedTipsState = fix({ ...DEF(), prefs: { seenTips: manyTips } });
+    eq('fix() menormalisasi prefs.seenTips menjadi array string unik maks 50 item', {
+      len: fixedTipsState.prefs.seenTips.length,
+      first: fixedTipsState.prefs.seenTips[0],
+      second: fixedTipsState.prefs.seenTips[1]
+    }, {
+      len: 50,
+      first: 'tip_0',
+      second: 'tip_1'
+    });
+
+    const prevFsEx = fs;
+    fs = { k: 'labos', photoIds: [], exOpen: true };
+    const labosFormHtml = vFsLabos();
+    fs = { k: 'relik', isNew: true, nama: '', alasan: '', photoIds: [], exOpen: true };
+    const relikFormHtml = vFsRelik();
+    fs = prevFsEx;
+    eq('Form LABOS & Relic merender 3 contoh lengkap saat exOpen=true tanpa field yangDijaga', {
+      labosBtn: labosFormHtml.includes('data-a="fsex"'),
+      labosEx3: labosFormHtml.includes(tx('lb_ex3_t')),
+      labosNoEyebrow: !labosFormHtml.includes('RUANG RITUAL LABOS'),
+      relikBtn: relikFormHtml.includes('data-a="fsex"'),
+      relikEx3: relikFormHtml.includes(tx('rl_ex3_t')),
+      relikNoJaga: !relikFormHtml.includes('yangDijaga')
+    }, {
+      labosBtn: true,
+      labosEx3: true,
+      labosNoEyebrow: true,
+      relikBtn: true,
+      relikEx3: true,
+      relikNoJaga: true
+    });
+
+    eq('Kunci gerbang Sudah/Belum dan 10 kunci tutorial tersedia di LANG.id dan LANG.en', {
+      gateOk: Boolean(tx('gate_yes') && tx('gate_no') && tx('lb_gate_skip') && tx('rl_gate_skip') && tx('tt_hint')),
+      tutOk: ['home','quest','shop','perjalanan','profil','labos','relik','coin','gear','gm'].every(id => LANG.id['tut_' + id + '_t'] && LANG.en['tut_' + id + '_d'])
+    }, {
+      gateOk: true,
+      tutOk: true
     });
   }
 
