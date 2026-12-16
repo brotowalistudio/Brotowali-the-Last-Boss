@@ -59,8 +59,10 @@ function render(opts){
   const navId=tab==='quest'&&typeof currentNavId==='function'?currentNavId():null;
   const navQ=navId?Q(navId):null;
   if(navQ){
+    document.body.classList.add('fsv');
     $('#app').innerHTML=vQuestDetail(navQ);
   }else{
+    document.body.classList.remove('fsv');
     if(typeof navStack!=='undefined'&&navStack.length)navStack.length=0;
     $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
   }

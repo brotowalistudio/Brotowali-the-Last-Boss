@@ -9,7 +9,7 @@ h2{font-size:1.1rem;margin:22px 0 6px}
 small{color:var(--mut)}
 
 /* ===== 2. HEADER DAN KOIN ===== */
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 .top{display:flex;align-items:center;justify-content:space-between;padding:12px 0 10px}
 h1{font-size:clamp(1rem,4.8vw,1.4rem);margin:0;white-space:nowrap}
 .coin{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 12px 3px 5px;font-weight:700;font-size:.95rem}
@@ -224,7 +224,7 @@ body.fsv .ig{max-height:none;overflow:visible}
 .hc{font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:128px;padding:16px 8px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hc svg{width:42px;height:42px;color:var(--pri)}
 .hc:active{background:#E8ECE5;background:var(--hc-act,#E8ECE5)}
-.pgh{display:flex;align-items:center;gap:12px;margin:14px 0 4px}.pgh h2{margin:0}
+.pgh{display:flex;align-items:center;gap:12px;margin:14px 0 4px}.pgh h2{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .tile{font:inherit;font-size:.8rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;min-width:0;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
 .tile svg{width:34px;height:34px;color:var(--pri)}
 .tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -276,7 +276,7 @@ body.fsv .pls{max-height:none;overflow:visible}
 .nv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;border:0;background:none;color:var(--mut);font:inherit;font-size:.72rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nv svg{width:24px;height:24px}.nv.on{color:var(--pri);font-weight:700}
 #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-.zt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}.zt h3{margin:0;font-size:1rem}
+.zt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}.zt h3{margin:0;font-size:1rem;flex:1;min-width:0;overflow-wrap:anywhere}
 .ck{display:flex;align-items:flex-start;gap:10px;padding:7px 0;margin:0;font-weight:400;font-size:1rem;cursor:pointer}
 .ckr{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:400}
 article.c{position:relative}.at{position:absolute;top:8px;right:10px}
@@ -302,10 +302,12 @@ article.c{position:relative}.at{position:absolute;top:8px;right:10px}
 .hero h2{margin:0 0 4px;font-size:1.15rem;overflow-wrap:anywhere}
 .hero .note{margin:0 0 10px}
 body.fsv header,body.fsv #nav{display:none}
+body.fsv main{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 body.fsv #app{padding-bottom:0}
 body.fsv #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .fsb{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:6px}
 .fsb h2{margin:0;font-size:1.15rem;min-width:0;flex:1;overflow-wrap:anywhere}
+.fsb .b{flex:none;white-space:nowrap}
 .fsb svg{width:24px;height:24px;color:var(--pri);flex:none}
 .fsa{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:20px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 .ty{display:flex;flex-wrap:wrap;gap:6px}
