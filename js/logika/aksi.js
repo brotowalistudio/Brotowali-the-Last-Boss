@@ -310,7 +310,7 @@ document.addEventListener('click',e=>{
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
-    case 'jt':jTab=d.k;cbDay=0;render();if(typeof maybeShowTutorial==='function'){if(d.k==='catatan')maybeShowTutorial('notes',null,{allowFs:true});else if(d.k==='cerita')maybeShowTutorial('story')}break;
+    case 'jt':jTab=d.k;cbDay=0;render();if(d.k==='cerita'&&typeof maybeShowTutorial==='function')maybeShowTutorial('story');break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}

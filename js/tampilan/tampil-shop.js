@@ -16,7 +16,7 @@ function vShop(){
   const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p;return`<div class="sc${ok?' ok':''}"><div class="sch"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><b>${esc(x.name)}</b><button type="button" class="b s p" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${tx('buy')}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   return `<p class="note">${tx('s_note')}</p>${saranBox}${infoFold}${sub}${grid}`}
 
-/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
+/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
 const mRange=(y,m)=>[new Date(y,m,1).getTime(),new Date(y,m+1,1).getTime()];
 const mName=m=>tx('mn').split(',')[m];
 let jdCache=null;
@@ -93,7 +93,9 @@ function story(){
   else if(cut)lines.push('',tx('sy_notes'),tx('sy_cut',cut));
   return lines.join('\n');
 }
+// Merender log Perjalanan dengan tujuh sub-tab; state lama 'catatan' diarahkan ke Daily.
 function vJourney(){
+  if(jTab==='catatan')jTab='daily';
   const cur=new Date().getFullYear(), yrs=[cur], j=jd();
   [...Object.keys(S.dayLog).map(k=>+k.slice(0,4)),...S.quests.map(q=>q.doneAt&&new Date(q.doneAt).getFullYear()),...S.coinLog.map(l=>new Date(l.t).getFullYear()),...S.notes.map(x=>new Date(x.t).getFullYear())]
     .filter(y=>y&&!yrs.includes(y)).forEach(y=>yrs.push(y));
@@ -101,8 +103,8 @@ function vJourney(){
   const mNames=tx('mn').split(',');
   const sel=`<div class="bar2"><select id="mo" aria-label="${tx('month')}">${mNames.map((n,i)=>`<option value="${i}" ${i===mo?'selected':''}>${n}</option>`).join('')}</select>
     <select id="yr" aria-label="${tx('year')}">${yrs.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${y}</option>`).join('')}</select></div>`;
-  const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['catatan','jt_catatan','pen'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
-  const bar=`<div class="jg" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}"${k==='catatan'||k==='cerita'?` data-tut="${k==='catatan'?'notes':'story'}"`:''} aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div>`;
+  const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
+  const bar=`<div class="jg" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}"${k==='cerita'?` data-tut="story"`:''} aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div>`;
   let body='';
   if(jTab==='daily'){
     const selD=cbDay&&j.days[cbDay-1]||j.days.find(x=>x.i===new Date().getDate()&&mo===new Date().getMonth()&&yr===cur)||[...j.days].reverse().find(x=>x.r)||j.days[0];
@@ -126,12 +128,6 @@ function vJourney(){
     body=j.cl.length?`<div class="c"><p class="note" style="margin-top:0">${tx('j_inout',j.cin,j.cout)}${j.cl.length>80?' · '+tx('j_more',80,j.cl.length):''}</p>`+j.cl.slice(0,80).map(l=>`<div class="log"><span>${esc(l.why)}<small>${fmt(l.t)}</small></span><b class="${l.n>0?'in':'out'}">${l.n>0?'+':''}${l.n}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_nocoin')}</p>`;
   }else if(jTab==='shop'){
     body=j.bl.length?`<div class="c">${j.bl.length>80?`<p class="note" style="margin-top:0">${tx('j_more',80,j.bl.length)}</p>`:''}`+j.bl.slice(0,80).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_noshop')}</p>`;
-  }else if(jTab==='catatan'){
-    const filtered=j.notes.filter(x=>nTagF==='all'||(Array.isArray(x.tags)&&x.tags.includes(nTagF)));
-    const listHtml=filtered.length
-      ?filtered.map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}</div>`).join('')
-      :`<p class="empty">${tx(nTagF!=='all'?'n_nores':'n_empty')}</p>`;
-    body=noteFilterBar()+`<div style="margin-top:10px">${listHtml}</div>`;
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`

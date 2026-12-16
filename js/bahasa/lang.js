@@ -289,7 +289,7 @@ tut_quest_b::Di sini tempat kamu nyusun semua aktivitas—mulai dari rutinitas h
 tut_shop_t::Waktunya Tukar Hadiah::Time to Claim Rewards
 tut_shop_b::Koin dari hasil kerjamu bisa dituker jadi waktu santai atau hiburan di sini. Kalau koin kelamaan numpuk dan nggak dipakai, harga di Shop bakal naik sementara biar ritmemu tetap seimbang.::Trade your hard-earned coins for rest or leisure here. If coins pile up unused for too long, Shop prices adjust temporarily to keep your pace balanced.
 tut_perjalanan_t::Jejak Langkahmu::Your Journey Log
-tut_perjalanan_b::Semua progres harian, keluar-masuk koin, catatan bebas, sampai rangkuman Cerita Bulanku yang siap disalin ke AI tercatat otomatis di sini.::All your daily progress, coin history, free notes, and My Month Story summaries ready to copy into AI are logged automatically here.
+tut_perjalanan_b::Semua progres harian, keluar-masuk koin, sampai rangkuman Cerita Bulanku yang siap disalin ke AI tercatat otomatis di sini.::All your daily progress, coin history, and My Month Story summaries ready to copy into AI are logged automatically here.
 tut_profil_t::Kartu Karaktermu::Your Character Card
 tut_profil_b::Isi identitas, keahlian, karakteristik, dan hal yang lagi kamu pelajari biar peta perkembangan dirimu makin kelihatan.::Fill in your identity, skills, traits, and what you're currently learning so your growth map takes shape.
 tut_labos_t::LABOS: Arah Besar Hidupmu::LABOS: Your Long-Term Direction

@@ -3111,6 +3111,29 @@
       tutOk: true
     });
 
+    const previousJourneyTab = jTab;
+    let legacyJourneyHtml = '';
+    try {
+      jTab = 'catatan';
+      legacyJourneyHtml = vJourney();
+    } finally {
+      jTab = previousJourneyTab;
+    }
+    eq('Tab Catatan Bebas di Perjalanan dihapus dan state lama kembali ke Daily', {
+      notesTabPresent: legacyJourneyHtml.includes('data-k="catatan"'),
+      dailySelected: legacyJourneyHtml.includes('data-k="daily" aria-selected="true"')
+    }, {
+      notesTabPresent: false,
+      dailySelected: true
+    });
+    eq('Teks tutorial Perjalanan diperbarui dan tetap simetris', {
+      id: LANG.id.tut_perjalanan_b,
+      en: LANG.en.tut_perjalanan_b
+    }, {
+      id: 'Semua progres harian, keluar-masuk koin, sampai rangkuman Cerita Bulanku yang siap disalin ke AI tercatat otomatis di sini.',
+      en: 'All your daily progress, coin history, and My Month Story summaries ready to copy into AI are logged automatically here.'
+    });
+
     const tutorialFrame = document.createElement('iframe');
     const tutorialFrameLoaded = new Promise(resolve => tutorialFrame.addEventListener('load', resolve, { once: true }));
     const tutorialDialogUrl = new URL('js/tampilan/dialog.js', location.href).href;
