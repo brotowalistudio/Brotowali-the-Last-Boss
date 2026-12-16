@@ -390,22 +390,6 @@ markProud()
 markFocus()
 </file>
 
-<file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
-⋮----
-// Membuka layar penuh form pembuatan atau pengubahan Relik
-function openRelik(r)
-⋮----
-// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
-function vFsRelik()
-⋮----
-// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
-function vFsRitual()
-⋮----
-// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
-function vFsReliks()
-</file>
-
 <file path="js/inti/weekly-ws.js">
 // @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
 ⋮----
@@ -463,6 +447,25 @@ function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipe
 const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 ⋮----
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
+</file>
+
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender panel 3 kartu contoh lengkap untuk form LABOS atau Relic saat dibuka.
+function vFsExamples(kind)
+⋮----
+// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+⋮----
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
 </file>
 
 <file path="js/ekonomi/economy.js">

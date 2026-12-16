@@ -284,6 +284,11 @@ article.c{position:relative}.at{position:absolute;top:8px;right:10px}
 .lbm{color:var(--honey);font-size:.9rem;margin-right:4px}
 .lbk{margin:0;font-size:.72rem;letter-spacing:.16em;font-weight:700;color:var(--mut)}
 .lbf textarea{min-height:84px}
+.ex-box{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}
+.ex-card{margin:0;padding:12px 14px;background:var(--bg)}
+.ex-row+.ex-row{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.ex-row small{display:block;font-weight:700;color:var(--mut);margin-bottom:2px}
+.ex-row p{margin:0;font-size:.92rem;line-height:1.45;color:var(--ink)}
 .cele{position:relative;text-align:center;overflow:hidden;padding:18px 4px 6px}
 .cele svg{width:56px;height:56px;color:var(--honey)}
 .cele .spk i{position:absolute;bottom:-8px;width:8px;height:8px;border-radius:50%;opacity:0;animation:sp 3s ease-out infinite}

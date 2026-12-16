@@ -183,6 +183,7 @@ document.addEventListener('click',e=>{
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
     case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
     case 'fsx':fsClose();break;
+    case 'fsex':if(fs){fsRead();fs.exOpen=!fs.exOpen;render()}break;
     case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;
     case 'lbn':fs.conf=null;render();break;
     case 'lby':{const ch=chapterAktif();if(ch){const v=lbd||lbRead();

@@ -370,7 +370,7 @@ lb_empty::Tetapkan 1 LABOS — Tujuan jangka panjang yang paling berarti bagimu:
 lb_t::LABOS::LABOS
 lb_sub::Apa ada sesuatu yang ingin kamu perjuangkan?::Is there something you want to fight for?
 lb_name::Nama Last Boss::Last Boss name
-lb_ph::Contoh: Menikmati kesendirian, hidup mandiri, atau membahagiakan keluarga::e.g. Enjoying solitude, living independently, or making family proud
+lb_ph::Contoh: Selesai dengan diri sendiri, lepas kebiasaan buruk, atau mandiri finansial::e.g. Be at peace with myself, break bad habits, or financial independence
 lb_why::Alasan terdalam: untuk siapa atau kenapa tujuan ini begitu berarti bagimu?::Your deepest reason: who or what makes this goal matter so much to you?
 lb_scene::Gambaran garis akhir (opsional): bayangkan saat hari itu tiba, suasana apa yang kamu lihat dan rasakan?::Finish line vision (optional): imagine the day it arrives—what do you see and feel?
 lb_save::Simpan LABOS::Save LABOS
@@ -401,7 +401,7 @@ rt_add_relik::Isi Relic::Add Relic
 rl_new::Relic baru::New Relic
 rl_edit::Ubah Relic::Edit Relic
 rl_name::Nama Relic::Relic name
-rl_ph::Contoh: Senyum keluarga, kesehatan diri, atau ketenangan pikiran::e.g. Family's smile, personal health, or peace of mind
+rl_ph::Contoh: Kesehatan jiwa dan raga, keluarga, atau iman::e.g. Mental and physical health, family, or faith
 rl_alasan::Alasan terdalam: mengapa hal ini begitu berharga bagimu?::Deepest reason: why does this matter so much to you?
 rl_jaga::Yang dijaga agar tetap utuh::What is kept whole
 rl_need::Isi nama Relic dulu.::Enter the Relic name first.
@@ -409,6 +409,23 @@ rl_max::Maksimal 3 Relic aktif.::Maximum 3 active Relics.
 rl_saved::Relic tersimpan.::Relic saved.
 rl_delq::Hapus Relic ini? Tautan quest ke Relic ini akan dilepas.::Delete this Relic? Quest links to this Relic will be cleared.
 rl_deleted::Relic dihapus.::Relic deleted.
+ex_show::Lihat contoh lengkap::See full examples
+ex_hide::Tutup contoh::Hide examples
+lb_ex1_t::Selesai dengan diri sendiri::Be at peace with myself
+lb_ex1_w::Ingin berdamai dengan masa lalu, berhenti membandingkan diri dengan orang lain, dan menjalani hari dengan lebih tenang.::Want to make peace with the past, stop comparing myself to others, and live each day more calmly.
+lb_ex1_s::Bisa duduk tenang sendirian tanpa rasa gelisah, menerima kekurangan diri, dan melangkah dengan pikiran jernih.::Able to sit calmly alone without restlessness, accept my flaws, and move forward with a clear mind.
+lb_ex2_t::Lepas dari kebiasaan buruk::Break free from bad habits
+lb_ex2_w::Tidak ingin terus dikendalikan kebiasaan menunda dan begadang yang menguras waktu serta energi.::No longer want to be controlled by procrastination and staying up late that drain my time and energy.
+lb_ex2_s::Bangun pagi dengan tubuh segar, punya kendali penuh atas waktu sendiri, dan tidak lagi menyesal di malam hari.::Wake up in the morning feeling refreshed, have full control over my own time, and no longer feel regret at night.
+lb_ex3_t::Mandiri finansial::Financial independence
+lb_ex3_w::Ingin punya pegangan ekonomi yang kuat agar tidak cemas menghadapi kebutuhan mendesak dan bisa membantu orang terdekat.::Want a solid financial foundation so I don't worry about urgent needs and can support loved ones.
+lb_ex3_s::Punya tabungan dana darurat yang aman, penghasilan stabil, dan bebas dari beban utang.::Have a secure emergency fund, steady income, and be free from debt.
+rl_ex1_t::Kesehatan jiwa dan raga::Mental and physical health
+rl_ex1_w::Semua target dan perjuangan tidak akan berarti kalau tubuh tumbang atau pikiran kelelahan terus-menerus.::No goal or effort matters if my body breaks down or my mind stays constantly exhausted.
+rl_ex2_t::Keluarga::Family
+rl_ex2_w::Mereka adalah alasan utama berjuang—jangan sampai kesibukan mengejar target membuat waktu dan perhatian untuk mereka hilang.::They are the main reason I strive—I must not let chasing goals steal my time and presence from them.
+rl_ex3_t::Iman::Faith
+rl_ex3_w::Menjadi kompas utama agar setiap langkah tetap lurus, tidak menghalalkan segala cara, dan hati tetap punya tempat pulang.::Acts as my main compass so every step stays principled, I never compromise my values, and my heart always has an anchor.
 tt_lbl::Tautan emosional (tidak memengaruhi koin)::Emotional link (does not affect coins)
 tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
 tt_labos::LABOS::LABOS

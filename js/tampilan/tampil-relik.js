@@ -17,11 +17,21 @@ function openRelik(r){
   });
 }
 
+// Merender panel 3 kartu contoh lengkap untuk form LABOS atau Relic saat dibuka.
+function vFsExamples(kind){
+  const rows=kind==='labos'
+    ?[1,2,3].map(i=>[[tx('lb_name'),tx(`lb_ex${i}_t`)],[tx('lb_why'),tx(`lb_ex${i}_w`)],[tx('lb_scene'),tx(`lb_ex${i}_s`)]])
+    :[1,2,3].map(i=>[[tx('rl_name'),tx(`rl_ex${i}_t`)],[tx('rl_alasan'),tx(`rl_ex${i}_w`)]]);
+  return `<div class="ex-box">${rows.map(fields=>`<div class="c ex-card">${fields.map(([lbl,val])=>`<div class="ex-row"><small>${esc(lbl)}</small><p>${esc(val)}</p></div>`).join('')}</div>`).join('')}</div>`;
+}
+
 // Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
 function vFsRelik(){
   const isNew=fs.isNew;
   return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(isNew?'rl_new':'rl_edit')}</h2></div>
   <p class="note">${tx('rt_q_relik')}</p>
+  <button type="button" class="b s" data-a="fsex" aria-expanded="${!!fs.exOpen}">${tx(fs.exOpen?'ex_hide':'ex_show')}</button>
+  ${fs.exOpen?vFsExamples('relik'):''}
   <label for="rl_n">${tx('rl_name')}</label><input type="text" id="rl_n" name="nama" maxlength="120" value="${esc(fs.nama||'')}" placeholder="${esc(tx('rl_ph'))}">
   <label for="rl_a">${tx('rl_alasan')}</label><textarea id="rl_a" name="alasan" rows="4" maxlength="600">${esc(fs.alasan||'')}</textarea>
   ${photoEditor('relik',fs.photoIds)}
