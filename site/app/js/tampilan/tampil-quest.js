@@ -142,7 +142,7 @@ function vFsQuest(){
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
-  <label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}
+  ${isNew?'':`<label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}`}
   ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   ${T==='daily'?'':vFsQuestSchedule(T,d)}
@@ -314,7 +314,7 @@ function fsSubmit(e){
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));
   const rawTautan=String(f.tautan||'').match(/^(labos|relik):(.+)$/);
   const tautan=(!parentId&&['bos','mini','elite','monster'].includes(f.type))&&rawTautan?{jenis:rawTautan[1],id:rawTautan[2]}:null;
-  const v={title,note:f.note.trim(),type:f.type,status:fsAuto()?(q?q.status:'belum'):f.status,parentId,tautan};
+  const v={title,note:f.note.trim(),type:f.type,status:isNew?'belum':(fsAuto()?(q?q.status:'belum'):(f.status||q?.status||'belum')),parentId,tautan};
   if(f.type==='monster'&&!isNew&&q&&q.type==='monster'){
     v.menit=q.menit!==undefined?q.menit:(q.minutes||15);
     v.kesulitan=q.kesulitan!==undefined?q.kesulitan:(q.difficulty||'easy');

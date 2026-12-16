@@ -18,7 +18,7 @@ pet_a::Pet pendamping::Companion pet
 f_all::Semua::All
 f_bos::Bos::Boss
 f_mini::Mini Bos::Mini Boss
-f_daily::Harian::Daily
+f_daily::Daily Quest::Daily Quest
 f_elite::Elite::Elite
 f_monster::Monster::Monster
 q_children::, {0} turunan::, {0} sub-quests

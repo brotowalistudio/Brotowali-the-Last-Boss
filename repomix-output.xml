@@ -425,6 +425,37 @@ markProud()
 markFocus()
 </file>
 
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+⋮----
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
+</file>
+
+<file path="js/inti/weekly-ws.js">
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+⋮----
+const dayDate=value=>
+const dateKey=date=>
+// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
+function weekStart(value)
+// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
+function isValidWeek(dayLog,start)
+// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
+function evaluate(dayLog,account,now=new Date())
+// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+function lifetimePrice(bestWeeklyWs)
+</file>
+
 <file path="js/tampilan/tampil-profil.js">
 // @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
 // Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
@@ -467,37 +498,6 @@ function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipe
 const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 ⋮----
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
-</file>
-
-<file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
-⋮----
-// Membuka layar penuh form pembuatan atau pengubahan Relik
-function openRelik(r)
-⋮----
-// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
-function vFsRelik()
-⋮----
-// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
-function vFsRitual()
-⋮----
-// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
-function vFsReliks()
-</file>
-
-<file path="js/inti/weekly-ws.js">
-// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
-⋮----
-const dayDate=value=>
-const dateKey=date=>
-// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
-function weekStart(value)
-// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
-function isValidWeek(dayLog,start)
-// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
-function evaluate(dayLog,account,now=new Date())
-// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
-function lifetimePrice(bestWeeklyWs)
 </file>
 
 <file path="js/ekonomi/economy.js">
@@ -847,32 +847,6 @@ setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:
 const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
-<file path="js/tampilan/tampil-shop.js">
-// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
-function vShop()
-⋮----
-/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
-const mRange=(y,m)=>
-const mName=m=>
-⋮----
-function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
-⋮----
-const rBox=q=>
-// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
-function noteBadges(x)
-// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
-function noteFilterBar()
-// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
-function story()
-⋮----
-const moodLbl=n=>
-⋮----
-function vJourney()
-⋮----
-/* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
-</file>
-
 <file path="js/data/import/cadangan.js">
 // @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
 // Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
@@ -922,6 +896,32 @@ const norm=v=>
 // 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
 const remapRefId=id=>
 const mLog=(cur,inc)=>
+</file>
+
+<file path="js/tampilan/tampil-shop.js">
+// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
+// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
+function vShop()
+⋮----
+/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
+const mRange=(y,m)=>
+const mName=m=>
+⋮----
+function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
+⋮----
+const rBox=q=>
+// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
+function noteBadges(x)
+// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
+function noteFilterBar()
+// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
+function story()
+⋮----
+const moodLbl=n=>
+⋮----
+function vJourney()
+⋮----
+/* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
 </file>
 
 <file path="js/inti/supabase-adapter.js">
