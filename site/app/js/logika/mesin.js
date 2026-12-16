@@ -671,7 +671,8 @@ function mulaiMonster(id,menit,kesulitan,mode='countdown'){
   const modeSesi=mode==='countup'?'countup':'countdown';
   if(!isLocked(q)){
     const rawMin=Number(menit!==undefined&&menit!==null?menit:(q.menit!==undefined?q.menit:q.minutes));
-    const validMin=R.monsterMinutes.includes(rawMin)?rawMin:(R.monsterMinutes.includes(Number(q.menit))?Number(q.menit):R.monsterDefaultMinutes);
+    const storedMin=Number(q.menit!==undefined?q.menit:q.minutes);
+    const validMin=Number.isSafeInteger(rawMin)&&rawMin>0?rawMin:(Number.isSafeInteger(storedMin)&&storedMin>0?storedMin:R.monsterDefaultMinutes);
     const rawDif=kesulitan!==undefined?kesulitan:(q.kesulitan!==undefined?q.kesulitan:q.difficulty);
     const validDif=R.monsterDifficulties.includes(rawDif)?rawDif:(R.monsterDifficulties.includes(q.kesulitan)?q.kesulitan:'easy');
     q.menit=validMin;

@@ -423,7 +423,8 @@ function openMonsterStartModal(q){
   if(typeof maybeShowTutorial==='function'&&maybeShowTutorial('monster',()=>openMonsterStartModal(q),{allowFs:true}))return;
   const R=defaultRules();
   const curM=Number(q.menit!==undefined?q.menit:q.minutes);
-  pickMin=R.monsterMinutes.includes(curM)?curM:25;
+  pickMin=Number.isSafeInteger(curM)&&curM>0?curM:25;
+  const customMin=R.monsterMinutes.includes(pickMin)?'':pickMin;
   const curD=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   pickDif=R.monsterDifficulties.includes(curD)?curD:'easy';
   const mins=R.monsterMinutes;
@@ -434,6 +435,8 @@ function openMonsterStartModal(q){
     <p class="note">${tx('m_pick_sub')}</p>
     <label>${tx('m_pick_min')}</label>
     <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
+    <label for="mpmin-custom">${tx('m_pick_custom')}</label>
+    <input id="mpmin-custom" type="number" min="1" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}">
     <label>${tx('m_pick_dif')}</label>
     <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
     <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button></div>

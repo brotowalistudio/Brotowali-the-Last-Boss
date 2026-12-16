@@ -169,7 +169,7 @@
   eq('Economy._ping() terhubung dengan benar', Economy._ping(), 'pong');
 
   // Monster & Pengali
-  eq('V2.monster.minutes & legacyMinutes', { m: V2.monster.minutes, l: V2.monster.legacyMinutes }, { m: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], l: [] });
+  eq('V2.monster.minutes & legacyMinutes', { m: V2.monster.minutes, l: V2.monster.legacyMinutes }, { m: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 120], l: [] });
   eq('V2.monster.mult', V2.monster.mult, { easy: 1, medium: 1.5, hard: 2 });
 
   // Bonus Mini Bos & Dividen Bos
@@ -224,7 +224,7 @@
     frozenNested: true,
     frozenArray: true,
     dailyPriUnchanged: 20,
-    arrLenUnchanged: 12,
+    arrLenUnchanged: 13,
     bosMaxUnchanged: 1500
   });
 
@@ -860,6 +860,28 @@
     menit: 25,
     kesulitan: 'medium'
   });
+
+  const previousLongMonsterState = S;
+  const fixed120Monster = fix({ quests: [{ id: 'mon-120', title: 'Monster 120 menit', type: 'monster', minutes: 120 }] });
+  eq('fix() mempertahankan durasi Monster 120 menit', fixed120Monster.quests[0].menit, 120);
+  S = fix({ quests: [{ id: 'mon-long', title: 'Monster 2 jam', type: 'monster', minutes: 121 }] });
+  const longMonster = Q('mon-long');
+  const fixedLongMinutes = longMonster.menit;
+  mulaiMonster('mon-long', 121, 'medium');
+  eq('Durasi Monster 120+ menit dipertahankan dan dapat dimulai tanpa preset khusus', {
+    has120MinutePreset: defaultRules().monsterMinutes.includes(120),
+    normalizedMinutes: fixedLongMinutes,
+    startedMinutes: longMonster.menit,
+    countdownSeconds: longMonster.sisaDetik,
+    deadlineValid: longMonster.waktuSelesai > Date.now()
+  }, {
+    has120MinutePreset: true,
+    normalizedMinutes: 121,
+    startedMinutes: 121,
+    countdownSeconds: 7260,
+    deadlineValid: true
+  });
+  S = previousLongMonsterState;
 
   // Simulasikan 5 detik berlalu sebelum jedaMonster
   m1.waktuSelesai = Date.now() + 1495 * 1000;

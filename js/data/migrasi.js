@@ -267,7 +267,7 @@ function migrasiV1keV2(state){
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
       const isLegacyMin=R.monsterLegacyMinutes.includes(rawMenit);
       const isLegacy=q.legacy===true||isLegacyMin;
-      const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:(isLegacy&&isLegacyMin?rawMenit:R.monsterDefaultMinutes);
+      const menit=Number.isSafeInteger(rawMenit)&&rawMenit>0?rawMenit:(isLegacy&&isLegacyMin?rawMenit:R.monsterDefaultMinutes);
       const kesulitan=R.monsterDifficulties.includes(q.kesulitan||q.difficulty)?(q.kesulitan||q.difficulty):'easy';
       const legacyKoin=qType==='monster'&&isLegacy&&q.paid!==true
         ?(num(q.legacyKoin)&&q.legacyKoin>0?Math.round(q.legacyKoin):hitungKoinV1Item([q],{minutes:menit,difficulty:kesulitan}))
@@ -348,7 +348,7 @@ function migrasiV1keV2(state){
       const rawMenit=Math.round(Number(it.minutes));
       const kesulitan=R.monsterDifficulties.includes(it.difficulty)?it.difficulty:'easy';
       const isLegacyDuration=R.monsterLegacyMinutes.includes(rawMenit);
-      const isStandardDuration=R.monsterMinutes.includes(rawMenit);
+      const isStandardDuration=Number.isSafeInteger(rawMenit)&&rawMenit>0;
 
       let menit=R.monsterDefaultMinutes;
       let legacy=false;

@@ -243,9 +243,9 @@ document.addEventListener('click',e=>{
     case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
     case 'mstart':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai')openMonsterStartModal(q);break;
     case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
-    case 'mpmin':{pickMin=Number(d.m)||25;document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
+    case 'mpmin':{pickMin=Number(d.m)||25;const custom=$('#mpmin-custom');if(custom)custom.value='';document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
-    case 'mgo':{closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
+    case 'mgo':{if(!Number.isSafeInteger(pickMin)||pickMin<1){$('#mpmin-custom')?.reportValidity();break}closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
     case 'mfree':{closeD();if(mulaiMonster(d.q,null,pickDif,'countup')){fokusMonsterId=d.q;save();render()}break}
     case 'mfinish':{
       if(!q||q.type!=='monster'||!['running','paused'].includes(q.statusSesi))break;
@@ -568,6 +568,12 @@ document.addEventListener('change',e=>{
 
 document.addEventListener('input',e=>{
   const el=e.target, d=el.dataset;
+  if(el.id==='mpmin-custom'){
+    const raw=el.value.trim(), value=Number(raw);
+    pickMin=raw&&Number.isSafeInteger(value)&&value>0?value:0;
+    document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(button=>{const on=Number(button.dataset.m)===pickMin;button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))});
+    return;
+  }
   if(d.a==='sn'||d.a==='sp'){updateGmShopDraft(el);return}
   if(!d.themeColor)return;
   syncThemeColor(el,false);

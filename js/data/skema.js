@@ -11,7 +11,7 @@ function defaultRules(){
   const bonus=RULES.bonus&&typeof RULES.bonus==='object'?RULES.bonus:{};
   const streak=RULES.streak&&typeof RULES.streak==='object'?RULES.streak:{};
   const inflation=RULES.inflation&&typeof RULES.inflation==='object'?RULES.inflation:{};
-  const monsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[5,10,15,20,25,30,35,40,45,50,55,60];
+  const monsterMinutes=Array.isArray(monster.minutes)&&monster.minutes.length?[...monster.minutes]:[5,10,15,20,25,30,35,40,45,50,55,60,120];
   const monsterLegacyMinutes=[];
   const kursOptions=Array.isArray(shop.kursOptions)&&shop.kursOptions.length?[...shop.kursOptions]:[2,3,4,5];
   return{
@@ -324,7 +324,7 @@ function fix(raw){
       const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
       const kesulitan=R.monsterDifficulties.includes(rawDif)?rawDif:'easy';
       const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
-      const menit=R.monsterMinutes.includes(rawMenit)?rawMenit:R.monsterDefaultMinutes;
+      const menit=Number.isSafeInteger(rawMenit)&&rawMenit>0?rawMenit:R.monsterDefaultMinutes;
       let statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
       const modeSesi=['countdown','countup'].includes(q.modeSesi)?q.modeSesi:'countdown';
       const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,q.sisaDetik):0;

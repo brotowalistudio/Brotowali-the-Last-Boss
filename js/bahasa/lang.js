@@ -129,7 +129,7 @@ g_prev::Pratinjau teks::Text preview
 copy::Salin Teks untuk AI::Copy Text for AI
 copied::Teks disalin::Text copied
 copyfail::Gagal menyalin::Copy failed
-sy_intro::Tolong ubah data berikut menjadi cerita perkembangan diri bulan {0} {1}. Tulis dalam bahasa Indonesia, sudut pandang orang pertama, nada hangat dan reflektif, tanpa menambah fakta di luar data.::Please turn the following data into a personal growth story for {0} {1}. Write in English, first person, with a warm and reflective tone, without adding facts beyond the data.
+sy_intro::Tolong ubah data berikut menjadi catatan pribadi tentang perjalananku untuk terus maju sepanjang bulan {0} {1}. Tulis dalam bahasa Indonesia dengan sudut pandang orang pertama ("aku") dan gaya penceritaan seperti light novel yang mengalir, hangat, dan introspektif—boleh membawa nuansa petualangan yang epik atau terasa seperti potongan legenda kecil yang sedang kutulis sendiri, tetapi tetap membumi, natural, tidak alay atau hiperbola, dan tanpa menambah fakta di luar data.::Please turn the following data into a personal chronicle of my journey to keep moving forward through {0} {1}. Write in English from a first-person ("I") perspective in a flowing, warm, and introspective light-novel style—a subtle sense of epic adventure or a quiet personal legend in the making is welcome, as long as the prose stays grounded, natural, free of melodrama or exaggeration, and strictly faithful to the provided data.
 sy_prof::PROFIL::PROFILE
 sy_name::Nama::Name
 sy_about::Tentang saya::About me
@@ -303,9 +303,9 @@ tut_pengaturan_b::Di sini kamu bisa ganti bahasa, atur pet pendamping, pilih war
 tut_gm_t::Kamu Game Master-nya::You Are the Game Master
 tut_gm_b::Kamu sendiri yang nentuin berapa koin buat 1 menit istirahat dan apa aja hadiah di Shop. Begitu disimpan, aturannya dikunci 14 hari biar kamu tetap konsisten.::You decide how many coins equal 1 minute of rest and what rewards appear in the Shop. Once saved, rules lock for 14 days to keep you consistent.
 tut_monster_t::Kenalan Sama Monster::Meet Monsters
-tut_monster_b::Monster itu tugas kerja yang pakai timer fokus. Pilih durasi dan tingkat kesulitannya, lalu selesaikan sampai waktu habis buat nyairin koin!::Monsters are focus-timed work tasks. Pick a duration and difficulty level, then finish the session to earn coins!
+tut_monster_b::Monster itu sesi eksekusi kerja yang durasinya bebas tanpa batas maksimal—mau 15 menit atau bahkan 2 jam lebih juga bisa. Kamu bisa pakai timer hitungan mundur sampai waktu habis, atau mode hitungan naik (stopwatch) dari 00:00 biar koin cair sesuai durasi kerjamu.::Monsters are direct work sessions with no maximum time limit—whether 15 minutes or over 2 hours, you set it freely. Use the countdown timer to work until time runs out, or switch to count-up (stopwatch) mode from 00:00 to earn coins for the time you put in.
 tut_hierarchy_t::Pecah Tugas Biar Nggak Berat::Break Big Goals Into Steps
-tut_hierarchy_b::Target gede bisa kamu pecah bertahap: Bos → Mini Bos → Elite → Monster. Tiap bagian kecil yang kelar otomatis ngisi progres induknya dan kasih bonus koin tambahan.::Break big targets into stages: Boss → Mini Boss → Elite → Monster. Every completed piece updates its parent's progress and unlocks extra bonus coins.
+tut_hierarchy_b::Target gede bisa kamu pecah bertahap sesuai skala waktunya: Bos (proyek bulanan) → Mini Bos (tahap 1–3 minggu) → Elite Monster (fokus 1–3 hari) → Monster (sesi kerja langsung). Tiap bagian yang kelar ngisi progres induknya dan kasih bonus koin.::Break big targets down by time scale: Boss (monthly project) → Mini Boss (1–3 week milestone) → Elite Monster (1–3 day focus block) → Monster (direct work session). Each completed piece updates its parent's progress and unlocks bonus coins.
 tut_link_t::Sambungin ke Alasanmu::Connect to Your Why
 tut_link_b::Tautin quest utama ke LABOS kalau ini langkah ngejar tujuan besarmu, atau ke Relic kalau dilakukan buat ngejaga hal berharga. Nggak ngubah koin, tapi bikin arah kerjamu makin jelas.::Link a top-level quest to LABOS if it moves you toward your big goal, or to a Relic if it protects something precious. Coins stay the same, while your direction stays clear.
 tut_daily_t::Rutinitas Harian & Bintang ★::Daily Routines & Priority Stars ★
@@ -515,7 +515,7 @@ hz_monster::Monster Mandiri::Standalone Monsters
 hz_nomon::Belum ada Monster mandiri aktif.::No active standalone Monsters yet.
 atur::Atur::Arrange
 atur_done::Selesai::Done
-q_each2::Koin Monster = menit × pengali kesulitan.::Monster coins = minutes × difficulty multiplier.
+q_each2::Koin Monster = menit aktif × pengali kesulitan (tanpa batas durasi; mendukung hitungan mundur & hitungan naik).::Monster coins = active minutes × difficulty multiplier (no duration cap; supports countdown & count-up).
 q_dly::Prioritas ★ (maks. 5) bernilai 20 koin; lainnya 1 koin.::Priority ★ (max 5) gives 20 coins; others give 1 coin.
 q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
 d_min::mnt::min
@@ -579,13 +579,13 @@ f_parent_elite::Bagian dari Mini Bos (opsional)::Part of a Mini Boss (optional)
 f_parent_monster::Bagian dari wadah (Bos / Mini Bos / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
 fs_steps_bos::Mini Bos awal::Initial Mini Bosses
 fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset awal, susun rencana, atau uji coba::One per line (optional). e.g. Initial research, draft plan, or prototype
-fs_stepsn_bos::Tiap baris akan dibuat sebagai Mini Bos di dalam Bos ini.::Each line will be created as a Mini Boss inside this Boss.
+fs_stepsn_bos::Bos cocok untuk target bulanan. Tiap baris di atas akan dibuat sebagai Mini Bos di dalamnya.::Bosses fit monthly goals. Each line above will be created as a Mini Boss inside it.
 fs_steps_mini::Elite Monster awal::Initial Elite Monsters
 fs_stepsp_mini::Satu per baris (opsional). Contoh: Siapkan bahan, buat draf, atau rapikan detail::One per line (optional). e.g. Gather materials, make a draft, or refine details
-fs_stepsn_mini::Tiap baris akan dibuat sebagai Elite Monster di dalam Mini Bos ini.::Each line will be created as an Elite Monster inside this Mini Boss.
+fs_stepsn_mini::Mini Bos cocok untuk tahap utama yang selesai dalam 1–3 minggu. Tiap baris akan dibuat sebagai Elite Monster di dalamnya.::Mini Bosses fit key milestones completed within 1–3 weeks. Each line will be created as an Elite Monster inside it.
 fs_steps_elite::Monster awal::Initial Monsters
 fs_stepsp_elite::Satu per baris (opsional). Contoh: Kerjakan 15 menit, rapikan catatan, atau latihan singkat::One per line (optional). e.g. Work for 15 mins, organize notes, or short practice
-fs_stepsn_elite::Tiap baris dimulai sebagai Monster 15 menit, mudah. Ubah durasi & kesulitan pada barisnya.::Each line starts as a 15-minute easy Monster. Edit duration & difficulty on its row.
+fs_stepsn_elite::Elite Monster cocok untuk target fokus 1–3 hari. Tiap baris dimulai sebagai Monster di dalamnya.::Elite Monsters fit 1–3 day focus targets. Each line starts as a Monster inside it.
 hn_note::Catatan::Notes
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
@@ -606,12 +606,13 @@ m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
 m_paused_rem::Sisa {0}::Left {0}
 m_pick_title::Mulai Sesi Fokus::Start Focus Session
-m_pick_sub::Pilih durasi dan kesulitan sebelum timer dimulai.::Choose duration and difficulty before the timer starts.
+m_pick_sub::Atur durasi bebas tanpa batas maksimal (bisa 2 jam lebih) untuk hitungan mundur, atau pilih Langsung Mulai untuk mode hitungan naik.::Set any duration with no maximum limit (even 2+ hours) for countdown, or choose Start Without a Timer for count-up mode.
 m_pick_min::Durasi fokus::Focus duration
+m_pick_custom::Atau masukkan durasi kustom (menit)::Or enter a custom duration (minutes)
 m_pick_dif::Tingkat kesulitan::Difficulty
 m_pick_go::Mulai Fokus::Start Focus
 m_pick_free_start::Langsung Mulai::Start Without a Timer
-f_monster_later::Durasi dan tingkat kesulitan dipilih saat sesi fokus dimulai.::Duration and difficulty are chosen when starting a focus session.
+f_monster_later::Durasi (bebas tanpa batas maksimal, termasuk 2 jam+) dan tingkat kesulitan dipilih saat sesi fokus dimulai—bisa hitungan mundur atau hitungan naik.::Duration (no maximum limit, including 2+ hours) and difficulty are chosen when starting a focus session—supports both countdown and count-up.
 pomo_pause::Jeda::Pause
 pomo_resume::Lanjut::Resume
 pomo_later::Lanjut Nanti::Continue Later
