@@ -152,7 +152,7 @@ sy_none2::Tidak ada::None
 sy_coin::KOIN DAN HADIAH::COINS AND REWARDS
 sy_coin1::Koin masuk {0}, keluar {1}. Hadiah dibeli: {2}::Coins in {0}, out {1}. Rewards bought: {2}
 sy_notes::CATATAN & IDE SPONTAN::NOTES & SPONTANEOUS IDEAS
-n_ph::Tulis ide mendadak, curhatan, atau pikiran spontan di sini...::Write a sudden idea, a vent, or a spontaneous thought here...
+n_ph::Tulis ide, catatan singkat, atau apa pun yang sedang dipikirkan...::Write an idea, quick note, or whatever is on your mind...
 n_mood_lbl::Suasana Hati (opsional)::Mood (optional)
 n_tenang::Tenang::Calm
 n_bingung::Bingung::Confused
@@ -193,7 +193,7 @@ p_traits::Kemampuan / ciri cara berpikir::Abilities / thinking traits
 p_notr::Belum ada ciri.::No traits yet.
 p_nodesc::Belum ada keterangan.::No description yet.
 p_ntitle::Judul::Title
-p_ph_t::mis. Visual::e.g. Visual
+p_ph_t::mis. Analitis, Teliti, atau Tenang::e.g. Analytical, Detail-oriented, or Calm
 p_trait_ph::Tambah ciri atau sifat::Add a trait
 p_skname::Nama keahlian::Skill name
 p_level::Tingkat::Level
@@ -211,7 +211,7 @@ p_lrn::Sedang dipelajari::Currently learning
 p_a_pers::Tambah::Add
 p_a_hob::Tambah hobi::Add hobby
 p_a_lrn::Tambah topik::Add topic
-ph_type::Jenis (mis. MBTI)::Type (e.g. MBTI)
+ph_type::Jenis (mis. MBTI, Enneagram, atau Zodiak)::Type (e.g. MBTI, Enneagram, or Zodiac)
 ph_res::Hasil::Result
 ph_hob::Hobi::Hobby
 ph_top::Topik::Topic
@@ -258,7 +258,7 @@ pf_accoff::Penanda nonaktif::Accessories off
 gm_t::Kamu adalah Game Master::You are the Game Master
 gm_lk::Aturan terkunci. Perubahan berikutnya boleh mulai {0}.::Rules are locked. Next changes are allowed from {0}.
 gm_ul::Reward dan isi Shop bisa diubah sekarang. Setelah disimpan, aturan terkunci {0} hari.::Rewards and Shop items can be changed now. Once saved, the rules lock for {0} days.
-gm_per::Koin per item checklist::Coins per checklist item
+gm_per::Kurs koin per menit hadiah::Coin rate per reward minute
 gm_shop::Isi Shop::Shop items
 gm_name::Nama hadiah::Reward name
 gm_price::Harga koin::Coin price
@@ -308,7 +308,7 @@ q_delete_container_title::Hapus wadah Quest::Delete Quest container
 q_delete_container_message::Pilih apakah hanya wadah ini atau seluruh bawahannya yang dihapus. Monster yang selesai atau sudah dicicil akan dipertahankan.::Choose whether to delete only this container or all descendants. Completed or partially completed Monsters will be kept.
 q_delete_container_only::Hapus {0} ini saja::Delete only this {0}
 q_delete_container_all::Hapus semua beserta bawahannya::Delete all with descendants
-q_container_elite::Elit::Elite
+q_container_elite::Elite::Elite
 d_c2::Hapus semua data? Ini tidak bisa dibatalkan.::Delete all data? This cannot be undone.
 imp_c::Data saat ini akan diganti dengan isi file. Lanjutkan?::Current data will be replaced by the file. Continue?
 imp_mode_t::Pilih Mode Impor::Choose Import Mode
@@ -371,7 +371,7 @@ lb_k::RUANG RITUAL LABOS::LABOS RITUAL ROOM
 lb_t::Ikrar LABOS::LABOS Vow
 lb_sub::Satu tujuan besar yang ingin kamu perjuangkan.::One big goal worth working toward.
 lb_name::Nama Last Boss::Last Boss name
-lb_ph::Contoh: Membahagiakan orang tua::e.g. Make my parents proud
+lb_ph::Contoh: Menikmati kesendirian, hidup mandiri, atau membahagiakan keluarga::e.g. Enjoying solitude, living independently, or making family proud
 lb_why::Alasan terdalam: untuk siapa atau kenapa tujuan ini begitu berarti bagimu?::Your deepest reason: who or what makes this goal matter so much to you?
 lb_scene::Gambaran garis akhir: bayangkan saat hari itu tiba, suasana apa yang kamu lihat dan rasakan?::The finish line: imagine the day it arrives. What do you see and feel?
 lb_save::Simpan Ikrar LABOS::Save LABOS Vow
@@ -402,7 +402,7 @@ rt_add_relik::Isi Relik::Add Relic
 rl_new::Relik baru::New Relic
 rl_edit::Ubah Relik::Edit Relic
 rl_name::Nama Relik::Relic name
-rl_ph::Contoh: Kesehatan ibu, atau ketenangan keluarga::e.g. Mom's health, or family peace
+rl_ph::Contoh: Senyum keluarga, kesehatan diri, atau ketenangan pikiran::e.g. Family's smile, personal health, or peace of mind
 rl_alasan::Alasan terdalam: mengapa hal ini begitu berharga bagimu?::Deepest reason: why does this matter so much to you?
 rl_jaga::Yang dijaga agar tetap utuh::What is kept whole
 rl_need::Isi nama Relik dulu.::Enter the Relic name first.
@@ -463,7 +463,7 @@ gm_formula::Harga dasar = menit × kurs × 1,25 bila lebih dari 60 menit. GM tid
 gm_cur::Kurs aktif {0}:1::Active rate {0}:1
 gm_pend::Perubahan terjadwal, berlaku {0}.::Scheduled change, effective {0}.
 gm_minerr::Durasi hadiah harus bilangan bulat 1–480 menit.::Reward duration must be a whole number from 1 to 480 minutes.
-gm_scheduled::Perubahan dijadwalkan untuk Senin depan.::Change scheduled for next Monday.
+gm_scheduled::Perubahan disimpan dan dikunci selama 14 hari.::Changes saved and locked for 14 days.
 s_min::{0} menit::{0} min
 s_infl::Penyesuaian harga mingguan +{0}% (saldo rata-rata setara {1} hari pendapatan), terkunci sampai Minggu malam.::Weekly price adjustment +{0}% (average balance equals {1} days of earnings), locked until Sunday night.
 show_more::Tampilkan lebih banyak ({0} lagi)::Show more ({0} left)
@@ -485,9 +485,9 @@ fs_mini_edit::Ubah Mini Bos::Edit Mini Boss
 fs_daily_new::Daily Quest baru::New Daily Quest
 fs_daily_edit::Ubah Daily Quest::Edit Daily Quest
 fs_steps::Langkah awal::Initial steps
-fs_stepsp::Satu per baris (opsional). Contoh: Olahraga 15 menit::One per line (optional). e.g. 15-min workout
+fs_stepsp::Satu per baris (opsional). Contoh: Olahraga 15 menit, rapikan meja, atau baca buku::One per line (optional). e.g. 15-min workout, tidy desk, or read a book
 fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
-fs_stepsd::Tiap langkah bernilai 10 koin. Ubah lewat tombol Atur di kartu.::Each step is worth 10 coins. Change it with the Arrange button on the card.
+fs_stepsd::Tiap langkah bernilai 1 koin, atau 20 koin jika ditandai prioritas ★ (maks. 5).::Each step gives 1 coin, or 20 coins if marked as priority ★ (max 5).
 q_add_mini::+ Mini Bos::+ Mini Boss
 q_add_elite::+ Elite::+ Elite
 q_add_mon::+ Monster::+ Monster
@@ -498,13 +498,13 @@ f_parent_mini::Bagian dari Bos (opsional)::Part of a Boss (optional)
 f_parent_elite::Bagian dari Mini Bos (opsional)::Part of a Mini Boss (optional)
 f_parent_monster::Bagian dari wadah (Bos / Mini Bos / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
 fs_steps_bos::Mini Bos awal::Initial Mini Bosses
-fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset materi bab 1::One per line (optional). e.g. Research chapter 1
+fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset awal, susun rencana, atau uji coba::One per line (optional). e.g. Initial research, draft plan, or prototype
 fs_stepsn_bos::Tiap baris akan dibuat sebagai Mini Bos di dalam Bos ini.::Each line will be created as a Mini Boss inside this Boss.
 fs_steps_mini::Elite Monster awal::Initial Elite Monsters
-fs_stepsp_mini::Satu per baris (opsional). Contoh: Susun kerangka dan referensi::One per line (optional). e.g. Draft outline and references
+fs_stepsp_mini::Satu per baris (opsional). Contoh: Siapkan bahan, buat draf, atau rapikan detail::One per line (optional). e.g. Gather materials, make a draft, or refine details
 fs_stepsn_mini::Tiap baris akan dibuat sebagai Elite Monster di dalam Mini Bos ini.::Each line will be created as an Elite Monster inside this Mini Boss.
 fs_steps_elite::Monster awal::Initial Monsters
-fs_stepsp_elite::Satu per baris (opsional). Contoh: Baca 10 halaman pertama::One per line (optional). e.g. Read the first 10 pages
+fs_stepsp_elite::Satu per baris (opsional). Contoh: Kerjakan 15 menit, rapikan catatan, atau latihan singkat::One per line (optional). e.g. Work for 15 mins, organize notes, or short practice
 fs_stepsn_elite::Tiap baris dimulai sebagai Monster 15 menit, mudah. Ubah durasi & kesulitan pada barisnya.::Each line starts as a 15-minute easy Monster. Edit duration & difficulty on its row.
 hn_note::Catatan::Notes
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
@@ -542,7 +542,7 @@ pomo_finish_short::Durasi aktif belum mencapai 1 menit, jadi koin yang didapat 0
 m_paused_elapsed::Waktu aktif {0}::Active time {0}
 pomo_done::Sesi fokus selesai! +{0} koin::Focus session complete! +{0} coins
 pomo_done_title::Sesi Selesai!::Session Complete!
-pomo_ok::Mantap::Awesome
+pomo_ok::Selesai::Done
 nav_add_child::+ Tambah::+ Add
 nav_children::Daftar isi::Contents
 home_add_m::Tambah Monster mandiri::Add standalone Monster

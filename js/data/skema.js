@@ -97,8 +97,8 @@ const DEF=()=>{
     },
     shop:[
       {id:'s1',name:'Istirahat 15 menit',minutes:15},
-      {id:'s2',name:'Nonton 1 episode',minutes:45},
-      {id:'s3',name:'Main game 1 jam',minutes:60}
+      {id:'s2',name:'Waktu hiburan 45 menit',minutes:45},
+      {id:'s3',name:'Waktu luang bebas 1 jam',minutes:60}
     ]
   };
 };
