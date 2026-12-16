@@ -396,7 +396,7 @@ markFocus()
 // Membuka layar penuh form pembuatan atau pengubahan Relik
 function openRelik(r)
 ⋮----
-// Merender form layar penuh Relik dengan nama, alasan terdalam, yang dijaga, dan 1 foto
+// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
 function vFsRelik()
 ⋮----
 // Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
