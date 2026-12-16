@@ -89,10 +89,6 @@ index.html
 <files>
 This section contains the contents of the repository's files.
 
-<file path="js/inti/supabase-config.js">
-// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
-</file>
-
 <file path="js/vendor/supabase.min.js">
 /**
  * Skipped minification because the original files appears to be already minified.
@@ -309,54 +305,8 @@ clearPhotos(uid)
 s.openCursor().onsuccess=e=>
 </file>
 
-<file path="js/inti/notifikasi.js">
-// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
-⋮----
-// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
-function notifNumericId(id)
-⋮----
-// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
-async function ensureReminderChannel()
-⋮----
-// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
-function parseLocalDateTimeMs(dateStr,timeStr)
-⋮----
-// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
-function computeReminderTrigger(item)
-⋮----
-// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
-async function requestReminderPermission()
-⋮----
-// Menampilkan notifikasi web melalui Service Worker registration dengan fallback Notification API.
-async function showWebNotification(title,body,tag)
-⋮----
-// Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
-function urlBase64ToUint8Array(base64String)
-⋮----
-// Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
-function arrayBufferToBase64Url(buf)
-⋮----
-// Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
-async function ensureWebPushSubscription()
-⋮----
-// Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
-async function sendTestNotification()
-⋮----
-// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
-async function scheduleItemReminder(item)
-⋮----
-// Membatalkan notifikasi sistem berdasarkan ID item.
-async function cancelItemReminder(id)
-⋮----
-// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
-function checkDueReminders(nowMs=Date.now())
-⋮----
-const process=item=>
-⋮----
-// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
-function initReminderLoop()
-⋮----
-const runCheck=()=>
+<file path="js/inti/supabase-config.js">
+// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
 </file>
 
 <file path="js/pet/pet.js">
@@ -454,6 +404,56 @@ function vFsRitual()
 ⋮----
 // Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
 function vFsReliks()
+</file>
+
+<file path="js/inti/notifikasi.js">
+// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
+⋮----
+// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
+function notifNumericId(id)
+⋮----
+// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
+async function ensureReminderChannel()
+⋮----
+// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
+function parseLocalDateTimeMs(dateStr,timeStr)
+⋮----
+// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
+function computeReminderTrigger(item)
+⋮----
+// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
+async function requestReminderPermission()
+⋮----
+// Menampilkan notifikasi web melalui Service Worker registration dengan fallback Notification API.
+async function showWebNotification(title,body,tag)
+⋮----
+// Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
+function urlBase64ToUint8Array(base64String)
+⋮----
+// Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
+function arrayBufferToBase64Url(buf)
+⋮----
+// Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
+async function ensureWebPushSubscription()
+⋮----
+// Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
+async function sendTestNotification()
+⋮----
+// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
+async function scheduleItemReminder(item)
+⋮----
+// Membatalkan notifikasi sistem berdasarkan ID item.
+async function cancelItemReminder(id)
+⋮----
+// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
+function checkDueReminders(nowMs=Date.now())
+⋮----
+const process=item=>
+⋮----
+// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
+function initReminderLoop()
+⋮----
+const runCheck=()=>
 </file>
 
 <file path="js/inti/weekly-ws.js">

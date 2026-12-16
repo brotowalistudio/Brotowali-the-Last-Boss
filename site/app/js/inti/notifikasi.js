@@ -143,12 +143,17 @@
 
   // Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
   function urlBase64ToUint8Array(base64String){
-    const padding='='.repeat((4-(base64String.length%4))%4);
-    const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
-    const raw=atob(base64);
-    const out=new Uint8Array(raw.length);
-    for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
-    return out;
+    if(typeof base64String!=='string')return new Uint8Array(0);
+    const cleaned=base64String.trim();
+    if(!cleaned||!/^[A-Za-z0-9\-_]+$/.test(cleaned))return new Uint8Array(0);
+    try{
+      const padding='='.repeat((4-(cleaned.length%4))%4);
+      const base64=(cleaned+padding).replace(/-/g,'+').replace(/_/g,'/');
+      const raw=atob(base64);
+      const out=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+      return out;
+    }catch(_){return new Uint8Array(0)}
   }
 
   // Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
@@ -176,13 +181,15 @@
     if(!vapidKey||vapidKey.startsWith('REPLACE_')){
       return{ok:false,reason:'missing_vapid'};
     }
+    const appKey=urlBase64ToUint8Array(vapidKey);
+    if(!appKey.length)return{ok:false,reason:'invalid_vapid'};
     const reg=await navigator.serviceWorker.ready;
     if(!reg||!reg.pushManager)return{ok:false,reason:'unsupported'};
     let sub=await reg.pushManager.getSubscription();
     if(!sub){
       sub=await reg.pushManager.subscribe({
         userVisibleOnly:true,
-        applicationServerKey:urlBase64ToUint8Array(vapidKey)
+        applicationServerKey:appKey
       });
     }
     const p256dh=arrayBufferToBase64Url(sub.getKey?.('p256dh'));
@@ -330,6 +337,7 @@
   global.cancelItemReminder=cancelItemReminder;
   global.checkDueReminders=checkDueReminders;
   global.showWebNotification=showWebNotification;
+  global.urlBase64ToUint8Array=urlBase64ToUint8Array;
   global.ensureWebPushSubscription=ensureWebPushSubscription;
   global.sendTestNotification=sendTestNotification;
 })(window);

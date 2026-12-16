@@ -42,10 +42,11 @@
 <script src="js/data/import/cadangan.js"></script>
 <script src="js/inti/akun.js"></script>
 <script src="js/inti/kalender-sync.js"></script>
+<script src="js/inti/supabase-config.js"></script>
 <script src="js/inti/notifikasi.js"></script>
 <script src="js/inti/capacitor-plugins.js"></script>
 <script>
-  let nTagF = 'all';
+  let nTagF = 'all', nSearch = '', nLim = 25;
   let qSearch = '', doneOpen = null, doneAuto = true, questLim = 25, doneLim = 25;
   let petProudCount = 0;
   let fokusTutupCount = 0;
@@ -63,6 +64,8 @@
 <script src="js/logika/mesin.js"></script>
 <script src="js/tampilan/tampil-shop.js"></script>
 <script src="js/tampilan/tampil-quest.js"></script>
+<script src="js/tampilan/tampil-profil.js"></script>
+<script src="js/tampilan/tampil-setelan.js"></script>
 <script src="js/logika/aksi.js"></script>
 <script>
 (async() => {
@@ -1633,6 +1636,7 @@
   {
     const yDate = prevDay(today());
     S = DEF();
+    S.coins = 20;
     S.lastDaily = yDate;
     S.economy.streak = { last: prevDay(yDate), n: 2 };
     const dq = {
@@ -2703,6 +2707,352 @@
     }, {
       isPremium: true,
       calUnlocked: true
+    });
+
+    // 11. Suite PWA & Service Worker
+    const [manRes, idxRes, swRes, ico192Res, ico512Res] = await Promise.all([
+      fetch('./manifest.json'),
+      fetch('./index.html'),
+      fetch('./sw.js'),
+      fetch('./assets/icon-192.png'),
+      fetch('./assets/icon-512.png')
+    ]);
+    const manifestJson = await manRes.json();
+    const indexText = await idxRes.text();
+    const swText = await swRes.text();
+    const ico192Buf = await ico192Res.arrayBuffer();
+    const ico512Buf = await ico512Res.arrayBuffer();
+    eq('manifest.json valid dengan konfigurasi standalone dan ikon PNG 192 & 512 non-kosong', {
+      nameOk: typeof manifestJson.name === 'string' && manifestJson.name.length > 0,
+      shortName: manifestJson.short_name,
+      display: manifestJson.display,
+      iconCount: Array.isArray(manifestJson.icons) ? manifestJson.icons.length : 0,
+      sizes: (manifestJson.icons || []).map(i => i.sizes).join(','),
+      ico192Ok: ico192Res.ok && ico192Buf.byteLength > 1000,
+      ico512Ok: ico512Res.ok && ico512Buf.byteLength > 1000
+    }, {
+      nameOk: true,
+      shortName: 'BTLB',
+      display: 'standalone',
+      iconCount: 2,
+      sizes: '192x192,512x512',
+      ico192Ok: true,
+      ico512Ok: true
+    });
+    eq('index.html dan sw.js memuat manifest dan ikon PWA di SHELL_FILES', {
+      hasManifest: indexText.includes('rel="manifest"') && indexText.includes('./manifest.json'),
+      hasIcon: indexText.includes('rel="icon"') && indexText.includes('./assets/icon-192.png'),
+      hasAppleIcon: indexText.includes('rel="apple-touch-icon"'),
+      swManifest: swText.includes("'./manifest.json'"),
+      sw192: swText.includes("'./assets/icon-192.png'"),
+      sw512: swText.includes("'./assets/icon-512.png'")
+    }, {
+      hasManifest: true,
+      hasIcon: true,
+      hasAppleIcon: true,
+      swManifest: true,
+      sw192: true,
+      sw512: true
+    });
+
+    const swListeners = {};
+    const swShown = [];
+    const swOpened = [];
+    let swClosed = false, swFocused = false;
+    const mockSwSelf = {
+      location: { origin: location.origin },
+      registration: {
+        scope: location.origin + '/',
+        showNotification(title, opts) { swShown.push({ title, opts }); return Promise.resolve(); }
+      },
+      clients: {
+        matchAll() { return Promise.resolve([{ url: location.origin + '/app/', focus() { swFocused = true; return Promise.resolve(); } }]); },
+        openWindow(u) { swOpened.push(u); return Promise.resolve(); }
+      },
+      addEventListener(type, fn) { swListeners[type] = fn; }
+    };
+    new Function('self', swText)(mockSwSelf);
+    const waitList = [];
+    swListeners.push({
+      data: { json() { return { title: 'Push JSON', body: 'Isi pengingat', tag: 'tag-1', url: './app/' }; } },
+      waitUntil(p) { waitList.push(p); }
+    });
+    swListeners.push({
+      data: { json() { throw new SyntaxError('bad json'); }, text() { return 'Teks mentah aman'; } },
+      waitUntil(p) { waitList.push(p); }
+    });
+    swListeners.notificationclick({
+      notification: { data: { url: './' }, close() { swClosed = true; } },
+      waitUntil(p) { waitList.push(p); }
+    });
+    await Promise.all(waitList);
+    eq('sw.js push (JSON & fallback teks korup) serta notificationclick berjalan aman', {
+      count: swShown.length,
+      t0: swShown[0]?.title,
+      b0: swShown[0]?.opts?.body,
+      t1: swShown[1]?.title,
+      b1: swShown[1]?.opts?.body,
+      closed: swClosed,
+      focused: swFocused
+    }, {
+      count: 2,
+      t0: 'Push JSON',
+      b0: 'Isi pengingat',
+      t1: 'BTLB',
+      b1: 'Teks mentah aman',
+      closed: true,
+      focused: true
+    });
+
+    // 12. Suite Web Push & Notifikasi
+    const vapidBytes = urlBase64ToUint8Array(WEB_PUSH_VAPID_PUBLIC_KEY);
+    const emptyBytes = urlBase64ToUint8Array('');
+    const badBytes = urlBase64ToUint8Array('!invalid@key#');
+    eq('urlBase64ToUint8Array menghasilkan 65 byte P-256 dan aman untuk input kosong/rusak', {
+      len: vapidBytes.length,
+      firstByte: vapidBytes[0],
+      emptyLen: emptyBytes.length,
+      badLen: badBytes.length
+    }, {
+      len: 65,
+      firstByte: 4,
+      emptyLen: 0,
+      badLen: 0
+    });
+
+    const prevSync = window.BTLBWebPushSync;
+    const prevNotif = window.Notification;
+    const prevSwDesc = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
+    const pushSyncCalls = { sub: 0, upsert: [], del: [] };
+    window.BTLBWebPushSync = {
+      async saveSubscription(uid, sub) { pushSyncCalls.sub++; return true; },
+      async upsertReminder(uid, rem) { pushSyncCalls.upsert.push({ uid, rem }); return true; },
+      async deleteReminder(uid, id) { pushSyncCalls.del.push({ uid, id }); return true; }
+    };
+
+    const futureDateStr = dayShift(today(), 2);
+    const sampleEv = { id: 'ev_push_1', title: 'Rapat Push', date: futureDateStr, startTime: '14:00', reminderMinutes: 15 };
+
+    // Guest mode
+    S = fix({ ...DEF(), ownerUid: null, account: { uid: null, isPremium: false } });
+    const guestSched = await scheduleItemReminder(sampleEv);
+    eq('Guest mode tidak menjadwalkan atau memanggil endpoint push user', {
+      guestSched,
+      upserts: pushSyncCalls.upsert.length
+    }, {
+      guestSched: false,
+      upserts: 0
+    });
+
+    // Logged in non-Premium
+    S = fix({ ...DEF(), ownerUid: 'u_free', account: { uid: 'u_free', isPremium: false } });
+    const freeSched = await scheduleItemReminder(sampleEv);
+    eq('Akun non-Premium melewati penjadwalan push cloud dengan aman', {
+      freeSched,
+      upserts: pushSyncCalls.upsert.length
+    }, {
+      freeSched: false,
+      upserts: 0
+    });
+
+    // Premium + Notification denied
+    S = fix({ ...DEF(), ownerUid: 'u_prem_push', account: { uid: 'u_prem_push', isPremium: true } });
+    let mockPerm = 'denied';
+    const fallbackNotifs = [];
+    function MockNotification(title, opts) { fallbackNotifs.push({ title, opts }); }
+    Object.defineProperty(MockNotification, 'permission', { get: () => mockPerm, configurable: true });
+    MockNotification.requestPermission = async () => mockPerm;
+    window.Notification = MockNotification;
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        ready: Promise.resolve({
+          pushManager: {
+            async getSubscription() { return null; },
+            async subscribe() {
+              return {
+                endpoint: 'https://push.example/sub/1',
+                getKey(k) { return new Uint8Array(k === 'p256dh' ? 65 : 16).buffer; }
+              };
+            }
+          }
+        })
+      }
+    });
+    const deniedSub = await ensureWebPushSubscription();
+    eq('Akun Premium dengan izin denied ditangani halus tanpa rejection', {
+      ok: deniedSub.ok,
+      reason: deniedSub.reason,
+      subCalls: pushSyncCalls.sub
+    }, {
+      ok: false,
+      reason: 'denied',
+      subCalls: 0
+    });
+
+    // Premium + Notification granted -> subscribe, upsert, cancel
+    mockPerm = 'granted';
+    const grantedSub = await ensureWebPushSubscription();
+    const premSched = await scheduleItemReminder(sampleEv);
+    await new Promise(r => setTimeout(r, 20));
+    await cancelItemReminder(sampleEv.id);
+    await new Promise(r => setTimeout(r, 20));
+    eq('Akun Premium granted mendaftarkan subscription, upsert reminder, dan delete saat dibatalkan', {
+      subOk: grantedSub.ok,
+      subSaved: pushSyncCalls.sub,
+      premSched,
+      upsertCount: pushSyncCalls.upsert.length,
+      upsertItem: pushSyncCalls.upsert[0]?.rem?.item_id,
+      delCount: pushSyncCalls.del.length,
+      delItem: pushSyncCalls.del[pushSyncCalls.del.length - 1]?.id
+    }, {
+      subOk: true,
+      subSaved: 1,
+      premSched: true,
+      upsertCount: 1,
+      upsertItem: 'ev_push_1',
+      delCount: 2,
+      delItem: 'ev_push_1'
+    });
+
+    // Fallback ke new Notification ketika navigator.serviceWorker tidak tersedia
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined });
+    const fbOk = await showWebNotification('Fallback Judul', 'Fallback Isi', 'fb-tag');
+    eq('showWebNotification fallback ke new Notification saat serviceWorker tidak tersedia', {
+      fbOk,
+      count: fallbackNotifs.length,
+      title: fallbackNotifs[0]?.title
+    }, {
+      fbOk: true,
+      count: 1,
+      title: 'Fallback Judul'
+    });
+
+    if (prevSwDesc) Object.defineProperty(navigator, 'serviceWorker', prevSwDesc);
+    window.Notification = prevNotif;
+    window.BTLBWebPushSync = prevSync;
+
+    // 13. Edge Cases Fitur Inti (Kalender, Daily & Koin, Catatan & Mood, LANG, Storage)
+    const crossMidEv = { id: 'ev_mid', title: 'Shift Malam', date: '2026-12-20', endDate: '2026-12-21', startTime: '22:00', endTime: '02:00', allDay: false };
+    const pastEv = { id: 'ev_past', title: 'Event Lewat', date: '2020-01-01', startTime: '08:00', reminderMinutes: 10 };
+    const pastSched = await scheduleItemReminder(pastEv);
+    eq('Kalender menangani event lintas tengah malam, tanggal rusak, dan pengingat masa lalu', {
+      day1: eventMatchesDate(crossMidEv, '2026-12-20'),
+      day2: eventMatchesDate(crossMidEv, '2026-12-21'),
+      badDate: eventMatchesDate({ date: 'invalid-date' }, '2026-12-20'),
+      badRem: computeReminderTrigger({ date: '', reminderMinutes: 10 }),
+      pastSched
+    }, {
+      day1: true,
+      day2: true,
+      badDate: false,
+      badRem: null,
+      pastSched: false
+    });
+
+    // Daily check/uncheck berulang & dailyReset
+    S = fix({
+      ...DEF(),
+      coins: 0,
+      lastDaily: today(),
+      quests: [{
+        id: 'dq_edge', type: 'daily', title: 'Daily Edge', status: 'belum',
+        items: [{ id: 'di_1', text: 'Langkah 1', done: false, paid: false, star: true, pri: false, coins: 1 }]
+      }]
+    });
+    const dItem = S.quests[0].items[0];
+    dItem.done = true; dItem.paid = true; payDaily(dItem);
+    const coinsAfterCheck = S.coins;
+    dItem.done = false; unpayDaily(dItem);
+    const coinsAfterUncheck1 = S.coins;
+    dItem.done = true; dItem.paid = true; payDaily(dItem);
+    dItem.done = false; unpayDaily(dItem);
+    const coinsAfterUncheck2 = S.coins;
+    dItem.done = true; dItem.paid = true;
+    S.lastDaily = prevDay(today());
+    dailyReset();
+    eq('Daily check/uncheck berulang mengembalikan koin akurat (>= 0) dan dailyReset mereset item', {
+      checkedCoins: coinsAfterCheck,
+      uncheck1: coinsAfterUncheck1,
+      uncheck2: coinsAfterUncheck2,
+      resetDone: S.quests[0].items[0].done,
+      resetPaid: S.quests[0].items[0].paid
+    }, {
+      checkedCoins: 20,
+      uncheck1: 0,
+      uncheck2: 0,
+      resetDone: false,
+      resetPaid: false
+    });
+
+    // Catatan & Mood: Tanpa Label (kosong, semua berlabel, campuran), pencarian karakter spesial, & Kosong
+    const prevNF = nTagF, prevNS = nSearch;
+    S = fix({ ...DEF(), notes: [] });
+    nTagF = 'unlabeled'; nSearch = '';
+    const emptyUnlabeled = vNotesList();
+    S = fix({
+      ...DEF(),
+      notes: [
+        { id: 'n_lbl', t: Date.now(), tags: ['kecewa'], text: 'Catatan lama (spesial!)' },
+        { id: 'n_unl', t: Date.now() - 1000, tags: [], text: 'Catatan polos [uji]' }
+      ]
+    });
+    const migratedTag = S.notes.find(x => x.id === 'n_lbl')?.tags[0];
+    const mixedUnlabeled = vNotesList();
+    nTagF = 'kosong'; nSearch = '  (spesial!)  ';
+    const specialSearchHtml = vNotesList();
+    S = fix({ ...DEF(), notes: [{ id: 'n_only_lbl', t: Date.now(), tags: ['kosong'], text: 'Semua berlabel' }] });
+    nTagF = 'unlabeled'; nSearch = '';
+    const allLabeledUnlabeled = vNotesList();
+    nTagF = prevNF; nSearch = prevNS;
+    eq('Filter Tanpa Label, migrasi mood kecewa->kosong, dan pencarian karakter spesial akurat', {
+      emptyHasNoNotes: emptyUnlabeled.includes(tx('n_nores')),
+      migratedTag,
+      mixedHasUnlabeled: mixedUnlabeled.includes('Catatan polos [uji]') && !mixedUnlabeled.includes('Catatan lama'),
+      specialSearchFound: specialSearchHtml.includes('Catatan lama (spesial!)'),
+      allLabeledEmpty: allLabeledUnlabeled.includes(tx('n_nores'))
+    }, {
+      emptyHasNoNotes: true,
+      migratedTag: 'kosong',
+      mixedHasUnlabeled: true,
+      specialSearchFound: true,
+      allLabeledEmpty: true
+    });
+
+    // Audit LANG.id vs LANG.en 100% simetris dan non-kosong
+    const idKeys = Object.keys(LANG.id).sort();
+    const enKeys = Object.keys(LANG.en).sort();
+    const missingInEn = idKeys.filter(k => !Object.prototype.hasOwnProperty.call(LANG.en, k));
+    const missingInId = enKeys.filter(k => !Object.prototype.hasOwnProperty.call(LANG.id, k));
+    const emptyVals = idKeys.filter(k => !String(LANG.id[k]).trim() || !String(LANG.en[k]).trim());
+    eq('LANG.id dan LANG.en 100% simetris tanpa string kosong', {
+      missingInEn: missingInEn.length,
+      missingInId: missingInId.length,
+      emptyVals: emptyVals.length
+    }, {
+      missingInEn: 0,
+      missingInId: 0,
+      emptyVals: 0
+    });
+
+    // Resiliensi Storage: JSON rusak di localStorage tetap fallback bersih tanpa crash
+    localStorage.setItem(KEY, '{corrupt_json:::');
+    let storageCrash = false;
+    let recoveredRaw = 'unset';
+    try {
+      recoveredRaw = readLegacyRaw();
+    } catch (_) {
+      storageCrash = true;
+    } finally {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(KEY + '.rusak');
+    }
+    eq('JSON rusak di localStorage ditangani bersih oleh fallback tanpa crash', {
+      storageCrash,
+      recoveredRaw
+    }, {
+      storageCrash: false,
+      recoveredRaw: null
     });
   }
 
