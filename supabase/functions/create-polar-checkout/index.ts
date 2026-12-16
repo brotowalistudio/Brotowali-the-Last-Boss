@@ -7,11 +7,11 @@ const corsHeaders = {
 };
 
 const POLAR_DISCOUNT_IDS: Record<number, string> = {
-  1: "c3b14465-9006-4338-a3be-d7e04330ad56",
-  2: "514718db-4d83-4bc4-8f5c-7e394699d272",
-  3: "cdc271fb-fdb4-48b2-9c0e-192441e88366",
-  4: "de82f412-7d6b-42d9-9646-6694d2de2769",
-  5: "63c03834-f74f-46bf-b6c1-901497a70a5f",
+  1: "767d67de-cbf2-48a4-a294-98eaaf482fd2",
+  2: "96cbfa21-1cb0-4f69-8146-1905c3fef61c",
+  3: "44bda030-1cdc-4688-aaeb-94d761580feb",
+  4: "971b8fd9-49ac-4396-b44c-db8c40ac5fd6",
+  5: "d19f8b52-704d-44b8-af7c-31e5f220be70",
 };
 const SUCCESS_URL = "https://brotowali-the-last-boss.btlbt.workers.dev/app/index.html?checkout=success";
 
@@ -57,7 +57,11 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Unauthorized" }, 401);
     }
 
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+    const reqBody = await req.json().catch(() => ({})) as Record<string, unknown>;
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("*")
@@ -65,22 +69,17 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (profileError) {
-      console.warn("profiles lookup warning (using fallback winStreak=0):", profileError);
+      console.warn("profiles lookup warning (using request body fallback):", profileError);
     }
 
     if (profile?.is_premium === true) {
       return jsonResponse({ error: "Lifetime Premium is already active on this account" }, 409);
     }
 
-    const effectiveWs = Math.min(
-      Math.max(Math.floor(Number(profile?.best_weekly_ws) || 0), 0),
-      5,
-    );
-
-    const polarApiRoot =
-      Deno.env.get("POLAR_ENV") === "sandbox"
-        ? "https://sandbox-api.polar.sh"
-        : "https://api.polar.sh";
+    const dbWs = Number(profile?.best_weekly_ws);
+    const bodyWs = Number(reqBody?.win_streak ?? reqBody?.best_weekly_ws);
+    const rawWs = Number.isFinite(dbWs) && dbWs > 0 ? dbWs : (Number.isFinite(bodyWs) ? bodyWs : 0);
+    const effectiveWs = Math.min(Math.max(Math.floor(Number(rawWs) || 0), 0), 5);
 
     const checkoutPayload: Record<string, unknown> = {
       products: [polarProductId],
@@ -97,7 +96,7 @@ Deno.serve(async (req: Request) => {
       checkoutPayload.customer_email = user.email;
     }
 
-    const polarRes = await fetch(`${polarApiRoot}/v1/checkouts/`, {
+    const polarRes = await fetch("https://api.polar.sh/v1/checkouts/", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${polarAccessToken}`,

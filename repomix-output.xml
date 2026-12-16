@@ -109,21 +109,6 @@ var supabase=(function(e){function t(e,t)
 Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
 </file>
 
-<file path="js/inti/weekly-ws.js">
-// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
-⋮----
-const dayDate=value=>
-const dateKey=date=>
-// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
-function weekStart(value)
-// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
-function isValidWeek(dayLog,start)
-// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
-function evaluate(dayLog,account,now=new Date())
-// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
-function lifetimePrice(bestWeeklyWs)
-</file>
-
 <file path="js/tampilan/dialog.js">
 function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
 ⋮----
@@ -500,6 +485,21 @@ function vFsRitual()
 function vFsReliks()
 </file>
 
+<file path="js/inti/weekly-ws.js">
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+⋮----
+const dayDate=value=>
+const dateKey=date=>
+// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
+function weekStart(value)
+// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
+function isValidWeek(dayLog,start)
+// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
+function evaluate(dayLog,account,now=new Date())
+// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+function lifetimePrice(bestWeeklyWs)
+</file>
+
 <file path="js/ekonomi/economy.js">
 // @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
@@ -679,57 +679,6 @@ removeReminder(...args)
 completeConnect(...args)
 syncAllReminders(...args)
 pullCalendarEvents(...args)
-</file>
-
-<file path="js/inti/supabase-adapter.js">
-// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
-⋮----
-// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
-function normalizePremiumQuote(value)
-⋮----
-// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
-function createClient()
-⋮----
-// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
-function getNativeGooglePlugin()
-⋮----
-// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
-async function initializeNativeGoogle()
-⋮----
-// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
-async function connect()
-⋮----
-// Membaca profil dan snapshot state milik UID dari tabel Supabase.
-async function loadState(uid)
-⋮----
-// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
-async function getPremiumQuote(uid)
-⋮----
-// Memanggil Edge Function create-premium-checkout dengan token sesi aktif untuk memperoleh URL checkout global.
-async function startPremiumCheckout(uid)
-⋮----
-// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
-async function connectCalendar()
-⋮----
-// Menyimpan status sinkronisasi Google Calendar pada profil akun.
-async function setCalendarSyncEnabled(uid,enabled)
-⋮----
-// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-async function syncState(uid,snapshot,profile)
-⋮----
-// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
-async function disconnect()
-⋮----
-// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
-async function restoreSession(session)
-⋮----
-// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
-async function recoverSession()
-⋮----
-// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
-function startRecovery()
-⋮----
-const flushPendingSync=()=>
 </file>
 
 <file path="js/data/penyimpanan.js">
@@ -973,6 +922,57 @@ const norm=v=>
 // 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
 const remapRefId=id=>
 const mLog=(cur,inc)=>
+</file>
+
+<file path="js/inti/supabase-adapter.js">
+// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
+⋮----
+// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+function normalizePremiumQuote(value)
+⋮----
+// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
+function createClient()
+⋮----
+// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
+function getNativeGooglePlugin()
+⋮----
+// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
+async function initializeNativeGoogle()
+⋮----
+// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
+async function connect()
+⋮----
+// Membaca profil dan snapshot state milik UID dari tabel Supabase.
+async function loadState(uid)
+⋮----
+// Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+async function getPremiumQuote(uid)
+⋮----
+// Memanggil Edge Function create-polar-checkout dengan token sesi aktif untuk memperoleh URL checkout Polar.
+async function startPremiumCheckout(uid)
+⋮----
+// Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
+async function connectCalendar()
+⋮----
+// Menyimpan status sinkronisasi Google Calendar pada profil akun.
+async function setCalendarSyncEnabled(uid,enabled)
+⋮----
+// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
+async function syncState(uid,snapshot,profile)
+⋮----
+// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
+async function disconnect()
+⋮----
+// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
+async function restoreSession(session)
+⋮----
+// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
+async function recoverSession()
+⋮----
+// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
+function startRecovery()
+⋮----
+const flushPendingSync=()=>
 </file>
 
 <file path="js/tampilan/tampil-setelan.js">
@@ -1287,6 +1287,37 @@ const kg=v=>
 const shp=a=>
 </file>
 
+<file path="js/logika/aksi.js">
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+function readBackupFile(file)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
+async function shareBackupWithWeb(json,filename,nativeError)
+// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
+function showAccountConflict(result)
+// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
+function containerDeleteChoicesMarkup(q)
+⋮----
+case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+⋮----
+const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
+⋮----
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
+⋮----
+showD();$('#enf').onsubmit=ev=>
+⋮----
+i.onchange=async()=>
+⋮----
+// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+function syncThemeColor(el,finalize)
+⋮----
+/* ===== 14. JALANKAN ===== */
+⋮----
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
+</file>
+
 <file path="js/bahasa/lang.js">
 // @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
@@ -1538,37 +1569,6 @@ function gmSave()
 const bad=v=>
 ⋮----
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
-</file>
-
-<file path="js/logika/aksi.js">
-// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
-function readBackupFile(file)
-⋮----
-reader.onload=()=>
-reader.onerror=()=>
-⋮----
-async function shareBackupWithWeb(json,filename,nativeError)
-// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
-function showAccountConflict(result)
-// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
-function containerDeleteChoicesMarkup(q)
-⋮----
-case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-⋮----
-const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
-⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
-⋮----
-showD();$('#enf').onsubmit=ev=>
-⋮----
-i.onchange=async()=>
-⋮----
-// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
-function syncThemeColor(el,finalize)
-⋮----
-/* ===== 14. JALANKAN ===== */
-⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>
 
 </files>

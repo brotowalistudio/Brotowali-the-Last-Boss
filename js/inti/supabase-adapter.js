@@ -143,7 +143,11 @@
           Authorization:`Bearer ${accessToken}`,
           apikey:SUPABASE_ANON_KEY
         },
-        body:JSON.stringify({uid})
+        body:JSON.stringify({
+          uid,
+          best_weekly_ws:Number(S.account?.bestWeeklyWs)||0,
+          win_streak:Number(S.account?.bestWeeklyWs)||0
+        })
       });
       if(!resp.ok){
         const errBody=await resp.text().catch(()=>'');
