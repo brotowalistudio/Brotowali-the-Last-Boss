@@ -3056,17 +3056,19 @@
       recoveredRaw: null
     });
 
-    // 14. Gerbang LABOS/Relic, Contoh Lengkap, & seenTips
-    const manyTips = Array.from({ length: 60 }, (_, i) => `tip_${i}`).concat(['tip_0', '  tip_1  ', '', 123]);
-    const fixedTipsState = fix({ ...DEF(), prefs: { seenTips: manyTips } });
-    eq('fix() menormalisasi prefs.seenTips menjadi array string unik maks 50 item', {
-      len: fixedTipsState.prefs.seenTips.length,
-      first: fixedTipsState.prefs.seenTips[0],
-      second: fixedTipsState.prefs.seenTips[1]
+    // 14. Gerbang LABOS/Relic, Contoh Lengkap, & pelacakan tutorial
+    const manyTips = Array.from({ length: 60 }, (_, i) => i % 2 ? 'coin' : 'labos').concat(['coin', '  labos  ', 'invalid-key', '', 123]);
+    const fixedTipsState = fix({ ...DEF(), prefs: { tutSeen: manyTips } });
+    eq('fix() menormalisasi prefs.tutSeen sebagai kunci tutorial unik yang valid', {
+      len: fixedTipsState.prefs.tutSeen.length,
+      coin: fixedTipsState.prefs.tutSeen.includes('coin'),
+      labos: fixedTipsState.prefs.tutSeen.includes('labos'),
+      invalid: fixedTipsState.prefs.tutSeen.includes('invalid-key')
     }, {
-      len: 50,
-      first: 'tip_0',
-      second: 'tip_1'
+      len: 2,
+      coin: true,
+      labos: true,
+      invalid: false
     });
 
     const prevFsEx = fs;
@@ -3091,9 +3093,9 @@
       relikNoJaga: true
     });
 
-    eq('Kunci gerbang Sudah/Belum dan 10 kunci tutorial tersedia di LANG.id dan LANG.en', {
+    eq('Kunci gerbang Sudah/Belum dan kunci tutorial Tahap 1 tersedia di LANG.id dan LANG.en', {
       gateOk: Boolean(tx('gate_yes') && tx('gate_no') && tx('lb_gate_skip') && tx('rl_gate_skip') && tx('tt_hint')),
-      tutOk: ['home','quest','shop','perjalanan','profil','labos','relik','coin','gear','gm'].every(id => LANG.id['tut_' + id + '_t'] && LANG.en['tut_' + id + '_d'])
+      tutOk: ['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'].every(id => LANG.id['tut_' + id + '_t'] && LANG.id['tut_' + id + '_b'] && LANG.en['tut_' + id + '_t'] && LANG.en['tut_' + id + '_b'])
     }, {
       gateOk: true,
       tutOk: true

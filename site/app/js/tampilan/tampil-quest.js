@@ -22,7 +22,7 @@ function fsRead(){
   if(fs.k==='pfrows'){document.querySelectorAll('#app [data-pr]').forEach(el=>{const n=+el.dataset.n,f=el.dataset.pr;if(fs.rows[n]===undefined)return;if(f==='_')fs.rows[n]=el.value;else fs.rows[n][f]=el.value});return}
   const f=$('#fsf');if(!f)return;
   if(fs.k==='labos'){if($('#lbt'))lbd=lbRead();return}
-  if(fs.k==='relik'){const v=new FormData(f);fs.nama=String(v.get('nama')??fs.nama);fs.alasan=String(v.get('alasan')??fs.alasan);fs.yangDijaga=String(v.get('yangDijaga')??fs.yangDijaga);return}
+  if(fs.k==='relik'){const v=new FormData(f);fs.nama=String(v.get('nama')??fs.nama);fs.alasan=String(v.get('alasan')??fs.alasan);return}
   if(fs.k==='prof'){const v=new FormData(f);fs.name=String(v.get('n')??fs.name);fs.bio=String(v.get('b')??fs.bio);return}
   if(fs.k==='pedit'){const v=new FormData(f);fs.title=String(v.get('ti')??fs.title);if(fs.g==='skills'){fs.level=String(v.get('lv')??fs.level);fs.desc=String(v.get('ds')??fs.desc)}else{const tn=$('#tn');if(tn)fs.traitDraft=tn.value}return}
   if(fs.k==='event'){const v=new FormData(f),d=fs.d;
@@ -197,13 +197,13 @@ function fsSubmit(e){
     if(!nama){toast(tx('rl_need'));$('#rl_n')?.focus();return}
     if(!Array.isArray(S.relik))S.relik=[];
     const next=commitPhotoList(fs.photoBase,cleanPhotoIds(fs.photoIds,1));
-    const alasan=(fs.alasan||'').trim().slice(0,600), yangDijaga=(fs.yangDijaga||'').trim().slice(0,600);
+    const alasan=(fs.alasan||'').trim().slice(0,600);
     if(fs.id){
       const r=S.relik.find(x=>x.id===fs.id);
-      if(r){r.nama=nama.slice(0,120);r.alasan=alasan;r.yangDijaga=yangDijaga;r.foto=next}
+      if(r){r.nama=nama.slice(0,120);r.alasan=alasan;r.foto=next}
     }else{
       if(S.relik.length>=defaultRules().maxRelik){toast(tx('rl_max'));return}
-      S.relik.push({id:uid(),nama:nama.slice(0,120),alasan,yangDijaga,foto:next,createdAt:Date.now()});
+      S.relik.push({id:uid(),nama:nama.slice(0,120),alasan,foto:next,createdAt:Date.now()});
     }
     save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){

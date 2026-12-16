@@ -72,7 +72,7 @@ function vSettings(){
         <label>${tx('pf_petv')}</label><small>${tx('pf_petvd')}</small>
         <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
       </div>
-      <div style="margin-top:14px"><button type="button" class="b s" data-a="tut-reset">${tx('pf_tut_reset')}</button></div></div>`;
+      <div style="margin-top:16px"><b style="display:block">${tx('tut_reset_lbl')}</b><p class="note">${tx('tut_reset_desc')}</p><button type="button" class="b s" data-a="tut-reset">${tx('tut_reset_btn')}</button></div></div>`;
   }
   if(setTab==='akun')return sub+vAccountSettings();
   if(setTab==='kontak')return sub+vContactSettings();

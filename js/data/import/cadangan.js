@@ -120,6 +120,7 @@ async function importCandidate(candidate,merge){
     if(typeof TUTORIAL_TIPS!=='undefined'&&((next.quests||[]).length||(next.notes||[]).length||Number(next.coins)||(next.chapters||[]).length||(next.relik||[]).length)){
       if(!next.prefs||typeof next.prefs!=='object')next.prefs={};
       next.prefs.seenTips=[...TUTORIAL_TIPS];
+      next.prefs.tutSeen=[...TUTORIAL_TIPS];
     }
     const state=JSON.parse(JSON.stringify(next)),todayEntry=state.economy.dailyBalanceHistory.find(h=>h.date===today());
     if(todayEntry)todayEntry.closingBalance=state.coins;

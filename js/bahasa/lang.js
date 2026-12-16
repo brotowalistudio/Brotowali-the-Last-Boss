@@ -250,9 +250,9 @@ pf_pm_static::Diam (Statis)::Still (Static)
 pf_petmd::Atur tingkat animasi gerak pet.::Choose your pet's motion level.
 pf_petv::Warna Pet::Pet Color
 pf_petvd::Pilih tampilan warna bulu pet pendamping.::Choose the companion pet's fur color variant.
-pf_tut_reset::Ulangi panduan ikon::Replay icon guides
-pf_tut_reset_done::Panduan ikon diatur ulang dan akan muncul lagi saat ikon diketuk.::Icon guides reset and will appear again when icons are tapped.
-tut_ok::Mengerti::Got it
+pf_tut_reset::Ulangi panduan ikon::Replay icon guide
+pf_tut_reset_done::Panduan ikon diatur ulang.::Icon guide reset.
+tut_ok::Oke, paham::Got it
 tut_home_t::Cara Kerja BTLB::How BTLB Works
 tut_home_d::Selesaikan Monster untuk mengumpulkan koin, lalu tukarkan koinmu dengan waktu istirahat atau hadiah di Shop. Ketuk ikon mana saja kapan pun kamu ingin tahu fungsinya.::Complete Monsters to earn coins, then trade your coins for break time or rewards in the Shop. Tap any icon anytime to learn what it does.
 tut_quest_t::Daftar Quest::Quest List
@@ -278,6 +278,30 @@ pf_pv_dark::Gelap::Dark
 pf_petaccd::Tampilkan syal saat memiliki tujuan LABOS aktif dan pin kecil saat streak harian berjalan.::Show a scarf when an active LABOS goal is set and a small pin during an active daily streak.
 pf_accon::Penanda aktif::Accessories on
 pf_accoff::Penanda nonaktif::Accessories off
+tut_reset_lbl::Panduan Ikon::Icon Guide
+tut_reset_desc::Tampilkan ulang penjelasan singkat saat mengetuk ikon untuk pertama kali.::Show short tips again when tapping icons for the first time.
+tut_reset_btn::Ulangi panduan ikon::Replay icon guide
+tut_reset_done::Panduan ikon diatur ulang.::Icon guide reset.
+tut_home_t::Yuk kenalan sama cara main BTLB!::Let's get to know how BTLB works!
+tut_home_b::Selesaikan Monster buat ngumpulin koin, terus tukerin koinmu sama waktu istirahat atau hadiah di Shop. Penasaran sama ikon lain? Ketuk aja kapan pun mau, nanti langsung dijelasin.::Complete Monsters to earn coins, then trade them for rest time or rewards in the Shop. Curious about other icons? Tap any of them anytime to see what they do.
+tut_quest_t::Semua Misimu Ada di Sini::All Your Missions Live Here
+tut_quest_b::Di sini tempat kamu nyusun semua aktivitas—mulai dari rutinitas harian (Daily Quest) sampai target besar (Bos, Mini Bos, Elite, dan Monster). Quest utama juga bisa kamu tautin ke LABOS atau Relic.::Organize all your tasks here—from daily routines (Daily Quest) to big goals (Boss, Mini Boss, Elite, and Monster). Top-level quests can also be linked to LABOS or Relic.
+tut_shop_t::Waktunya Tukar Hadiah::Time to Claim Rewards
+tut_shop_b::Koin dari hasil kerjamu bisa dituker jadi waktu santai atau hiburan di sini. Kalau koin kelamaan numpuk dan nggak dipakai, harga di Shop bakal naik sementara biar ritmemu tetap seimbang.::Trade your hard-earned coins for rest or leisure here. If coins pile up unused for too long, Shop prices adjust temporarily to keep your pace balanced.
+tut_perjalanan_t::Jejak Langkahmu::Your Journey Log
+tut_perjalanan_b::Semua progres harian, keluar-masuk koin, catatan bebas, sampai rangkuman Cerita Bulanku yang siap disalin ke AI tercatat otomatis di sini.::All your daily progress, coin history, free notes, and My Month Story summaries ready to copy into AI are logged automatically here.
+tut_profil_t::Kartu Karaktermu::Your Character Card
+tut_profil_b::Isi identitas, keahlian, karakteristik, dan hal yang lagi kamu pelajari biar peta perkembangan dirimu makin kelihatan.::Fill in your identity, skills, traits, and what you're currently learning so your growth map takes shape.
+tut_labos_t::LABOS: Arah Besar Hidupmu::LABOS: Your Long-Term Direction
+tut_labos_b::Tempat nyimpen satu tujuan jangka panjang yang pengin kamu perjuangin. Nantinya kamu bisa tautin Quest ke sini biar tiap langkah kecilmu punya arah yang jelas.::Keep one big long-term goal you want to fight for here. Later you can link Quests to it so every small step has a clear direction.
+tut_relik_t::Relic: Hal yang Kamu Jaga::Relic: What You Protect
+tut_relik_b::Simpan sampai 3 hal berharga dalam hidup yang nggak boleh kelewat pas kamu lagi sibuk ngejar target. Quest juga bisa kamu tautin ke sini.::Keep up to 3 precious things in life that shouldn't be neglected while chasing targets. You can link Quests here too.
+tut_coin_t::Tabungan Koinmu::Your Coin Stash
+tut_coin_b::Koin ini didapat tiap kamu kelar sesi fokus Monster atau nyentang Daily Quest. Kumpulin buat beli waktu istirahat di Shop!::You earn coins every time you finish a Monster focus session or check off a Daily Quest. Save them up to buy rest time in the Shop!
+tut_pengaturan_t::Atur Sesukamu::Make It Yours
+tut_pengaturan_b::Di sini kamu bisa ganti bahasa, atur pet pendamping, pilih warna tema, cadangin data, sambungin akun cloud, dan atur nilai tukar koin di Aturan GM.::Change language, customize your companion pet, pick theme colors, back up data, connect cloud sync, and set your coin rate in GM Rules.
+tut_gm_t::Kamu Game Master-nya::You Are the Game Master
+tut_gm_b::Kamu sendiri yang nentuin berapa koin buat 1 menit istirahat dan apa aja hadiah di Shop. Begitu disimpan, aturannya dikunci 14 hari biar kamu tetap konsisten.::You decide how many coins equal 1 minute of rest and what rewards appear in the Shop. Once saved, rules lock for 14 days to keep you consistent.
 gm_t::Kamu adalah Game Master::You are the Game Master
 gm_lk::Aturan terkunci. Perubahan berikutnya boleh mulai {0}.::Rules are locked. Next changes are allowed from {0}.
 gm_ul::Reward dan isi Shop bisa diubah sekarang. Setelah disimpan, aturan terkunci {0} hari.::Rewards and Shop items can be changed now. Once saved, the rules lock for {0} days.
@@ -419,8 +443,8 @@ rt_q_labos::Apa ada sesuatu yang ingin kamu perjuangkan?::Is there something you
 rt_q_relik::Apa ada sesuatu yang ingin kamu jaga?::Is there something you want to protect?
 gate_yes::Sudah::Yes, I have
 gate_no::Belum::Not yet
-lb_gate_skip::Tidak apa-apa. Jalani dulu quest harianmu, isi LABOS kapan pun kamu sudah menemukannya.::That's okay. Work on your daily quests first, and set your LABOS whenever you find it.
-rl_gate_skip::Tidak apa-apa. Kamu bisa mengisi Relic kapan saja saat sudah menemukan hal yang ingin dijaga.::That's okay. You can add a Relic anytime once you find something you want to protect.
+lb_gate_skip::Nggak apa-apa, pelan-pelan aja. Jalani dulu quest harianmu, isi LABOS kapan pun kamu udah nemu.::No worries, take your time. Focus on your daily quests first and set your LABOS whenever you find it.
+rl_gate_skip::Nggak apa-apa. Kamu bisa isi Relic kapan aja pas udah nemu hal yang pengin dijaga.::No worries. You can fill in your Relic anytime once you find what you want to protect.
 rt_set_labos::Tetapkan LABOS::Set LABOS
 rt_relik_t::Relic::Relic
 rt_relik_slot::Slot Relic {0} (kosong)::Relic Slot {0} (empty)
@@ -453,8 +477,8 @@ rl_ex2_t::Keluarga::Family
 rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara terlalu sibuk ngejar target, aku malah nggak pernah ada waktu buat ngobrol atau nemenin mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
 rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
-tt_lbl::Terhubung ke (opsional — tidak memengaruhi koin)::Link to (optional — does not affect coins)
-tt_hint::Pilih LABOS jika quest ini langkah menuju tujuan besarmu, atau pilih Relic jika quest ini dilakukan untuk menjaganya.::Choose LABOS if this quest is a step toward your main goal, or choose Relic if it is meant to protect it.
+tt_lbl::Terhubung ke (opsional — tidak memengaruhi koin)::Linked to (optional — does not affect coins)
+tt_hint::Pilih LABOS kalau quest ini langkah menuju tujuan besarmu, atau pilih Relic kalau quest ini dilakukan buat menjaganya.::Choose LABOS if this quest is a step toward your big goal, or Relic if it helps protect what matters to you.
 tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
 tt_labos::LABOS::LABOS
 tt_relik::Relic::Relic

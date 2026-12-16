@@ -105,23 +105,6 @@ var supabase=(function(e){function t(e,t)
 Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
 </file>
 
-<file path="js/tampilan/dialog.js">
-function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
-⋮----
-function closeC(run)
-⋮----
-const hp=s=>
-function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
-function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-⋮----
-// Menampilkan satu kartu panduan kontekstual jika tipId belum pernah dilihat dan tidak ada dialog lain terbuka.
-function triggerTip(tipId)
-⋮----
-const markSeen=()=>
-⋮----
-c.oncancel=()=>
-</file>
-
 <file path="js/data/migrasi.js">
 // @tugas: Migrasi state antarversi skema dan validasi invarian migrasi
 function cekInvarianState(v1State,v2State){ // pemeriksaan ketat setelah migrasi v1 -> v2; lempar Error jika ada selisih sekecil apa pun
@@ -395,6 +378,24 @@ const motionChanged = () =>
 ⋮----
 markProud()
 markFocus()
+</file>
+
+<file path="js/tampilan/dialog.js">
+function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
+⋮----
+function closeC(run)
+⋮----
+const hp=s=>
+function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
+function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
+⋮----
+// Menampilkan kartu tutorial sekali saja, menandai tutSeen, lalu menjalankan tindakan lanjutan setelah ditutup.
+function maybeShowTutorial(key,onAfterClose)
+⋮----
+const finish=()=>
+⋮----
+// Panggilan lama dipertahankan sebagai alias agar kode lama tetap kompatibel.
+function triggerTip(tipId)
 </file>
 
 <file path="js/inti/weekly-ws.js">
@@ -872,6 +873,32 @@ setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:
 const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
+<file path="js/tampilan/tampil-shop.js">
+// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
+// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
+function vShop()
+⋮----
+/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
+const mRange=(y,m)=>
+const mName=m=>
+⋮----
+function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
+⋮----
+const rBox=q=>
+// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
+function noteBadges(x)
+// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
+function noteFilterBar()
+// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
+function story()
+⋮----
+const moodLbl=n=>
+⋮----
+function vJourney()
+⋮----
+/* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
+</file>
+
 <file path="js/data/import/cadangan.js">
 // @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
 // Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
@@ -921,32 +948,6 @@ const norm=v=>
 // 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
 const remapRefId=id=>
 const mLog=(cur,inc)=>
-</file>
-
-<file path="js/tampilan/tampil-shop.js">
-// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
-function vShop()
-⋮----
-/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, Catatan) ===== */
-const mRange=(y,m)=>
-const mName=m=>
-⋮----
-function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
-⋮----
-const rBox=q=>
-// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
-function noteBadges(x)
-// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
-function noteFilterBar()
-// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
-function story()
-⋮----
-const moodLbl=n=>
-⋮----
-function vJourney()
-⋮----
-/* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
 </file>
 
 <file path="js/inti/supabase-adapter.js">
@@ -1100,7 +1101,7 @@ function syncPomoSession()
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coin-info" aria-label="Jumlah koin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Jumlah koin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
 </div></header>
 <div class="wrap"><div id="storage-alert" hidden></div></div>
 <main class="wrap" id="app"></main>
@@ -1587,6 +1588,10 @@ async function shareBackupWithWeb(json,filename,nativeError)
 function showAccountConflict(result)
 // Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
 function containerDeleteChoicesMarkup(q)
+// Membuka gerbang LABOS atau form LABOS aktif setelah kartu tutorial ditutup.
+function openLabosGateOrForm()
+// Membuka gerbang Relic atau layar tiga slot setelah kartu tutorial ditutup.
+function openRelikGateOrList()
 ⋮----
 case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
 ⋮----

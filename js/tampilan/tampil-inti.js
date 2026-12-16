@@ -72,9 +72,9 @@ function render(opts){
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
   if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession();
-  if(tab==='home'&&!fs&&!navQ&&typeof triggerTip==='function'){
-    const hasOld=(S.quests||[]).length||(S.notes||[]).length||Number(S.coins)||(S.chapters||[]).length||(S.relik||[]).length;
-    if(!hasOld)triggerTip('home');
+  if(tab==='home'&&!fs&&!navQ&&typeof maybeShowTutorial==='function'){
+    const dlgOpen=$('#dlg')?.open||$('#cdlg')?.open||$('#phlb')?.open;
+    if(!dlgOpen)maybeShowTutorial('home');
   }}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris

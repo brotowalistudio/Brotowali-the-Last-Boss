@@ -16,18 +16,23 @@ window.addEventListener('popstate',()=>{
   if(dlgD>0){dlgD=0;const d=$('#dlg');if(d.open)d.close();return}
   if(fs&&fsDepth>0){fsDepth--;fsPop()}});
 
-const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','labos','relik','coin','gear','gm'];
-// Menampilkan satu kartu panduan kontekstual jika tipId belum pernah dilihat dan tidak ada dialog lain terbuka.
-function triggerTip(tipId){
-  if(!tipId||typeof S==='undefined'||!S?.prefs)return false;
-  if(!Array.isArray(S.prefs.seenTips))S.prefs.seenTips=[];
-  if(S.prefs.seenTips.includes(tipId))return false;
+const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'];
+// Menampilkan kartu tutorial sekali saja, menandai tutSeen, lalu menjalankan tindakan lanjutan setelah ditutup.
+function maybeShowTutorial(key,onAfterClose){
+  if(!key||typeof S==='undefined'||!S?.prefs)return false;
+  if(!Array.isArray(S.prefs.tutSeen))S.prefs.tutSeen=[];
+  if(S.prefs.tutSeen.includes(key))return false;
   const c=$('#cdlg'), d=$('#dlg');
-  if(!c||c.open||d?.open)return false;
-  const markSeen=()=>{if(!S.prefs.seenTips.includes(tipId))S.prefs.seenTips.push(tipId);if(typeof save==='function')save()};
-  cbFn=markSeen;
-  c.innerHTML=`<h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+tipId+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+tipId+'_d'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div>`;
-  c.oncancel=()=>{markSeen()};
+  if(!c||c.open||d?.open||typeof fs!=='undefined'&&fs)return false;
+  S.prefs.tutSeen=[...new Set([...S.prefs.tutSeen,key])];
+  if(typeof saveSoon==='function')saveSoon();else if(typeof save==='function')save();
+  let closed=false;
+  const finish=()=>{if(closed)return;closed=true;if(typeof onAfterClose==='function')onAfterClose()};
+  cbFn=finish;
+  c.innerHTML=`<h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+key+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+key+'_b'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div>`;
+  c.oncancel=finish;
   showC();
   return true;
 }
+// Panggilan lama dipertahankan sebagai alias agar kode lama tetap kompatibel.
+function triggerTip(tipId){return maybeShowTutorial(tipId==='gear'?'pengaturan':tipId)}
