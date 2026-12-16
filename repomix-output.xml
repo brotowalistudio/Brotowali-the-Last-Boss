@@ -380,24 +380,6 @@ markProud()
 markFocus()
 </file>
 
-<file path="js/tampilan/dialog.js">
-function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
-⋮----
-function closeC(run)
-⋮----
-const hp=s=>
-function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
-function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
-⋮----
-// Menampilkan kartu tutorial sekali saja, menandai tutSeen, lalu menjalankan tindakan lanjutan setelah ditutup.
-function maybeShowTutorial(key,onAfterClose)
-⋮----
-const finish=()=>
-⋮----
-// Panggilan lama dipertahankan sebagai alias agar kode lama tetap kompatibel.
-function triggerTip(tipId)
-</file>
-
 <file path="js/inti/weekly-ws.js">
 // @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
 ⋮----
@@ -411,6 +393,26 @@ function isValidWeek(dayLog,start)
 function evaluate(dayLog,account,now=new Date())
 // Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
 function lifetimePrice(bestWeeklyWs)
+</file>
+
+<file path="js/tampilan/dialog.js">
+function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
+⋮----
+function closeC(run)
+⋮----
+const hp=s=>
+function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
+function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
+⋮----
+// Menampilkan kartu tutorial sekali saja, mencatat kuncinya, dan menjalankan tindakan lanjutan setelah ditutup.
+function maybeShowTutorial(key,onAfterClose,opts={})
+⋮----
+const finish=()=>
+⋮----
+c.oncancel=()=>
+⋮----
+// Panggilan lama dipertahankan sebagai alias agar kode lama tetap kompatibel.
+function triggerTip(tipId)
 </file>
 
 <file path="js/tampilan/tampil-profil.js">
@@ -1161,6 +1163,8 @@ function fsPop()
 ⋮----
 const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
 function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Memilih tutorial konteks untuk tipe Quest yang sedang dibuka atau dipilih di form.
+function maybeShowQuestTutorial(type)
 // Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
 function fsRead()
 function vFsLabos()
@@ -1225,6 +1229,7 @@ const row=(it,k)=>
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
 const today=()=>
+⋮----
 // Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
 function defaultRules()
 const DEF=()=>
@@ -1607,6 +1612,9 @@ i.onchange=async()=>
 function syncThemeColor(el,finalize)
 ⋮----
 /* ===== 14. JALANKAN ===== */
+⋮----
+// Menampilkan tutorial pada kontrol bertanda data-tut melalui fokus, sentuhan, atau perubahan pilihan.
+function maybeShowElementTutorial(e)
 ⋮----
 if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>

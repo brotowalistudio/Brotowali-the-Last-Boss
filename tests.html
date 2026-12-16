@@ -3057,18 +3057,28 @@
     });
 
     // 14. Gerbang LABOS/Relic, Contoh Lengkap, & pelacakan tutorial
-    const manyTips = Array.from({ length: 60 }, (_, i) => i % 2 ? 'coin' : 'labos').concat(['coin', '  labos  ', 'invalid-key', '', 123]);
+    const manyTips = Array.from({ length: 60 }, (_, i) => i % 2 ? 'monster' : 'labos').concat(['monster', '  labos  ', 'invalid-key', '', 123]);
     const fixedTipsState = fix({ ...DEF(), prefs: { tutSeen: manyTips } });
     eq('fix() menormalisasi prefs.tutSeen sebagai kunci tutorial unik yang valid', {
       len: fixedTipsState.prefs.tutSeen.length,
-      coin: fixedTipsState.prefs.tutSeen.includes('coin'),
+      monster: fixedTipsState.prefs.tutSeen.includes('monster'),
       labos: fixedTipsState.prefs.tutSeen.includes('labos'),
       invalid: fixedTipsState.prefs.tutSeen.includes('invalid-key')
     }, {
       len: 2,
-      coin: true,
+      monster: true,
       labos: true,
       invalid: false
+    });
+    const fixedAllTutorials = fix({ ...DEF(), prefs: { tutSeen: [...TUTORIAL_KEYS] } });
+    eq('Seluruh 16 kunci Tutorial Tahap 1 dan 2 diterima oleh fix()', {
+      expectedKeys: TUTORIAL_KEYS.length,
+      retainedKeys: fixedAllTutorials.prefs.tutSeen.length,
+      missingKeys: TUTORIAL_KEYS.filter(key => !fixedAllTutorials.prefs.tutSeen.includes(key))
+    }, {
+      expectedKeys: 16,
+      retainedKeys: 16,
+      missingKeys: []
     });
 
     const prevFsEx = fs;
@@ -3093,12 +3103,45 @@
       relikNoJaga: true
     });
 
-    eq('Kunci gerbang Sudah/Belum dan kunci tutorial Tahap 1 tersedia di LANG.id dan LANG.en', {
+    eq('Seluruh kunci tutorial Tahap 1 dan Tahap 2 tersedia di LANG.id dan LANG.en', {
       gateOk: Boolean(tx('gate_yes') && tx('gate_no') && tx('lb_gate_skip') && tx('rl_gate_skip') && tx('tt_hint')),
-      tutOk: ['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'].every(id => LANG.id['tut_' + id + '_t'] && LANG.id['tut_' + id + '_b'] && LANG.en['tut_' + id + '_t'] && LANG.en['tut_' + id + '_b'])
+      tutOk: TUTORIAL_KEYS.every(id => LANG.id['tut_' + id + '_t'] && LANG.id['tut_' + id + '_b'] && LANG.en['tut_' + id + '_t'] && LANG.en['tut_' + id + '_b'])
     }, {
       gateOk: true,
       tutOk: true
+    });
+
+    const tutorialFrame = document.createElement('iframe');
+    const tutorialFrameLoaded = new Promise(resolve => tutorialFrame.addEventListener('load', resolve, { once: true }));
+    const tutorialDialogUrl = new URL('js/tampilan/dialog.js', location.href).href;
+    tutorialFrame.srcdoc = `<!doctype html><dialog id="dlg"></dialog><dialog id="cdlg"></dialog><dialog id="busyDlg"></dialog><dialog id="phlb"></dialog>
+      <script>
+        const PAGE=25;let fs={k:'quest'},S={prefs:{tutSeen:[]}};
+        function $(selector){return document.querySelector(selector)}
+        function esc(value){return String(value)}
+        function tx(key){return key}
+        function saveSoon(){}
+        function abandonNoteEdit(){}
+      <\/script><script src="${tutorialDialogUrl}"><\/script>`;
+    document.body.appendChild(tutorialFrame);
+    await tutorialFrameLoaded;
+    const tutorialWin = tutorialFrame.contentWindow;
+    const deniedWhileFullscreen = tutorialWin.maybeShowTutorial('monster');
+    const allowedWhileFullscreen = tutorialWin.maybeShowTutorial('monster', null, { allowFs: true });
+    const tutorialDialogOpened = tutorialWin.document.getElementById('cdlg').open;
+    const tutorialKeyTracked = tutorialWin.eval("S.prefs.tutSeen.includes('monster')");
+    if (tutorialDialogOpened) tutorialWin.closeC(0);
+    tutorialFrame.remove();
+    eq('maybeShowTutorial hanya mengizinkan dialog di atas fullscreen dengan allowFs=true', {
+      deniedWhileFullscreen,
+      allowedWhileFullscreen,
+      tutorialDialogOpened,
+      tutorialKeyTracked
+    }, {
+      deniedWhileFullscreen: false,
+      allowedWhileFullscreen: true,
+      tutorialDialogOpened: true,
+      tutorialKeyTracked: true
     });
   }
 

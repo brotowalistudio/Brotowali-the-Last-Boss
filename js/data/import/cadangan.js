@@ -117,10 +117,10 @@ async function importCandidate(candidate,merge){
       try{applyMerge(candidate.state);next=S}finally{S=previous}
     }else next=candidate.state;
     next.localUpdatedAt=Date.now();
-    if(typeof TUTORIAL_TIPS!=='undefined'&&((next.quests||[]).length||(next.notes||[]).length||Number(next.coins)||(next.chapters||[]).length||(next.relik||[]).length)){
+    if(typeof TUTORIAL_KEYS!=='undefined'&&hasData(next)){
       if(!next.prefs||typeof next.prefs!=='object')next.prefs={};
       next.prefs.seenTips=[...TUTORIAL_TIPS];
-      next.prefs.tutSeen=[...TUTORIAL_TIPS];
+      next.prefs.tutSeen=[...TUTORIAL_KEYS];
     }
     const state=JSON.parse(JSON.stringify(next)),todayEntry=state.economy.dailyBalanceHistory.find(h=>h.date===today());
     if(todayEntry)todayEntry.closingBalance=state.coins;

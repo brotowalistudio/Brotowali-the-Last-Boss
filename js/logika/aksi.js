@@ -234,6 +234,7 @@ document.addEventListener('click',e=>{
       const pLama=fs.d.parent?Q(fs.d.parent):null;
       if(!pLama||!bolehBerisi(pLama.type,d.k)||(qEdit&&(pLama.id===qEdit.id||membuatSiklus(qEdit,pLama))))fs.d.parent='';
       render();
+      if(typeof maybeShowQuestTutorial==='function')maybeShowQuestTutorial(fs.d.type);
       break;
     }
     case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;render()}break;
@@ -288,7 +289,7 @@ document.addEventListener('click',e=>{
         syncTodayLog();commit();
       }
       break;
-    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;it.coins=it.star?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin;save();render()}}break;
+    case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){if(typeof maybeShowTutorial==='function')maybeShowTutorial('daily',null,{allowFs:true});const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;it.coins=it.star?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin;save();render()}}break;
     case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
     case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
@@ -309,7 +310,7 @@ document.addEventListener('click',e=>{
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
-    case 'jt':jTab=d.k;cbDay=0;render();break;
+    case 'jt':jTab=d.k;cbDay=0;render();if(typeof maybeShowTutorial==='function'){if(d.k==='catatan')maybeShowTutorial('notes',null,{allowFs:true});else if(d.k==='cerita')maybeShowTutorial('story')}break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
@@ -588,6 +589,14 @@ document.addEventListener('submit',e=>{
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&typeof syncPomoSession==='function')syncPomoSession();
 });
+// Menampilkan tutorial pada kontrol bertanda data-tut melalui fokus, sentuhan, atau perubahan pilihan.
+function maybeShowElementTutorial(e){
+  const el=e.target instanceof Element?e.target.closest('[data-tut]'):null;
+  if(el&&typeof maybeShowTutorial==='function')maybeShowTutorial(el.dataset.tut,null,{allowFs:true});
+}
+document.addEventListener('focusin',maybeShowElementTutorial);
+document.addEventListener('pointerdown',maybeShowElementTutorial);
+document.addEventListener('change',maybeShowElementTutorial);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&fokusMonsterId)return;
   if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)

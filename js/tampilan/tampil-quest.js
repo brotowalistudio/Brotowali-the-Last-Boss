@@ -14,6 +14,11 @@ function fsPop(){
   if(fsStack.length>0){const prev=fsStack.pop(),sy=prev.sy||0;releaseDraftPhotos(closing);fs=prev;render();scrollTo(0,sy);return}
   const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
 function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Memilih tutorial konteks untuk tipe Quest yang sedang dibuka atau dipilih di form.
+function maybeShowQuestTutorial(type){
+  const key=type==='monster'?'monster':type==='daily'?'daily':['bos','mini','elite'].includes(type)?'hierarchy':'';
+  if(key&&typeof maybeShowTutorial==='function')maybeShowTutorial(key,null,{allowFs:true});
+}
 // Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
 function fsRead(){
   if(!fs)return;
@@ -82,7 +87,8 @@ function openQ(q,pre,occDate){
     reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',
     recFreq:rec.freq||'none',recDays:Array.isArray(rec.daysOfWeek)?[...rec.daysOfWeek]:[],
     recDom:rec.dayOfMonth!=null?String(rec.dayOfMonth):'',recUntil:rec.until||'',seriesId:rec.seriesId||''
-  }})}
+  }});
+  maybeShowQuestTutorial(b.type)}
 // Membuka form layar penuh untuk membuat atau mengubah Event Kalender
 function openEv(ev,preDate,occDate){
   const isNew=!ev;
@@ -145,7 +151,7 @@ function vFsQuest(){
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
   ${isNew?'':`<label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}`}
-  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select><small class="note">${tx('tt_hint')}</small>`:''}
+  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan" data-tut="link">${tautanOpts.join('')}</select><small class="note">${tx('tt_hint')}</small>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   ${T==='daily'?'':vFsQuestSchedule(T,d)}
   <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
@@ -414,6 +420,7 @@ const currentNavId=()=>navStack.length?navStack[navStack.length-1]:null;
 // Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
 function openMonsterStartModal(q){
   if(!q||q.type!=='monster')return;
+  if(typeof maybeShowTutorial==='function'&&maybeShowTutorial('monster',()=>openMonsterStartModal(q),{allowFs:true}))return;
   const R=defaultRules();
   const curM=Number(q.menit!==undefined?q.menit:q.minutes);
   pickMin=R.monsterMinutes.includes(curM)?curM:25;

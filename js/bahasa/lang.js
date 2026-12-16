@@ -302,6 +302,18 @@ tut_pengaturan_t::Atur Sesukamu::Make It Yours
 tut_pengaturan_b::Di sini kamu bisa ganti bahasa, atur pet pendamping, pilih warna tema, cadangin data, sambungin akun cloud, dan atur nilai tukar koin di Aturan GM.::Change language, customize your companion pet, pick theme colors, back up data, connect cloud sync, and set your coin rate in GM Rules.
 tut_gm_t::Kamu Game Master-nya::You Are the Game Master
 tut_gm_b::Kamu sendiri yang nentuin berapa koin buat 1 menit istirahat dan apa aja hadiah di Shop. Begitu disimpan, aturannya dikunci 14 hari biar kamu tetap konsisten.::You decide how many coins equal 1 minute of rest and what rewards appear in the Shop. Once saved, rules lock for 14 days to keep you consistent.
+tut_monster_t::Kenalan Sama Monster::Meet Monsters
+tut_monster_b::Monster itu tugas kerja yang pakai timer fokus. Pilih durasi dan tingkat kesulitannya, lalu selesaikan sampai waktu habis buat nyairin koin!::Monsters are focus-timed work tasks. Pick a duration and difficulty level, then finish the session to earn coins!
+tut_hierarchy_t::Pecah Tugas Biar Nggak Berat::Break Big Goals Into Steps
+tut_hierarchy_b::Target gede bisa kamu pecah bertahap: Bos → Mini Bos → Elite → Monster. Tiap bagian kecil yang kelar otomatis ngisi progres induknya dan kasih bonus koin tambahan.::Break big targets into stages: Boss → Mini Boss → Elite → Monster. Every completed piece updates its parent's progress and unlocks extra bonus coins.
+tut_link_t::Sambungin ke Alasanmu::Connect to Your Why
+tut_link_b::Tautin quest utama ke LABOS kalau ini langkah ngejar tujuan besarmu, atau ke Relic kalau dilakukan buat ngejaga hal berharga. Nggak ngubah koin, tapi bikin arah kerjamu makin jelas.::Link a top-level quest to LABOS if it moves you toward your big goal, or to a Relic if it protects something precious. Coins stay the same, while your direction stays clear.
+tut_daily_t::Rutinitas Harian & Bintang ★::Daily Routines & Priority Stars ★
+tut_daily_b::Daily Quest cocok buat kebiasaan harian. Tandai sampai 5 item paling penting pakai bintang ★ biar bernilai 20 koin (item lainnya 1 koin), dan kelarin 1 Monster hari ini buat ngaktifin bonus streak!::Daily Quests fit everyday habits. Star ★ up to 5 top priorities for 20 coins each (1 coin for others), and finish 1 Monster today to activate your streak bonus!
+tut_notes_t::Ruang Cerita & Pelacak Emosi::Free Notes & Mood Tracker
+tut_notes_b::Tulis apa pun yang lagi lewat di kepala tanpa takut berantakan. Pilih label suasana hati (mood) biar kamu bisa ngeliat pola emosimu dari waktu ke waktu.::Jot down whatever is on your mind without worrying about structure. Tag your mood so you can spot emotional patterns over time.
+tut_story_t::Rangkum Perjalananmu Jadi Cerita::Turn Your Month Into a Story
+tut_story_b::Semua progres quest, koin, hadiah, dan catatan emosimu selama sebulan dikumpulin otomatis di sini. Tinggal salin teksnya dan tempel ke AI favoritmu buat baca cerita perkembangan dirimu.::All your monthly quests, coins, rewards, and mood notes are gathered automatically here. Copy the prompt and paste it into your favorite AI to read your growth story.
 gm_t::Kamu adalah Game Master::You are the Game Master
 gm_lk::Aturan terkunci. Perubahan berikutnya boleh mulai {0}.::Rules are locked. Next changes are allowed from {0}.
 gm_ul::Reward dan isi Shop bisa diubah sekarang. Setelah disimpan, aturan terkunci {0} hari.::Rewards and Shop items can be changed now. Once saved, the rules lock for {0} days.

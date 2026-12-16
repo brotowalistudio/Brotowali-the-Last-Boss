@@ -17,20 +17,21 @@ window.addEventListener('popstate',()=>{
   if(fs&&fsDepth>0){fsDepth--;fsPop()}});
 
 const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'];
-// Menampilkan kartu tutorial sekali saja, menandai tutSeen, lalu menjalankan tindakan lanjutan setelah ditutup.
-function maybeShowTutorial(key,onAfterClose){
+// Menampilkan kartu tutorial sekali saja, mencatat kuncinya, dan menjalankan tindakan lanjutan setelah ditutup.
+function maybeShowTutorial(key,onAfterClose,opts={}){
   if(!key||typeof S==='undefined'||!S?.prefs)return false;
+  if(typeof TUTORIAL_KEYS!=='undefined'&&!TUTORIAL_KEYS.includes(key))return false;
   if(!Array.isArray(S.prefs.tutSeen))S.prefs.tutSeen=[];
   if(S.prefs.tutSeen.includes(key))return false;
   const c=$('#cdlg'), d=$('#dlg');
-  if(!c||c.open||d?.open||typeof fs!=='undefined'&&fs)return false;
+  if(!c||c.open||d?.open||typeof fs!=='undefined'&&fs&&opts.allowFs!==true)return false;
   S.prefs.tutSeen=[...new Set([...S.prefs.tutSeen,key])];
   if(typeof saveSoon==='function')saveSoon();else if(typeof save==='function')save();
   let closed=false;
   const finish=()=>{if(closed)return;closed=true;if(typeof onAfterClose==='function')onAfterClose()};
   cbFn=finish;
   c.innerHTML=`<h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+key+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+key+'_b'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div>`;
-  c.oncancel=finish;
+  c.oncancel=()=>setTimeout(finish,0);
   showC();
   return true;
 }

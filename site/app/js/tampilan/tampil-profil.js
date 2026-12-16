@@ -14,7 +14,7 @@ function vNotesList(){
 function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')}</h2></div>
+  const html=`<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')}</h2></div>
     <div class="c"><textarea id="nt" rows="3" maxlength="2000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${photoEditor('note-new',nd.photoIds)}
     <label>${tx('n_mood_lbl')}</label>${moodPicker}
@@ -23,6 +23,8 @@ function vFsNotes(){
     ${noteFilterBar()}
     <div class="srch" style="margin-top:8px"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>
     <div id="nl">${vNotesList()}</div>`;
+  if(typeof maybeShowTutorial==='function')maybeShowTutorial('notes',null,{allowFs:true});
+  return html;
 }
 
 /* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */

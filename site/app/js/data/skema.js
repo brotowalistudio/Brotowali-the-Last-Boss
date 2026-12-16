@@ -1,6 +1,7 @@
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const TUTORIAL_KEYS=Object.freeze(['home','quest','perjalanan','shop','profil','pengaturan','labos','relik','coin','gm','monster','hierarchy','link','daily','notes','story']);
 // Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
 function defaultRules(){
   const RULES=(typeof Economy!=='undefined'&&Economy&&typeof Economy.RULES==='object'&&Economy.RULES)?Economy.RULES:{};
@@ -585,8 +586,7 @@ function fix(raw){
   o.prefs.petVariant=['light','dark'].includes(o.prefs.petVariant)?o.prefs.petVariant:'light';
   o.prefs.petAcc=o.prefs.petAcc!==false;
   o.prefs.seenTips=[...new Set(arr(o.prefs.seenTips).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)))].slice(0,50);
-  const tutKeys=['home','quest','perjalanan','shop','profil','pengaturan','labos','relik','coin','gm'];
-  o.prefs.tutSeen=[...new Set(arr(o.prefs.tutSeen).filter(x=>typeof x==='string'&&tutKeys.includes(x.trim())).map(x=>x.trim()))].slice(0,tutKeys.length);
+  o.prefs.tutSeen=[...new Set(arr(o.prefs.tutSeen).filter(x=>typeof x==='string'&&TUTORIAL_KEYS.includes(x.trim())).map(x=>x.trim()))].slice(0,TUTORIAL_KEYS.length);
   const tsOk=(v,capMs)=>{const n=Number(v);return Number.isFinite(n)&&n>0?Math.min(n,Date.now()+capMs):0};
   if(!isO(o.pet))o.pet={};
   o.pet={proudUntil:tsOk(o.pet.proudUntil,21*60*1000),focusUntil:tsOk(o.pet.focusUntil,6*60*1000)};
