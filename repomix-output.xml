@@ -327,6 +327,21 @@ function computeReminderTrigger(item)
 // Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
 async function requestReminderPermission()
 ⋮----
+// Menampilkan notifikasi web melalui Service Worker registration dengan fallback Notification API.
+async function showWebNotification(title,body,tag)
+⋮----
+// Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
+function urlBase64ToUint8Array(base64String)
+⋮----
+// Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
+function arrayBufferToBase64Url(buf)
+⋮----
+// Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
+async function ensureWebPushSubscription()
+⋮----
+// Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
+async function sendTestNotification()
+⋮----
 // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
 async function scheduleItemReminder(item)
 ⋮----
@@ -972,6 +987,15 @@ async function recoverSession()
 // Menunggu event boot agar pemulihan tidak memotong proses state lokal.
 function startRecovery()
 ⋮----
+// Menyimpan langganan Web Push pengguna ke tabel Supabase web_push_subscriptions.
+async function saveWebPushSubscription(uid,sub)
+⋮----
+// Menyinkronkan jadwal pengingat Web Push ke tabel Supabase web_push_reminders.
+async function upsertWebPushReminder(uid,rem)
+⋮----
+// Menghapus jadwal pengingat Web Push dari Supabase saat dibatalkan atau item selesai.
+async function deleteWebPushReminder(uid,itemId)
+⋮----
 const flushPendingSync=()=>
 </file>
 
@@ -1059,7 +1083,9 @@ function syncPomoSession()
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>BTLB — Brotowali The Last Boss</title>
-<link rel="icon" href="data:,">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>

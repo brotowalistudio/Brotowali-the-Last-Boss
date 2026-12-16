@@ -1,8 +1,11 @@
 // @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-v0.2.1';
+const CACHE_NAME = 'btlb-v0.2.1-pwa';
 const SHELL_FILES = [
   './',
   './index.html',
+  './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
   './style.css',
   './js/inti/db.js',
   './js/inti/capacitor-plugins.js',
@@ -81,4 +84,41 @@ self.addEventListener('fetch', event => {
       throw error;
     }
   })());
+});
+
+self.addEventListener('push', event => {
+  let payload = {};
+  if (event.data) {
+    try { payload = event.data.json(); }
+    catch (_) { payload = { body: event.data.text() }; }
+  }
+  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'BTLB';
+  const body = typeof payload.body === 'string' ? payload.body : '';
+  const tag = typeof payload.tag === 'string' && payload.tag ? payload.tag : 'btlb-reminder';
+  const url = typeof payload.url === 'string' && payload.url ? payload.url : './';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: './assets/icon-192.png',
+      badge: './assets/icon-192.png',
+      tag,
+      renotify: true,
+      data: { url }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification?.data?.url || './', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
 });

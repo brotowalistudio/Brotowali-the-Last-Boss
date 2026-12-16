@@ -117,6 +117,110 @@
     return Notification.permission||'denied';
   }
 
+  // Menampilkan notifikasi web melalui Service Worker registration dengan fallback Notification API.
+  async function showWebNotification(title,body,tag){
+    const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
+    if(isNative||typeof Notification==='undefined'||Notification.permission!=='granted')return false;
+    const opts={
+      body:String(body||''),
+      icon:'./assets/icon-192.png',
+      badge:'./assets/icon-192.png',
+      tag:String(tag||'btlb-reminder'),
+      renotify:true,
+      data:{url:'./'}
+    };
+    if(typeof navigator!=='undefined'&&navigator.serviceWorker){
+      try{
+        const reg=await navigator.serviceWorker.ready;
+        if(reg&&typeof reg.showNotification==='function'){
+          await reg.showNotification(String(title||'BTLB'),opts);
+          return true;
+        }
+      }catch(_){}
+    }
+    try{new Notification(String(title||'BTLB'),{body:opts.body,icon:opts.icon,tag:opts.tag});return true}catch(_){return false}
+  }
+
+  // Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
+  function urlBase64ToUint8Array(base64String){
+    const padding='='.repeat((4-(base64String.length%4))%4);
+    const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+    const raw=atob(base64);
+    const out=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+    return out;
+  }
+
+  // Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
+  function arrayBufferToBase64Url(buf){
+    if(!buf)return '';
+    const bytes=new Uint8Array(buf);
+    let bin='';
+    for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+
+  // Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
+  async function ensureWebPushSubscription(){
+    const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
+    if(isNative)return{ok:false,reason:'native'};
+    if(typeof Notification==='undefined'||typeof navigator==='undefined'||!navigator.serviceWorker||typeof PushManager==='undefined'){
+      return{ok:false,reason:'unsupported'};
+    }
+    let perm=Notification.permission;
+    if(perm!=='granted'&&typeof Notification.requestPermission==='function'){
+      try{perm=await Notification.requestPermission()}catch(_){perm='denied'}
+    }
+    if(perm!=='granted')return{ok:false,reason:'denied'};
+    const vapidKey=typeof WEB_PUSH_VAPID_PUBLIC_KEY==='string'?WEB_PUSH_VAPID_PUBLIC_KEY.trim():'';
+    if(!vapidKey||vapidKey.startsWith('REPLACE_')){
+      return{ok:false,reason:'missing_vapid'};
+    }
+    const reg=await navigator.serviceWorker.ready;
+    if(!reg||!reg.pushManager)return{ok:false,reason:'unsupported'};
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      sub=await reg.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:urlBase64ToUint8Array(vapidKey)
+      });
+    }
+    const p256dh=arrayBufferToBase64Url(sub.getKey?.('p256dh'));
+    const auth=arrayBufferToBase64Url(sub.getKey?.('auth'));
+    const uid=typeof S!=='undefined'?S?.account?.uid:null;
+    if(uid&&typeof BTLBWebPushSync!=='undefined'&&typeof BTLBWebPushSync.saveSubscription==='function'){
+      await BTLBWebPushSync.saveSubscription(uid,{endpoint:sub.endpoint,p256dh,auth});
+    }
+    return{ok:true,subscription:sub};
+  }
+
+  // Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
+  async function sendTestNotification(){
+    const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
+    if(isNative){
+      const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
+      if(!ln||typeof ln.schedule!=='function')return false;
+      const perm=await requestReminderPermission();
+      if(perm!=='granted')return false;
+      await ensureReminderChannel();
+      await ln.schedule({notifications:[{
+        id:notifNumericId('btlb-test'),
+        title:'BTLB',
+        body:typeof tx==='function'?tx('acc_push_test_body'):'Notifikasi aktif.',
+        channelId:'btlb-reminders',
+        schedule:{at:new Date(Date.now()+1000)}
+      }]});
+      return true;
+    }
+    if(typeof Notification==='undefined')return false;
+    let perm=Notification.permission;
+    if(perm!=='granted'&&typeof Notification.requestPermission==='function'){
+      try{perm=await Notification.requestPermission()}catch(_){perm='denied'}
+    }
+    if(perm!=='granted')return false;
+    return showWebNotification('BTLB',typeof tx==='function'?tx('acc_push_test_body'):'Notifikasi aktif.','btlb-test');
+  }
+
   // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
   async function scheduleItemReminder(item){
     if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return false;
@@ -139,6 +243,16 @@
         });
       }catch(_){}
     }
+    const uid=typeof S!=='undefined'?S?.account?.uid:null;
+    if(uid&&typeof BTLBWebPushSync!=='undefined'&&typeof BTLBWebPushSync.upsertReminder==='function'){
+      BTLBWebPushSync.upsertReminder(uid,{
+        item_id:String(item.id),
+        title:info.title,
+        body:info.body,
+        fire_at:new Date(info.fireAtMs).toISOString(),
+        sent:false
+      }).catch(err=>console.warn('BTLB web push reminder sync failed',err));
+    }
     return true;
   }
 
@@ -150,6 +264,11 @@
       try{
         await ln.cancel({notifications:[{id:notifNumericId(id)}]});
       }catch(_){}
+    }
+    const uid=typeof S!=='undefined'?S?.account?.uid:null;
+    if(uid&&typeof isCalendarPremium==='function'&&isCalendarPremium()&&
+      typeof BTLBWebPushSync!=='undefined'&&typeof BTLBWebPushSync.deleteReminder==='function'){
+      BTLBWebPushSync.deleteReminder(uid,String(id)).catch(err=>console.warn('BTLB web push reminder delete failed',err));
     }
     return true;
   }
@@ -168,10 +287,7 @@
       triggered++;
       const msg=typeof tx==='function'?tx('rem_fire',info.title,info.body):`${info.title} (${info.body})`;
       if(typeof toast==='function')toast(msg);
-      const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
-      if(!isNative&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
-        try{new Notification(info.title,{body:info.body})}catch(_){}
-      }
+      showWebNotification(info.title,info.body,'btlb-rem-'+item.id);
     };
     (S.events||[]).forEach(process);
     (S.quests||[]).forEach(process);
@@ -213,4 +329,7 @@
   global.scheduleItemReminder=scheduleItemReminder;
   global.cancelItemReminder=cancelItemReminder;
   global.checkDueReminders=checkDueReminders;
+  global.showWebNotification=showWebNotification;
+  global.ensureWebPushSubscription=ensureWebPushSubscription;
+  global.sendTestNotification=sendTestNotification;
 })(window);

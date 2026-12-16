@@ -16,6 +16,14 @@ function vAccountSettings(){
     :connected
       ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
       :`<p class="note">${tx('acc_premium_login_req')}</p>`;
+  const webPush=account.isPremium
+    ?`<b style="display:block;margin-top:12px">${tx('acc_push_title')}</b>
+      <p class="note">${tx('acc_push_desc')}</p>
+      <div class="bar2">
+        <button type="button" class="b s p" data-a="push-enable">${tx('acc_push_enable')}</button>
+        <button type="button" class="b s" data-a="push-test">${tx('acc_push_test')}</button>
+      </div>`
+    :'';
   const accountCard=`<div class="c"><b>${tx('acc_head')}</b>
       <p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
       <p class="note">${tx('acc_last_sync',lastSync)}</p>
@@ -31,7 +39,7 @@ function vAccountSettings(){
       <p class="note">${tx('acc_discount',q.discountPct)}</p>
       <p class="note">${tx('acc_price',q.price)}</p>
       ${premiumActions}
-      <b>${tx('acc_calendar')}</b>${calendar}
+      <b>${tx('acc_calendar')}</b>${calendar}${webPush}
     </div>`;
   return account.isPremium?premiumCard+accountCard:accountCard+premiumCard}
 // Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.

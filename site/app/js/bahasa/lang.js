@@ -585,6 +585,16 @@ acc_calendar_ready::Siap dihubungkan ke Google Calendar.::Ready to connect to Go
 acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
 acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar
 acc_calendar_reconnect::Akses Google Calendar telah kedaluwarsa. Tekan Hubungkan Google Calendar untuk menghubungkan ulang.::Google Calendar access expired. Press Connect Google Calendar to reconnect.
+acc_push_title::Notifikasi Push Latar Belakang::Background Push Notifications
+acc_push_desc::Terima pengingat jadwal & tenggat meskipun aplikasi sedang ditutup.::Receive schedule & deadline reminders even when the app is closed.
+acc_push_enable::Aktifkan Notifikasi Push::Enable Push Notifications
+acc_push_test::Tes Notifikasi::Test Notification
+acc_push_enabled::Notifikasi Push latar belakang aktif.::Background Push notifications enabled.
+acc_push_missing_vapid::Kunci VAPID Web Push belum dikonfigurasi.::Web Push VAPID key is not configured yet.
+acc_push_unsupported::Perangkat atau browser ini belum mendukung Web Push.::This device or browser does not support Web Push.
+acc_push_failed::Gagal mengaktifkan notifikasi Push.::Failed to enable Push notifications.
+acc_push_test_body::Pengingat BTLB siap digunakan di perangkat ini.::BTLB reminders are ready on this device.
+acc_push_test_ok::Notifikasi uji coba dikirim.::Test notification sent.
 acc_last_sync::Sinkron terakhir: {0}::Last sync: {0}
 qt_list::Daftar::List
 qt_cal::Kalender::Calendar
