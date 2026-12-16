@@ -16,7 +16,7 @@ let accountProvider={
 let accountProviderConfigured=false;
 let pendingAccountConflict=null;
 const accountLoginTasks=new Map();
-let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false;
+let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false,accountSyncError='';
 // Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
 function configureAccountProvider(provider){
   const methods=['connect','loadState','syncState','getPremiumQuote','startPremiumCheckout','connectCalendar','setCalendarSyncEnabled','disconnect'];
@@ -27,6 +27,29 @@ function configureAccountProvider(provider){
   accountProviderConfigured=true;
 }
 const accountClone=value=>JSON.parse(JSON.stringify(value));
+// Merangkum status HTTP, kode, dan pesan sinkronisasi tanpa membocorkan token.
+function summarizeAccountSyncError(error){
+  const statusValue=Number(error?.status||error?.context?.status||0);
+  const status=Number.isFinite(statusValue)&&statusValue>0?Math.round(statusValue):0;
+  const code=typeof error?.code==='string'?error.code.trim():'';
+  const raw=[error?.message,error?.details,error?.hint].filter(x=>typeof x==='string'&&x.trim()).join(' · ');
+  const safeRaw=raw
+    .replace(/Bearer\s+[^\s,;]+/gi,'Bearer [redacted]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,'[redacted]')
+    .replace(/\s+/g,' ').trim().slice(0,220);
+  const authError=error?.syncAuthExpired===true||status===401||code==='PGRST301'||/session|sesi login|refresh token|jwt.*expired|token.*expired/i.test(raw);
+  const networkError=!status&&(/failed to fetch|network|offline|connection|fetch failed/i.test(raw)||error?.name==='TypeError');
+  const category=authError?tx('acc_sync_relogin'):networkError?tx('acc_sync_network'):'';
+  const http=status?tx('acc_sync_http',status,typeof error?.statusText==='string'?error.statusText:''):'';
+  const codeText=code?tx('acc_sync_code',code):'';
+  return[category,http,codeText,safeRaw||tx('acc_sync_unknown')].filter(Boolean).join(' · ').slice(0,360)
+}
+// Menyimpan penyebab kegagalan sinkronisasi di memori dan memperbarui status Pengaturan.
+function rememberAccountSyncError(error){
+  accountSyncError=summarizeAccountSyncError(error);
+  if(typeof render==='function')render({background:true});
+  return accountSyncError
+}
 // Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
 function hasAccountData(state){
   if(!state||typeof state!=='object')return false;
@@ -148,6 +171,7 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
     if(photo instanceof Blob)await BTLBDB.putPhoto(id,photo,uid);
   }
   S=next;
+  accountSyncError='';
   evaluateAccountWeeklyWs();
   if(typeof resetUI==='function')resetUI();
   if(typeof applyTheme==='function')applyTheme();
@@ -301,8 +325,16 @@ function scheduleAccountSync(){
   },800)}
 // Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
 function syncAccountNow(){
-  if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid)throw new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
-  if(!accountProviderConfigured)throw new Error('Penyedia sinkronisasi cloud belum dikonfigurasi.');
+  if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid){
+    const error=new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
+    rememberAccountSyncError(error);
+    throw error
+  }
+  if(!accountProviderConfigured){
+    const error=new Error('Penyedia sinkronisasi cloud belum dikonfigurasi.');
+    rememberAccountSyncError(error);
+    throw error
+  }
   clearTimeout(accountSyncTimer);accountSyncTimer=0;
   if(accountSyncTask)return accountSyncTask;
   accountSyncPreparing=true;
@@ -314,6 +346,7 @@ function syncAccountNow(){
       await flushAccountState();
       accountSyncPreparing=false;
       const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
+      accountSyncError='';
       S.account.lastSyncAt=Date.now();
       await queueWrite(()=>BTLBDB.persistState(accountClone(S))).catch(error=>{
         reportStorageFailure(error);
@@ -330,6 +363,9 @@ function syncAccountNow(){
       }
       if(typeof render==='function')render({background:true});
       return result;
+    }catch(error){
+      rememberAccountSyncError(error);
+      throw error;
     }finally{
       accountSyncPreparing=false;
       accountSyncTask=null;
@@ -357,6 +393,7 @@ async function logoutAccount(){
     await accountProvider.disconnect();
   }
   S=fix(DEF());
+  accountSyncError='';
   pendingAccountConflict=null;
   if(typeof resetUI==='function')resetUI();
   if(typeof applyTheme==='function')applyTheme();
@@ -384,6 +421,7 @@ function evaluateAccountWeeklyWs(now=new Date()){
 const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
   completeLogin:completeAccountLogin,getPremiumQuote,startPremiumCheckout,checkPremiumStatus,connectCalendar,setCalendarSyncEnabled,
   syncNow:syncAccountNow,scheduleSync:scheduleAccountSync,flushPendingSync:flushPendingAccountSync,
+  getSyncError:()=>accountSyncError,
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,
   hasData:hasAccountData,mergeStates:mergeAccountStates};

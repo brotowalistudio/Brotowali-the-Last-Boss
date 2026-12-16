@@ -640,6 +640,13 @@ acc_logout_confirm::State akun akan disimpan dan cache aktif dibersihkan untuk k
 acc_logout_done::Keluar. Perangkat kembali ke Mode Tamu bersih.::Signed out. This device is back in a clean Guest Mode.
 acc_login_error::Login akun gagal. Coba lagi setelah layanan tersedia.::Account sign-in failed. Try again when the service is available.
 acc_sync_failed::Sinkronisasi gagal; state lokal tetap disimpan.::Sync failed; local state remains saved.
+acc_sync_failed_detail::Sinkronisasi gagal; state lokal tetap disimpan. Detail: {0}::Sync failed; local state remains saved. Details: {0}
+acc_sync_error_label::Detail sinkronisasi terakhir: {0}::Last sync error: {0}
+acc_sync_relogin::Sesi login kedaluwarsa atau tidak valid. Coba sinkronkan lagi atau login ulang.::The login session expired or is invalid. Try syncing again or sign in again.
+acc_sync_network::Tidak dapat terhubung ke server. Periksa koneksi internet.::Could not reach the server. Check your internet connection.
+acc_sync_http::HTTP {0} {1}::HTTP {0} {1}
+acc_sync_code::Kode: {0}::Code: {0}
+acc_sync_unknown::Server tidak memberikan detail tambahan.::The server provided no additional details.
 acc_sync_done::Sinkronisasi selesai.::Sync complete.
 acc_sync_guest::Sinkronisasi memerlukan akun yang terhubung.::Sync requires a connected account.
 acc_oauth_unavailable::Google OAuth belum dikonfigurasi. Data offline tetap tersedia.::Google OAuth is not configured yet. Offline data remains available.

@@ -34,6 +34,59 @@
     return client;
   }
 
+  // Memastikan sesi pemilik masih valid dan memperbaruinya sebelum permintaan sinkronisasi.
+  async function ensureSyncSession(activeClient,uid){
+    const {data,error}=await activeClient.auth.getSession();
+    if(error)throw error;
+    let session=data?.session;
+    if(!session){
+      const missing=new Error('Sesi login tidak ditemukan. Login ulang diperlukan.');
+      missing.code='AUTH_SESSION_MISSING';
+      missing.syncAuthExpired=true;
+      throw missing;
+    }
+    if(session.user?.id!==uid)throw new Error('Sesi login tidak cocok dengan pemilik state.');
+    const expiresAt=Number(session.expires_at);
+    if(!Number.isFinite(expiresAt)||expiresAt*1000<=Date.now()+60000){
+      const {data:refreshData,error:refreshError}=await activeClient.auth.refreshSession(
+        session.refresh_token?{refresh_token:session.refresh_token}:undefined
+      );
+      if(refreshError){
+        const failed=new Error(refreshError.message||'Sesi login kedaluwarsa. Login ulang diperlukan.');
+        failed.name=refreshError.name||'AuthApiError';
+        failed.code=refreshError.code||'AUTH_REFRESH_FAILED';
+        failed.status=refreshError.status||401;
+        failed.details=refreshError.details||'';
+        failed.hint=refreshError.hint||'';
+        failed.syncAuthExpired=true;
+        throw failed;
+      }
+      session=refreshData?.session;
+      if(!session){
+        const expired=new Error('Sesi login kedaluwarsa. Login ulang diperlukan.');
+        expired.code='AUTH_REFRESH_FAILED';
+        expired.syncAuthExpired=true;
+        throw expired;
+      }
+      if(session.user?.id!==uid)throw new Error('Sesi login tidak cocok dengan pemilik state.');
+    }
+    return session
+  }
+
+  // Mempertahankan status HTTP PostgREST bersama kode dan pesan validasinya.
+  function throwPostgrestError(result){
+    const source=result?.error;
+    if(!source)return;
+    const error=new Error(source.message||'Permintaan sinkronisasi ditolak.');
+    error.name=source.name||'PostgrestError';
+    error.code=source.code||'';
+    error.details=source.details||'';
+    error.hint=source.hint||'';
+    error.status=Number(result.status)||0;
+    error.statusText=result.statusText||'';
+    throw error
+  }
+
   // Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
   function getNativeGooglePlugin(){
     return window.Capacitor?.Plugins?.SocialLogin||null;
@@ -221,6 +274,7 @@
   async function syncState(uid,snapshot,profile){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
+    await ensureSyncSession(activeClient,uid);
     const localTimestamp=Number(snapshot?.localUpdatedAt);
     const updatedAt=Number.isFinite(localTimestamp)&&localTimestamp>0
       ?new Date(localTimestamp).toISOString()
@@ -239,8 +293,8 @@
         updated_at:updatedAt
       },{onConflict:'id'})
     ]);
-    if(stateResult.error)throw stateResult.error;
-    if(profileResult.error)throw profileResult.error;
+    if(stateResult.error)throwPostgrestError(stateResult);
+    if(profileResult.error)throwPostgrestError(profileResult);
     return{saved:true};
   }
 

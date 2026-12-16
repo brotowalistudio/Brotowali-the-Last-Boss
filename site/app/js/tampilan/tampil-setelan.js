@@ -8,6 +8,7 @@ function vAccountSettings(){
   })();
   const lastSync=account.lastSyncAt
     ?new Date(account.lastSyncAt).toLocaleString(loc(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+  const syncError=typeof AccountManager.getSyncError==='function'?AccountManager.getSyncError():'';
   const calendar=account.isPremium
     ?`<button type="button" class="b s" data-a="${account.gcalConnected?'gcal-disconnect':'gcal-connect'}">${tx(account.gcalConnected?'acc_calendar_disconnect':'acc_calendar_connect')}</button><p class="note">${tx('acc_calendar_ready')}</p>`
     :`<p class="note">${tx('acc_calendar_locked')}</p>`;
@@ -27,6 +28,7 @@ function vAccountSettings(){
   const accountCard=`<div class="c"><b>${tx('acc_head')}</b>
       <p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
       <p class="note">${tx('acc_last_sync',lastSync)}</p>
+      ${syncError?`<p class="note" role="alert">${tx('acc_sync_error_label',esc(syncError))}</p>`:''}
       <div class="bar2">
         <button type="button" class="b p" data-a="account-login" ${connected?'disabled':''}>${tx('acc_google')}</button>
         <button type="button" class="b" data-a="account-sync" ${connected?'':'disabled'}>${tx('acc_sync')}</button>

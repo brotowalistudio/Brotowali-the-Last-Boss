@@ -384,7 +384,12 @@ document.addEventListener('click',e=>{
       try{
         await AccountManager.syncNow();
         toast(tx('acc_sync_done'));
-      }catch(error){console.error('BTLB cloud sync failed',error);toast(tx('acc_sync_failed'))}
+      }catch(error){
+        console.error('BTLB cloud sync failed',error);
+        const detail=AccountManager.getSyncError();
+        toast(detail?tx('acc_sync_failed_detail',detail):tx('acc_sync_failed'));
+        if(typeof render==='function')render({background:true});
+      }
     })();break;
     case 'buy-premium':(async()=>{
       if(!S.ownerUid){toast(tx('acc_sync_guest'));return}

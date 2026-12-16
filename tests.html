@@ -1600,7 +1600,7 @@
   },{coins:78,syncCount:true});
 
   let syncedAccountArgs=null;
-  AccountManager.configureProvider({
+  const syncTestProvider={
     async connect(){return null},
     async loadState(){return null},
     async syncState(...args){syncedAccountArgs=args;return{saved:true}},
@@ -1609,15 +1609,107 @@
     async connectCalendar(){return null},
     async setCalendarSyncEnabled(){return null},
     async disconnect(){}
-  });
-  S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'}});
-  await AccountManager.syncNow().then(()=>{
+  };
+  AccountManager.configureProvider(syncTestProvider);
+  S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'},prefs:{tutSeen:['monster']},quests:[{id:'sync-monster-120',title:'Monster 120',type:'monster',minutes:120}]});
+  await AccountManager.syncNow().then(async()=>{
+    const serializedSnapshot=JSON.parse(JSON.stringify(syncedAccountArgs?.[1]||{}));
     eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',{
       uid:syncedAccountArgs?.[0],
       ownerUid:syncedAccountArgs?.[1]?.ownerUid,
       profileName:syncedAccountArgs?.[2]?.name,
-      bestWeeklyWs:syncedAccountArgs?.[1]?.account?.bestWeeklyWs
-    },{uid:'user-contract',ownerUid:'user-contract',profileName:'Pengguna Uji',bestWeeklyWs:4});
+      bestWeeklyWs:syncedAccountArgs?.[1]?.account?.bestWeeklyWs,
+      tutSeen:serializedSnapshot.prefs?.tutSeen,
+      monsterMinutes:serializedSnapshot.quests?.find(q=>q.id==='sync-monster-120')?.menit
+    },{uid:'user-contract',ownerUid:'user-contract',profileName:'Pengguna Uji',bestWeeklyWs:4,tutSeen:['monster'],monsterMinutes:120});
+    AccountManager.configureProvider({
+      ...syncTestProvider,
+      async syncState(){
+        const error=new Error('Constraint validation failed');
+        Object.assign(error,{status:400,code:'23514',details:'state_json duration is invalid'});
+        throw error;
+      }
+    });
+    let syncFailureCaught=false;
+    try{await AccountManager.syncNow()}catch(_){syncFailureCaught=true}
+    const syncError=AccountManager.getSyncError();
+    const syncSettingsHtml=vAccountSettings();
+    eq('Kegagalan sync menampilkan HTTP, kode, dan detail validasi', {
+      syncFailureCaught,
+      hasHttp:syncError.includes('HTTP 400'),
+      hasCode:syncError.includes('23514'),
+      hasDetail:syncError.includes('state_json duration is invalid'),
+      statusVisible:syncSettingsHtml.includes('Detail sinkronisasi terakhir:')&&syncSettingsHtml.includes('HTTP 400'),
+      toastCopyIncludesDetail:tx('acc_sync_failed_detail',syncError).includes(syncError)
+    }, {
+      syncFailureCaught:true,
+      hasHttp:true,
+      hasCode:true,
+      hasDetail:true,
+      statusVisible:true,
+      toastCopyIncludesDetail:true
+    });
+    AccountManager.configureProvider({
+      ...syncTestProvider,
+      async syncState(){
+        const error=new Error('Invalid refresh token');
+        Object.assign(error,{status:400,code:'refresh_token_not_found',syncAuthExpired:true});
+        throw error;
+      }
+    });
+    let refreshFailureCaught=false;
+    try{await AccountManager.syncNow()}catch(_){refreshFailureCaught=true}
+    eq('Sesi sync yang tidak dapat diperbarui meminta login ulang', {
+      refreshFailureCaught,
+      asksRelogin:AccountManager.getSyncError().includes('login ulang')
+    }, {
+      refreshFailureCaught:true,
+      asksRelogin:true
+    });
+    AccountManager.configureProvider(syncTestProvider);
+    const syncFrame=document.createElement('iframe');
+    const syncFrameLoaded=new Promise(resolve=>syncFrame.addEventListener('load',resolve,{once:true}));
+    const syncAdapterUrl=new URL('js/inti/supabase-adapter.js',location.href).href;
+    syncFrame.srcdoc=`<!doctype html><script>
+      const calls={refresh:0,upserts:[]};
+      let session={expires_at:1,refresh_token:'old-refresh-token',user:{id:'sync-test-user'}};
+      const client={
+        auth:{
+          async getSession(){return{data:{session},error:null}},
+          async refreshSession(){calls.refresh++;session={expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'new-refresh-token',user:{id:'sync-test-user'}};return{data:{session},error:null}},
+          onAuthStateChange(){}
+        },
+        from(table){return{upsert(row){calls.upserts.push({table,row});return Promise.resolve({data:null,error:null,status:204,statusText:'No Content'})}}}
+      };
+      window.__syncCalls=calls;
+      window.supabase={createClient:()=>client};
+      const SUPABASE_URL='https://sync-test.invalid',SUPABASE_ANON_KEY='test-anon',GOOGLE_WEB_CLIENT_ID='test-google';
+      window.AccountManager={configureProvider(provider){window.__syncProvider=provider},flushPendingSync(){return Promise.resolve()}};
+    <\/script><script src="${syncAdapterUrl}"><\/script>`;
+    document.body.appendChild(syncFrame);
+    await syncFrameLoaded;
+    const syncFrameWindow=syncFrame.contentWindow;
+    await syncFrameWindow.__syncProvider.syncState('sync-test-user',{
+      ownerUid:'sync-test-user',
+      prefs:{tutSeen:['monster']},
+      quests:[{id:'sync-monster-120',type:'monster',menit:120}]
+    },{});
+    const syncedStateRow=syncFrameWindow.__syncCalls.upserts.find(row=>row.table==='user_states')?.row;
+    const serializedSyncState=JSON.parse(JSON.stringify(syncedStateRow?.state_json||{}));
+    eq('Adapter Supabase memperbarui sesi kedaluwarsa dan mengirim state lengkap', {
+      refreshCalls:syncFrameWindow.__syncCalls.refresh,
+      stateWrites:syncFrameWindow.__syncCalls.upserts.filter(row=>row.table==='user_states').length,
+      profileWrites:syncFrameWindow.__syncCalls.upserts.filter(row=>row.table==='profiles').length,
+      tutSeen:serializedSyncState.prefs?.tutSeen,
+      monsterMinutes:serializedSyncState.quests?.[0]?.menit
+    }, {
+      refreshCalls:1,
+      stateWrites:1,
+      profileWrites:1,
+      tutSeen:['monster'],
+      monsterMinutes:120
+    });
+    syncFrame.remove();
     let calendarCalls=0;
     CalendarProvider.configureProvider({
       async connect(){calendarCalls++;return true},
