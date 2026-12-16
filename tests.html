@@ -1666,6 +1666,81 @@
       refreshFailureCaught:true,
       asksRelogin:true
     });
+    AccountManager.configureProvider({
+      ...syncTestProvider,
+      async syncState(){
+        const error=new Error('Sesi login tidak ditemukan. Login ulang diperlukan.');
+        Object.assign(error,{code:'AUTH_SESSION_MISSING',syncAuthExpired:true});
+        throw error;
+      }
+    });
+    S=fix({...DEF(),ownerUid:'relogin-user',account:{uid:'relogin-user',email:'relogin@example.com'},coins:91});
+    let missingSessionCaught=false;
+    try{await AccountManager.syncNow()}catch(_){missingSessionCaught=true}
+    const reloginSettingsHtml=vAccountSettings();
+    const reloginButtonHtml=reloginSettingsHtml.match(/<button[^>]*data-a="account-login"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
+    let reloginConnectCalls=0;
+    AccountManager.configureProvider({
+      ...syncTestProvider,
+      async connect(){reloginConnectCalls++;return null}
+    });
+    try{await AccountManager.loginGoogle()}catch(_){}
+    eq('AUTH_SESSION_MISSING mengaktifkan tombol dan mengizinkan OAuth ulang untuk akun terisi',{
+      missingSessionCaught,
+      enabled:!/\sdisabled(?:\s|>)/.test(reloginButtonHtml),
+      label:reloginButtonHtml.includes(tx('acc_relogin_google')),
+      oauthStarted:reloginConnectCalls
+    },{missingSessionCaught:true,enabled:true,label:true,oauthStarted:1});
+
+    let logoutSyncCalls=0,logoutDisconnectCalls=0;
+    AccountManager.configureProvider({
+      ...syncTestProvider,
+      async syncState(){
+        logoutSyncCalls++;
+        const error=new Error('Sesi login tidak ditemukan.');
+        Object.assign(error,{code:'AUTH_SESSION_MISSING',syncAuthExpired:true});
+        throw error;
+      },
+      async disconnect(){logoutDisconnectCalls++}
+    });
+    S=fix({...DEF(),ownerUid:'logout-user',account:{uid:'logout-user',email:'logout@example.com'},
+      coins:321,
+      quests:[{id:'logout-quest',title:'Quest lokal',type:'daily',status:'belum',items:[{id:'logout-item',text:'Tetap utuh'}]}],
+      chapters:[{id:'logout-chapter',title:'Bab lokal',status:'aktif'}],
+      relik:[{id:'logout-relic',nama:'Relik lokal',alasan:'Tetap utuh'}],
+      notes:[{id:'logout-note',t:Date.now(),tags:['senang'],text:'Catatan lokal'}],
+      prefs:{tutSeen:['monster'],petMode:'full',petVariant:'light'}
+    });
+    const logoutProgressBefore={
+      coins:S.coins,
+      quests:JSON.stringify(S.quests),
+      chapters:JSON.stringify(S.chapters),
+      relik:JSON.stringify(S.relik),
+      notes:JSON.stringify(S.notes),
+      prefs:JSON.stringify(S.prefs)
+    };
+    const logoutResetUI=resetUI;
+    resetUI=()=>{};
+    await AccountManager.logout();
+    resetUI=logoutResetUI;
+    eq('Keluar tetap melepas akun saat sync gagal dan menjaga seluruh progres lokal',{
+      ownerUid:S.ownerUid,
+      accountUid:S.account.uid,
+      coins:S.coins,
+      quests:JSON.stringify(S.quests),
+      chapters:JSON.stringify(S.chapters),
+      relik:JSON.stringify(S.relik),
+      notes:JSON.stringify(S.notes),
+      prefs:JSON.stringify(S.prefs),
+      syncCalls:logoutSyncCalls,
+      disconnectCalls:logoutDisconnectCalls
+    },{
+      ownerUid:null,
+      accountUid:null,
+      ...logoutProgressBefore,
+      syncCalls:1,
+      disconnectCalls:1
+    });
     AccountManager.configureProvider(syncTestProvider);
     const syncFrame=document.createElement('iframe');
     const syncFrameLoaded=new Promise(resolve=>syncFrame.addEventListener('load',resolve,{once:true}));

@@ -634,6 +634,7 @@ acc_head::Akun & Sinkronisasi Cloud::Account & Cloud Sync
 acc_guest::Mode Tamu::Guest Mode
 acc_connected::Terhubung sebagai {0}::Connected as {0}
 acc_google::Masuk dengan Google::Sign in with Google
+acc_relogin_google::Login Ulang dengan Google::Sign In Again with Google
 acc_sync::Sinkronkan Sekarang::Sync Now
 acc_logout::Keluar::Log Out
 acc_logout_confirm::State akun akan disimpan dan cache aktif dibersihkan untuk kembali ke Mode Tamu. Lanjutkan?::Your account state will be saved and the active cache cleared to return to Guest Mode. Continue?

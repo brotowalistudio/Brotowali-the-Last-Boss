@@ -789,6 +789,23 @@ async function onPhotoFile(input)
 function detachPhoto(slot,id)
 </file>
 
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
+⋮----
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+</file>
+
 <file path="js/inti/akun.js">
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 ⋮----
@@ -845,7 +862,7 @@ function scheduleAccountSync()
 function syncAccountNow()
 // Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
 function flushPendingAccountSync()
-// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+// Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
 async function logoutAccount()
 // Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
 function evaluateAccountWeeklyWs(now=new Date())
@@ -856,23 +873,6 @@ getActiveAccount:()=>
 ⋮----
 // Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
 function isCalendarPremium()
-</file>
-
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
-⋮----
-// Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
 <file path="js/inti/konfig.js">

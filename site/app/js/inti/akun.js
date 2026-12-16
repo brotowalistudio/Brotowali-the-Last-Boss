@@ -381,18 +381,30 @@ function flushPendingAccountSync(){
   if(!accountProviderConfigured||!S.ownerUid||S.ownerUid!==S.account?.uid)return Promise.resolve(null);
   if(typeof flushSave==='function')flushSave();
   return syncAccountNow()}
-// Menyimpan state terakhir, menyinkronkan bila provider tersedia, lalu kembali ke state tamu kosong.
+// Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
 async function logoutAccount(){
   if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Tidak ada akun pemilik state yang cocok untuk keluar.');
+  clearTimeout(accountSyncTimer);accountSyncTimer=0;accountSyncRequested=false;
   await flushAccountState();
   evaluateAccountWeeklyWs();
   save();
   await flushAccountState();
   if(accountProviderConfigured){
-    await syncAccountNow();
-    await accountProvider.disconnect();
+    try{
+      await syncAccountNow();
+    }catch(error){
+      console.warn('BTLB pre-logout cloud sync failed; continuing logout',error);
+    }
+    clearTimeout(accountSyncTimer);accountSyncTimer=0;accountSyncRequested=false;
+    try{
+      await accountProvider.disconnect();
+    }catch(error){
+      const sessionMissing=error?.code==='AUTH_SESSION_MISSING'||Number(error?.status)===401||
+        /auth session missing|session.*(missing|not found)/i.test(error?.message||'');
+      if(!sessionMissing)console.warn('BTLB cloud sign-out failed; continuing local logout',error);
+    }
   }
-  S=fix(DEF());
+  S=fix({...S,ownerUid:null,account:DEF().account});
   accountSyncError='';
   pendingAccountConflict=null;
   if(typeof resetUI==='function')resetUI();
