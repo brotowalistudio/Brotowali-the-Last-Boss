@@ -449,25 +449,6 @@ const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
 </file>
 
-<file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
-⋮----
-// Membuka layar penuh form pembuatan atau pengubahan Relik
-function openRelik(r)
-⋮----
-// Merender panel 3 kartu contoh lengkap untuk form LABOS atau Relic saat dibuka.
-function vFsExamples(kind)
-⋮----
-// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
-function vFsRelik()
-⋮----
-// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
-function vFsRitual()
-⋮----
-// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
-function vFsReliks()
-</file>
-
 <file path="js/ekonomi/economy.js">
 // @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
@@ -598,6 +579,25 @@ const process=item=>
 function initReminderLoop()
 ⋮----
 const runCheck=()=>
+</file>
+
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender panel 3 kartu contoh lengkap untuk form LABOS atau Relic saat dibuka.
+function vFsExamples(kind)
+⋮----
+// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+⋮----
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
 </file>
 
 <file path="js/inti/kalender-sync.js">
@@ -1318,37 +1318,6 @@ const kg=v=>
 const shp=a=>
 </file>
 
-<file path="js/logika/aksi.js">
-// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
-function readBackupFile(file)
-⋮----
-reader.onload=()=>
-reader.onerror=()=>
-⋮----
-async function shareBackupWithWeb(json,filename,nativeError)
-// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
-function showAccountConflict(result)
-// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
-function containerDeleteChoicesMarkup(q)
-⋮----
-case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-⋮----
-const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
-⋮----
-if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
-⋮----
-showD();$('#enf').onsubmit=ev=>
-⋮----
-i.onchange=async()=>
-⋮----
-// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
-function syncThemeColor(el,finalize)
-⋮----
-/* ===== 14. JALANKAN ===== */
-⋮----
-if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
-</file>
-
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -1597,6 +1566,37 @@ function gmSave()
 const bad=v=>
 ⋮----
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
+</file>
+
+<file path="js/logika/aksi.js">
+// @tugas: Penanganan aksi klik pengguna melalui atribut data-a
+function readBackupFile(file)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
+async function shareBackupWithWeb(json,filename,nativeError)
+// Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
+function showAccountConflict(result)
+// Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
+function containerDeleteChoicesMarkup(q)
+⋮----
+case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
+⋮----
+const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
+⋮----
+if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
+⋮----
+showD();$('#enf').onsubmit=ev=>
+⋮----
+i.onchange=async()=>
+⋮----
+// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+function syncThemeColor(el,finalize)
+⋮----
+/* ===== 14. JALANKAN ===== */
+⋮----
+if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>
 
 <file path="js/bahasa/lang.js">

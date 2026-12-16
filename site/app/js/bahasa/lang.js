@@ -371,7 +371,7 @@ lb_t::LABOS::LABOS
 lb_sub::Apa ada sesuatu yang ingin kamu perjuangkan?::Is there something you want to fight for?
 lb_name::Nama Last Boss::Last Boss name
 lb_ph::Contoh: Selesai dengan diri sendiri, lepas kebiasaan buruk, atau mandiri finansial::e.g. Be at peace with myself, break bad habits, or financial independence
-lb_why::Alasan terdalam: untuk siapa atau kenapa tujuan ini begitu berarti bagimu?::Your deepest reason: who or what makes this goal matter so much to you?
+lb_why::Alasan terdalam: kenapa tujuan ini begitu berarti bagimu?::Deepest reason: why does this goal matter so much to you?
 lb_scene::Gambaran garis akhir (opsional): bayangkan saat hari itu tiba, suasana apa yang kamu lihat dan rasakan?::Finish line vision (optional): imagine the day it arrives—what do you see and feel?
 lb_save::Simpan LABOS::Save LABOS
 lb_swap::Ganti Babak Hidup::Start a New Chapter
@@ -412,20 +412,20 @@ rl_deleted::Relic dihapus.::Relic deleted.
 ex_show::Lihat contoh lengkap::See full examples
 ex_hide::Tutup contoh::Hide examples
 lb_ex1_t::Selesai dengan diri sendiri::Be at peace with myself
-lb_ex1_w::Ingin berdamai dengan masa lalu, berhenti membandingkan diri dengan orang lain, dan menjalani hari dengan lebih tenang.::Want to make peace with the past, stop comparing myself to others, and live each day more calmly.
-lb_ex1_s::Bisa duduk tenang sendirian tanpa rasa gelisah, menerima kekurangan diri, dan melangkah dengan pikiran jernih.::Able to sit calmly alone without restlessness, accept my flaws, and move forward with a clear mind.
+lb_ex1_w::Capek rasanya kalau tiap hari masih kebawa pikiran soal hal-hal yang sudah lewat atau sibuk ngukur diri pakai standar orang lain. Aku cuma pengin bisa nerima diriku apa adanya.::It's exhausting to carry the past every day or keep measuring myself by other people's standards. I just want to accept myself as I am.
+lb_ex1_s::Bisa duduk sendirian tanpa ngerasa gelisah, nggak gampang kepancing emosi, dan tidur malam dengan kepala yang ringan.::Able to sit alone without feeling restless, not easily triggered, and fall asleep with a clear head.
 lb_ex2_t::Lepas dari kebiasaan buruk::Break free from bad habits
-lb_ex2_w::Tidak ingin terus dikendalikan kebiasaan menunda dan begadang yang menguras waktu serta energi.::No longer want to be controlled by procrastination and staying up late that drain my time and energy.
-lb_ex2_s::Bangun pagi dengan tubuh segar, punya kendali penuh atas waktu sendiri, dan tidak lagi menyesal di malam hari.::Wake up in the morning feeling refreshed, have full control over my own time, and no longer feel regret at night.
+lb_ex2_w::Sudah terlalu banyak waktu dan tenaga yang kebuang cuma gara-gara kebiasaan menunda dan begadang. Tiap bangun kesiangan rasanya selalu nyesel sendiri.::Too much time and energy have been wasted on procrastinating and staying up late. Every time I wake up late, I end up regretting it.
+lb_ex2_s::Bangun pagi dengan badan segar, kerjaan kelar tepat waktu tanpa sistem kebut semalam, dan aku bisa ngendaliin waktuku sendiri.::Wake up feeling refreshed, finish work on time without last-minute cramming, and stay in control of my own time.
 lb_ex3_t::Mandiri finansial::Financial independence
-lb_ex3_w::Ingin punya pegangan ekonomi yang kuat agar tidak cemas menghadapi kebutuhan mendesak dan bisa membantu orang terdekat.::Want a solid financial foundation so I don't worry about urgent needs and can support loved ones.
-lb_ex3_s::Punya tabungan dana darurat yang aman, penghasilan stabil, dan bebas dari beban utang.::Have a secure emergency fund, steady income, and be free from debt.
+lb_ex3_w::Nggak mau terus-terusan panik tiap ada kebutuhan mendadak, dan pengin mulai bisa bantu orang tua tanpa harus mikir dua kali.::I don't want to panic every time an urgent expense comes up, and I want to start helping my parents without thinking twice.
+lb_ex3_s::Punya pegangan dana darurat yang cukup, pengeluaran bulanan aman terkendali, dan nggak bergantung sama siapa pun.::Have a solid emergency fund, keep monthly spending under control, and not depend on anyone.
 rl_ex1_t::Kesehatan jiwa dan raga::Mental and physical health
-rl_ex1_w::Semua target dan perjuangan tidak akan berarti kalau tubuh tumbang atau pikiran kelelahan terus-menerus.::No goal or effort matters if my body breaks down or my mind stays constantly exhausted.
+rl_ex1_w::Percuma ngejar macam-macam kalau ujung-ujungnya badan tumbang atau kepala stres terus. Kalau aku sakit, semua rencana juga ikut berhenti.::There's no point chasing big goals if my body breaks down or my mind stays constantly burned out. If I get sick, every plan stops too.
 rl_ex2_t::Keluarga::Family
-rl_ex2_w::Mereka adalah alasan utama berjuang—jangan sampai kesibukan mengejar target membuat waktu dan perhatian untuk mereka hilang.::They are the main reason I strive—I must not let chasing goals steal my time and presence from them.
+rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara terlalu sibuk ngejar target, aku malah nggak pernah ada waktu buat ngobrol atau nemenin mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
-rl_ex3_w::Menjadi kompas utama agar setiap langkah tetap lurus, tidak menghalalkan segala cara, dan hati tetap punya tempat pulang.::Acts as my main compass so every step stays principled, I never compromise my values, and my heart always has an anchor.
+rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
 tt_lbl::Tautan emosional (tidak memengaruhi koin)::Emotional link (does not affect coins)
 tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
 tt_labos::LABOS::LABOS
