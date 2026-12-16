@@ -979,6 +979,8 @@ const flushPendingSync=()=>
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
 // Merender kartu akun, sinkronisasi, harga Lifetime Premium, dan status kesiapan Google Calendar.
 function vAccountSettings()
+// Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
+function vContactSettings()
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings()
 ⋮----
@@ -1424,6 +1426,8 @@ const act15=()=>
 function settleStreak(late)
 // Membayar item Daily Quest dengan nilai otomatis 20 koin (prioritas ★) atau 1 koin (non-prioritas) tanpa batas harian non-prioritas
 function payDaily(it)
+// Mengembalikan koin dan bonus streak saat centang item Daily dibatalkan agar saldo dan log tetap akurat
+function unpayDaily(it)
 // Membayar item Daily Quest kemarin (H-1): koin cair (maks 5 prioritas), bonus streak hanya jika kemarin ada Monster tuntas
 function payDailyYesterday(snap,it)
 // Mengubah status centang item Daily untuk mode kemarin (H-1) secara aman

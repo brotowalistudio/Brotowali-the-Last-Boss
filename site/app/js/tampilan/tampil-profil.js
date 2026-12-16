@@ -1,7 +1,10 @@
 // @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
 // Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
 function vNotesList(){
-  const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>(nTagF==='all'||(Array.isArray(x.tags)&&x.tags.includes(nTagF)))&&(!term||x.text.toLowerCase().includes(term)));
+  const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>{
+    const matchTag=nTagF==='all'||(nTagF==='unlabeled'?(!Array.isArray(x.tags)||x.tags.length===0):(Array.isArray(x.tags)&&x.tags.includes(nTagF)));
+    return matchTag&&(!term||x.text.toLowerCase().includes(term));
+  });
   if(!list.length)return '<p class="empty">'+tx(term||nTagF!=='all'?'n_nores':'n_empty')+'</p>';
   return list.slice(0,nLim).map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
     <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')

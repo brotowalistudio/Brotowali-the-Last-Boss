@@ -161,7 +161,8 @@ n_tertekan::Tertekan::Overwhelmed
 n_senang::Senang::Happy
 n_sedih::Sedih::Sad
 n_marah::Marah::Angry
-n_kecewa::Kecewa::Disappointed
+n_kosong::Kosong::Empty
+n_unlabeled::Tanpa Label::Unlabeled
 n_save::Simpan Catatan::Save Note
 n_list::Semua catatan::All notes
 n_empty::Belum ada catatan. Tulis apa pun yang terlintas.::No notes yet. Write whatever comes to mind.
@@ -228,6 +229,17 @@ set_pref::Preferensi::Preferences
 set_gm::Aturan GM::GM Rules
 set_th::Tampilan::Appearance
 set_data::Data::Data
+set_acc::Akun::Account
+set_contact::Kontak::Contact
+ct_fb_t::Kirim Saran / Masukan::Send Feedback / Suggestions
+ct_fb_d::Punya ide fitur, laporan bug, atau masukan untuk BTLB? Kirimkan langsung ke tim kami.::Have a feature idea, bug report, or feedback for BTLB? Send it directly to our team.
+ct_fb_btn::Kirim Saran via Email::Send Feedback via Email
+ct_soc_t::Media Sosial & Komunitas::Social Media & Community
+ct_soc_d::Ikuti pembaruan resmi BTLB melalui kanal di bawah ini.::Follow official BTLB updates through the channels below.
+ct_soc_ig::Instagram::Instagram
+ct_soc_x::X (Twitter)::X (Twitter)
+ct_soc_tt::TikTok::TikTok
+ct_soc_em::Email::Email
 pf_head::Bahasa & Preferensi::Language & Preferences
 pf_lang::Bahasa::Language
 pf_langs::Pilih bahasa antarmuka.::Choose the interface language.
@@ -404,7 +416,7 @@ tt_labos::LABOS::LABOS
 tt_relik::Relik::Relic
 hdr_relik::RELIC::RELIC
 ch_sum::{0} Bos · {1} Mini Bos · {2} Relik::{0} Bosses · {1} Mini Bosses · {2} Relics
-hz_daily::Ritual Harian::Daily Ritual
+hz_daily::Daily Quest::Daily Quest
 hz_yest_btn::Kemarin::Yesterday
 hz_today_btn::Hari ini::Today
 hz_yest_note::Mode kemarin ({0}): ceklist item yang terlupa. Koin tetap cair (maks. 5 prioritas); bonus streak hanya aktif jika kemarin ada Monster tuntas.::Yesterday mode ({0}): check off missed items. Coins still apply (max 5 priorities); streak bonus only applies if a Monster was completed yesterday.
@@ -463,6 +475,8 @@ sy_qcut::(Quest yang lebih lama, {0} buah, dipotong agar teks tidak melebihi bat
 trimmed::Penyimpanan penuh: riwayat lama dipangkas.::Storage was full: old history was trimmed.
 bk_dot::Perlu cadangan data::Backup needed
 chk_paid::Koin item ini sudah cair dan tidak dihitung lagi.::This item's coins were already paid and are not counted again.
+cl_unchk::Batal centang: ::Unchecked: 
+cl_unchk_st::Batal bonus streak: ::Streak bonus reverted: 
 fs_back::← Kembali::← Back
 fs_bos_new::Bos baru::New Boss
 fs_bos_edit::Ubah Bos::Edit Boss

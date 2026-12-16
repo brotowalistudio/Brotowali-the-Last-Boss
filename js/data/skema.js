@@ -140,7 +140,7 @@ const INDUK_BOLEH={
   daily:[]
 };
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
-const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kecewa'];
+const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kosong'];
 // Menormalisasi entri statistik tahunan satu tahun kalender agar aman dari data cadangan lama atau tidak valid.
 function normYearStats(yr,raw){
   const s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -561,7 +561,7 @@ function fix(raw){
 
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{
-    const tags=[...new Set(arr(x.tags).filter(t=>NOTE_MOODS.includes(t)))];
+    const tags=[...new Set(arr(x.tags).map(t=>t==='kecewa'?'kosong':t).filter(t=>NOTE_MOODS.includes(t)))];
     const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tags,linkedQuestId:idc(x.linkedQuestId),text:sl(x.text,2000)};
     if(['ide','jurnal','refleksi'].includes(x.tag))n.tag=x.tag;
     const ph=cleanPhotoIds(x.photoIds,1);if(ph.length)n.photoIds=ph;

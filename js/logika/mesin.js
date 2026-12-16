@@ -504,7 +504,7 @@ function settleStreak(late){
     if(i.done&&i.pri&&!i.sb){
       i.sb=true;
       const b=Economy.hitungBonusStreak(i.coins,hariSebelumnya,true);
-      if(b>0){earn(b,tx('st_bonus')+i.text,0,'streak',i.id);tot+=b}
+      if(b>0){i.sbGot=b;earn(b,tx('st_bonus')+i.text,0,'streak',i.id);tot+=b}
     }
   });
   if(tot>0){
@@ -531,6 +531,32 @@ function payDaily(it){
   toast('+'+v+' '+tx('coin_u'));
   if(full)settleStreak(1);
 }
+// Mengembalikan koin dan bonus streak saat centang item Daily dibatalkan agar saldo dan log tetap akurat
+function unpayDaily(it){
+  if(!it||!it.paid)return;
+  const RD=Economy.RULES.daily;
+  const baseGot=Number.isFinite(Number(it.got))&&Number(it.got)>0?Math.round(Number(it.got)):(it.pri?RD.priorityCoin:RD.nonPriorityCoin);
+  if(baseGot>0){
+    addCoins(-baseGot,tx('cl_unchk')+it.text);
+    tEntry().earnedCoins=Math.max(0,tEntry().earnedCoins-baseGot);
+    catatLedger('daily_batal',-baseGot,it.id,tx('cl_unchk')+it.text);
+  }
+  if(it.sb){
+    const sbGot=Number.isFinite(Number(it.sbGot))&&Number(it.sbGot)>0?Math.round(Number(it.sbGot)):0;
+    if(sbGot>0){
+      addCoins(-sbGot,tx('cl_unchk_st')+it.text);
+      tEntry().earnedCoins=Math.max(0,tEntry().earnedCoins-sbGot);
+      catatLedger('streak_batal',-sbGot,it.id,tx('cl_unchk_st')+it.text);
+    }
+    it.sb=false;delete it.sbGot;
+  }
+  it.paid=false;delete it.got;it.pri=false;it.coins=RD.nonPriorityCoin;
+  if(!dItems().some(i=>i.done&&i.pri)&&ECO().streak?.last===today()){
+    const n=Math.max(0,Number(ECO().streak.n)||0);
+    ECO().streak=n>1?{last:prevDay(today()),n:n-1}:{last:'',n:0};
+  }
+  if(baseGot>0)toast('-'+baseGot+' '+tx('coin_u'));
+}
 // Membayar item Daily Quest kemarin (H-1): koin cair (maks 5 prioritas), bonus streak hanya jika kemarin ada Monster tuntas
 function payDailyYesterday(snap,it){
   prosesKoinMenunggu();
@@ -555,7 +581,7 @@ function payDailyYesterday(snap,it){
     if(monsterKemarin&&!cur.sb){
       cur.sb=true;
       bonusStreak=Economy.hitungBonusStreak(RD.priorityCoin,prevStreak,true);
-      if(bonusStreak>0)earn(bonusStreak,tx('st_bonus')+it.text+' ('+yDate+')',0,'streak',it.id);
+      if(bonusStreak>0){cur.sbGot=bonusStreak;earn(bonusStreak,tx('st_bonus')+it.text+' ('+yDate+')',0,'streak',it.id)}
     }
   }
   earn(v,tx('cl_chk')+it.text+' ('+yDate+')',0,'daily',it.id);
@@ -574,6 +600,28 @@ function toggleDailyYesterday(q,it,checked){
   if(next.done){
     if(next.paid)toast(tx('chk_paid'));
     else payDailyYesterday(snap,it);
+  }else if(prev.paid){
+    const RD=Economy.RULES.daily;
+    const baseGot=Number.isFinite(Number(prev.got))&&Number(prev.got)>0?Math.round(Number(prev.got)):(prev.pri?RD.priorityCoin:RD.nonPriorityCoin);
+    if(baseGot>0){
+      addCoins(-baseGot,tx('cl_unchk')+it.text+' ('+snap.date+')');
+      tEntry().earnedCoins=Math.max(0,tEntry().earnedCoins-baseGot);
+      catatLedger('daily_batal',-baseGot,it.id,tx('cl_unchk')+it.text+' ('+snap.date+')');
+    }
+    if(prev.sb){
+      const sbGot=Number.isFinite(Number(prev.sbGot))&&Number(prev.sbGot)>0?Math.round(Number(prev.sbGot)):0;
+      if(sbGot>0){
+        addCoins(-sbGot,tx('cl_unchk_st')+it.text+' ('+snap.date+')');
+        tEntry().earnedCoins=Math.max(0,tEntry().earnedCoins-sbGot);
+        catatLedger('streak_batal',-sbGot,it.id,tx('cl_unchk_st')+it.text+' ('+snap.date+')');
+      }
+    }
+    next.paid=false;next.pri=false;next.sb=false;delete next.got;delete next.sbGot;
+    if(!Object.values(snap.items).some(x=>x&&x.done&&x.pri)&&ECO().streak?.last===snap.date){
+      const n=Math.max(0,Number(ECO().streak.n)||0);
+      ECO().streak=n>1?{last:prevDay(snap.date),n:n-1}:{last:'',n:0};
+    }
+    if(baseGot>0)toast('-'+baseGot+' '+tx('coin_u'));
   }
   syncYestLog(snap);
   if(typeof AccountManager!=='undefined')AccountManager.evaluateWeeklyWs();

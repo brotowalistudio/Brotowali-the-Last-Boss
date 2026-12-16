@@ -125,8 +125,9 @@ function vHome(){
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
   }
+  const isPrem=typeof isCalendarPremium==='function'&&isCalendarPremium();
   let z4='';
-  if(typeof isCalendarPremium==='function'&&isCalendarPremium()){
+  if(isPrem){
     const items=upcomingAgenda(3);
     const rows=items.map(it=>{
       const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
@@ -138,7 +139,7 @@ function vHome(){
     const qp=premiumQuoteInfo();
     z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></section>`;
   }
-  return '<div class="home">'+bk+z1+z4+z2+z3+'</div>'}
+  return '<div class="home">'+bk+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup

@@ -47,7 +47,7 @@ function noteBadges(x){
 }
 // Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
 function noteFilterBar(){
-  return `<div class="bar2">${['all',...NOTE_MOODS].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):tx('n_'+k)}</button>`).join('')}</div>`;
+  return `<div class="bar2">${['all',...NOTE_MOODS,'unlabeled'].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</button>`).join('')}</div>`;
 }
 // Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
 function story(){

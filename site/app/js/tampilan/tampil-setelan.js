@@ -16,7 +16,7 @@ function vAccountSettings(){
     :connected
       ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
       :`<p class="note">${tx('acc_premium_login_req')}</p>`;
-  return`<div class="c"><b>${tx('acc_head')}</b>
+  const accountCard=`<div class="c"><b>${tx('acc_head')}</b>
       <p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
       <p class="note">${tx('acc_last_sync',lastSync)}</p>
       <div class="bar2">
@@ -24,18 +24,35 @@ function vAccountSettings(){
         <button type="button" class="b" data-a="account-sync" ${connected?'':'disabled'}>${tx('acc_sync')}</button>
         <button type="button" class="b" data-a="account-logout" ${connected?'':'disabled'}>${tx('acc_logout')}</button>
       </div>
-    </div>
-    <div class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
+    </div>`;
+  const premiumCard=`<div class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
       <p class="note">${tx('acc_base_price',q.basePrice)}</p>
       <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)}</p>
       <p class="note">${tx('acc_discount',q.discountPct)}</p>
       <p class="note">${tx('acc_price',q.price)}</p>
       ${premiumActions}
       <b>${tx('acc_calendar')}</b>${calendar}
+    </div>`;
+  return account.isPremium?premiumCard+accountCard:accountCard+premiumCard}
+// Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
+function vContactSettings(){
+  const socialLinks=[
+    ['ct_soc_ig','https://instagram.com/brotowalistudio'],
+    ['ct_soc_x','https://x.com/brotowalistudio'],
+    ['ct_soc_tt','https://tiktok.com/@brotowalistudio'],
+    ['ct_soc_em','mailto:btlb.support@gmail.com']
+  ];
+  return`<div class="c"><b>${tx('ct_fb_t')}</b>
+      <p class="note">${tx('ct_fb_d')}</p>
+      <a class="b p" style="display:inline-block;text-decoration:none" href="mailto:btlb.support@gmail.com?subject=BTLB%20Feedback" target="_blank" rel="noopener">${tx('ct_fb_btn')}</a>
+    </div>
+    <div class="c"><b>${tx('ct_soc_t')}</b>
+      <p class="note">${tx('ct_soc_d')}</p>
+      <div class="bar2">${socialLinks.map(([key,url])=>`<a class="b s" style="text-decoration:none" href="${url}" target="_blank" rel="noopener">${tx(key)}</a>`).join('')}</div>
     </div>`}
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings(){
-  const sub=`<div class="bar2">${[['pref','set_pref'],['gm','set_gm'],['tema','set_th'],['data','set_data']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
+  const sub=`<div class="bar2">${[['pref','set_pref'],['akun','set_acc'],['gm','set_gm'],['tema','set_th'],['data','set_data'],['kontak','set_contact']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
   if(setTab==='pref'){
     const pm=S.prefs.petMode||'full', pv=S.prefs.petVariant==='dark'?'dark':'light';
     return sub+`<div class="c"><b>${tx('pf_head')}</b>
@@ -46,8 +63,10 @@ function vSettings(){
       <div id="pf-petvar-row"${pm==='off'?' hidden':''}>
         <label>${tx('pf_petv')}</label><small>${tx('pf_petvd')}</small>
         <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
-      </div></div>${vAccountSettings()}`;
+      </div></div>`;
   }
+  if(setTab==='akun')return sub+vAccountSettings();
+  if(setTab==='kontak')return sub+vContactSettings();
   if(setTab==='gm'){
     const R=defaultRules(), lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}), E=ECO();
     if(!draft)draft={kurs:E.kursGM,shop:S.shop.map(x=>({...x}))};
@@ -87,6 +106,7 @@ const lum=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.p
 // Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
 function applyTheme(){
   const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>r.setProperty(k,v);
+  r.colorScheme=dark?'dark':'light';
   s('--bg',bg);s('--pri',pri);
   s('--card',dark?mix(bg,'#ffffff',.07):mix(bg,'#ffffff',.72));
   s('--line',dark?mix(bg,'#ffffff',.16):mix(bg,'#000000',.12));
