@@ -37,17 +37,19 @@ function summarizeAccountSyncError(error){
     .replace(/Bearer\s+[^\s,;]+/gi,'Bearer [redacted]')
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,'[redacted]')
     .replace(/\s+/g,' ').trim().slice(0,220);
-  const authError=error?.syncAuthExpired===true||status===401||code==='PGRST301'||/session|sesi login|refresh token|jwt.*expired|token.*expired/i.test(raw);
-  const networkError=!status&&(/failed to fetch|network|offline|connection|fetch failed/i.test(raw)||error?.name==='TypeError');
+  const networkError=status>=500||(!status&&(/failed to fetch|network|offline|connection|fetch failed|timeout|timed out/i.test(raw)||error?.name==='TypeError'||error?.name==='AbortError'));
+  const authError=!networkError&&(error?.syncAuthExpired===true||status===401||status===403||
+    code==='PGRST301'||['AUTH_SESSION_MISSING','INVALID_GRANT','REFRESH_TOKEN_NOT_FOUND'].includes(code.toUpperCase())||
+    /AUTH_SESSION_MISSING|invalid_grant|refresh_token_not_found|jwt.*expired|token.*expired|session.*(?:missing|expired|invalid)|sesi login.*(?:kedaluwarsa|tidak ditemukan|invalid)/i.test(raw));
   const category=authError?tx('acc_sync_relogin'):networkError?tx('acc_sync_network'):'';
   const http=status?tx('acc_sync_http',status,typeof error?.statusText==='string'?error.statusText:''):'';
   const codeText=code?tx('acc_sync_code',code):'';
   return[category,http,codeText,safeRaw||tx('acc_sync_unknown')].filter(Boolean).join(' · ').slice(0,360)
 }
-// Menyimpan penyebab kegagalan sinkronisasi di memori dan memperbarui status Pengaturan.
-function rememberAccountSyncError(error){
+// Menyimpan penyebab kegagalan sinkronisasi dan hanya memperbarui UI untuk alur foreground.
+function rememberAccountSyncError(error,{renderStatus=true}={}){
   accountSyncError=summarizeAccountSyncError(error);
-  if(typeof render==='function')render({background:true});
+  if(renderStatus&&typeof render==='function')render({background:true});
   return accountSyncError
 }
 // Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
@@ -249,7 +251,7 @@ async function completeAccountLogin(user){
     const cloudState=hydrateCloudAccount(loaded,user);
     const result=await switchAccount(user,{cloudState,cloudUpdatedAt:loaded?.stateUpdatedAt||null});
     if(result.needsResolution)pendingAccountConflict=result;
-    if(result.keptLocal)await syncAccountNow();
+    if(result.keptLocal)await syncAccountNow({background:true});
     return result;
   })();
   accountLoginTasks.set(uid,task);
@@ -321,18 +323,18 @@ function scheduleAccountSync(){
   clearTimeout(accountSyncTimer);
   accountSyncTimer=setTimeout(()=>{
     accountSyncTimer=0;
-    syncAccountNow().catch(error=>console.warn('BTLB automatic account sync failed',error));
+    syncAccountNow({background:true}).catch(error=>console.warn('BTLB automatic account sync failed',error));
   },800)}
 // Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
-function syncAccountNow(){
+function syncAccountNow({background=false}={}){
   if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid){
     const error=new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
-    rememberAccountSyncError(error);
+    rememberAccountSyncError(error,{renderStatus:!background});
     throw error
   }
   if(!accountProviderConfigured){
     const error=new Error('Penyedia sinkronisasi cloud belum dikonfigurasi.');
-    rememberAccountSyncError(error);
+    rememberAccountSyncError(error,{renderStatus:!background});
     throw error
   }
   clearTimeout(accountSyncTimer);accountSyncTimer=0;
@@ -364,7 +366,7 @@ function syncAccountNow(){
       if(typeof render==='function')render({background:true});
       return result;
     }catch(error){
-      rememberAccountSyncError(error);
+      rememberAccountSyncError(error,{renderStatus:!background});
       throw error;
     }finally{
       accountSyncPreparing=false;
@@ -380,7 +382,7 @@ function syncAccountNow(){
 function flushPendingAccountSync(){
   if(!accountProviderConfigured||!S.ownerUid||S.ownerUid!==S.account?.uid)return Promise.resolve(null);
   if(typeof flushSave==='function')flushSave();
-  return syncAccountNow()}
+  return syncAccountNow({background:true})}
 // Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
 async function logoutAccount(){
   if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Tidak ada akun pemilik state yang cocok untuk keluar.');
@@ -391,7 +393,7 @@ async function logoutAccount(){
   await flushAccountState();
   if(accountProviderConfigured){
     try{
-      await syncAccountNow();
+      await syncAccountNow({background:true});
     }catch(error){
       console.warn('BTLB pre-logout cloud sync failed; continuing logout',error);
     }

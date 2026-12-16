@@ -1651,6 +1651,23 @@
     });
     AccountManager.configureProvider({
       ...syncTestProvider,
+      async syncState(){throw new TypeError('Failed to fetch')}
+    });
+    S=fix({...DEF(),ownerUid:'background-user',account:{uid:'background-user'},coins:91});
+    const savedBackgroundRender=render;
+    let backgroundRenderCalls=0,backgroundSyncCaught=false;
+    render=()=>{backgroundRenderCalls++};
+    try{await AccountManager.syncNow({background:true})}catch(_){backgroundSyncCaught=true}
+    render=savedBackgroundRender;
+    const backgroundSyncError=AccountManager.getSyncError();
+    eq('Auto-sync jaringan gagal disimpan tanpa merender atau menandai sesi kedaluwarsa',{
+      caught:backgroundSyncCaught,
+      storedNetwork:backgroundSyncError.includes('Tidak dapat terhubung ke server'),
+      markedExpired:backgroundSyncError.includes('Login Ulang')||backgroundSyncError.includes('login ulang'),
+      renderCalls:backgroundRenderCalls
+    },{caught:true,storedNetwork:true,markedExpired:false,renderCalls:0});
+    AccountManager.configureProvider({
+      ...syncTestProvider,
       async syncState(){
         const error=new Error('Invalid refresh token');
         Object.assign(error,{status:400,code:'refresh_token_not_found',syncAuthExpired:true});
@@ -1746,43 +1763,92 @@
     const syncFrameLoaded=new Promise(resolve=>syncFrame.addEventListener('load',resolve,{once:true}));
     const syncAdapterUrl=new URL('js/inti/supabase-adapter.js',location.href).href;
     syncFrame.srcdoc=`<!doctype html><script>
-      const calls={refresh:0,upserts:[]};
+      const calls={refresh:0,upserts:[],sessionReads:0,lockRequests:0,earlyWrites:0};
       let session={expires_at:1,refresh_token:'old-refresh-token',user:{id:'sync-test-user'}};
+      let refreshMode='success';
+      let sessionHydrated=false,lockTail=Promise.resolve();
       const client={
         auth:{
-          async getSession(){return{data:{session},error:null}},
-          async refreshSession(){calls.refresh++;session={expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'new-refresh-token',user:{id:'sync-test-user'}};return{data:{session},error:null}},
+          async getSession(){calls.sessionReads++;await new Promise(resolve=>setTimeout(resolve,10));sessionHydrated=true;return{data:{session},error:null}},
+          async refreshSession(){calls.refresh++;await new Promise(resolve=>setTimeout(resolve,20));if(refreshMode==='network')return{data:{session:null},error:Object.assign(new Error('Gateway timeout'),{status:503,code:'gateway_timeout'})};session={expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'new-refresh-token',user:{id:'sync-test-user'}};return{data:{session},error:null}},
           onAuthStateChange(){}
         },
-        from(table){return{upsert(row){calls.upserts.push({table,row});return Promise.resolve({data:null,error:null,status:204,statusText:'No Content'})}}}
+        from(table){return{upsert(row){if(!sessionHydrated)calls.earlyWrites++;calls.upserts.push({table,row});return Promise.resolve({data:null,error:null,status:204,statusText:'No Content'})}}}
       };
+      Object.defineProperty(navigator,'locks',{configurable:true,value:{request(name,options,callback){calls.lockRequests++;const run=lockTail.then(callback);lockTail=run.catch(()=>{});return run}}});
       window.__syncCalls=calls;
-      window.supabase={createClient:()=>client};
+      window.__syncControl={
+        setNetworkFailure(){refreshMode='network';session={expires_at:1,refresh_token:'old-refresh-token',user:{id:'sync-test-user'}}},
+        setExpired(){refreshMode='success';session={expires_at:1,refresh_token:'old-refresh-token',user:{id:'sync-test-user'}}}
+      };
+      window.supabase={createClient(url,key,options){window.__clientOptions=options;return client}};
       const SUPABASE_URL='https://sync-test.invalid',SUPABASE_ANON_KEY='test-anon',GOOGLE_WEB_CLIENT_ID='test-google';
       window.AccountManager={configureProvider(provider){window.__syncProvider=provider},flushPendingSync(){return Promise.resolve()}};
     <\/script><script src="${syncAdapterUrl}"><\/script>`;
     document.body.appendChild(syncFrame);
     await syncFrameLoaded;
     const syncFrameWindow=syncFrame.contentWindow;
-    await syncFrameWindow.__syncProvider.syncState('sync-test-user',{
+    const syncPayload={
       ownerUid:'sync-test-user',
       prefs:{tutSeen:['monster']},
       quests:[{id:'sync-monster-120',type:'monster',menit:120}]
-    },{});
+    };
+    await Promise.all([
+      syncFrameWindow.__syncProvider.syncState('sync-test-user',syncPayload,{}),
+      syncFrameWindow.__syncProvider.syncState('sync-test-user',syncPayload,{})
+    ]);
     const syncedStateRow=syncFrameWindow.__syncCalls.upserts.find(row=>row.table==='user_states')?.row;
     const serializedSyncState=JSON.parse(JSON.stringify(syncedStateRow?.state_json||{}));
-    eq('Adapter Supabase memperbarui sesi kedaluwarsa dan mengirim state lengkap', {
+    eq('Adapter Supabase menghidrasi sesi dan mendeduplikasi refresh bersamaan', {
       refreshCalls:syncFrameWindow.__syncCalls.refresh,
+      sessionReads:syncFrameWindow.__syncCalls.sessionReads,
+      lockRequests:syncFrameWindow.__syncCalls.lockRequests,
+      earlyWrites:syncFrameWindow.__syncCalls.earlyWrites,
       stateWrites:syncFrameWindow.__syncCalls.upserts.filter(row=>row.table==='user_states').length,
       profileWrites:syncFrameWindow.__syncCalls.upserts.filter(row=>row.table==='profiles').length,
       tutSeen:serializedSyncState.prefs?.tutSeen,
-      monsterMinutes:serializedSyncState.quests?.[0]?.menit
+      monsterMinutes:serializedSyncState.quests?.[0]?.menit,
+      authOptions:syncFrameWindow.__clientOptions?.auth
     }, {
       refreshCalls:1,
-      stateWrites:1,
-      profileWrites:1,
+      sessionReads:2,
+      lockRequests:1,
+      earlyWrites:0,
+      stateWrites:2,
+      profileWrites:2,
       tutSeen:['monster'],
-      monsterMinutes:120
+      monsterMinutes:120,
+      authOptions:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    });
+    const firstSyncProvider=syncFrameWindow.__syncProvider;
+    syncFrameWindow.__syncControl.setExpired();
+    const secondAdapterLoaded=new Promise(resolve=>{
+      const adapterScript=document.createElement('script');
+      adapterScript.src=syncAdapterUrl;
+      adapterScript.addEventListener('load',resolve,{once:true});
+      syncFrameWindow.document.body.appendChild(adapterScript);
+    });
+    await secondAdapterLoaded;
+    const secondSyncProvider=syncFrameWindow.__syncProvider;
+    await Promise.all([
+      firstSyncProvider.syncState('sync-test-user',syncPayload,{}),
+      secondSyncProvider.syncState('sync-test-user',syncPayload,{})
+    ]);
+    eq('Lock sesi mencegah dua adapter memutar refresh token bersamaan',{
+      refreshCalls:syncFrameWindow.__syncCalls.refresh,
+      lockRequests:syncFrameWindow.__syncCalls.lockRequests,
+      sessionWrites:syncFrameWindow.__syncCalls.upserts.filter(row=>row.table==='user_states').length
+    },{refreshCalls:2,lockRequests:3,sessionWrites:4});
+    syncFrameWindow.__syncControl.setNetworkFailure();
+    const transientRefreshError=await firstSyncProvider.syncState('sync-test-user',syncPayload,{})
+      .then(()=>({rejected:false}),error=>({
+        rejected:true,
+        code:error.code||'',
+        status:error.status||0,
+        authExpired:error.syncAuthExpired===true
+      }));
+    eq('Refresh timeout HTTP 503 tidak ditandai sebagai sesi kedaluwarsa',transientRefreshError,{
+      rejected:true,code:'gateway_timeout',status:503,authExpired:false
     });
     syncFrame.remove();
     let calendarCalls=0;

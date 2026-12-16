@@ -4,8 +4,11 @@
   let client=null;
   let bootComplete=false;
   let sessionPromise=null;
+  let sessionHydrationPromise=null;
+  let sessionRefreshPromise=null;
   let nativeGoogleInitialized=false;
   let handledSessionToken='';
+  const SESSION_REFRESH_LOCK=`btlb-supabase-session-refresh:${SUPABASE_URL}`;
   const CALENDAR_TOKEN_KEY='btlb-google-calendar-access-token';
   const CALENDAR_CONNECT_REQUEST_KEY='btlb-google-calendar-connect-requested';
 
@@ -34,41 +37,103 @@
     return client;
   }
 
-  // Memastikan sesi pemilik masih valid dan memperbaruinya sebelum permintaan sinkronisasi.
-  async function ensureSyncSession(activeClient,uid){
-    const {data,error}=await activeClient.auth.getSession();
-    if(error)throw error;
+  // Menunggu Supabase selesai memulihkan sesi tersimpan sebelum pemanggil memakainya.
+  function getHydratedSession(activeClient){
+    if(!sessionHydrationPromise){
+      sessionHydrationPromise=Promise.resolve().then(()=>activeClient.auth.getSession())
+        .finally(()=>{sessionHydrationPromise=null});
+    }
+    return sessionHydrationPromise
+  }
+
+  // Mengenali hanya error autentikasi permanen, bukan timeout atau kegagalan jaringan sementara.
+  function isPermanentSessionAuthError(error){
+    const status=Number(error?.status||error?.context?.status||0);
+    const code=String(error?.code||'').toLowerCase();
+    const message=typeof error?.message==='string'?error.message:'';
+    return status===401||status===403||
+      ['invalid_grant','refresh_token_not_found'].includes(code)||
+      /\b(?:invalid_grant|refresh_token_not_found)\b/i.test(message)
+  }
+
+  // Mempertahankan rincian error Supabase dan menandai hanya kegagalan autentikasi permanen.
+  function preserveSessionError(error){
+    const preserved=new Error(error?.message||'Permintaan sesi Supabase gagal.');
+    preserved.name=error?.name||'AuthApiError';
+    preserved.code=error?.code||'';
+    preserved.status=Number(error?.status||error?.context?.status||0);
+    preserved.statusText=error?.statusText||'';
+    preserved.details=error?.details||'';
+    preserved.hint=error?.hint||'';
+    if(error?.syncAuthExpired===true||isPermanentSessionAuthError(error))preserved.syncAuthExpired=true;
+    return preserved
+  }
+
+  // Membuat error khusus hanya ketika hidrasi Supabase benar-benar tidak menemukan sesi.
+  function missingSessionError(){
+    const missing=new Error('Sesi login tidak ditemukan. Login ulang diperlukan.');
+    missing.code='AUTH_SESSION_MISSING';
+    missing.syncAuthExpired=true;
+    return missing
+  }
+
+  // Menjalankan operasi sesi dalam Web Lock bersama agar tab lain tidak memakai token rotasi yang sama.
+  function withSessionRefreshLock(task){
+    const locks=window.navigator?.locks;
+    if(locks&&typeof locks.request==='function'){
+      return locks.request(SESSION_REFRESH_LOCK,{mode:'exclusive'},task);
+    }
+    return Promise.resolve().then(task)
+  }
+
+  // Memeriksa ulang sesi di dalam lock sebelum memutar refresh token.
+  async function refreshSessionUnderLock(activeClient,uid){
+    const {data,error}=await getHydratedSession(activeClient);
+    if(error)throw preserveSessionError(error);
     let session=data?.session;
     if(!session){
-      const missing=new Error('Sesi login tidak ditemukan. Login ulang diperlukan.');
-      missing.code='AUTH_SESSION_MISSING';
-      missing.syncAuthExpired=true;
-      throw missing;
+      throw missingSessionError();
     }
     if(session.user?.id!==uid)throw new Error('Sesi login tidak cocok dengan pemilik state.');
     const expiresAt=Number(session.expires_at);
+    if(Number.isFinite(expiresAt)&&expiresAt*1000>Date.now()+60000)return session;
+    const {data:refreshData,error:refreshError}=await activeClient.auth.refreshSession(
+      session.refresh_token?{refresh_token:session.refresh_token}:undefined
+    );
+    if(refreshError)throw preserveSessionError(refreshError);
+    session=refreshData?.session;
+    if(!session){
+      const {data:hydratedData,error:hydratedError}=await getHydratedSession(activeClient);
+      if(hydratedError)throw preserveSessionError(hydratedError);
+      session=hydratedData?.session;
+      if(!session)throw missingSessionError();
+    }
+    if(session.user?.id!==uid)throw new Error('Sesi login tidak cocok dengan pemilik state.');
+    return session
+  }
+
+  // Mengunci refresh per tab dan lintas tab, lalu membagikan promise yang sedang berjalan.
+  async function refreshSessionWithLock(activeClient,uid){
+    if(sessionRefreshPromise)return sessionRefreshPromise;
+    const pending=withSessionRefreshLock(()=>refreshSessionUnderLock(activeClient,uid));
+    sessionRefreshPromise=pending;
+    try{
+      return await pending;
+    }finally{
+      if(sessionRefreshPromise===pending)sessionRefreshPromise=null;
+    }
+  }
+
+  // Memastikan sesi pemilik sudah terhidrasi dan valid sebelum permintaan sinkronisasi.
+  async function ensureSyncSession(activeClient,uid){
+    const {data,error}=await getHydratedSession(activeClient);
+    if(error)throw preserveSessionError(error);
+    let session=data?.session;
+    if(!session)throw missingSessionError();
+    if(session.user?.id!==uid)throw new Error('Sesi login tidak cocok dengan pemilik state.');
+    const expiresAt=Number(session.expires_at);
     if(!Number.isFinite(expiresAt)||expiresAt*1000<=Date.now()+60000){
-      const {data:refreshData,error:refreshError}=await activeClient.auth.refreshSession(
-        session.refresh_token?{refresh_token:session.refresh_token}:undefined
-      );
-      if(refreshError){
-        const failed=new Error(refreshError.message||'Sesi login kedaluwarsa. Login ulang diperlukan.');
-        failed.name=refreshError.name||'AuthApiError';
-        failed.code=refreshError.code||'AUTH_REFRESH_FAILED';
-        failed.status=refreshError.status||401;
-        failed.details=refreshError.details||'';
-        failed.hint=refreshError.hint||'';
-        failed.syncAuthExpired=true;
-        throw failed;
-      }
-      session=refreshData?.session;
-      if(!session){
-        const expired=new Error('Sesi login kedaluwarsa. Login ulang diperlukan.');
-        expired.code='AUTH_REFRESH_FAILED';
-        expired.syncAuthExpired=true;
-        throw expired;
-      }
-      if(session.user?.id!==uid)throw new Error('Sesi login tidak cocok dengan pemilik state.');
+      session=await refreshSessionWithLock(activeClient,uid);
     }
     return session
   }
@@ -302,9 +367,15 @@
   async function disconnect(){
     const activeClient=createClient();
     if(!activeClient)return;
-    const {error}=await activeClient.auth.signOut();
-    if(error)throw error;
-    handledSessionToken='';
+    if(sessionRefreshPromise)await sessionRefreshPromise.catch(()=>{});
+    return withSessionRefreshLock(async()=>{
+      try{
+        const {error}=await activeClient.auth.signOut();
+        if(error)throw error;
+      }finally{
+        handledSessionToken='';
+      }
+    })
   }
 
   // Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
@@ -364,8 +435,8 @@
     if(!activeClient)return;
     if(sessionPromise)return sessionPromise;
     sessionPromise=(async()=>{
-      const {data,error}=await activeClient.auth.getSession();
-      if(error)throw error;
+      const {data,error}=await getHydratedSession(activeClient);
+      if(error)throw preserveSessionError(error);
       if(data?.session)await restoreSession(data.session);
     })();
     try{

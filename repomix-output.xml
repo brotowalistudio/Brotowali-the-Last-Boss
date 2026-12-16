@@ -806,6 +806,12 @@ dropPhotos(stale.filter(id=>!allPhotoIds(S).has(id))); // hanya foto yang sudah 
 setInterval(()=>{if(storageReady&&!appOutdated&&dailyReset())render({background:true})},60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
 <file path="js/inti/akun.js">
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 ⋮----
@@ -823,8 +829,8 @@ function configureAccountProvider(provider)
 const accountClone=value=>
 // Merangkum status HTTP, kode, dan pesan sinkronisasi tanpa membocorkan token.
 function summarizeAccountSyncError(error)
-// Menyimpan penyebab kegagalan sinkronisasi di memori dan memperbarui status Pengaturan.
-function rememberAccountSyncError(error)
+// Menyimpan penyebab kegagalan sinkronisasi dan hanya memperbarui UI untuk alur foreground.
+function rememberAccountSyncError(error,{renderStatus=true}={})
 // Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
 function hasAccountData(state)
 // Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
@@ -859,7 +865,7 @@ async function connectCalendar()
 // Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
 function scheduleAccountSync()
 // Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
-function syncAccountNow()
+function syncAccountNow({background=false}={})
 // Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
 function flushPendingAccountSync()
 // Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
@@ -873,12 +879,6 @@ getActiveAccount:()=>
 ⋮----
 // Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
 function isCalendarPremium()
-</file>
-
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
 <file path="js/tampilan/tampil-shop.js">
@@ -968,7 +968,28 @@ function normalizePremiumQuote(value)
 // Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
 function createClient()
 ⋮----
-// Memastikan sesi pemilik masih valid dan memperbaruinya sebelum permintaan sinkronisasi.
+// Menunggu Supabase selesai memulihkan sesi tersimpan sebelum pemanggil memakainya.
+function getHydratedSession(activeClient)
+⋮----
+// Mengenali hanya error autentikasi permanen, bukan timeout atau kegagalan jaringan sementara.
+function isPermanentSessionAuthError(error)
+⋮----
+// Mempertahankan rincian error Supabase dan menandai hanya kegagalan autentikasi permanen.
+function preserveSessionError(error)
+⋮----
+// Membuat error khusus hanya ketika hidrasi Supabase benar-benar tidak menemukan sesi.
+function missingSessionError()
+⋮----
+// Menjalankan operasi sesi dalam Web Lock bersama agar tab lain tidak memakai token rotasi yang sama.
+function withSessionRefreshLock(task)
+⋮----
+// Memeriksa ulang sesi di dalam lock sebelum memutar refresh token.
+async function refreshSessionUnderLock(activeClient,uid)
+⋮----
+// Mengunci refresh per tab dan lintas tab, lalu membagikan promise yang sedang berjalan.
+async function refreshSessionWithLock(activeClient,uid)
+⋮----
+// Memastikan sesi pemilik sudah terhidrasi dan valid sebelum permintaan sinkronisasi.
 async function ensureSyncSession(activeClient,uid)
 ⋮----
 // Mempertahankan status HTTP PostgREST bersama kode dan pesan validasinya.

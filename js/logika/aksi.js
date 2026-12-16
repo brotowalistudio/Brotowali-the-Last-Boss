@@ -382,7 +382,7 @@ document.addEventListener('click',e=>{
     case 'account-conflict-cancel':pendingAccountConflict=null;closeD();break;
     case 'account-sync':(async()=>{
       try{
-        await AccountManager.syncNow();
+        await AccountManager.syncNow({background:false});
         toast(tx('acc_sync_done'));
       }catch(error){
         console.error('BTLB cloud sync failed',error);
