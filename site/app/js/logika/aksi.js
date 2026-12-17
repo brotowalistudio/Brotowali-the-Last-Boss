@@ -413,12 +413,12 @@ document.addEventListener('click',e=>{
     },tx('acc_logout'));break;
     case 'gcal-connect':(async()=>{
       if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
-      try{await CalendarProvider.connect();S.account.gcalConnected=true;S.account.calendarSyncEnabled=true;save();render()}
-      catch(error){console.error('BTLB Google Calendar connection failed',error);toast(error?.message||tx('acc_login_error'))}
+      try{await AccountManager.connectCalendar()}
+      catch(error){console.error('BTLB Google Calendar connection failed',error);toast(error?.message||tx('acc_calendar_connect_failed'))}
     })();break;
     case 'gcal-disconnect':(async()=>{
       if(!S.account?.isPremium)return;
-      try{await CalendarProvider.disconnect();S.account.gcalConnected=false;S.account.calendarSyncEnabled=false;save();render()}
+      try{await AccountManager.disconnectCalendar();toast(tx('acc_calendar_disconnected_toast'))}
       catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(error?.message||tx('acc_login_error'))}
     })();break;
     case 'push-enable':(async()=>{

@@ -2687,13 +2687,11 @@
       deletedGcalIds: []
     });
     const prevFetchPage = window.fetch;
-    const prevTokPage = window.sessionStorage.getItem('btlb-google-calendar-access-token');
-    window.sessionStorage.setItem('btlb-google-calendar-access-token', 'test-gcal-page-token');
-    const seenUrls = [];
-    window.fetch = async (url) => {
-      const u = String(url);
-      seenUrls.push(u);
-      const isPage2 = u.includes('pageToken=pg2');
+    const seenPayloads = [];
+    window.fetch = async (url, opts) => {
+      const payload = JSON.parse(opts?.body || '{}');
+      seenPayloads.push({ url: String(url), payload });
+      const isPage2 = payload?.query?.pageToken === 'pg2';
       return {
         ok: true,
         status: 200,
@@ -2716,15 +2714,17 @@
     };
     try {
       await CalendarProvider.pullCalendarEvents();
-      const firstUrlObj = new URL(seenUrls[0]);
-      const tMinMs = new Date(firstUrlObj.searchParams.get('timeMin')).getTime();
-      const tMaxMs = new Date(firstUrlObj.searchParams.get('timeMax')).getTime();
+      const firstQuery = seenPayloads[0]?.payload?.query || {};
+      const tMinMs = new Date(firstQuery.timeMin).getTime();
+      const tMaxMs = new Date(firstQuery.timeMax).getTime();
       const spanDays = Math.round((tMaxMs - tMinMs) / 86400000);
-      eq('pullCalendarEvents memakai rentang ~430 hari (30 hari lalu s.d. 400 hari depan) dan pagination nextPageToken', {
-        page2Requested: seenUrls.some(url => url.includes('pageToken=pg2')),
+      eq('pullCalendarEvents memakai rentang ~430 hari (30 hari lalu s.d. 400 hari depan) dan pagination nextPageToken via proxy', {
+        usedProxy: seenPayloads[0]?.payload?.action === 'proxy' && seenPayloads[0]?.payload?.path === '/calendars/primary/events',
+        page2Requested: seenPayloads.some(entry => entry.payload?.query?.pageToken === 'pg2'),
         spanOk: spanDays >= 429 && spanDays <= 431,
         count: S.events.length
       }, {
+        usedProxy: true,
         page2Requested: true,
         spanOk: true,
         count: 2
@@ -2744,8 +2744,6 @@
       });
     } finally {
       window.fetch = prevFetchPage;
-      if (prevTokPage === null) window.sessionStorage.removeItem('btlb-google-calendar-access-token');
-      else window.sessionStorage.setItem('btlb-google-calendar-access-token', prevTokPage);
     }
 
     // (j) Saring Monster mandiri di vQList() & konversi balik Jadikan Event (tunggal & seri)
@@ -3421,6 +3419,85 @@
       tutorialDialogOpened: true,
       tutorialKeyTracked: true
     });
+
+    const navFrame = document.createElement('iframe');
+    const navFrameLoaded = new Promise(resolve => navFrame.addEventListener('load', resolve, { once: true }));
+    const questNavUrl = new URL('js/tampilan/tampil-quest.js', location.href).href;
+    const actionNavUrl = new URL('js/logika/aksi.js', location.href).href;
+    navFrame.srcdoc = `<!doctype html><body>
+      <button type="button" data-a="labos">LABOS</button><button type="button" data-a="relik">RELIC</button>
+      <dialog id="dlg"></dialog><dialog id="cdlg"></dialog><dialog id="busyDlg"></dialog><dialog id="phlb"></dialog>
+      <script>
+        const PAGE=25,TUTORIAL_KEYS=['labos','relik'];
+        let fs=null,fsStack=[],lbd=null,bootFailed=false;
+        const S={prefs:{tutSeen:[]},chapters:[],relik:[],quests:[]};
+        function $(selector){return document.querySelector(selector)}
+        function esc(value){return String(value)}
+        function tx(key){return key==='tut_ok'?'Sudah':key}
+        function saveSoon(){}
+        function abandonNoteEdit(){}
+        function chapterAktif(){return S.chapters.find(ch=>ch.status==='aktif')||null}
+        function Q(){return null}
+        function fsRead(){}
+        function releaseDraftPhotos(){}
+        function askNext(){}
+        function leave(){}
+        function render(){document.body.dataset.screen=fs?.k||'previous'}
+      <\/script><script src="${tutorialDialogUrl}"><\/script><script src="${questNavUrl}"><\/script><script src="${actionNavUrl}"><\/script>
+    </body>`;
+    document.body.appendChild(navFrame);
+    await navFrameLoaded;
+    const navWin = navFrame.contentWindow;
+    const waitForPopstate = () => new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; resolve(); };
+      navWin.addEventListener('popstate', finish, { once: true });
+      navWin.history.back();
+      setTimeout(finish, 100);
+    });
+    const runNavigationCase = async (target, hasDestinationData) => {
+      navWin.eval(`S.prefs.tutSeen=[];S.chapters=${hasDestinationData && target==='labos'?"[{id:'test-labos',title:'Tujuan uji',status:'aktif'}]":"[]"};S.relik=${hasDestinationData && target==='reliks'?"[{id:'test-relik',nama:'Relik uji'}]":"[]"};`);
+      navWin.document.querySelector(`[data-a="${target==='labos'?'labos':'relik'}"]`).click();
+      const cardOpened = navWin.document.getElementById('cdlg').open;
+      const seenBeforeDismiss = navWin.eval(`S.prefs.tutSeen.includes('${target==='labos'?'labos':'relik'}')`);
+      navWin.document.querySelector('#cdlg [data-a="yes"]').click();
+      await new Promise(resolve => setTimeout(resolve, 40));
+      const gateOpened = navWin.document.getElementById('dlg').open;
+      if (gateOpened) navWin.document.querySelector(`#dlg [data-a="${target==='labos'?'lb_gate_yes':'rl_gate_yes'}"]`).click();
+      await new Promise(resolve => setTimeout(resolve, 40));
+      const expectedState = { screen: target, cardOpen: false, dialogOpen: false, skip: 0, pendingCallbacks: 0, historyEntry: true };
+      const actualState = {
+        screen: navWin.eval('fs?.k||"previous"'),
+        cardOpen: navWin.document.getElementById('cdlg').open,
+        dialogOpen: navWin.document.getElementById('dlg').open,
+        skip: navWin.eval('skip'),
+        pendingCallbacks: navWin.eval('historyBackCallbacks.length'),
+        historyEntry: navWin.history.state?.fs===1
+      };
+      eq(`${target.toUpperCase()} tutorial ${hasDestinationData?'langsung':'via gerbang'} tetap membuka layar setelah popstate`, {
+        cardOpened,
+        seenBeforeDismiss,
+        gateOpened,
+        ...actualState
+      }, {
+        cardOpened: true,
+        seenBeforeDismiss: true,
+        gateOpened: !hasDestinationData,
+        ...expectedState
+      });
+      await waitForPopstate();
+      eq(`Back browser menutup layar ${target.toUpperCase()} tepat satu tingkat`, {
+        screen: navWin.eval('fs?.k||"previous"'),
+        fsDepth: navWin.eval('fsDepth'),
+        skip: navWin.eval('skip'),
+        pendingCallbacks: navWin.eval('historyBackCallbacks.length')
+      }, { screen: 'previous', fsDepth: 0, skip: 0, pendingCallbacks: 0 });
+    };
+    await runNavigationCase('labos', true);
+    await runNavigationCase('reliks', true);
+    await runNavigationCase('labos', false);
+    await runNavigationCase('reliks', false);
+    navFrame.remove();
   }
 
   render();

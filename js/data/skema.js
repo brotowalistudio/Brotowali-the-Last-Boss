@@ -65,7 +65,7 @@ const DEF=()=>{
     localUpdatedAt:null,
     gcalEvents:[],
     deletedGcalIds:[],
-    account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
+    account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
     lastBackup:Date.now(),
     labos:null,
     labosArchive:[],
@@ -198,6 +198,8 @@ function fix(raw){
     currentWeeklyWs:wsCurrent,
     lastSyncAt:o.ownerUid&&typeof account.lastSyncAt==='number'&&Number.isFinite(account.lastSyncAt)&&account.lastSyncAt>0?Math.round(account.lastSyncAt):null,
     gcalConnected:!!o.ownerUid&&account.isPremium===true&&account.gcalConnected===true,
+    gcalReconnectRequired:!!o.ownerUid&&account.isPremium===true&&account.gcalReconnectRequired===true,
+    gcalEmail:o.ownerUid&&typeof account.gcalEmail==='string'&&account.gcalEmail.trim()?account.gcalEmail.trim().slice(0,120):null,
     calendarSyncEnabled:!!o.ownerUid&&account.isPremium===true&&account.calendarSyncEnabled===true,
     weeklyWsEvaluatedThrough:typeof account.weeklyWsEvaluatedThrough==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(account.weeklyWsEvaluatedThrough)?account.weeklyWsEvaluatedThrough:''
   };

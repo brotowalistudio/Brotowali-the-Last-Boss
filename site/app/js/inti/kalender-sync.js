@@ -1,8 +1,5 @@
-// @tugas: Sinkronisasi Premium ke Google Calendar dengan OAuth incremental dan event idempoten
-const CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.events';
-const CALENDAR_API='https://www.googleapis.com/calendar/v3/calendars/primary/events';
-const CALENDAR_TOKEN_KEY='btlb-google-calendar-access-token';
-const CALENDAR_CONNECT_REQUEST_KEY='btlb-google-calendar-connect-requested';
+// @tugas: Sinkronisasi Premium ke Google Calendar melalui Supabase Edge Function (OAuth server-side)
+const CALENDAR_CALLBACK_KEY='btlb_gcal_callback';
 const unavailableCalendarProvider={
   async connect(){throw new Error('Google Calendar adapter belum dikonfigurasi.')},
   async disconnect(){throw new Error('Google Calendar adapter belum dikonfigurasi.')},
@@ -10,6 +7,7 @@ const unavailableCalendarProvider={
   async removeReminder(){throw new Error('Google Calendar adapter belum dikonfigurasi.')}
 };
 let calendarProvider=unavailableCalendarProvider;
+let calendarCallbackPromise=null;
 
 // Menolak akses Google Calendar sebelum akun Premium aktif.
 function requirePremiumCalendar(){
@@ -106,118 +104,107 @@ function buildCalendarEventPayload(task){
   return{summary,description,start:{dateTime:start.toISOString()},end:{dateTime:end.toISOString()}};
 }
 
-// Mengembalikan key localStorage per akun untuk menyimpan accessToken + expiresAt secara persisten.
-function getCalendarTokenStorageKey(){
-  const uid=(typeof S!=='undefined'&&(S?.ownerUid||S?.account?.uid))||'default';
-  return `btlb-gcal-token:${uid}`;
+// Menentukan URL Edge Function google-calendar dari konfigurasi Supabase aktif.
+function getGoogleCalendarEndpoint(){
+  const base=(typeof SUPABASE_URL==='string'&&SUPABASE_URL.trim())
+    ?SUPABASE_URL.trim().replace(/\/+$/,'')
+    :'https://lpwwzrdmsajsvtvfzwtz.supabase.co';
+  return `${base}/functions/v1/google-calendar`;
 }
 
-// Menyimpan accessToken Google Calendar beserta waktu kedaluwarsanya secara persisten per akun.
-function saveCalendarToken(accessToken,expiresInSec=3500){
-  if(typeof accessToken!=='string'||!accessToken.trim())return;
-  const tok=accessToken.trim();
-  const expiresAt=Date.now()+Math.max(60,Number(expiresInSec)||3500)*1000;
-  try{window.sessionStorage?.setItem(CALENDAR_TOKEN_KEY,tok)}catch(_){}
-  try{window.localStorage?.setItem(getCalendarTokenStorageKey(),JSON.stringify({accessToken:tok,expiresAt}))}catch(_){}
-}
-
-// Menghapus token Google Calendar dari sessionStorage maupun penyimpanan persisten akun.
-function clearCalendarToken(){
-  try{window.sessionStorage?.removeItem(CALENDAR_TOKEN_KEY)}catch(_){}
-  try{window.localStorage?.removeItem(getCalendarTokenStorageKey())}catch(_){}
-}
-
-// Membaca token akses Google yang masih valid dari sessionStorage atau localStorage persisten.
-function getCalendarAccessToken(){
-  try{
-    const ses=window.sessionStorage?.getItem(CALENDAR_TOKEN_KEY);
-    if(ses&&ses.trim())return ses.trim();
-  }catch(_){}
-  try{
-    const raw=window.localStorage?.getItem(getCalendarTokenStorageKey());
-    if(raw){
-      const parsed=JSON.parse(raw);
-      if(parsed?.accessToken&&(!parsed.expiresAt||Date.now()<Number(parsed.expiresAt)-30000)){
-        try{window.sessionStorage?.setItem(CALENDAR_TOKEN_KEY,parsed.accessToken)}catch(_){}
-        return parsed.accessToken;
-      }
-    }
-  }catch(_){}
-  return '';
-}
-
-// Mencoba memperbarui token Google Calendar secara senyap di Android native via SocialLogin.login.
-async function refreshCalendarTokenSilently(){
-  if(!window.Capacitor?.isNativePlatform?.())return '';
-  if(typeof AccountManager==='undefined'||typeof AccountManager.connectCalendar!=='function')return '';
-  try{
-    const newToken=await AccountManager.connectCalendar();
-    if(typeof newToken==='string'&&newToken.trim()){
-      saveCalendarToken(newToken);
-      return newToken.trim();
-    }
-  }catch(_){}
-  return '';
-}
-
-// Mengambil token valid (memperbarui secara senyap di Android native bila perlu) atau melempar pesan jelas.
-async function getValidCalendarAccessToken(){
-  const existing=getCalendarAccessToken();
-  if(existing)return existing;
-  const refreshed=await refreshCalendarTokenSilently();
-  if(refreshed)return refreshed;
-  if(typeof toast==='function')toast(tx('acc_calendar_reconnect'));
-  throw new Error('Hubungkan ulang Google Calendar untuk memperbarui izin akses.');
-}
-
-// Menangani respons API tanpa mengakhiri sesi login BTLB ketika token Google kedaluwarsa.
-async function calendarResponse(response){
-  if(response.status===401){
-    S.account.gcalConnected=false;
-    S.account.calendarSyncEnabled=false;
-    clearCalendarToken();
-    save();if(typeof render==='function')render({background:true});
-    if(typeof toast==='function')toast(tx('acc_calendar_reconnect'));
-    throw new Error('Token Google Calendar telah kedaluwarsa.');
+// Menentukan redirect_uri callback OAuth Google Calendar sesuai origin dan path aplikasi aktif.
+function getCalendarRedirectUri(){
+  const base=new URL(window.location.href);
+  if(!base.pathname.endsWith('/')&&!/\.html?$/i.test(base.pathname)){
+    base.pathname+='/';
   }
-  if(!response.ok){
-    const detail=await response.text();
-    const error=new Error(`Google Calendar gagal (${response.status}): ${detail.slice(0,300)}`);
-    error.status=response.status;
+  return new URL('./gcal-callback.html',base.href).href;
+}
+
+// Memperbarui status koneksi Google Calendar pada state akun dan UI tanpa menyentuh token klien.
+function applyCalendarConnectionStatus(status){
+  if(typeof S==='undefined'||!S?.account)return null;
+  const connected=status?.connected===true;
+  const reconnectRequired=status?.reconnect_required===true;
+  S.account.gcalConnected=connected;
+  S.account.gcalReconnectRequired=reconnectRequired;
+  if(typeof status?.google_email==='string'&&status.google_email.trim()){
+    S.account.gcalEmail=status.google_email.trim().slice(0,120);
+  }else if(!connected&&!reconnectRequired){
+    S.account.gcalEmail=null;
+  }
+  if(connected){
+    S.account.calendarSyncEnabled=true;
+  }else if(!reconnectRequired){
+    S.account.calendarSyncEnabled=false;
+  }
+  if(typeof save==='function')save();
+  if(typeof render==='function')render({background:true});
+  return status;
+}
+
+// Mengirim permintaan ke Edge Function google-calendar dengan header autentikasi Supabase dan menangani 401.
+async function callGoogleCalendarFunction(payload){
+  let response;
+  if(typeof AccountManager!=='undefined'&&typeof AccountManager.invokeCalendarFunction==='function'){
+    response=await AccountManager.invokeCalendarFunction(payload);
+  }else{
+    const headers={'Content-Type':'application/json'};
+    if(typeof SUPABASE_ANON_KEY==='string'&&SUPABASE_ANON_KEY.trim())headers.apikey=SUPABASE_ANON_KEY.trim();
+    response=await fetch(getGoogleCalendarEndpoint(),{
+      method:'POST',
+      headers,
+      body:JSON.stringify(payload)
+    });
+  }
+  if(response.status===204)return null;
+  let data=null;
+  if(typeof response.text==='function'){
+    const raw=await response.text();
+    if(raw){
+      try{data=JSON.parse(raw)}catch(_){data={message:raw}}
+    }
+  }else if(typeof response.json==='function'){
+    data=await response.json();
+  }
+  if(response.status===401){
+    const errCode=typeof data?.error==='string'?data.error:'reconnect_required';
+    if(errCode==='not_connected'){
+      applyCalendarConnectionStatus({connected:false,reconnect_required:false,google_email:null});
+    }else{
+      applyCalendarConnectionStatus({connected:false,reconnect_required:true});
+    }
+    const error=new Error(errCode==='not_connected'
+      ?'Google Calendar belum terhubung.'
+      :'Koneksi Google Calendar perlu dihubungkan ulang.');
+    error.status=401;
+    error.code=errCode;
+    error.calendarTokenExpired=true;
+    error.reconnectRequired=errCode!=='not_connected';
     throw error;
   }
-  return response.status===204?null:response.json();
-}
-
-// Menjalankan fetch Google Calendar dengan auto-refresh 1x saat token kosong atau respons 401 di Android native.
-async function fetchCalendarWithAutoRefresh(url,options={}){
-  let token=await getValidCalendarAccessToken();
-  const doFetch=t=>fetch(url,{
-    ...options,
-    headers:{
-      ...(options.headers||{}),
-      Authorization:`Bearer ${t}`
-    }
-  });
-  let response=await doFetch(token);
-  if(response.status===401){
-    clearCalendarToken();
-    const refreshed=await refreshCalendarTokenSilently();
-    if(refreshed){
-      response=await doFetch(refreshed);
-    }
+  if(!response.ok){
+    const detail=data?.detail||data?.error||data?.message||'';
+    const error=new Error(`Google Calendar gagal (${response.status})${detail?`: ${String(detail).slice(0,300)}`:''}`);
+    error.status=response.status;
+    error.code=typeof data?.error==='string'?data.error:'';
+    throw error;
   }
-  return calendarResponse(response);
+  return data;
 }
 
-// Mengirim operasi event Google Calendar menggunakan token akses Google yang aktif.
+// Meneruskan request Google Calendar API v3 melalui aksi proxy pada Edge Function.
+async function proxyCalendarRequest(method,path,{query,body}={}){
+  const payload={action:'proxy',method,path};
+  if(query&&typeof query==='object')payload.query=query;
+  if(body!==undefined)payload.body=body;
+  return callGoogleCalendarFunction(payload);
+}
+
+// Mengirim operasi event Google Calendar melalui proxy Edge Function.
 async function requestCalendarEvent(method,eventId,payload){
-  const url=eventId?`${CALENDAR_API}/${encodeURIComponent(eventId)}`:CALENDAR_API;
-  return fetchCalendarWithAutoRefresh(url,{
-    method,
-    headers:{'Content-Type':'application/json'},
-    body:payload?JSON.stringify(payload):undefined
-  });
+  const path=eventId?`/calendars/primary/events/${encodeURIComponent(eventId)}`:'/calendars/primary/events';
+  return proxyCalendarRequest(method,path,{body:payload});
 }
 
 // Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST, lalu menandainya tersinkron.
@@ -293,8 +280,9 @@ async function pullCalendarEvents(){
   const items=[];
   let pageToken='';
   do{
-    const url=`${CALENDAR_API}?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}${pageToken?`&pageToken=${encodeURIComponent(pageToken)}`:''}`;
-    const data=await fetchCalendarWithAutoRefresh(url,{method:'GET'});
+    const query={singleEvents:'true',orderBy:'startTime',maxResults:250,timeMin,timeMax};
+    if(pageToken)query.pageToken=pageToken;
+    const data=await proxyCalendarRequest('GET','/calendars/primary/events',{query});
     if(Array.isArray(data?.items))items.push(...data.items);
     pageToken=typeof data?.nextPageToken==='string'&&data.nextPageToken.trim()?data.nextPageToken.trim():'';
   }while(pageToken);
@@ -441,53 +429,116 @@ async function pullCalendarEvents(){
 // Menarik perubahan Google Calendar terlebih dahulu, lalu mengirim perubahan lokal.
 function syncCalendarIfReady(){
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return Promise.resolve(null);
-  if(!S?.account?.gcalConnected||!S?.account?.calendarSyncEnabled)return Promise.resolve(null);
-  if(!getCalendarAccessToken()&&!window.Capacitor?.isNativePlatform?.())return Promise.resolve(null);
+  if(!S?.ownerUid||!S?.account?.gcalConnected||!S?.account?.calendarSyncEnabled)return Promise.resolve(null);
   return (async()=>{
     try{
       await CalendarProvider.pullCalendarEvents();
       await CalendarProvider.syncAllReminders();
       return true;
     }catch(error){
-      console.warn('BTLB automatic Google Calendar sync failed',error);
-      if(error?.status===403&&typeof toast==='function')toast(tx('acc_calendar_reconnect'));
+      console.warn('BTLB automatic Google Calendar sync skipped',error?.status||error?.message||'');
       return null;
     }
   })();
 }
 
-// Menyelesaikan koneksi Web setelah redirect OAuth dan menyimpan status Premium.
-async function completeConnect(){
-  requirePremiumCalendar();
-  const tok=getCalendarAccessToken();
-  if(!tok)throw new Error('Token Google Calendar tidak ditemukan setelah login.');
-  saveCalendarToken(tok);
-  await AccountManager.setCalendarSyncEnabled(true);
-  window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
-  await pullCalendarEvents();
-  await syncAllReminders();
+// Mengambil status koneksi Google Calendar terkini dari server Edge Function.
+async function refreshStatus(){
+  if(typeof S==='undefined'||!S?.ownerUid)return null;
+  const status=await callGoogleCalendarFunction({action:'status'});
+  return applyCalendarConnectionStatus(status);
 }
 
-// Menyambungkan Google Calendar melalui OAuth Web atau plugin native Android.
+// Menyelesaikan pertukaran code OAuth Google Calendar di server setelah redirect atau postMessage.
+async function handleCalendarCallbackPayload(payload){
+  if(!payload||typeof payload!=='object')return null;
+  const err=typeof payload.error==='string'?payload.error.trim():'';
+  const code=typeof payload.code==='string'?payload.code.trim():'';
+  const state=typeof payload.state==='string'?payload.state.trim():'';
+  if(err){
+    await refreshStatus().catch(()=>{});
+    if(typeof toast==='function'){
+      toast(typeof tx==='function'
+        ?tx(err==='access_denied'?'acc_calendar_cancelled':'acc_calendar_connect_failed')
+        :'Koneksi Google Calendar dibatalkan atau gagal.');
+    }
+    return{ok:false,error:err};
+  }
+  if(!code||!state)return null;
+  try{
+    requirePremiumCalendar();
+    const res=await callGoogleCalendarFunction({action:'exchange',code,state});
+    applyCalendarConnectionStatus({
+      connected:res?.connected!==false,
+      reconnect_required:false,
+      google_email:res?.google_email||null
+    });
+    if(typeof AccountManager!=='undefined'&&typeof AccountManager.setCalendarSyncEnabled==='function'){
+      await AccountManager.setCalendarSyncEnabled(true).catch(()=>{});
+    }
+    if(typeof toast==='function'){
+      toast(typeof tx==='function'?tx('acc_calendar_connected_toast'):'Google Calendar berhasil dihubungkan.');
+    }
+    try{
+      await pullCalendarEvents();
+      await syncAllReminders();
+    }catch(syncErr){
+      console.warn('BTLB initial Google Calendar sync after connect failed',syncErr?.status||syncErr?.message||'');
+    }
+    return{ok:true,...res};
+  }catch(error){
+    await refreshStatus().catch(()=>{});
+    if(typeof toast==='function'){
+      toast(error?.message||(typeof tx==='function'?tx('acc_calendar_connect_failed'):'Gagal menghubungkan Google Calendar.'));
+    }
+    return{ok:false,error:error?.message||'exchange_failed'};
+  }
+}
+
+// Memproses kembalian btlb_gcal_callback di sessionStorage setelah sesi Supabase siap.
+async function processPendingCallback(){
+  if(calendarCallbackPromise)return calendarCallbackPromise;
+  let raw='';
+  try{
+    raw=window.sessionStorage?.getItem(CALENDAR_CALLBACK_KEY)||'';
+    if(raw)window.sessionStorage.removeItem(CALENDAR_CALLBACK_KEY);
+  }catch(_){}
+  if(!raw)return null;
+  let payload=null;
+  try{payload=JSON.parse(raw)}catch(_){return null}
+  calendarCallbackPromise=handleCalendarCallbackPayload(payload).finally(()=>{calendarCallbackPromise=null});
+  return calendarCallbackPromise;
+}
+
+// Memulai OAuth server-side Google Calendar melalui aksi start pada Edge Function.
 async function connect(){
   requirePremiumCalendar();
-  if(!window.Capacitor?.isNativePlatform()){
-    await AccountManager.connectCalendar();
-    return;
-  }
-  const accessToken=await AccountManager.connectCalendar();
-  if(typeof accessToken!=='string'||!accessToken.trim())throw new Error('Google Calendar tidak mengembalikan access token.');
-  saveCalendarToken(accessToken);
-  await AccountManager.setCalendarSyncEnabled(true);
-  await pullCalendarEvents();
-  await syncAllReminders();
+  const res=await callGoogleCalendarFunction({
+    action:'start',
+    redirect_uri:getCalendarRedirectUri(),
+    return_to:window.location.origin+window.location.pathname
+  });
+  const authUrl=typeof res?.auth_url==='string'?res.auth_url.trim():'';
+  if(!authUrl)throw new Error('URL otorisasi Google Calendar tidak tersedia.');
+  window.location.assign(authUrl);
 }
 
-// Memutus sinkronisasi kalender tanpa mengakhiri sesi Supabase atau akun BTLB.
+// Memutus koneksi Google Calendar di server tanpa mengakhiri sesi Supabase atau akun BTLB.
 async function disconnect(){
-  await AccountManager.setCalendarSyncEnabled(false);
-  clearCalendarToken();
-  window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
+  await callGoogleCalendarFunction({action:'disconnect'});
+  applyCalendarConnectionStatus({connected:false,reconnect_required:false,google_email:null});
+  if(typeof AccountManager!=='undefined'&&typeof AccountManager.setCalendarSyncEnabled==='function'&&S?.ownerUid){
+    await AccountManager.setCalendarSyncEnabled(false).catch(()=>{});
+  }
+  try{window.sessionStorage?.removeItem(CALENDAR_CALLBACK_KEY)}catch(_){}
+}
+
+if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
+  window.addEventListener('message',event=>{
+    if(event.origin!==window.location.origin)return;
+    if(event.data?.type!=='btlb-gcal-callback')return;
+    handleCalendarCallbackPayload(event.data.payload);
+  });
 }
 
 // Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
@@ -501,7 +552,7 @@ function configureCalendarProvider(provider){
 
 configureCalendarProvider({
   connect,disconnect,syncTaskReminder,removeReminder,
-  completeConnect,syncAllReminders,pullCalendarEvents,buildEventPayload:buildCalendarEventPayload
+  refreshStatus,processPendingCallback,syncAllReminders,pullCalendarEvents,buildEventPayload:buildCalendarEventPayload
 });
 
 const CalendarProvider={
@@ -510,7 +561,8 @@ const CalendarProvider={
   disconnect(...args){return calendarProvider.disconnect(...args)},
   syncTaskReminder(...args){requirePremiumCalendar();return calendarProvider.syncTaskReminder(...args)},
   removeReminder(...args){requirePremiumCalendar();return calendarProvider.removeReminder(...args)},
-  completeConnect(...args){requirePremiumCalendar();return calendarProvider.completeConnect(...args)},
+  refreshStatus(...args){return (calendarProvider.refreshStatus||refreshStatus)(...args)},
+  processPendingCallback(...args){return (calendarProvider.processPendingCallback||processPendingCallback)(...args)},
   syncAllReminders(...args){requirePremiumCalendar();return calendarProvider.syncAllReminders(...args)},
   pullCalendarEvents(...args){requirePremiumCalendar();return (calendarProvider.pullCalendarEvents||pullCalendarEvents)(...args)},
   buildEventPayload:buildCalendarEventPayload

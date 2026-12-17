@@ -674,6 +674,13 @@ acc_calendar_ready::Siap dihubungkan ke Google Calendar.::Ready to connect to Go
 acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
 acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar
 acc_calendar_reconnect::Akses Google Calendar telah kedaluwarsa. Tekan Hubungkan Google Calendar untuk menghubungkan ulang.::Google Calendar access expired. Press Connect Google Calendar to reconnect.
+acc_calendar_reconnect_btn::Hubungkan ulang::Reconnect
+acc_calendar_connected::Google Calendar terhubung.::Google Calendar connected.
+acc_calendar_connected_email::Terhubung ke Google Calendar ({0}).::Connected to Google Calendar ({0}).
+acc_calendar_connected_toast::Google Calendar berhasil dihubungkan.::Google Calendar connected successfully.
+acc_calendar_cancelled::Koneksi Google Calendar dibatalkan.::Google Calendar connection was cancelled.
+acc_calendar_connect_failed::Gagal menghubungkan Google Calendar.::Failed to connect Google Calendar.
+acc_calendar_disconnected_toast::Koneksi Google Calendar diputus.::Google Calendar disconnected.
 acc_push_title::Notifikasi Push Latar Belakang::Background Push Notifications
 acc_push_desc::Terima pengingat jadwal & tenggat meskipun aplikasi sedang ditutup.::Receive schedule & deadline reminders even when the app is closed.
 acc_push_enable::Aktifkan Notifikasi Push::Enable Push Notifications

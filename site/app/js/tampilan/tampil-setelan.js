@@ -11,7 +11,11 @@ function vAccountSettings(){
   const syncError=typeof AccountManager.getSyncError==='function'?AccountManager.getSyncError():'';
   const reloginRequired=connected&&/(?:AUTH_SESSION_MISSING|HTTP\s+(?:401|403)\b)/i.test(syncError);
   const calendar=account.isPremium
-    ?`<button type="button" class="b s" data-a="${account.gcalConnected?'gcal-disconnect':'gcal-connect'}">${tx(account.gcalConnected?'acc_calendar_disconnect':'acc_calendar_connect')}</button><p class="note">${tx('acc_calendar_ready')}</p>`
+    ?account.gcalReconnectRequired
+      ?`<div class="bar2"><button type="button" class="b s p" data-a="gcal-connect">${tx('acc_calendar_reconnect_btn')}</button><button type="button" class="b s" data-a="gcal-disconnect">${tx('acc_calendar_disconnect')}</button></div><p class="note" role="alert">${tx('acc_calendar_reconnect')}</p>`
+      :account.gcalConnected
+        ?`<button type="button" class="b s" data-a="gcal-disconnect">${tx('acc_calendar_disconnect')}</button><p class="note" style="color:var(--pri);font-weight:700">${account.gcalEmail?tx('acc_calendar_connected_email',esc(account.gcalEmail)):tx('acc_calendar_connected')}</p>`
+        :`<button type="button" class="b s" data-a="gcal-connect">${tx('acc_calendar_connect')}</button><p class="note">${tx('acc_calendar_ready')}</p>`
     :`<p class="note">${tx('acc_calendar_locked')}</p>`;
   const premiumActions=account.isPremium
     ?`<p class="note" style="color:var(--pri);font-weight:700">${tx('acc_premium_active')}</p>`

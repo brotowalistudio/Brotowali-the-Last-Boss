@@ -9,8 +9,6 @@
   let nativeGoogleInitialized=false;
   let handledSessionToken='';
   const SESSION_REFRESH_LOCK=`btlb-supabase-session-refresh:${SUPABASE_URL}`;
-  const CALENDAR_TOKEN_KEY='btlb-google-calendar-access-token';
-  const CALENDAR_CONNECT_REQUEST_KEY='btlb-google-calendar-connect-requested';
 
   // Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
   function normalizePremiumQuote(value){
@@ -283,37 +281,37 @@
     }
   }
 
-  // Memulai incremental OAuth untuk scope Google Calendar pada Web atau native Android.
-  async function connectCalendar(){
-    if(window.Capacitor?.isNativePlatform()){
-      const plugin=await initializeNativeGoogle();
-      const login=await plugin.login({
-        provider:'google',
-        options:{scopes:['https://www.googleapis.com/auth/calendar.events']}
-      });
-      const accessToken=login?.result?.accessToken?.token||login?.result?.accessToken;
-      if(typeof accessToken!=='string'||!accessToken.trim()){
-        throw new Error('Google Calendar tidak mengembalikan access token.');
-      }
-      if(typeof saveCalendarToken==='function')saveCalendarToken(accessToken);
-      else window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,accessToken);
-      return accessToken;
-    }
+  // Memanggil Edge Function google-calendar dengan JWT sesi Supabase aktif dan apikey.
+  async function invokeCalendarFunction(payload){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
-    window.sessionStorage.setItem(CALENDAR_CONNECT_REQUEST_KEY,'1');
-    const {error}=await activeClient.auth.signInWithOAuth({
-      provider:'google',
-      options:{
-        scopes:'https://www.googleapis.com/auth/calendar.events',
-        redirectTo:window.location.origin+window.location.pathname
-      }
-    });
-    if(error){
-      window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
-      throw error;
+    const {data:sessionData,error:sessionError}=await getHydratedSession(activeClient);
+    if(sessionError)throw preserveSessionError(sessionError);
+    let session=sessionData?.session;
+    if(!session)throw missingSessionError();
+    const expiresAt=Number(session.expires_at);
+    if(Number.isFinite(expiresAt)&&expiresAt*1000<=Date.now()+60000&&session.user?.id){
+      session=await refreshSessionWithLock(activeClient,session.user.id);
     }
-    return new Promise(()=>{});
+    const accessToken=session?.access_token;
+    if(!accessToken)throw missingSessionError();
+    return fetch(`${SUPABASE_URL}/functions/v1/google-calendar`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':`Bearer ${accessToken}`,
+        'apikey':SUPABASE_ANON_KEY
+      },
+      body:JSON.stringify(payload)
+    });
+  }
+
+  // Memulai OAuth server-side Google Calendar melalui CalendarProvider.
+  async function connectCalendar(){
+    if(typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.connect==='function'){
+      return CalendarProvider.connect();
+    }
+    throw new Error('Penyedia Google Calendar belum tersedia.');
   }
 
   // Menyimpan status sinkronisasi Google Calendar pada profil akun.
@@ -325,14 +323,6 @@
       updated_at:new Date().toISOString()
     }).eq('id',uid);
     if(error)throw error;
-    if(!enabled){
-      if(typeof clearCalendarToken==='function')clearCalendarToken();
-      else{
-        window.sessionStorage.removeItem(CALENDAR_TOKEN_KEY);
-        try{window.localStorage?.removeItem(`btlb-gcal-token:${uid||'default'}`)}catch(_){}
-      }
-      window.sessionStorage.removeItem(CALENDAR_CONNECT_REQUEST_KEY);
-    }
   }
 
   // Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
@@ -383,9 +373,6 @@
     const user=session?.user;
     if(!user?.id)return;
     const token=session.access_token||user.id;
-    if(session.provider_token){
-      window.sessionStorage.setItem(CALENDAR_TOKEN_KEY,session.provider_token);
-    }
     if(handledSessionToken===token)return;
     handledSessionToken=token;
     try{
@@ -395,9 +382,13 @@
         displayName:typeof user.user_metadata?.full_name==='string'?user.user_metadata.full_name:null
       });
       if(result?.needsResolution&&typeof showAccountConflict==='function')showAccountConflict(result);
-      if(window.sessionStorage.getItem(CALENDAR_CONNECT_REQUEST_KEY) &&
-        typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.completeConnect==='function'){
-        await CalendarProvider.completeConnect();
+      if(typeof CalendarProvider!=='undefined'){
+        const callbackRes=typeof CalendarProvider.processPendingCallback==='function'
+          ?await CalendarProvider.processPendingCallback()
+          :null;
+        if(!callbackRes&&S.account?.isPremium&&typeof CalendarProvider.refreshStatus==='function'){
+          await CalendarProvider.refreshStatus().catch(()=>{});
+        }
       }
       const params=new URLSearchParams(window.location.search||'');
       if(params.get('checkout')==='success'){
@@ -507,7 +498,7 @@
   if(activeClient){
     AccountManager.configureProvider({
       connect,loadState,syncState,getPremiumQuote,startPremiumCheckout,
-      connectCalendar,setCalendarSyncEnabled,disconnect
+      connectCalendar,setCalendarSyncEnabled,invokeCalendarFunction,disconnect
     });
     activeClient.auth.onAuthStateChange((event,session)=>{
       if(!session||!['SIGNED_IN','INITIAL_SESSION'].includes(event))return;

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTLB — Google Calendar Callback</title>
+</head>
+<body>
+<p>Menyelesaikan koneksi Google Calendar...</p>
+<script>
+(function(){
+  var params = new URLSearchParams(window.location.search || '');
+  var payload = {
+    code: params.get('code') || '',
+    state: params.get('state') || '',
+    error: params.get('error') || '',
+    ts: Date.now()
+  };
+  try {
+    window.history.replaceState(null, '', window.location.pathname);
+  } catch (_) {}
+
+  if (window.opener && window.opener !== window) {
+    try {
+      window.opener.postMessage({ type: 'btlb-gcal-callback', payload: payload }, window.location.origin);
+    } catch (_) {}
+    try {
+      window.close();
+    } catch (_) {}
+    return;
+  }
+
+  try {
+    window.sessionStorage.setItem('btlb_gcal_callback', JSON.stringify(payload));
+  } catch (_) {}
+  window.location.replace('./index.html');
+})();
+</script>
+</body>
+</html>

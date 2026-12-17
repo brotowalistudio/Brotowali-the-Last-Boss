@@ -1,7 +1,7 @@
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 const DEFAULT_ACCOUNT={
   uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,
-  bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''
+  bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''
 };
 let accountProvider={
   async connect(){throw new Error('Google OAuth belum dikonfigurasi.')},
@@ -201,6 +201,8 @@ function hydrateCloudAccount(loaded,user){
       premiumPaidUsd:Number(profile.premium_paid_usd)||null,
       premiumQuote:quote,
       gcalConnected:profile.calendar_sync_enabled===true,
+      gcalReconnectRequired:false,
+      gcalEmail:null,
       calendarSyncEnabled:profile.calendar_sync_enabled===true
     }});
   }
@@ -220,6 +222,8 @@ function hydrateCloudAccount(loaded,user){
     premiumPaidUsd:Number(profile.premium_paid_usd)||account.premiumPaidUsd,
     premiumQuote:quote||account.premiumQuote,
     gcalConnected:profile.calendar_sync_enabled===true,
+    gcalReconnectRequired:account.gcalReconnectRequired===true,
+    gcalEmail:typeof account.gcalEmail==='string'&&account.gcalEmail.trim()?account.gcalEmail.trim():null,
     calendarSyncEnabled:profile.calendar_sync_enabled===true
   }});
 }
@@ -237,6 +241,8 @@ function applyPremiumProfile(loaded){
     premiumQuote:quote,
     bestWeeklyWs:Math.max(Number(profile.best_weekly_ws)||0,Number(S.account.bestWeeklyWs)||0),
     gcalConnected:profile.calendar_sync_enabled===true,
+    gcalReconnectRequired:S.account.gcalReconnectRequired===true,
+    gcalEmail:S.account.gcalEmail||null,
     calendarSyncEnabled:profile.calendar_sync_enabled===true
   });
   return S.account;
@@ -310,10 +316,35 @@ async function setCalendarSyncEnabled(enabled){
   S.account.calendarSyncEnabled=enabled===true;
   save();render();
 }
-// Memulai incremental OAuth Google Calendar melalui provider akun.
+// Memulai OAuth server-side Google Calendar melalui CalendarProvider atau provider akun.
 async function connectCalendar(){
   if(S.account?.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
+  if(typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.connect==='function'){
+    return CalendarProvider.connect();
+  }
   return accountProvider.connectCalendar(S.ownerUid);
+}
+// Memutus koneksi Google Calendar melalui CalendarProvider.
+async function disconnectCalendar(){
+  if(typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.disconnect==='function'){
+    return CalendarProvider.disconnect();
+  }
+  return setCalendarSyncEnabled(false);
+}
+// Mengambil status koneksi Google Calendar terkini dari Edge Function.
+async function getCalendarStatus(){
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Google Calendar memerlukan akun aktif.');
+  if(typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.refreshStatus==='function'){
+    return CalendarProvider.refreshStatus();
+  }
+  return null;
+}
+// Meneruskan panggilan Edge Function google-calendar ke provider Supabase aktif.
+async function invokeCalendarFunction(payload){
+  if(typeof accountProvider.invokeCalendarFunction!=='function'){
+    throw new Error('Penyedia Google Calendar belum dikonfigurasi.');
+  }
+  return accountProvider.invokeCalendarFunction(payload);
 }
 // Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
 function scheduleAccountSync(){
@@ -359,8 +390,7 @@ function syncAccountNow({background=false}={}){
           await CalendarProvider.pullCalendarEvents();
           await CalendarProvider.syncAllReminders();
         }catch(calErr){
-          console.warn('BTLB Google Calendar sync during account sync failed',calErr);
-          if(calErr?.status===403&&typeof toast==='function')toast(tx('acc_calendar_reconnect'));
+          console.warn('BTLB Google Calendar sync during account sync skipped',calErr?.status||calErr?.message||'');
         }
       }
       if(typeof render==='function')render({background:true});
@@ -433,7 +463,8 @@ function evaluateAccountWeeklyWs(now=new Date()){
   }
   return changed}
 const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
-  completeLogin:completeAccountLogin,getPremiumQuote,startPremiumCheckout,checkPremiumStatus,connectCalendar,setCalendarSyncEnabled,
+  completeLogin:completeAccountLogin,getPremiumQuote,startPremiumCheckout,checkPremiumStatus,
+  connectCalendar,disconnectCalendar,getCalendarStatus,invokeCalendarFunction,setCalendarSyncEnabled,
   syncNow:syncAccountNow,scheduleSync:scheduleAccountSync,flushPendingSync:flushPendingAccountSync,
   getSyncError:()=>accountSyncError,
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
