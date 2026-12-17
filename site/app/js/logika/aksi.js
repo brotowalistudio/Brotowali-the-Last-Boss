@@ -201,7 +201,7 @@ document.addEventListener('click',e=>{
         if(!maybeShowTutorial('labos',openLabosGateOrForm))openLabosGateOrForm();
       }else openLabosGateOrForm();
       break;
-    case 'lb_gate_yes':closeD();openLabosGateOrForm();break;
+    case 'lb_gate_yes':closeD(()=>fsShow({k:'labos',photoIds:[],photoBase:[],photoAdded:[]}));break;
     case 'lb_gate_no':closeD();toast(tx('lb_gate_skip'));break;
     case 'edlabos':{const ch=chapterAktif();lbd=null;fsShow({k:'labos',photoIds:[...(ch?.photoIds||[])],photoBase:[...(ch?.photoIds||[])],photoAdded:[]});break}
     case 'relik':
@@ -209,7 +209,7 @@ document.addEventListener('click',e=>{
         if(!maybeShowTutorial('relik',openRelikGateOrList))openRelikGateOrList();
       }else openRelikGateOrList();
       break;
-    case 'rl_gate_yes':closeD();openRelikGateOrList();break;
+    case 'rl_gate_yes':closeD(()=>fsShow({k:'reliks'}));break;
     case 'rl_gate_no':closeD();toast(tx('rl_gate_skip'));break;
     case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}

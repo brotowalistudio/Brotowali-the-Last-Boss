@@ -448,18 +448,25 @@ const runCheck=()=>
 <file path="js/tampilan/dialog.js">
 function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
 ⋮----
+// Menutup dialog konfirmasi dan menjalankan aksi setelah riwayat browser tersinkron.
 function closeC(run)
 ⋮----
 const hp=s=>
-function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1)}} // mundur 1 langkah riwayat browser tanpa memicu popstate
+// Menjadwalkan satu langkah mundur pada riwayat browser sambil menandai popstate yang tertunda.
+function hback()
+// Menjalankan callback langsung atau menahannya hingga seluruh popstate penutupan selesai.
+function afterHistoryBack(fn)
+// Mengosongkan callback navigasi setelah semua langkah riwayat tertunda selesai.
+function flushHistoryBackCallbacks()
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
+// Menutup dialog utama dan menjalankan callback opsional setelah popstate penutupan selesai.
 ⋮----
 // Menampilkan kartu tutorial sekali saja, mencatat kuncinya, dan menjalankan tindakan lanjutan setelah ditutup.
 function maybeShowTutorial(key,onAfterClose,opts={})
 ⋮----
 const finish=()=>
 ⋮----
-c.oncancel=()=>
+c.oncancel=e=>
 ⋮----
 // Panggilan lama dipertahankan sebagai alias agar kode lama tetap kompatibel.
 function triggerTip(tipId)
