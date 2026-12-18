@@ -252,6 +252,13 @@ pf_petv::Warna Pet::Pet Color
 pf_petvd::Pilih tampilan warna bulu pet pendamping.::Choose the companion pet's fur color variant.
 pf_petb::Warna Sabuk Pet::Pet Belt Color
 pf_petbd::Pilih warna sabuk pet pendamping.::Choose the companion pet's belt color.
+th_font::Jenis Huruf::Font Style
+th_fontd::Pilih tampilan huruf yang nyaman dibaca.::Choose a font style that feels comfortable to read.
+th_f_default::Default::Default
+th_f_nunito::Nunito::Nunito
+th_f_quicksand::Quicksand::Quicksand
+th_f_jakarta::Plus Jakarta Sans::Plus Jakarta Sans
+th_f_lora::Lora::Lora
 pf_tut_reset::Ulangi panduan ikon::Replay icon guide
 pf_tut_reset_done::Panduan ikon diatur ulang.::Icon guide reset.
 tut_ok::Oke, paham::Got it
@@ -464,6 +471,8 @@ lb_st_c::Tercapai::Achieved
 lb_st_a::Diganti::Replaced
 rt_q_labos::Apa ada sesuatu yang ingin kamu perjuangkan?::Is there something you want to fight for?
 rt_q_relik::Apa ada sesuatu yang ingin kamu jaga?::Is there something you want to protect?
+lb_info::LABOS (Last Boss) adalah 1 tujuan besar jangka panjangmu agar semua quest harian tetap punya arah yang jelas.::LABOS (Last Boss) is your 1 big long-term goal so your daily quests stay pointed in a clear direction.
+rt_relik_info::Relik adalah hingga 3 hal berharga yang ingin kamu jaga agar kamu tetap ingat alasan saat mulai lelah atau kehilangan arah.::Relics are up to 3 precious things you want to protect to remind you why you keep going when tired or lost.
 gate_yes::Sudah::Yes, I have
 gate_no::Belum::Not yet
 lb_gate_skip::Nggak apa-apa, pelan-pelan aja. Jalani dulu quest harianmu, isi LABOS kapan pun kamu udah nemu.::No worries, take your time. Focus on your daily quests first and set your LABOS whenever you find it.
@@ -501,7 +510,7 @@ rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara t
 rl_ex3_t::Iman::Faith
 rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
 tt_lbl::Terhubung ke (opsional — tidak memengaruhi koin)::Linked to (optional — does not affect coins)
-tt_hint::Pilih LABOS kalau quest ini langkah menuju tujuan besarmu, atau pilih Relic kalau quest ini dilakukan buat menjaganya.::Choose LABOS if this quest is a step toward your big goal, or Relic if it helps protect what matters to you.
+tt_hint::Tautkan ke LABOS jika quest ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal berharga—supaya kamu tetap ingat alasan dan arahmu. Biarkan Mandiri jika tidak terkait keduanya.::Link to LABOS if this quest moves you toward your big goal, or to a Relic if it protects what matters—so you remember your reason and direction. Leave it Standalone if neither applies.
 tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
 tt_labos::LABOS::LABOS
 tt_relik::Relic::Relic
@@ -617,7 +626,7 @@ m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
 m_paused_rem::Sisa {0}::Left {0}
 m_pick_title::Mulai Sesi Fokus::Start Focus Session
-m_pick_sub::Atur durasi bebas tanpa batas maksimal (bisa 2 jam lebih) untuk hitungan mundur, atau pilih Langsung Mulai untuk mode hitungan naik.::Set any duration with no maximum limit (even 2+ hours) for countdown, or choose Start Without a Timer for count-up mode.
+m_pick_sub::Pilih Mulai Fokus untuk hitung mundur sesuai durasi yang kamu atur (bebas tanpa batas maksimal, bisa 2 jam lebih), atau Langsung Mulai untuk mode hitung naik tanpa target durasi.::Choose Start Focus for a countdown using your chosen duration (no maximum limit, even 2+ hours), or Start Without a Timer for count-up mode with no time target.
 m_pick_min::Durasi fokus::Focus duration
 m_pick_custom::Atau masukkan durasi kustom (menit)::Or enter a custom duration (minutes)
 m_pick_dif::Tingkat kesulitan::Difficulty

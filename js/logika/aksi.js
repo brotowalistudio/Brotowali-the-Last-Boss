@@ -486,6 +486,12 @@ document.addEventListener('click',e=>{
       if(typeof Pet!=='undefined'&&Pet.setBelt)Pet.setBelt(v);
       save();render();break;
     }
+    case 'setfont':{
+      const v=['default','nunito','quicksand','jakarta','lora'].includes(d.k)?d.k:'default';
+      S.prefs.font=v;
+      document.body.dataset.font=v;
+      save();render();break;
+    }
     case 'bg':S.theme.bg=d.c;applyTheme();save();render();break;
     case 'pri':S.theme.pri=d.c;applyTheme();save();render();break;
     case 'th0':S.theme=DEF().theme;applyTheme();save();render();break;

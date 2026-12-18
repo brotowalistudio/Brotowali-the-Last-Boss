@@ -52,6 +52,7 @@ function render(opts){
   $('#gear').disabled=false;
   document.documentElement.lang=S.lang;
   document.body.dataset.petMode=S.prefs.petMode||'full';
+  document.body.dataset.font=S.prefs.font||'default';
   const langOv=$('#lang-ov'), showLang=storageReady&&!bootFailed&&!appOutdated&&!isLangChosen();
   if(langOv){
     langOv.hidden=!showLang;

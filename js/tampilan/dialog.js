@@ -1,9 +1,9 @@
 let dlgD=0, cdlgD=0, skip=0, wantF=0, fsDepth=0, qSearch='', nSearch='', nTagF='all', doneOpen=null, doneAuto=true, questLim=PAGE, doneLim=PAGE, nLim=PAGE, qSearchTimer=0, nSearchTimer=0, bkHide=false, cbFn=null, historyBackCallbacks=[];
 function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
-function askConfirm(msg,fn,yesLbl){const d=$('#cdlg');cbFn=fn;d.innerHTML=`<p class="cm">${esc(msg)}</p><div class="acts"><button type="button" class="b" data-a="no">${tx('cancel')}</button><button type="button" class="b p" data-a="yes">${esc(yesLbl||tx('yes'))}</button></div>`;showC()}
+function askConfirm(msg,fn,yesLbl){const d=$('#cdlg');d.classList.remove('tut');cbFn=fn;d.innerHTML=`<p class="cm">${esc(msg)}</p><div class="acts"><button type="button" class="b" data-a="no">${tx('cancel')}</button><button type="button" class="b p" data-a="yes">${esc(yesLbl||tx('yes'))}</button></div>`;showC()}
 // Menutup dialog konfirmasi dan menjalankan aksi setelah riwayat browser tersinkron.
-function closeC(run){const c=$('#cdlg'),f=cbFn;cbFn=null;if(c.open)c.close();if(cdlgD>0){cdlgD--;hback()}else if(wantF>0)wantF--;if(run&&f)afterHistoryBack(f)}
-$('#cdlg').addEventListener('close',()=>{if($('#cdlg').open)return;cbFn=null;if(cdlgD>0){cdlgD--;hback()}else if(wantF>0)wantF--});
+function closeC(run){const c=$('#cdlg'),f=cbFn;cbFn=null;c.classList.remove('tut');c.oncancel=null;if(c.open)c.close();if(cdlgD>0){cdlgD--;hback()}else if(wantF>0)wantF--;if(run&&f)afterHistoryBack(f)}
+$('#cdlg').addEventListener('close',()=>{const c=$('#cdlg');if(c.open)return;cbFn=null;c.classList.remove('tut');c.oncancel=null;if(cdlgD>0){cdlgD--;hback()}else if(wantF>0)wantF--});
 $('#busyDlg').addEventListener('cancel',e=>e.preventDefault());
 const hp=s=>{try{history.pushState(s,'');return true}catch(e){return false}};
 // Menjadwalkan satu langkah mundur pada riwayat browser sambil menandai popstate yang tertunda.
@@ -37,7 +37,8 @@ function maybeShowTutorial(key,onAfterClose,opts={}){
   let closed=false;
   const finish=()=>{if(closed)return;closed=true;if(typeof onAfterClose==='function')onAfterClose()};
   cbFn=finish;
-  c.innerHTML=`<h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+key+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+key+'_b'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div>`;
+  c.classList.add('tut');
+  c.innerHTML=`<div class="tut-box"><h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+key+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+key+'_b'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div></div>`;
   c.oncancel=e=>{e.preventDefault();closeC(1)};
   showC();
   return true;

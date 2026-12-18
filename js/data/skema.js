@@ -71,7 +71,7 @@ const DEF=()=>{
     labosArchive:[],
     profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[]},
     theme:{bg:'#F6F0EA',pri:'#3F7A5C'},
-    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,langChosen:false,seenTips:[],tutSeen:[]},
+    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,font:'default',langChosen:false,seenTips:[],tutSeen:[]},
     pet:{proudUntil:0,focusUntil:0},
     rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
     economy:{
@@ -595,6 +595,7 @@ function fix(raw){
   o.prefs.petVariant=['light','dark','pink'].includes(o.prefs.petVariant)?o.prefs.petVariant:'light';
   o.prefs.petBelt=['default','cream','dark','pink','blue','green','gold','purple'].includes(o.prefs.petBelt)?o.prefs.petBelt:'default';
   o.prefs.petAcc=o.prefs.petAcc!==false;
+  o.prefs.font=['default','nunito','quicksand','jakarta','lora'].includes(o.prefs.font)?o.prefs.font:'default';
   o.prefs.langChosen=o.prefs.langChosen===true;
   o.prefs.seenTips=[...new Set(arr(o.prefs.seenTips).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)))].slice(0,50);
   o.prefs.tutSeen=[...new Set(arr(o.prefs.tutSeen).filter(x=>typeof x==='string'&&TUTORIAL_KEYS.includes(x.trim())).map(x=>x.trim()))].slice(0,TUTORIAL_KEYS.length);
