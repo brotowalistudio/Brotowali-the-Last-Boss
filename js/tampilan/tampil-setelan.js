@@ -159,7 +159,7 @@ function applyTheme(){
 function askNext(){
   if(!ask.length)return;
   const q=Q(ask[0]);
-  if(!q||q.status!=='selesai'){ask.shift();askNext();return}
+  if(!q||!(q.done===true||(prog(q)[1]>0&&prog(q)[0]>=prog(q)[1])||q.doneAt>0||q.status==='selesai')){ask.shift();askNext();return}
   const bos=q.type==='bos';
   const bns=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
   const bonusAmt=Number.isFinite(q.bonus)?q.bonus:(Number(q.bonusAmount)||0);

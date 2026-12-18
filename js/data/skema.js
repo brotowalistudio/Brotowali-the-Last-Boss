@@ -421,6 +421,17 @@ function fix(raw){
     return cleanQ;
   }).filter(q=>q.title.trim());
 
+  const validBosIds=new Set(o.quests.filter(q=>q.type==='bos').map(q=>q.id));
+  const validMiniIds=new Set(o.quests.filter(q=>q.type==='mini').map(q=>q.id));
+  for(const list of [o.chapters,o.labos,o.labosArchive]){
+    if(!Array.isArray(list))continue;
+    for(const ch of list){
+      if(!ch)continue;
+      if(Array.isArray(ch.bosIds))ch.bosIds=ch.bosIds.filter(id=>validBosIds.has(id));
+      if(Array.isArray(ch.miniBosIds))ch.miniBosIds=ch.miniBosIds.filter(id=>validMiniIds.has(id));
+    }
+  }
+
   // 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
   const qById=new Map(o.quests.map(q=>[q.id,q]));
   o.quests.forEach(q=>{
@@ -460,6 +471,7 @@ function fix(raw){
 
   // Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
   o.quests.forEach(q=>{
+    if(q.type==='monster'&&q.status==='selesai'&&q.done!==true)q.done=true;
     const hasV1BonusFields=isV1Raw||('bonus' in q)||('bonusState' in q)||('divPaid' in q);
     if(!hasV1BonusFields)return;
     q.bonus=num(q.bonus)&&q.bonus>0?Math.min(R.maxMiniBonus,Math.round(q.bonus)):0;

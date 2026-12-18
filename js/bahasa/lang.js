@@ -572,6 +572,16 @@ sy_labos::LABOS AKTIF::ACTIVE LABOS
 sy_relik::RELIC AKTIF::ACTIVE RELICS
 sy_mon::Monster selesai bulan ini: {0}::Monsters completed this month: {0}
 sy_qcut::(Quest yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older quests, {0} in total, were left out so the text stays within AI app input limits.)
+sy_mon_h::MONSTER DIKALAHKAN::MONSTERS DEFEATED
+sy_mon_none::Belum ada monster selesai bulan ini.::No monsters completed this month.
+sy_mon_unnamed::(Nama monster tidak tercatat × {0})::(Monster name not recorded × {0})
+sy_rewards::HADIAH DIBELI::REWARDS BOUGHT
+sy_rewards1::Hadiah dibeli: {0}::Rewards bought: {0}
+st_dl_md::Unduh .md::Download .md
+st_share::Bagikan / Kirim::Share / Send
+st_dl_ok::File Markdown berhasil diunduh.::Markdown file downloaded.
+st_share_fb::Berbagi langsung tidak didukung di perangkat ini. Teks sudah disalin — tekan Unduh .md lalu kirim manual jika perlu.::Direct sharing is not supported on this device. Text copied — click Download .md to send manually if needed.
+st_share_fail::Berbagi tidak didukung. Tekan Unduh .md lalu kirim file secara manual.::Sharing is not supported. Click Download .md and send the file manually.
 trimmed::Penyimpanan penuh: riwayat lama dipangkas.::Storage was full: old history was trimmed.
 bk_dot::Perlu cadangan data::Backup needed
 chk_paid::Koin item ini sudah cair dan tidak dihitung lagi.::This item's coins were already paid and are not counted again.
