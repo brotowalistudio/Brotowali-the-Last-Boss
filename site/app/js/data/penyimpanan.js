@@ -53,7 +53,7 @@ function save(forceRetry=false,options={}){
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
   queueWrite(()=>BTLBDB.persistState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure);
-  if(!options.skipCloudSync&&typeof AccountManager!=='undefined')AccountManager.scheduleSync()}
+  if(!options.skipCloudSync&&!options.skipAccountSync&&typeof AccountManager!=='undefined')AccountManager.scheduleSync()}
 
 // Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
 function retrySave(){
