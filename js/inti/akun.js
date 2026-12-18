@@ -378,6 +378,21 @@ function syncAccountNow({background=false}={}){
       save();
       await flushAccountState();
       accountSyncPreparing=false;
+
+      // Jalankan sinkronisasi kalender jika premium & aktif sebelum mengunggah state akun.
+      if(typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'){
+        try{
+          if(typeof CalendarProvider.syncCalendarIfReady==='function'){
+             await CalendarProvider.syncCalendarIfReady();
+          }else{
+             await CalendarProvider.pullCalendarEvents();
+             await CalendarProvider.syncAllReminders();
+          }
+        }catch(calErr){
+          console.warn('BTLB Google Calendar sync during account sync skipped',calErr?.status||calErr?.message||'');
+        }
+      }
+
       const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
       accountSyncError='';
       S.account.lastSyncAt=Date.now();
@@ -385,14 +400,6 @@ function syncAccountNow({background=false}={}){
         reportStorageFailure(error);
         throw error;
       });
-      if(typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'){
-        try{
-          await CalendarProvider.pullCalendarEvents();
-          await CalendarProvider.syncAllReminders();
-        }catch(calErr){
-          console.warn('BTLB Google Calendar sync during account sync skipped',calErr?.status||calErr?.message||'');
-        }
-      }
       if(typeof render==='function')render({background:true});
       return result;
     }catch(error){
