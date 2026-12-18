@@ -46,7 +46,7 @@ const DEF=()=>{
   return{
     v:SCHEMA_VERSION,
     startedAt:today(),
-    lang:'id',
+    lang:'en',
     notes:[],
     coins:0,
     quests:[],
@@ -71,7 +71,7 @@ const DEF=()=>{
     labosArchive:[],
     profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[]},
     theme:{bg:'#F6F0EA',pri:'#3F7A5C'},
-    prefs:{petMode:'full',petVariant:'light',petAcc:true,seenTips:[],tutSeen:[]},
+    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,langChosen:false,seenTips:[],tutSeen:[]},
     pet:{proudUntil:0,focusUntil:0},
     rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
     economy:{
@@ -208,7 +208,7 @@ function fix(raw){
     cap=n=>Math.min(MAXN,n), dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),
     Sq=new Set(), Si=new Set(), Ss=new Set(), Sn=new Set(), Sc=new Set(), Sk=new Set(), Sr=new Set(), Sch=new Set(), Sl=new Set();
 
-  P.name=sl(P.name,40);P.bio=sl(P.bio,400);
+  P.name=sl(P.name,40);P.bio=sl(P.bio,2000);
   P.personality=arr(P.personality).filter(isO).map(x=>({label:sl(x.label,60),value:sl(x.value,60),icon:hasI(x.icon)?x.icon:''})).filter(x=>x.label.trim()||x.value.trim());
   P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x==='string'?{name:x.slice(0,60),icon:''}:{name:sl(x.name,60),icon:hasI(x.icon)?x.icon:''}).filter(x=>x.name.trim()); // hobi lama (teks saja) dimigrasi jadi {name, icon}
   P.learning=arr(P.learning).filter(isO).map(x=>({topic:sl(x.topic,60),status:x.status==='selesai'?'selesai':'sedang',icon:hasI(x.icon)?x.icon:''})).filter(x=>x.topic.trim());
@@ -572,12 +572,12 @@ function fix(raw){
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{
     const tags=[...new Set(arr(x.tags).map(t=>t==='kecewa'?'kosong':t).filter(t=>NOTE_MOODS.includes(t)))];
-    const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tags,linkedQuestId:idc(x.linkedQuestId),text:sl(x.text,2000)};
+    const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tags,linkedQuestId:idc(x.linkedQuestId),text:sl(x.text,50000)};
     if(['ide','jurnal','refleksi'].includes(x.tag))n.tag=x.tag;
     const ph=cleanPhotoIds(x.photoIds,1);if(ph.length)n.photoIds=ph;
     return n;
   }).filter(x=>x.text.trim());
-  o.lang=o.lang==='en'?'en':'id';
+  o.lang=o.lang==='id'?'id':'en';
   // Pertahankan penanda v:1 jika data mentah belum dimigrasi agar boot() tahu migrasi harus dijalankan
   o.v=isV1Raw?1:2;
   if(!isO(o.rules))o.rules={};
@@ -592,8 +592,10 @@ function fix(raw){
     if(!pmValid||o.prefs.petAnim===false)o.prefs.petMode=o.prefs.petAnim===false?'static':'full';
     delete o.prefs.petAnim;
   }else if(!pmValid)o.prefs.petMode='full';
-  o.prefs.petVariant=['light','dark'].includes(o.prefs.petVariant)?o.prefs.petVariant:'light';
+  o.prefs.petVariant=['light','dark','pink'].includes(o.prefs.petVariant)?o.prefs.petVariant:'light';
+  o.prefs.petBelt=['default','cream','dark','pink','blue','green','gold','purple'].includes(o.prefs.petBelt)?o.prefs.petBelt:'default';
   o.prefs.petAcc=o.prefs.petAcc!==false;
+  o.prefs.langChosen=o.prefs.langChosen===true;
   o.prefs.seenTips=[...new Set(arr(o.prefs.seenTips).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)))].slice(0,50);
   o.prefs.tutSeen=[...new Set(arr(o.prefs.tutSeen).filter(x=>typeof x==='string'&&TUTORIAL_KEYS.includes(x.trim())).map(x=>x.trim()))].slice(0,TUTORIAL_KEYS.length);
   const tsOk=(v,capMs)=>{const n=Number(v);return Number.isFinite(n)&&n>0?Math.min(n,Date.now()+capMs):0};

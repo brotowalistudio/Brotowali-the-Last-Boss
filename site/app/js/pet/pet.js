@@ -39,8 +39,12 @@
     const rand = (a, b) => a + Math.random() * (b - a);
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   
+    const BELT_LIST = ['default', 'cream', 'dark', 'pink', 'blue', 'green', 'gold', 'purple'];
     function normVariant(v){
-      return v === 'dark' ? 'dark' : 'light';
+      return (v === 'dark' || v === 'pink') ? v : 'light';
+    }
+    function normBelt(v){
+      return BELT_LIST.includes(v) ? v : 'default';
     }
   
     function rawMode(){
@@ -96,10 +100,20 @@
       if (svgEl) svgEl.setAttribute('data-variant', next);
       return next;
     }
+
+    function setBelt(belt){
+      const next = normBelt(belt);
+      document.querySelectorAll('#pet, .pet-sprite').forEach(el => {
+        el.setAttribute('data-belt', next);
+      });
+      if (svgEl) svgEl.setAttribute('data-belt', next);
+      return next;
+    }
   
     function markup(){
       if (rawMode() === 'off') return '';
       const variant = normVariant(typeof S !== 'undefined' && S.prefs && S.prefs.petVariant);
+      const belt = normBelt(typeof S !== 'undefined' && S.prefs && S.prefs.petBelt);
 
       // Definisi path siluet dasar untuk lapisan sticker outline & pengisian bentuk
       const dTail = 'M58 158 C34 166, 12 156, 13 134 C14 116, 26 108, 23 94 C21.5 87, 15 84, 5 81 C16 72, 37 74, 49 88 C56 96, 59 112, 59 134 Z';
@@ -542,7 +556,7 @@
         </g>
       `;
 
-      return `<svg class="pet pet-sprite" id="pet" data-variant="${variant}" data-mood="calm" data-expression="idle" viewBox="-30 0 300 220" aria-hidden="true" focusable="false">
+      return `<svg class="pet pet-sprite" id="pet" data-variant="${variant}" data-belt="${belt}" data-mood="calm" data-expression="idle" viewBox="-30 0 300 220" aria-hidden="true" focusable="false">
         <defs>
           <style>
             :where(#pet[data-variant="dark"]) {
@@ -554,6 +568,11 @@
               --pet-sticker-outline: #BFB6A6;
               --pet-sticker-glow: rgba(82, 74, 62, 0.16);
               --pet-shadow: rgba(24, 25, 28, 0.16);
+            }
+            :where(#pet[data-variant="pink"]) {
+              --pet-sticker-outline: #B86B84;
+              --pet-sticker-glow: rgba(160, 74, 108, 0.18);
+              --pet-shadow: rgba(92, 42, 60, 0.16);
             }
           </style>
           <filter id="pet-sticker-halo" x="-20%" y="-20%" width="140%" height="140%">
@@ -641,6 +660,10 @@
       const variant = normVariant(typeof S !== 'undefined' && S.prefs && S.prefs.petVariant);
       if (svgEl.getAttribute('data-variant') !== variant) {
         svgEl.setAttribute('data-variant', variant);
+      }
+      const belt = normBelt(typeof S !== 'undefined' && S.prefs && S.prefs.petBelt);
+      if (svgEl.getAttribute('data-belt') !== belt) {
+        svgEl.setAttribute('data-belt', belt);
       }
   
       const m = mood(now);
@@ -993,6 +1016,7 @@
       stop,
       poke,
       setVariant,
+      setBelt,
       markProud(){ stamp('proudUntil', PROUD_MS); },
       markFocus(){
         if (focusOverlayOpen() && running) draw(Date.now());

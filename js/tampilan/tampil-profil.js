@@ -15,7 +15,7 @@ function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
   const html=`<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')}</h2></div>
-    <div class="c"><textarea id="nt" rows="3" maxlength="2000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
+    <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${photoEditor('note-new',nd.photoIds)}
     <label>${tx('n_mood_lbl')}</label>${moodPicker}
     <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
@@ -50,7 +50,7 @@ function vProfile(){
 function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('p_editp')}</h2></div>
     <label for="pn">${tx('p_name')}</label><input type="text" id="pn" name="n" maxlength="40" value="${esc(fs.name)}">
-    <label for="pb">${tx('p_bio')}</label><textarea id="pb" name="b" rows="4" maxlength="400">${esc(fs.bio)}</textarea>
+    <label for="pb">${tx('p_bio')}</label><textarea id="pb" name="b" rows="4" maxlength="2000">${esc(fs.bio)}</textarea>
     <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
   const P=S.profile[g], isC=g==='characteristics', isS=g==='skills', tm=q.trim().toLowerCase();

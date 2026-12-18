@@ -262,7 +262,21 @@ document.addEventListener('click',e=>{
     case 'nmore':nLim+=PAGE;render();break;
     case 'dtgl':doneOpen=!(doneOpen===null?doneAuto:doneOpen);render();break;
     case 'tgl':{if(!d.q)break;const opening=!open.has(d.q);if(opening)open.add(d.q);else open.delete(d.q);if(opening&&q&&(q.type==='bos'||q.type==='mini'||q.type==='elite'))Pet.markFocus();render();break}
-    case 'atur':{if(!d.q)break;aturS.has(d.q)?aturS.delete(d.q):aturS.add(d.q);render();break}
+    case 'atur':{if(!d.q)break;
+      if(aturS.has(d.q)){
+        const dq=Q(d.q);
+        if(dq&&dq.type==='daily'){
+          const tEl=document.querySelector(`[data-a="renq"][data-q="${d.q}"]`);
+          const tv=tEl?.value.trim();if(tv)dq.title=tv.slice(0,120);
+          document.querySelectorAll(`[data-a="ren"][data-q="${d.q}"]`).forEach(el=>{
+            const it=dq.items.find(x=>x.id===el.dataset.i), iv=el.value.trim();
+            if(it&&iv)it.text=iv.slice(0,200);
+          });
+          save();
+        }
+        aturS.delete(d.q);
+      }else{aturS.add(d.q)}
+      render();break}
     case 'newq':openQ();break;
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q,null,d.date)}break;
     case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
@@ -334,7 +348,7 @@ document.addEventListener('click',e=>{
       noteEdit={id:x.id,tags:Array.isArray(x.tags)?[...new Set(x.tags.filter(t=>NOTE_MOODS.includes(t)))]:[],photoIds:[...(x.photoIds||[])],base:[...(x.photoIds||[])],added:[],saved:false};
       $('#dlg').innerHTML=`<form id="enf" autocomplete="off"><h2>${tx('n_edit')}</h2>
         <label>${tx('n_mood_lbl')}</label><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=noteEdit.tags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="entog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>
-        <label for="enx">${tx('f_note')}</label><textarea id="enx" rows="4" maxlength="2000">${esc(x.text)}</textarea>
+        <label for="enx">${tx('f_note')}</label><textarea id="enx" rows="4" maxlength="50000">${esc(x.text)}</textarea>
         ${photoEditor('note-edit',noteEdit.photoIds)}
         <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
       showD();$('#enf').onsubmit=ev=>{ev.preventDefault();const v=$('#enx').value.trim();if(!v){toast(tx('n_need'));$('#enx')?.focus();return}
@@ -440,14 +454,18 @@ document.addEventListener('click',e=>{
         toast(tx(ok?'acc_push_test_ok':'rem_denied'));
       }catch(error){console.error('BTLB test notification failed',error);toast(tx('acc_push_failed'))}
     })();break;
-    case 'lang':S.lang=d.k;save();render();break;
+    case 'lang':
+    case 'picklang':
+      S.lang=d.k==='id'?'id':'en';
+      if(typeof markLangChosen==='function')markLangChosen();
+      save();render();break;
     case 'petm':{
       S.prefs.petMode=d.k;
       const vr=$('#pf-petvar-row');if(vr)vr.hidden=d.k==='off';
       save();render();break;
     }
     case 'petv':{
-      const v=d.k==='dark'?'dark':'light';
+      const v=(d.k==='dark'||d.k==='pink')?d.k:'light';
       S.prefs.petVariant=v;
       document.querySelectorAll('[data-a="petv"]').forEach(btn=>{
         const active=btn.dataset.k===v;
@@ -455,6 +473,17 @@ document.addEventListener('click',e=>{
         btn.setAttribute('aria-pressed',String(active));
       });
       if(typeof Pet!=='undefined'&&Pet.setVariant)Pet.setVariant(v);
+      save();render();break;
+    }
+    case 'petb':{
+      const v=['default','cream','dark','pink','blue','green','gold','purple'].includes(d.k)?d.k:'default';
+      S.prefs.petBelt=v;
+      document.querySelectorAll('[data-a="petb"]').forEach(btn=>{
+        const active=btn.dataset.k===v;
+        btn.classList.toggle('on',active);
+        btn.setAttribute('aria-pressed',String(active));
+      });
+      if(typeof Pet!=='undefined'&&Pet.setBelt)Pet.setBelt(v);
       save();render();break;
     }
     case 'bg':S.theme.bg=d.c;applyTheme();save();render();break;
@@ -579,6 +608,8 @@ document.addEventListener('input',e=>{
     document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(button=>{const on=Number(button.dataset.m)===pickMin;button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))});
     return;
   }
+  if(d.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i),v=el.value.trim();if(it&&v){it.text=v.slice(0,200);saveSoon()}return}
+  if(d.a==='renq'){const q=Q(d.q),v=el.value.trim();if(q&&q.type==='daily'&&v){q.title=v.slice(0,120);saveSoon()}return}
   if(d.a==='sn'||d.a==='sp'){updateGmShopDraft(el);return}
   if(!d.themeColor)return;
   syncThemeColor(el,false);
@@ -586,7 +617,8 @@ document.addEventListener('input',e=>{
 
 document.addEventListener('focusout',e=>{
   const el=e.target, d=el.dataset;
-  if(d?.a==='ren'&&!el.value.trim()){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it)el.value=it.text}});
+  if(d?.a==='ren'){const q=Q(d.q),it=q&&q.items.find(x=>x.id===d.i);if(it){const v=el.value.trim();if(!v)el.value=it.text;else{it.text=v.slice(0,200);saveSoon()}}}
+  if(d?.a==='renq'){const q=Q(d.q);if(q&&q.type==='daily'){const v=el.value.trim();if(!v)el.value=q.title;else{q.title=v.slice(0,120);saveSoon()}}}});
 document.addEventListener('submit',e=>{
   if(!e.target.matches('form.row'))return;
   e.preventDefault();

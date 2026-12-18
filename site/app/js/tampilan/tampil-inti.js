@@ -14,11 +14,20 @@ const hasData=(st=S)=>{
     ||(Array.isArray(st.buyLog)&&st.buyLog.length>0)
     ||(isO(st.dayLog)&&Object.keys(st.dayLog).length>0)
     ||JSON.stringify(st.profile)!==JSON.stringify(d.profile)||!!st.labos||(Array.isArray(st.labosArchive)&&st.labosArchive.length>0)
-    ||st.lang!==d.lang||JSON.stringify(st.theme)!==JSON.stringify(d.theme)||JSON.stringify(st.prefs)!==JSON.stringify(d.prefs)
+    ||st.lang!==d.lang||JSON.stringify(st.theme)!==JSON.stringify(d.theme)||JSON.stringify({...st.prefs,langChosen:false})!==JSON.stringify({...d.prefs,langChosen:false})
     ||JSON.stringify(st.shop)!==JSON.stringify(d.shop)||(st.rules?.changedAt||0)>0||(st.rules?.perItem??d.rules.perItem)!==d.rules.perItem
     ||e.kursGM!==d.economy.kursGM||(e.gmLockUntil||0)>0||(e.currentInflationPct||0)>0
     ||(e.streak?.n||0)>0
     ||(Array.isArray(e.dailyBalanceHistory)&&e.dailyBalanceHistory.some(h=>h.closingBalance>0||h.earnedCoins>0||h.completedMinutes>0))};
+const LANG_CHOSEN_KEY='langChosen';
+function isLangChosen(){
+  try{if(localStorage.getItem(LANG_CHOSEN_KEY)==='1')return true}catch(_){}
+  return Boolean(S?.prefs?.langChosen);
+}
+function markLangChosen(){
+  try{localStorage.setItem(LANG_CHOSEN_KEY,'1')}catch(_){}
+  if(S?.prefs)S.prefs.langChosen=true;
+}
 const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5;
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
 let pendingBackgroundRender=false;
@@ -43,6 +52,21 @@ function render(opts){
   $('#gear').disabled=false;
   document.documentElement.lang=S.lang;
   document.body.dataset.petMode=S.prefs.petMode||'full';
+  const langOv=$('#lang-ov'), showLang=storageReady&&!bootFailed&&!appOutdated&&!isLangChosen();
+  if(langOv){
+    langOv.hidden=!showLang;
+    document.body.classList.toggle('lang-lock',showLang);
+    if(showLang){
+      langOv.innerHTML=`<div class="lang-box" role="dialog" aria-modal="true" aria-labelledby="lang-ov-t">
+        <h2 id="lang-ov-t" class="lang-title">Choose Language / Pilih Bahasa</h2>
+        <p class="lang-sub">Select your preferred language · Pilih bahasa tampilan</p>
+        <div class="lang-opts">
+          <button type="button" class="b p lang-btn" data-a="picklang" data-k="en"><span>English</span><span class="lang-badge">Default</span></button>
+          <button type="button" class="b lang-btn" data-a="picklang" data-k="id"><span>Bahasa Indonesia</span></button>
+        </div>
+      </div>`;
+    }else if(langOv.innerHTML){langOv.innerHTML=''}
+  }
   $('#coins').textContent=S.coins;$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='Last Boss';
   const rb=$('#relik-btn');if(rb){rb.textContent=tx('hdr_relik');rb.title=tx('hdr_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
@@ -72,7 +96,7 @@ function render(opts){
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
   if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession();
-  if(tab==='home'&&!fs&&!navQ&&typeof maybeShowTutorial==='function'){
+  if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof maybeShowTutorial==='function'){
     const dlgOpen=$('#dlg')?.open||$('#cdlg')?.open||$('#phlb')?.open;
     if(!dlgOpen)maybeShowTutorial('home');
   }}

@@ -121,6 +121,34 @@ dialog h2{margin-top:0}
   filter:drop-shadow(0 0 1.5px rgba(214,228,255,.30)) drop-shadow(0 4px 10px rgba(0,0,0,.48));
 }
 
+/* Varian 3: Merah Muda Lembut */
+.pet-sprite[data-variant="pink"]{
+  --pet-fur-main:#FCE4EC;
+  --pet-fur-shade:#F8BBD0;
+  --pet-fur-stroke:#F48FB1;
+  --pet-fur-outline:#B86B84;
+  --pet-ear-inner:#F48FB1;
+  --pet-ribbon-fill:#E8A0B8;
+  --pet-ribbon-shade:#D4839E;
+  --pet-ribbon-stroke:#A65D75;
+  --pet-visor-bg:#1E161B;
+  --pet-visor-rim:#120C10;
+  --pet-visor-glare:rgba(255,255,255,.20);
+  --pet-face-glow:#FFF5F8;
+  --pet-cheek:#D87A96;
+  --pet-shadow:rgba(92,42,60,.16);
+  filter:drop-shadow(0 2px 5px rgba(130,55,85,.14));
+}
+
+/* Warna sabuk pet terpisah (default mengikuti varian tubuh di atas) */
+.pet-sprite[data-belt="cream"]{--pet-ribbon-fill:#CFC5B4;--pet-ribbon-shade:#B8AE9D;--pet-ribbon-stroke:#968B7A}
+.pet-sprite[data-belt="dark"]{--pet-ribbon-fill:#4B566E;--pet-ribbon-shade:#394256;--pet-ribbon-stroke:#6E7D9C}
+.pet-sprite[data-belt="pink"]{--pet-ribbon-fill:#E89CB4;--pet-ribbon-shade:#D17D98;--pet-ribbon-stroke:#A35972}
+.pet-sprite[data-belt="blue"]{--pet-ribbon-fill:#6B9AC4;--pet-ribbon-shade:#507CA3;--pet-ribbon-stroke:#3A5E80}
+.pet-sprite[data-belt="green"]{--pet-ribbon-fill:#68A67D;--pet-ribbon-shade:#4F8762;--pet-ribbon-stroke:#396649}
+.pet-sprite[data-belt="gold"]{--pet-ribbon-fill:#D9AE5F;--pet-ribbon-shade:#BA8F42;--pet-ribbon-stroke:#8F6B2B}
+.pet-sprite[data-belt="purple"]{--pet-ribbon-fill:#9B84C4;--pet-ribbon-shade:#7D66A6;--pet-ribbon-stroke:#5E4985}
+
 /* Kontrol grup ekspresi digital di dalam visor */
 .pet-sprite .expr-group{display:none}
 .pet-sprite[data-expression="idle"] .expr-idle,
@@ -465,6 +493,15 @@ dialog.phlb img{display:block;max-width:min(920px,92vw);max-height:86vh;max-heig
 body.pomo-lock{overflow:hidden}
 .pomo-ov{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto}
 .pomo-ov[hidden]{display:none}
+body.lang-lock{overflow:hidden}
+.lang-ov{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.lang-ov[hidden]{display:none}
+.lang-box{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.lang-title{margin:0 0 6px;font-size:1.25rem;line-height:1.3}
+.lang-sub{margin:0 0 18px;font-size:.9rem;color:var(--mut)}
+.lang-opts{display:flex;flex-direction:column;gap:10px}
+.lang-btn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-size:1rem;font-weight:700;text-align:left}
+.lang-badge{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--pri);color:#fff}
 .pomo-box{width:min(460px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
 .pomo-pet{width:112px;height:82px;flex:none;margin:-8px 0 -12px;padding:0;border:0;border-radius:12px;background:transparent;cursor:pointer}
 .pomo-pet .pet-sprite{width:100%;height:100%;max-width:none;margin:0}

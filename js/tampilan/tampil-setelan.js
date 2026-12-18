@@ -69,7 +69,7 @@ function vContactSettings(){
 function vSettings(){
   const sub=`<div class="bar2">${[['pref','set_pref'],['akun','set_acc'],['gm','set_gm'],['tema','set_th'],['data','set_data'],['kontak','set_contact']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
   if(setTab==='pref'){
-    const pm=S.prefs.petMode||'full', pv=S.prefs.petVariant==='dark'?'dark':'light';
+    const pm=S.prefs.petMode||'full', pv=['dark','pink'].includes(S.prefs.petVariant)?S.prefs.petVariant:'light', pb=S.prefs.petBelt||'default';
     return sub+`<div class="c"><b>${tx('pf_head')}</b>
       <label>${tx('pf_lang')}</label><small>${tx('pf_langs')}</small>
       <div class="bar2">${[['id','Bahasa Indonesia'],['en','English']].map(([k,n])=>`<button type="button" class="b s ${S.lang===k?'on':''}" data-a="lang" data-k="${k}" aria-pressed="${S.lang===k}">${n}</button>`).join('')}</div>
@@ -77,7 +77,9 @@ function vSettings(){
       <div class="bar2">${[['full','pf_pm_full'],['micro','pf_pm_micro'],['static','pf_pm_static']].map(([k,t])=>`<button type="button" class="b s ${pm===k?'on':''}" data-a="petm" data-k="${k}" aria-pressed="${pm===k}">${tx(t)}</button>`).join('')}</div>
       <div id="pf-petvar-row"${pm==='off'?' hidden':''}>
         <label>${tx('pf_petv')}</label><small>${tx('pf_petvd')}</small>
-        <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
+        <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark'],['pink','pf_pv_pink']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
+        <label>${tx('pf_petb')}</label><small>${tx('pf_petbd')}</small>
+        <div class="bar2" role="group" aria-label="${esc(tx('pf_petb'))}">${[['default','pf_pb_default'],['cream','pf_pb_cream'],['dark','pf_pb_dark'],['pink','pf_pb_pink'],['blue','pf_pb_blue'],['green','pf_pb_green'],['gold','pf_pb_gold'],['purple','pf_pb_purple']].map(([k,t])=>`<button type="button" class="b s ${pb===k?'on':''}" data-a="petb" data-k="${k}" aria-pressed="${pb===k}">${tx(t)}</button>`).join('')}</div>
       </div>
       <div style="margin-top:16px"><b style="display:block">${tx('tut_reset_lbl')}</b><p class="note">${tx('tut_reset_desc')}</p><button type="button" class="b s" data-a="tut-reset">${tx('tut_reset_btn')}</button></div></div>`;
   }

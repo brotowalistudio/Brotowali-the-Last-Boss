@@ -250,6 +250,8 @@ pf_pm_static::Diam (Statis)::Still (Static)
 pf_petmd::Atur tingkat animasi gerak pet.::Choose your pet's motion level.
 pf_petv::Warna Pet::Pet Color
 pf_petvd::Pilih tampilan warna bulu pet pendamping.::Choose the companion pet's fur color variant.
+pf_petb::Warna Sabuk Pet::Pet Belt Color
+pf_petbd::Pilih warna sabuk pet pendamping.::Choose the companion pet's belt color.
 pf_tut_reset::Ulangi panduan ikon::Replay icon guide
 pf_tut_reset_done::Panduan ikon diatur ulang.::Icon guide reset.
 tut_ok::Oke, paham::Got it
@@ -275,6 +277,15 @@ tut_gm_t::Peran Game Master::Game Master Role
 tut_gm_d::Kamu sendiri yang menentukan nilai tukar koin ke menit istirahat dan daftar hadiah Shop. Setelah disimpan, aturan terkunci 14 hari agar kamu tetap konsisten.::You set the coin-to-rest exchange rate and Shop rewards yourself. Once saved, rules lock for 14 days to keep you consistent.
 pf_pv_light::Putih::Light
 pf_pv_dark::Gelap::Dark
+pf_pv_pink::Pink::Pink
+pf_pb_default::Bawaan::Default
+pf_pb_cream::Krem::Cream
+pf_pb_dark::Gelap::Dark
+pf_pb_pink::Pink::Pink
+pf_pb_blue::Biru::Blue
+pf_pb_green::Hijau::Green
+pf_pb_gold::Emas::Gold
+pf_pb_purple::Ungu::Purple
 pf_petaccd::Tampilkan syal saat memiliki tujuan LABOS aktif dan pin kecil saat streak harian berjalan.::Show a scarf when an active LABOS goal is set and a small pin during an active daily streak.
 pf_accon::Penanda aktif::Accessories on
 pf_accoff::Penanda nonaktif::Accessories off

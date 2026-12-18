@@ -683,7 +683,8 @@ function vBody(q){
     <button type="button" class="b s" data-a="mv" data-d="1" ${d} data-i="${it.id}" ${k<L-1?'':'disabled'} aria-label="${tx('down')}">▼</button>
     <button type="button" class="b s" data-a="deli" ${d} data-i="${it.id}" aria-label="${tx('deli')}">✕</button></div></div></div>`
     :dRow(q,it,pr);
-  return (q.note?`<p class="note">${esc(q.note)}</p>`:'')+(q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:'')
+  return (at?`<div class="row" style="margin-bottom:8px"><input type="text" maxlength="120" value="${esc(q.title)}" data-a="renq" ${d} aria-label="${esc(tx('f_title'))}"></div>`:'')
+    +(q.note?`<p class="note">${esc(q.note)}</p>`:'')+(q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:'')
     +(at?`<small class="note">${tx('q_dly')}</small>`:'')+stNote()
     +q.items.map(row).join('')
     +`<form class="row" ${d} autocomplete="off"><input type="text" maxlength="200" placeholder="${esc(tx('q_ph'))}" aria-label="${esc(tx('q_ph'))}" required><button class="b s">${tx('add')}</button></form>`
