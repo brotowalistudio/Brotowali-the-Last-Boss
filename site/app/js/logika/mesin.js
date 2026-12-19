@@ -87,6 +87,7 @@ function tutupChapter(statusBaru,data){
     if(typeof data.title==='string'&&data.title.trim())ch.title=data.title.trim().slice(0,120);
     if(typeof data.why==='string')ch.why=data.why.trim().slice(0,600);
     if(typeof data.futureScene==='string')ch.futureScene=data.futureScene.trim().slice(0,600);
+    if(typeof data.reflection==='string'&&data.reflection.trim())ch.reflection=data.reflection.trim().slice(0,2000);
     if(Array.isArray(data.photoIds)){
       if(data.photoIds.length)ch.photoIds=data.photoIds;
       else delete ch.photoIds;
@@ -97,11 +98,59 @@ function tutupChapter(statusBaru,data){
   ch.status=st;
   if(st==='completed'){ch.completedAt=now;ch.archivedAt=0}
   else{ch.archivedAt=now;ch.completedAt=0}
-  ch.bosIds=S.quests.filter(q=>q.type==='bos'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id).map(q=>q.id);
-  ch.miniBosIds=S.quests.filter(q=>q.type==='mini'&&!q.parentId&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id).map(q=>q.id);
-  ch.relikIds=(S.relik||[]).map(r=>r.id);
+  const bosQuests=S.quests.filter(q=>q.type==='bos'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id);
+  const miniQuests=S.quests.filter(q=>q.type==='mini'&&!q.parentId&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id);
+  const reliks=S.relik||[];
+  ch.bosIds=bosQuests.map(q=>q.id);
+  ch.miniBosIds=miniQuests.map(q=>q.id);
+  ch.relikIds=reliks.map(r=>r.id);
+  ch.snapshot={
+    bosTitles:bosQuests.map(q=>String(q.title||'').trim().slice(0,120)).filter(Boolean).slice(0,100),
+    miniBosTitles:miniQuests.map(q=>String(q.title||'').trim().slice(0,120)).filter(Boolean).slice(0,100),
+    relikNames:reliks.map(r=>String(r.nama||'').trim().slice(0,120)).filter(Boolean).slice(0,100)
+  };
   if(st==='completed')catatJejakTahunan('chapter',ch,ch.completedAt);
   return ch;
+}
+// Mencatat riwayat perubahan Relik (tambah/ubah/hapus) ke S.relikHistory maksimal 200 entri terbaru.
+function recordRelikHistory(aksi,relik,prevNama){
+  if(!['tambah','ubah','hapus'].includes(aksi))return null;
+  const nama=typeof relik?.nama==='string'?relik.nama.trim().slice(0,120):'';
+  if(!nama)return null;
+  const relicId=typeof relik?.id==='string'?relik.id.trim():'';
+  const prev=typeof prevNama==='string'?prevNama.trim().slice(0,120):'';
+  if(!Array.isArray(S.relikHistory))S.relikHistory=[];
+  const entry={ts:Date.now(),aksi,relicId,nama,...(prev?{prevNama:prev}:{})};
+  S.relikHistory.push(entry);
+  if(S.relikHistory.length>200)S.relikHistory=S.relikHistory.slice(-200);
+  return entry;
+}
+// Memperbarui metadata chapter arsip (title, why, futureScene, reflection) tanpa mengubah status, stempel waktu, ID, atau snapshot.
+function updateArchivedChapter(id,data){
+  const ch=(S.chapters||[]).find(c=>c&&c.id===id&&c.status!=='aktif');
+  if(!ch)return false;
+  const title=typeof data?.title==='string'?data.title.trim().slice(0,120):'';
+  if(!title)return false;
+  ch.title=title;
+  if(typeof data?.why==='string')ch.why=data.why.trim().slice(0,600);
+  if(typeof data?.futureScene==='string')ch.futureScene=data.futureScene.trim().slice(0,600);
+  if(typeof data?.reflection==='string'){
+    const refl=data.reflection.trim().slice(0,2000);
+    if(refl)ch.reflection=refl;
+    else delete ch.reflection;
+  }
+  return true;
+}
+// Menghapus chapter arsip dari S.chapters dan melepas tautan quest yang merujuknya tanpa menghapus quest atau relik.
+function deleteArchivedChapter(id){
+  if(!Array.isArray(S.chapters))return false;
+  const idx=S.chapters.findIndex(c=>c&&c.id===id&&c.status!=='aktif');
+  if(idx<0)return false;
+  S.chapters.splice(idx,1);
+  for(const q of (S.quests||[])){
+    if(q&&q.tautan?.jenis==='labos'&&q.tautan.id===id)q.tautan=null;
+  }
+  return true;
 }
 
 // Memperbarui objek yearlyStats target untuk satu kejadian berdasarkan jenis dan timestamp.

@@ -53,6 +53,7 @@ function vFsLabos(){
   return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('lb_t')}</h2></div>
   <p class="note">${tx('lb_sub')}</p>
   <p class="note">${tx('lb_info')}</p>
+  <p class="note" style="color:var(--pri);font-weight:700">${tx('lb_swap_note')}</p>
   <button type="button" class="b s" data-a="fsex" aria-expanded="${!!fs.exOpen}">${tx(fs.exOpen?'ex_hide':'ex_show')}</button>
   ${fs.exOpen?vFsExamples('labos'):''}
   <label for="lbt">${tx('lb_name')}</label><input type="text" id="lbt" name="title" maxlength="120" value="${esc(L.title)}" placeholder="${esc(tx('lb_ph'))}">
@@ -198,10 +199,20 @@ function fsSubmit(e){
     const alasan=(fs.alasan||'').trim().slice(0,600);
     if(fs.id){
       const r=S.relik.find(x=>x.id===fs.id);
-      if(r){r.nama=nama.slice(0,120);r.alasan=alasan;r.foto=next}
+      if(r){
+        const prevNama=r.nama;
+        const changed=r.nama!==nama.slice(0,120)||r.alasan!==alasan;
+        r.nama=nama.slice(0,120);r.alasan=alasan;r.foto=next;
+        if(changed){
+          r.updatedAt=Date.now();
+          if(typeof recordRelikHistory==='function')recordRelikHistory('ubah',r,prevNama!==r.nama?prevNama:undefined);
+        }
+      }
     }else{
       if(S.relik.length>=defaultRules().maxRelik){toast(tx('rl_max'));return}
-      S.relik.push({id:uid(),nama:nama.slice(0,120),alasan,foto:next,createdAt:Date.now()});
+      const newR={id:uid(),nama:nama.slice(0,120),alasan,foto:next,createdAt:Date.now()};
+      S.relik.push(newR);
+      if(typeof recordRelikHistory==='function')recordRelikHistory('tambah',newR);
     }
     save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){

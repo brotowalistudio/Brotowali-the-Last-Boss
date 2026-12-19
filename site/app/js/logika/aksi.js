@@ -61,7 +61,7 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case 'retrySave':retrySave();break;
     case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();if(typeof maybeShowTutorial==='function'&&['quest','shop','perjalanan','profil','pengaturan'].includes(d.k))maybeShowTutorial(d.k);break;
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;if(d.k==='perjalanan'&&tab!=='perjalanan'){jTab='daily';cbDay=0;jMenuOpen=false;}tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();if(typeof maybeShowTutorial==='function'&&['quest','shop','perjalanan','profil','pengaturan'].includes(d.k))maybeShowTutorial(d.k);break;
     case 'coininfo':if(typeof maybeShowTutorial==='function')maybeShowTutorial('coin');break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
@@ -213,17 +213,98 @@ document.addEventListener('click',e=>{
     case 'rl_gate_no':closeD();toast(tx('rl_gate_skip'));break;
     case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
-    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
+    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r&&typeof recordRelikHistory==='function')recordRelikHistory('hapus',r);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
+    case 'edch':{
+      const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
+      if(!c)break;
+      const isComp=c.status==='completed';
+      const reflLbl=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
+      const reflPh=tx(isComp?'ch_ed_refl_ph':'ch_reason_ph');
+      $('#dlg').innerHTML=`<form id="echf"><h2>${tx('ch_ed_title')}</h2>
+        <div class="f"><label>${tx('ch_ed_name')}</label><input id="echt" maxlength="120" value="${esc(c.title||'')}"></div>
+        <div class="f"><label>${tx('ch_ed_why')}</label><textarea id="echw" rows="2" maxlength="600">${esc(c.why||'')}</textarea></div>
+        <div class="f"><label>${tx('ch_ed_scene')}</label><textarea id="echs" rows="2" maxlength="600">${esc(c.futureScene||'')}</textarea></div>
+        <div class="f"><label>${reflLbl}</label><textarea id="echr" rows="3" maxlength="2000" placeholder="${esc(reflPh)}">${esc(c.reflection||'')}</textarea></div>
+        <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
+      showD();
+      $('#echf').onsubmit=ev=>{
+        ev.preventDefault();
+        const ok=updateArchivedChapter(c.id,{title:$('#echt').value,why:$('#echw').value,futureScene:$('#echs').value,reflection:$('#echr').value});
+        if(!ok){toast(tx('ch_title_req'));$('#echt')?.focus();return}
+        closeD();commit();toast(tx('ch_saved'));
+      };
+      break;
+    }
+    case 'chstory':{
+      const res=chapterStory(d.i);
+      if(!res)break;
+      $('#dlg').innerHTML=`<h2>${tx('ch_dlg_story')}</h2>
+        <div class="f"><textarea readonly id="chsp" style="height:250px;font-size:0.9rem;background:var(--bg)">${esc(res.prompt)}</textarea></div>
+        <div class="acts">
+          <button type="button" class="b s" data-a="chscopy">${tx('copy')}</button>
+          <button type="button" class="b s" data-a="chsdl">${tx('st_dl_md')}</button>
+          <button type="button" class="b s" data-a="chsshare">${tx('st_share')}</button>
+          <button type="button" class="b" data-a="close">${tx('close')}</button>
+        </div>`;
+      window._activeChStory=res;
+      showD();
+      break;
+    }
+    case 'chscopy':(async()=>{const res=window._activeChStory;if(!res)return;try{await navigator.clipboard.writeText(res.prompt);toast(tx('copied'))}catch(e){const a=$('#chsp');a?.select();const ok=document.execCommand('copy');toast(tx(ok?'copied':'copyfail'))}})();break;
+    case 'chsdl':{const res=window._activeChStory;if(!res)break;const blob=new Blob([res.md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=res.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
+    case 'chsshare':(async()=>{const res=window._activeChStory;if(!res)return;const md=res.md,fn=res.filename,title=res.title;
+      try{
+        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
+          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
+          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
+        }
+        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
+      }catch(e){if(e&&e.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
+      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
+    })();break;
+    case 'delch':{
+      const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
+      if(!c)break;
+      askConfirm(tx('ch_del_q',c.title||''),()=>{if(deleteArchivedChapter(c.id)){commit();toast(tx('ch_deleted'))}});
+      break;
+    }
     case 'fsx':fsClose();break;
     case 'fsex':if(fs){fsRead();fs.exOpen=!fs.exOpen;render()}break;
     case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;
     case 'lbn':fs.conf=null;render();break;
     case 'lby':{const ch=chapterAktif();if(ch){const v=lbd||lbRead();
+      const isCapai=(d.k==='capai');
+      const isGanti=(d.k==='ganti');
+      if(isCapai||isGanti){
+        const isComp=isCapai;
+        const reflLbl=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
+        const reflPh=tx(isComp?'ch_ed_refl_ph':'ch_reason_ph');
+        $('#dlg').innerHTML=`<h2>${tx(isComp?'lb_done':'lb_swap')}</h2>
+          <p class="cm">${tx(isComp?'lb_cq2':'lb_cq1')}</p>
+          <div class="f"><label>${reflLbl}</label><textarea id="echr" rows="3" maxlength="2000" placeholder="${esc(reflPh)}"></textarea></div>
+          <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b p" data-a="lby_con" data-k="${d.k}">${tx('lb_yes')}</button></div>`;
+        showD();
+      }else{
+        const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(v.photoIds,3));
+        tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next});
+        lbd=null;
+        if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
+        else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}
+      }
+    }break}
+    case 'lby_con':{
+      const ch=chapterAktif();
+      if(!ch)break;
+      const v=lbd||lbRead();
       const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(v.photoIds,3));
-      tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next});
+      const reflection=$('#echr')?.value.trim();
+      closeD();
+      tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next,reflection});
       lbd=null;
       if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
-      else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}}break}
+      else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}
+    }break;
     case 'fst':{
       if(!fs||fs.k!=='quest'||fs.fromParent||fs.d.type===d.k)break;
       const qEdit=fs.q;
@@ -324,7 +405,8 @@ document.addEventListener('click',e=>{
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
-    case 'jt':jTab=d.k;cbDay=0;render();if(d.k==='cerita'&&typeof maybeShowTutorial==='function')maybeShowTutorial('story');break;
+    case 'jt':jTab=d.k;cbDay=0;jMenuOpen=false;render();if(d.k==='cerita'&&typeof maybeShowTutorial==='function')maybeShowTutorial('story');break;
+    case 'jtgl':jMenuOpen=!jMenuOpen;render();break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}

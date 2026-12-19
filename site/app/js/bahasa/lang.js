@@ -451,9 +451,9 @@ lb_ph::Contoh: Selesai dengan diri sendiri, lepas kebiasaan buruk, atau mandiri 
 lb_why::Alasan terdalam: kenapa tujuan ini begitu berarti bagimu?::Deepest reason: why does this goal matter so much to you?
 lb_scene::Gambaran garis akhir (opsional): bayangkan saat hari itu tiba, suasana apa yang kamu lihat dan rasakan?::Finish line vision (optional): imagine the day it arrives—what do you see and feel?
 lb_save::Simpan LABOS::Save LABOS
-lb_swap::Ganti Babak Hidup::Start a New Chapter
+lb_swap::Ganti Babak (Arsipkan)::Replace Chapter (Archive)
 lb_done::LABOS Tercapai::LABOS Achieved
-lb_cq1::Babak ini dipindahkan ke Arsip Babak Hidup (tidak dihapus) dan slot LABOS dikosongkan untuk tujuan baru. Lanjutkan?::This chapter moves to your Life Chapters archive (not deleted) and the slot is cleared for a new goal. Continue?
+lb_cq1::Babak ini diarsipkan sebagai "Diganti" (tidak dihapus) dan slot LABOS dikosongkan untuk tujuan baru. Lanjutkan?::This chapter will be archived as "Replaced" (not deleted) and the slot cleared for a new goal. Continue?
 lb_cq2::Tandai LABOS ini sebagai tercapai dan simpan ke arsip?::Mark this LABOS as achieved and save it to the archive?
 lb_yes::Ya, lanjutkan::Yes, continue
 lb_saved::LABOS tersimpan.::LABOS saved.
@@ -798,6 +798,37 @@ qs_rec_stop::Hentikan Pengulangan::Stop Recurrence
 qs_rec_stopped::Pengulangan dihentikan; riwayat selesai tetap tersimpan.::Recurrence stopped; completed history is kept.
 hz_agenda::Agenda & Tenggat Terdekat::Upcoming Agenda & Deadlines
 hz_agenda_empty::Belum ada agenda atau tenggat terdekat.::No upcoming agenda or deadlines yet.
+lb_edit_btn::Edit LABOS::Edit LABOS
+ch_reason_lbl::Alasan Diganti::Reason for Replacement
+ch_reason_ph::Tulis alasan mengapa babak ini diganti...::Write the reason why this chapter was replaced...
+ch_story_btn::Cerita::Story
+ch_dlg_story::Cerita Babak Hidup::Life Chapter Story
+ch_sy_title::Cerita Babak: {0}::Chapter Story: {0}
+ch_sy_prompt_head::Berikut adalah rangkuman perjalanan satu Babak Hidup (LABOS) untuk dituliskan menjadi refleksi naratif AI:::The following is a summary of a Life Chapter (LABOS) journey to be written into an AI narrative reflection:
+ch_sy_period::Rentang Waktu::Time Range
+ch_sy_refl_label::Refleksi Penutup / Alasan Diganti::Closing Reflection / Reason for Replacement
+ch_sy_relik_hist::Riwayat Relic::Relic History
+ch_sy_status_start::Mulai babak::Started chapter
+ch_sy_status_comp::Babak tercapai::Chapter achieved
+ch_sy_status_arch::Babak diganti::Chapter replaced
+ch_sy_relik_add::Tambah::Added
+ch_sy_relik_edit::Ubah::Edited
+ch_sy_relik_del::Hapus::Deleted
+ch_ep_bos::Bos::Bosses
+ch_ep_mini::Mini Bos::Mini Bosses
+ch_ep_relik::Relic::Relics
+ch_refl_lbl::Refleksi Penutup::Closing Reflection
+ch_ed_title::Edit Arsip Babak Hidup::Edit Archived Chapter
+ch_ed_name::Judul Babak::Chapter Title
+ch_ed_why::Deskripsi / Alasan::Description / Why
+ch_ed_scene::Target / Gambaran Masa Depan::Target / Future Scene
+ch_ed_refl::Refleksi penutup (opsional)::Closing reflection (optional)
+ch_ed_refl_ph::Tulis refleksi singkat tentang babak ini...::Write a brief reflection about this chapter...
+ch_title_req::Judul babak wajib diisi.::Chapter title is required.
+ch_saved::Arsip babak diperbarui.::Archived chapter updated.
+ch_del_q::Hapus arsip babak "{0}"? Quest dan Relic tidak akan ikut terhapus.::Delete archived chapter "{0}"? Quests and Relics will not be deleted.
+ch_deleted::Arsip babak dihapus.::Archived chapter deleted.
+lb_swap_note::Catatan: Babak saat ini akan diarsipkan sebagai "Diganti" (tidak dihapus). Hanya satu babak yang bisa aktif.::Note: The current chapter will be archived as "Replaced" (not deleted). Only one chapter can be active.
 hz_agenda_open::Buka Kalender::Open Calendar
 hz_agenda_lock::Kelola Event, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
 rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})

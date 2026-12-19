@@ -95,7 +95,6 @@ function render(opts){
   if(tab==='home'&&$('#pet'))Pet.start();else Pet.stop();
   $('#nav').innerHTML=NAV.map(([k,ic])=>`<button type="button" class="nv${tab===k?' on':''}" data-a="${k==='home'?'home':'tab'}" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ico(ic)}<span>${tx('tab_'+k)}</span></button>`).join('');
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
-  if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession();
   if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof maybeShowTutorial==='function'){
     const dlgOpen=$('#dlg')?.open||$('#cdlg')?.open||$('#phlb')?.open;
