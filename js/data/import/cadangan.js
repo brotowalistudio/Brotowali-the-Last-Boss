@@ -150,15 +150,25 @@ function applyMerge(f){
   let hasActiveChapter=S.chapters.some(ch=>ch.status==='aktif');
   (f.chapters||[]).forEach(ch=>{
     if(!isO(ch)||!norm(ch.title))return;
+    const nch={...ch};
     const dupById=S.chapters.find(cur=>cur.id===ch.id);
-    if(dupById){chapterIdMap.set(ch.id,dupById.id);return}
+    if(dupById){
+      chapterIdMap.set(ch.id,dupById.id);
+      if(!dupById.reflection&&ch.reflection)dupById.reflection=ch.reflection;
+      if(!isO(dupById.snapshot)&&isO(ch.snapshot))dupById.snapshot=ch.snapshot;
+      return;
+    }
     const dupByContent=S.chapters.find(cur=>
       norm(cur.title)===norm(ch.title)
       &&norm(cur.why)===norm(ch.why)
       &&norm(cur.futureScene)===norm(ch.futureScene)
     );
-    if(dupByContent){chapterIdMap.set(ch.id,dupByContent.id);return}
-    const nch={...ch};
+    if(dupByContent){
+      chapterIdMap.set(ch.id,dupByContent.id);
+      if(!dupByContent.reflection&&ch.reflection)dupByContent.reflection=ch.reflection;
+      if(!isO(dupByContent.snapshot)&&isO(ch.snapshot))dupByContent.snapshot=ch.snapshot;
+      return;
+    }
     if(nch.status==='aktif'){
       if(hasActiveChapter){
         nch.status='archived';
@@ -206,13 +216,21 @@ function applyMerge(f){
   (f.relik||[]).forEach(r=>{
     if(!isO(r)||!norm(r.nama))return;
     const dupById=S.relik.find(cur=>cur.id===r.id);
-    if(dupById){relikIdMap.set(r.id,dupById.id);return}
+    if(dupById){
+      relikIdMap.set(r.id,dupById.id);
+      if((!num(dupById.updatedAt)||r.updatedAt>dupById.updatedAt)&&num(r.updatedAt))dupById.updatedAt=r.updatedAt;
+      return;
+    }
     const dupByContent=S.relik.find(cur=>
       norm(cur.nama)===norm(r.nama)
       &&norm(cur.alasan)===norm(r.alasan)
       &&norm(cur.yangDijaga)===norm(r.yangDijaga)
     );
-    if(dupByContent){relikIdMap.set(r.id,dupByContent.id);return}
+    if(dupByContent){
+      relikIdMap.set(r.id,dupByContent.id);
+      if((!num(dupByContent.updatedAt)||r.updatedAt>dupByContent.updatedAt)&&num(r.updatedAt))dupByContent.updatedAt=r.updatedAt;
+      return;
+    }
     if(S.relik.length>=R.maxRelik)return;
     rIds.add(r.id);
     relikIdMap.set(r.id,r.id);
@@ -391,6 +409,20 @@ function applyMerge(f){
     const cur=isO(S.yearlyStats[yr])?S.yearlyStats[yr]:{activeDays:[],moodCounts:{},completedChapters:[],completedBosses:[],favoriteRewards:[]};
     const activeDays=Array.from(new Set([...(cur.activeDays||[]),...(inc.activeDays||[])])).sort();
     const completedChapters=Array.from(new Set([...(cur.completedChapters||[]),...(inc.completedChapters||[])]));
+  if(!Array.isArray(S.relikHistory))S.relikHistory=[];
+  const rhKeys=new Set(S.relikHistory.map(x=>`${x.ts}|${x.aksi}|${x.relicId}|${x.nama}|${x.prevNama||''}`));
+  (f.relikHistory||[]).forEach(x=>{
+    if(!isO(x))return;
+    const remapped={...x,relicId:relikIdMap.get(x.relicId)||x.relicId};
+    const key=`${remapped.ts}|${remapped.aksi}|${remapped.relicId}|${remapped.nama}|${remapped.prevNama||''}`;
+    if(!rhKeys.has(key)){
+      rhKeys.add(key);
+      S.relikHistory.push(remapped);
+    }
+  });
+  S.relikHistory.sort((a,b)=>a.ts-b.ts);
+  if(S.relikHistory.length>200)S.relikHistory=S.relikHistory.slice(-200);
+
     const completedBosses=Array.from(new Set([...(cur.completedBosses||[]),...(inc.completedBosses||[])]));
     const moodCounts={...(cur.moodCounts||{})};
     for(const m of NOTE_MOODS){

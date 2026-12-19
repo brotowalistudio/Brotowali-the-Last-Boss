@@ -388,6 +388,25 @@ body.fsv #toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .jc.on{color:var(--ink);font-weight:700;background:var(--chip-bg,#E4EAE2);border-color:var(--pri)}
 .jc.on svg{color:var(--pri)}
 .j-pane{min-width:0}
+  /* Kartu arsip di .j-pane agar tombol aksi muat rapi di HP */
+  .j-pane .c .acts {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .j-pane .c .acts .b.s {
+    flex: 1 1 auto;
+    min-width: 80px;
+    text-align: center;
+    padding: 6px 8px;
+  }
+  @media(max-width:400px) {
+    .j-pane .c .acts .b.s {
+      min-width: 70px;
+      font-size: 0.82rem;
+    }
+  }
+
 @media(prefers-reduced-motion:reduce){.j-toggle,.j-toggle svg:last-child{transition:none}.j-toggle:active{transform:none}}
 @media(min-width:640px){
   .j-split{display:grid;grid-template-columns:175px minmax(0,1fr);gap:16px;align-items:start}
