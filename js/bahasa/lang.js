@@ -451,9 +451,9 @@ lb_ph::Contoh: Selesai dengan diri sendiri, lepas kebiasaan buruk, atau mandiri 
 lb_why::Alasan terdalam: kenapa tujuan ini begitu berarti bagimu?::Deepest reason: why does this goal matter so much to you?
 lb_scene::Gambaran garis akhir (opsional): bayangkan saat hari itu tiba, suasana apa yang kamu lihat dan rasakan?::Finish line vision (optional): imagine the day it arrives—what do you see and feel?
 lb_save::Simpan LABOS::Save LABOS
-lb_swap::Ganti Babak Hidup::Start a New Chapter
+lb_swap::Ganti Babak (Arsipkan)::Replace Chapter (Archive)
 lb_done::LABOS Tercapai::LABOS Achieved
-lb_cq1::Babak ini dipindahkan ke Arsip Babak Hidup (tidak dihapus) dan slot LABOS dikosongkan untuk tujuan baru. Lanjutkan?::This chapter moves to your Life Chapters archive (not deleted) and the slot is cleared for a new goal. Continue?
+lb_cq1::Babak ini diarsipkan sebagai "Diganti" (tidak dihapus) dan slot LABOS dikosongkan untuk tujuan baru. Lanjutkan?::This chapter will be archived as "Replaced" (not deleted) and the slot cleared for a new goal. Continue?
 lb_cq2::Tandai LABOS ini sebagai tercapai dan simpan ke arsip?::Mark this LABOS as achieved and save it to the archive?
 lb_yes::Ya, lanjutkan::Yes, continue
 lb_saved::LABOS tersimpan.::LABOS saved.
@@ -828,6 +828,7 @@ ch_title_req::Judul babak wajib diisi.::Chapter title is required.
 ch_saved::Arsip babak diperbarui.::Archived chapter updated.
 ch_del_q::Hapus arsip babak "{0}"? Quest dan Relic tidak akan ikut terhapus.::Delete archived chapter "{0}"? Quests and Relics will not be deleted.
 ch_deleted::Arsip babak dihapus.::Archived chapter deleted.
+lb_swap_note::Catatan: Babak saat ini akan diarsipkan sebagai "Diganti" (tidak dihapus). Hanya satu babak yang bisa aktif.::Note: The current chapter will be archived as "Replaced" (not deleted). Only one chapter can be active.
 hz_agenda_open::Buka Kalender::Open Calendar
 hz_agenda_lock::Kelola Event, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
 rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})

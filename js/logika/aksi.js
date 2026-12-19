@@ -274,11 +274,37 @@ document.addEventListener('click',e=>{
     case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;
     case 'lbn':fs.conf=null;render();break;
     case 'lby':{const ch=chapterAktif();if(ch){const v=lbd||lbRead();
+      const isCapai=(d.k==='capai');
+      const isGanti=(d.k==='ganti');
+      if(isCapai||isGanti){
+        const isComp=isCapai;
+        const reflLbl=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
+        const reflPh=tx(isComp?'ch_ed_refl_ph':'ch_reason_ph');
+        $('#dlg').innerHTML=`<h2>${tx(isComp?'lb_done':'lb_swap')}</h2>
+          <p class="cm">${tx(isComp?'lb_cq2':'lb_cq1')}</p>
+          <div class="f"><label>${reflLbl}</label><textarea id="echr" rows="3" maxlength="2000" placeholder="${esc(reflPh)}"></textarea></div>
+          <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b p" data-a="lby_con" data-k="${d.k}">${tx('lb_yes')}</button></div>`;
+        showD();
+      }else{
+        const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(v.photoIds,3));
+        tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next});
+        lbd=null;
+        if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
+        else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}
+      }
+    }break}
+    case 'lby_con':{
+      const ch=chapterAktif();
+      if(!ch)break;
+      const v=lbd||lbRead();
       const next=commitPhotoList(fs?.photoBase,cleanPhotoIds(v.photoIds,3));
-      tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next});
+      const reflection=$('#echr')?.value.trim();
+      closeD();
+      tutupChapter(d.k==='capai'?'completed':'archived',{...v,photoIds:next,reflection});
       lbd=null;
       if(d.k==='capai'){save();fsClose();lbCele(ch.title)}
-      else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}}break}
+      else{if(fs){fs.photoIds=[];fs.photoBase=[];fs.photoAdded=[];fs.conf=null}save();render()}
+    }break;
     case 'fst':{
       if(!fs||fs.k!=='quest'||fs.fromParent||fs.d.type===d.k)break;
       const qEdit=fs.q;
