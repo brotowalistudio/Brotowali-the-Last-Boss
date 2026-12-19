@@ -75,6 +75,97 @@ function formatMonsterLines(list,maxChars=0){
   }
   return{lines,cut};
 }
+// Membangun teks rangkuman Babak Hidup (prompt AI & Markdown) untuk satu chapter berdasarkan ID.
+function chapterStory(chapterId){
+  const ch=(S.chapters||[]).find(c=>c&&c.id===chapterId);
+  if(!ch)return null;
+  const isComp=ch.status==='completed';
+  const start=ch.startedAt||0;
+  const end=ch.completedAt||ch.archivedAt||Date.now();
+  const stLabel=tx(isComp?'lb_st_c':'lb_st_a');
+  const reflLabel=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
+
+  const validBosIds=new Set((S.quests||[]).filter(q=>q.type==='bos').map(q=>q.id));
+  const validMiniIds=new Set((S.quests||[]).filter(q=>q.type==='mini').map(q=>q.id));
+  const validRelikIds=new Set((S.relik||[]).map(r=>r.id));
+  const questMap=new Map((S.quests||[]).map(q=>[q.id,q]));
+  const relikMap=new Map((S.relik||[]).map(r=>[r.id,r]));
+
+  const hasSnap=ch.snapshot&&typeof ch.snapshot==='object';
+  const bosNames=hasSnap?(ch.snapshot.bosTitles||[]):(ch.bosIds||[]).filter(id=>validBosIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
+  const miniNames=hasSnap?(ch.snapshot.miniBosTitles||[]):(ch.miniBosIds||[]).filter(id=>validMiniIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
+  const relikNames=hasSnap?(ch.snapshot.relikNames||[]):(ch.relikIds||[]).filter(id=>validRelikIds.has(id)).map(id=>relikMap.get(id)?.nama).filter(Boolean);
+
+  const rh=(S.relikHistory||[]).filter(x=>x&&x.ts>=start&&x.ts<=end);
+  const rhLines=rh.map(x=>{
+    const act=tx('ch_sy_relik_'+x.aksi);
+    const detail=x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama;
+    return `- [${fmt(x.ts)}] ${act}: ${detail}`;
+  });
+
+  const moodLbl=n=>{
+    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
+    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
+    return parts.join(', ');
+  };
+  const noteList=(S.notes||[]).filter(x=>x&&x.t>=start&&x.t<=end);
+  const noteLines=noteList.map(x=>{
+    const m=moodLbl(x);
+    return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`;
+  });
+
+  const buyList=(S.buyLog||[]).filter(b=>b&&b.t>=start&&b.t<=end);
+  const buyNames=buyList.map(b=>b.name).filter(Boolean);
+
+  const title=tx('ch_sy_title',ch.title);
+  const filename=`cerita-babak-${ch.id}.md`;
+
+  const pLines=[
+    tx('ch_sy_prompt_head'),
+    '',
+    `${tx('ch_ed_name')}: ${ch.title}`,
+    `Status: ${stLabel}`,
+    `${tx('ch_sy_period')}: ${fmt(start)} — ${fmt(end)}`
+  ];
+  if(ch.why)pLines.push(`${tx('ch_ed_why')}: ${ch.why}`);
+  if(ch.futureScene)pLines.push(`${tx('ch_ed_scene')}: ${ch.futureScene}`);
+  if(ch.reflection)pLines.push(`${reflLabel}: ${ch.reflection}`);
+  pLines.push('');
+  pLines.push(`${tx('ch_ep_bos')}: ${bosNames.join(', ')||tx('sy_none')}`);
+  pLines.push(`${tx('ch_ep_mini')}: ${miniNames.join(', ')||tx('sy_none')}`);
+  pLines.push(`${tx('ch_ep_relik')}: ${relikNames.join(', ')||tx('sy_none')}`);
+  if(rhLines.length){pLines.push('');pLines.push(`${tx('ch_sy_relik_hist')}:`);pLines.push(...rhLines)}
+  if(buyNames.length){pLines.push('');pLines.push(tx('sy_rewards1',buyNames.join(', ')))}
+  if(noteLines.length){
+    pLines.push('');
+    pLines.push(`${tx('sy_notes')}:`);
+    let cut=0;
+    const nArr=[...noteLines];
+    while(nArr.length&&(pLines.join('\n').length+nArr.join('\n').length+60)>STORY_MAX){nArr.pop();cut++}
+    pLines.push(...nArr);
+    if(cut)pLines.push(tx('sy_cut',cut));
+  }
+  const prompt=pLines.join('\n');
+
+  const mLines=[
+    `# ${title}`,
+    '',
+    `- **Status:** ${stLabel}`,
+    `- **${tx('ch_sy_period')}:** ${fmt(start)} — ${fmt(end)}`
+  ];
+  if(ch.why)mLines.push(`- **${tx('ch_ed_why')}:** ${ch.why}`);
+  if(ch.futureScene)mLines.push(`- **${tx('ch_ed_scene')}:** ${ch.futureScene}`);
+  if(ch.reflection)mLines.push(`- **${reflLabel}:** ${ch.reflection}`);
+  mLines.push('',`## ${tx('ch_ep_bos')}`,...(bosNames.length?bosNames.map(b=>`- ${b}`):[`- ${tx('sy_none')}`]));
+  mLines.push('',`## ${tx('ch_ep_mini')}`,...(miniNames.length?miniNames.map(m=>`- ${m}`):[`- ${tx('sy_none')}`]));
+  mLines.push('',`## ${tx('ch_ep_relik')}`,...(relikNames.length?relikNames.map(r=>`- ${r}`):[`- ${tx('sy_none')}`]));
+  if(rhLines.length)mLines.push('',`## ${tx('ch_sy_relik_hist')}`,...rhLines);
+  if(buyNames.length)mLines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',buyNames.join(', ')));
+  if(noteLines.length)mLines.push('',`## ${tx('sy_notes')}`,...noteLines);
+  const md=mLines.join('\n');
+
+  return {title,prompt,md,filename};
+}
 // Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
 function story(){
   const j=jd(), P=S.profile, m=mName(mo);
@@ -93,8 +184,30 @@ function story(){
   });
   lines.push('');
   const chAktif=chapterAktif();
-  if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+(chAktif.why?' — '+chAktif.why:''),'');
-  if(Array.isArray(S.relik)&&S.relik.length)lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');
+  if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+` (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})`+(chAktif.why?' — '+chAktif.why:''),'');
+  const[mA,mB]=mRange(yr,mo);
+  const chEvents=(S.chapters||[]).filter(c=>c&&(
+    (c.startedAt>=mA&&c.startedAt<mB)||
+    (c.completedAt>=mA&&c.completedAt<mB)||
+    (c.archivedAt>=mA&&c.archivedAt<mB)
+  ));
+  if(chEvents.length){
+    chEvents.forEach(c=>{
+      const isC=c.status==='completed';
+      const tEv=c.completedAt||c.archivedAt||c.startedAt;
+      const lblEv=tx(isC?'ch_sy_status_comp':'ch_sy_status_arch');
+      const reflLbl=tx(isC?'ch_refl_lbl':'ch_reason_lbl');
+      lines.push(`- [${fmt(tEv)}] ${lblEv}: ${c.title}`+(c.reflection?` (${reflLbl}: ${c.reflection})`:''));
+    });
+    lines.push('');
+  }
+  if(Array.isArray(S.relik)&&S.relik.length){
+    lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.createdAt?` [${fmt(r.createdAt)}]`:'')+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');
+  }
+  const rhM=(S.relikHistory||[]).filter(x=>x&&x.ts>=mA&&x.ts<mB);
+  if(rhM.length){
+    lines.push(`${tx('ch_sy_relik_hist')}: ${rhM.map(x=>`[${fmt(x.ts)}] ${tx('ch_sy_relik_'+x.aksi)}: ${x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama}`).join('; ')}`,'');
+  }
   lines.push(tx('sy_mon_h'));
   if(j.monster.length){
     lines.push(tx('sy_mon',j.monster.length));
@@ -144,8 +257,27 @@ function storyMarkdown(){
     lines.push(`- ${tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0)}`);
   });
   const chAktif=chapterAktif();
-  if(chAktif)lines.push('',`## ${tx('sy_labos')}`,`- ${chAktif.title}${chAktif.why?' — '+chAktif.why:''}`);
-  if(Array.isArray(S.relik)&&S.relik.length)lines.push('',`## ${tx('sy_relik')}`,...S.relik.map(r=>`- ${r.nama}${r.yangDijaga?' ('+r.yangDijaga+')':''}`));
+  if(chAktif)lines.push('',`## ${tx('sy_labos')}`,`- ${chAktif.title} (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})${chAktif.why?' — '+chAktif.why:''}`);
+  const[mA,mB]=mRange(yr,mo);
+  const chEvents=(S.chapters||[]).filter(c=>c&&(
+    (c.startedAt>=mA&&c.startedAt<mB)||
+    (c.completedAt>=mA&&c.completedAt<mB)||
+    (c.archivedAt>=mA&&c.archivedAt<mB)
+  ));
+  if(chEvents.length){
+    chEvents.forEach(c=>{
+      const isC=c.status==='completed';
+      const tEv=c.completedAt||c.archivedAt||c.startedAt;
+      const lblEv=tx(isC?'ch_sy_status_comp':'ch_sy_status_arch');
+      const reflLbl=tx(isC?'ch_refl_lbl':'ch_reason_lbl');
+      lines.push(`- [${fmt(tEv)}] ${lblEv}: ${c.title}`+(c.reflection?` (${reflLbl}: ${c.reflection})`:''));
+    });
+  }
+  if(Array.isArray(S.relik)&&S.relik.length)lines.push('',`## ${tx('sy_relik')}`,...S.relik.map(r=>`- ${r.nama}${r.createdAt?` [${fmt(r.createdAt)}]`:''}${r.yangDijaga?' ('+r.yangDijaga+')':''}`));
+  const rhM=(S.relikHistory||[]).filter(x=>x&&x.ts>=mA&&x.ts<mB);
+  if(rhM.length){
+    lines.push('',`## ${tx('ch_sy_relik_hist')}`,...rhM.map(x=>`- [${fmt(x.ts)}] ${tx('ch_sy_relik_'+x.aksi)}: ${x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama}`));
+  }
   lines.push('',`## ${tx('sy_mon_h')}`);
   if(j.monster.length){
     lines.push(tx('sy_mon',j.monster.length),...formatMonsterLines(j.monster,0).lines);
@@ -213,7 +345,7 @@ function vJourney(){
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
-      +`<div class="acts"><button type="button" class="b s" data-a="labos">${tx('lb_open')}</button></div></div>`:'')
+      +`<div class="acts"><button type="button" class="b s" data-a="edlabos">${tx('lb_edit_btn')}</button></div></div>`:'')
     +`<h3 class="sub">${tx('lb_arc')}</h3>`
     +(A.length?A.map(a=>{
       const hasSnap=a.snapshot&&typeof a.snapshot==='object';
@@ -222,13 +354,15 @@ function vJourney(){
       const relikNames=hasSnap?(a.snapshot.relikNames||[]):(a.relikIds||[]).filter(id=>validRelikIds.has(id)).map(id=>relikMap.get(id)?.nama).filter(Boolean);
       const showSum=hasSnap||Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds);
       const epilog=[bosNames.length?`${tx('ch_ep_bos')}: ${bosNames.map(esc).join(', ')}`:'',miniNames.length?`${tx('ch_ep_mini')}: ${miniNames.map(esc).join(', ')}`:'',relikNames.length?`${tx('ch_ep_relik')}: ${relikNames.map(esc).join(', ')}`:''].filter(Boolean).join(' · ');
-      return `<div class="c"><span class="t ${a.status==='completed'?'selesai':''}">${tx(a.status==='completed'?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
+      const isComp=a.status==='completed';
+      const reflLbl=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
+      return `<div class="c"><span class="t ${isComp?'selesai':''}">${tx(isComp?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
       +(a.why?`<p class="note" style="color:var(--ink)">${esc(a.why)}</p>`:'')+(a.futureScene?`<p class="note">“${esc(a.futureScene)}”</p>`:'')
       +(showSum?`<p class="note">${tx('ch_sum',hasSnap?(a.snapshot.bosTitles||[]).length:bosNames.length,hasSnap?(a.snapshot.miniBosTitles||[]).length:miniNames.length,hasSnap?(a.snapshot.relikNames||[]).length:relikNames.length)}</p>`:'')
       +(epilog?`<p class="note">${epilog}</p>`:'')
-      +(a.reflection?`<p class="note" style="color:var(--ink)"><b>${tx('ch_refl_lbl')}:</b> ${esc(a.reflection)}</p>`:'')
+      +(a.reflection?`<p class="note" style="color:var(--ink)"><b>${reflLbl}:</b> ${esc(a.reflection)}</p>`:'')
       +photoView(a.photoIds)
-      +`<div class="acts"><button type="button" class="b s" data-a="edch" data-i="${esc(a.id)}">${tx('edit')}</button><button type="button" class="b s" data-a="delch" data-i="${esc(a.id)}">${tx('del')}</button></div></div>`;
+      +`<div class="acts"><button type="button" class="b s" data-a="chstory" data-i="${esc(a.id)}">${tx('ch_story_btn')}</button><button type="button" class="b s" data-a="edch" data-i="${esc(a.id)}">${tx('edit')}</button><button type="button" class="b s" data-a="delch" data-i="${esc(a.id)}">${tx('del')}</button></div></div>`;
     }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')}</b>

@@ -217,11 +217,14 @@ document.addEventListener('click',e=>{
     case 'edch':{
       const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
       if(!c)break;
+      const isComp=c.status==='completed';
+      const reflLbl=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
+      const reflPh=tx(isComp?'ch_ed_refl_ph':'ch_reason_ph');
       $('#dlg').innerHTML=`<form id="echf"><h2>${tx('ch_ed_title')}</h2>
         <div class="f"><label>${tx('ch_ed_name')}</label><input id="echt" maxlength="120" value="${esc(c.title||'')}"></div>
         <div class="f"><label>${tx('ch_ed_why')}</label><textarea id="echw" rows="2" maxlength="600">${esc(c.why||'')}</textarea></div>
         <div class="f"><label>${tx('ch_ed_scene')}</label><textarea id="echs" rows="2" maxlength="600">${esc(c.futureScene||'')}</textarea></div>
-        <div class="f"><label>${tx('ch_ed_refl')}</label><textarea id="echr" rows="3" maxlength="2000" placeholder="${esc(tx('ch_ed_refl_ph'))}">${esc(c.reflection||'')}</textarea></div>
+        <div class="f"><label>${reflLbl}</label><textarea id="echr" rows="3" maxlength="2000" placeholder="${esc(reflPh)}">${esc(c.reflection||'')}</textarea></div>
         <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
       showD();
       $('#echf').onsubmit=ev=>{
@@ -232,6 +235,34 @@ document.addEventListener('click',e=>{
       };
       break;
     }
+    case 'chstory':{
+      const res=chapterStory(d.i);
+      if(!res)break;
+      $('#dlg').innerHTML=`<h2>${tx('ch_dlg_story')}</h2>
+        <div class="f"><textarea readonly id="chsp" style="height:250px;font-size:0.9rem;background:var(--bg)">${esc(res.prompt)}</textarea></div>
+        <div class="acts">
+          <button type="button" class="b s" data-a="chscopy">${tx('copy')}</button>
+          <button type="button" class="b s" data-a="chsdl">${tx('st_dl_md')}</button>
+          <button type="button" class="b s" data-a="chsshare">${tx('st_share')}</button>
+          <button type="button" class="b" data-a="close">${tx('close')}</button>
+        </div>`;
+      window._activeChStory=res;
+      showD();
+      break;
+    }
+    case 'chscopy':(async()=>{const res=window._activeChStory;if(!res)return;try{await navigator.clipboard.writeText(res.prompt);toast(tx('copied'))}catch(e){const a=$('#chsp');a?.select();const ok=document.execCommand('copy');toast(tx(ok?'copied':'copyfail'))}})();break;
+    case 'chsdl':{const res=window._activeChStory;if(!res)break;const blob=new Blob([res.md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=res.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
+    case 'chsshare':(async()=>{const res=window._activeChStory;if(!res)return;const md=res.md,fn=res.filename,title=res.title;
+      try{
+        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
+          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
+          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
+        }
+        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
+      }catch(e){if(e&&e.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
+      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
+    })();break;
     case 'delch':{
       const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
       if(!c)break;

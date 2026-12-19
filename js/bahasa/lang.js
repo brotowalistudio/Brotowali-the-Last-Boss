@@ -798,6 +798,22 @@ qs_rec_stop::Hentikan Pengulangan::Stop Recurrence
 qs_rec_stopped::Pengulangan dihentikan; riwayat selesai tetap tersimpan.::Recurrence stopped; completed history is kept.
 hz_agenda::Agenda & Tenggat Terdekat::Upcoming Agenda & Deadlines
 hz_agenda_empty::Belum ada agenda atau tenggat terdekat.::No upcoming agenda or deadlines yet.
+lb_edit_btn::Edit LABOS::Edit LABOS
+ch_reason_lbl::Alasan Diganti::Reason for Replacement
+ch_reason_ph::Tulis alasan mengapa babak ini diganti...::Write the reason why this chapter was replaced...
+ch_story_btn::Cerita::Story
+ch_dlg_story::Cerita Babak Hidup::Life Chapter Story
+ch_sy_title::Cerita Babak: {0}::Chapter Story: {0}
+ch_sy_prompt_head::Berikut adalah rangkuman perjalanan satu Babak Hidup (LABOS) untuk dituliskan menjadi refleksi naratif AI:::The following is a summary of a Life Chapter (LABOS) journey to be written into an AI narrative reflection:
+ch_sy_period::Rentang Waktu::Time Range
+ch_sy_refl_label::Refleksi Penutup / Alasan Diganti::Closing Reflection / Reason for Replacement
+ch_sy_relik_hist::Riwayat Relic::Relic History
+ch_sy_status_start::Mulai babak::Started chapter
+ch_sy_status_comp::Babak tercapai::Chapter achieved
+ch_sy_status_arch::Babak diganti::Chapter replaced
+ch_sy_relik_add::Tambah::Added
+ch_sy_relik_edit::Ubah::Edited
+ch_sy_relik_del::Hapus::Deleted
 ch_ep_bos::Bos::Bosses
 ch_ep_mini::Mini Bos::Mini Bosses
 ch_ep_relik::Relic::Relics
