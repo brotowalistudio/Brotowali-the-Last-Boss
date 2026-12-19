@@ -30,6 +30,7 @@ function vFsRelik(){
   const isNew=fs.isNew;
   return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(isNew?'rl_new':'rl_edit')}</h2></div>
   <p class="note">${tx('rt_q_relik')}</p>
+  <p class="note">${tx('rt_relik_info')}</p>
   <button type="button" class="b s" data-a="fsex" aria-expanded="${!!fs.exOpen}">${tx(fs.exOpen?'ex_hide':'ex_show')}</button>
   ${fs.exOpen?vFsExamples('relik'):''}
   <label for="rl_n">${tx('rl_name')}</label><input type="text" id="rl_n" name="nama" maxlength="120" value="${esc(fs.nama||'')}" placeholder="${esc(tx('rl_ph'))}">
@@ -55,8 +56,8 @@ function vFsRitual(){
     }
   }
   return `<div class="lbf"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('lb_t')}</h2></div>
-  <p class="lbk" style="margin-top:14px">${tx('tt_labos')}</p><p class="note">${tx('rt_q_labos')}</p>${labosHtml}
-  <p class="lbk" style="margin-top:18px">${tx('rt_relik_t')}</p><p class="note">${tx('rt_q_relik')}</p>${slots.join('')}</div>`;
+  <p class="lbk" style="margin-top:14px">${tx('tt_labos')}</p><p class="note">${tx('rt_q_labos')}</p><p class="note">${tx('lb_info')}</p>${labosHtml}
+  <p class="lbk" style="margin-top:18px">${tx('rt_relik_t')}</p><p class="note">${tx('rt_q_relik')}</p><p class="note">${tx('rt_relik_info')}</p>${slots.join('')}</div>`;
 }
 
 // Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
@@ -72,5 +73,5 @@ function vFsReliks(){
     }
   }
   return `<div class="lbf"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('rt_relik_t')}</h2></div>
-  <p class="note">${tx('rt_q_relik')}</p>${slots.join('')}</div>`;
+  <p class="note">${tx('rt_q_relik')}</p><p class="note">${tx('rt_relik_info')}</p>${slots.join('')}</div>`;
 }

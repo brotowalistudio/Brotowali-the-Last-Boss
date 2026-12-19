@@ -99,10 +99,12 @@ function vSettings(){
         <button type="button" class="b p push" data-a="gmsave" ${lk?'disabled':''}>${tx('gm_save')}</button></div></div>`;
   }
   if(setTab==='tema'){
-    const{bg,pri}=S.theme, def=DEF().theme, sw=(a,cur,t)=>a.map(([c,n])=>`<button type="button" class="sw ${cur.toLowerCase()===c.toLowerCase()?'sel':''}" data-a="${t}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
+    const{bg,pri}=S.theme, def=DEF().theme, fn=S.prefs.font||'default', sw=(a,cur,t)=>a.map(([c,n])=>`<button type="button" class="sw ${cur.toLowerCase()===c.toLowerCase()?'sel':''}" data-a="${t}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
     return sub+`<div class="c"><b>${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<span class="theme-custom"><input type="color" id="bgc" data-theme-color="bg" value="${bg}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="bghex" data-theme-color="bg" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${bg}" aria-label="${tx('th_hex')}"></span></div>
       <b style="display:block;margin-top:16px">${tx('th_ac')}</b><small>${tx('th_acn')}</small>
       <div class="sws">${sw(PRIS,pri,'pri')}<span class="theme-custom"><input type="color" id="pric" data-theme-color="pri" value="${pri}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="prihex" data-theme-color="pri" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${pri}" aria-label="${tx('th_hex')}"></span></div>
+      <b style="display:block;margin-top:16px">${tx('th_font')}</b><small>${tx('th_fontd')}</small>
+      <div class="bar2" role="group" aria-label="${esc(tx('th_font'))}">${[['default','th_f_default'],['nunito','th_f_nunito'],['quicksand','th_f_quicksand'],['jakarta','th_f_jakarta'],['lora','th_f_lora']].map(([k,t])=>`<button type="button" class="b s ${fn===k?'on':''}" data-a="setfont" data-k="${k}" aria-pressed="${fn===k}">${tx(t)}</button>`).join('')}</div>
       <p class="note" style="margin-top:14px">${tx('th_note')}</p>
       <button type="button" class="b s" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></div>`;
   }
@@ -157,7 +159,7 @@ function applyTheme(){
 function askNext(){
   if(!ask.length)return;
   const q=Q(ask[0]);
-  if(!q||q.status!=='selesai'){ask.shift();askNext();return}
+  if(!q||!(q.done===true||(prog(q)[1]>0&&prog(q)[0]>=prog(q)[1])||q.doneAt>0||q.status==='selesai')){ask.shift();askNext();return}
   const bos=q.type==='bos';
   const bns=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
   const bonusAmt=Number.isFinite(q.bonus)?q.bonus:(Number(q.bonusAmount)||0);

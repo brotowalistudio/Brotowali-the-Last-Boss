@@ -40,7 +40,7 @@ function fsRead(){
     if(v.has('recUntil'))d.recUntil=String(v.get('recUntil')??d.recUntil);return}
   if(fs.k==='quest'){const v=Object.fromEntries(new FormData(f)),d=fs.d;
     d.title=v.title??d.title;d.note=v.note??d.note;d.steps=v.steps??d.steps;
-    if(v.parent!==undefined)d.parent=v.parent;if(v.status!==undefined)d.status=v.status;
+    if(v.parent!==undefined)d.parent=v.parent;
     if(v.tautan!==undefined)d.tautan=v.tautan;
     if(v.deadline!==undefined)d.deadline=v.deadline;
     if(v.scheduledDate!==undefined)d.scheduledDate=v.scheduledDate;
@@ -52,6 +52,7 @@ function vFsLabos(){
   const ch=chapterAktif(), L=lbd||ch||{title:'',why:'',futureScene:''}, has=!!ch, conf=fs.conf;
   return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('lb_t')}</h2></div>
   <p class="note">${tx('lb_sub')}</p>
+  <p class="note">${tx('lb_info')}</p>
   <button type="button" class="b s" data-a="fsex" aria-expanded="${!!fs.exOpen}">${tx(fs.exOpen?'ex_hide':'ex_show')}</button>
   ${fs.exOpen?vFsExamples('labos'):''}
   <label for="lbt">${tx('lb_name')}</label><input type="text" id="lbt" name="title" maxlength="120" value="${esc(L.title)}" placeholder="${esc(tx('lb_ph'))}">
@@ -60,13 +61,6 @@ function vFsLabos(){
   ${photoEditor('labos',fs.photoIds)}
   ${conf?`<p class="note" role="alert" style="font-weight:700;margin-top:18px">${tx(conf==='capai'?'lb_cq2':'lb_cq1')}</p><div class="fsa"><button type="button" class="b" data-a="lbn">${tx('cancel')}</button><button type="button" class="b p" data-a="lby" data-k="${conf}">${tx('lb_yes')}</button></div>`
   :`<div class="fsa">${has?`<button type="button" class="b" data-a="lbg" data-k="ganti">${tx('lb_swap')}</button><button type="button" class="b" data-a="lbg" data-k="capai">${tx('lb_done')}</button>`:''}<button class="b p">${tx('lb_save')}</button></div>`}</form>`}
-// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
-const fsAuto=()=>{const{q,d,isNew}=fs,T=d.type;
-  if(T==='daily')return true;
-  if(T==='monster')return !isNew&&!!q&&(q.done===true||q.paid===true||q.status==='selesai');
-  const hasSteps=!!(d.steps&&d.steps.trim());
-  const hasKids=!isNew&&!!q&&(anakDari(q.id).length>0||prog(q)[1]>0);
-  return hasSteps||hasKids};
 // Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
 function openQ(q,pre,occDate){
   const isNew=!q;
@@ -81,7 +75,7 @@ function openQ(q,pre,occDate){
   const initTautan=b.tautan&&b.tautan.jenis&&b.tautan.id?`${b.tautan.jenis}:${b.tautan.id}`:(b.linkedToLabos&&chAktif?`labos:${chAktif.id}`:'');
   const rec=b.recurrence&&typeof b.recurrence==='object'?b.recurrence:{};
   fsShow({k:'quest',q:q||null,isNew,fromParent,occDate:occDate||b.scheduledDate||'',photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
-    title:b.title||'',note:b.note||'',type:b.type,status:b.status||'belum',parent:b.parentId||'',tautan:initTautan,
+    title:b.title||'',note:b.note||'',type:b.type,parent:b.parentId||'',tautan:initTautan,
     minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])],
     deadline:b.deadline||'',scheduledDate:b.scheduledDate||'',scheduledTime:b.scheduledTime||'',
     reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',
@@ -132,8 +126,7 @@ function vFsEvent(){
 }
 // Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest(){
-  const{q,d,isNew,fromParent}=fs, T=d.type, auto=fsAuto();
-  const stVal=auto?(T==='daily'&&(!q||!q.items?.length)?'belum':(q?q.status:'belum')):d.status;
+  const{q,d,isNew,fromParent}=fs, T=d.type;
   const stepKeys=T==='bos'?['fs_steps_bos','fs_stepsp_bos','fs_stepsn_bos']
     :T==='mini'?['fs_steps_mini','fs_stepsp_mini','fs_stepsn_mini']
     :T==='elite'?['fs_steps_elite','fs_stepsp_elite','fs_stepsn_elite']
@@ -150,7 +143,6 @@ function vFsQuest(){
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
-  ${isNew?'':`<label for="fx_s">${tx('f_status')}</label><select id="fx_s" name="status" ${auto?'disabled':''}>${opt(ST,stVal)}</select>${auto?`<small class="note">${tx('f_auto')}</small>`:''}`}
   ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan" data-tut="link">${tautanOpts.join('')}</select><small class="note">${tx('tt_hint')}</small>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   ${T==='daily'?'':vFsQuestSchedule(T,d)}
@@ -322,7 +314,7 @@ function fsSubmit(e){
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));
   const rawTautan=String(f.tautan||'').match(/^(labos|relik):(.+)$/);
   const tautan=(!parentId&&['bos','mini','elite','monster'].includes(f.type))&&rawTautan?{jenis:rawTautan[1],id:rawTautan[2]}:null;
-  const v={title,note:f.note.trim(),type:f.type,status:isNew?'belum':(fsAuto()?(q?q.status:'belum'):(f.status||q?.status||'belum')),parentId,tautan};
+  const v={title,note:f.note.trim(),type:f.type,parentId,tautan};
   if(f.type==='monster'&&!isNew&&q&&q.type==='monster'){
     v.menit=q.menit!==undefined?q.menit:(q.minutes||15);
     v.kesulitan=q.kesulitan!==undefined?q.kesulitan:(q.difficulty||'easy');
@@ -336,7 +328,7 @@ function fsSubmit(e){
   }
   const was=isNew?'belum':q.status, oldType=isNew?v.type:q.type, oldP=isNew?null:q.parentId; let t=q;
   if(isNew){
-    t={id:uid(),items:[],aturanLama:false,...v};
+    t={id:uid(),items:[],aturanLama:false,status:'belum',...v};
     if(t.type==='monster'){t.menit=15;t.kesulitan='easy';t.sisaDetik=0;t.waktuSelesai=0;t.waktuMulai=0;t.statusSesi='idle';t.modeSesi='countdown';t.done=t.status==='selesai';t.paid=false}
     S.quests.unshift(t);
   }else{
@@ -506,7 +498,6 @@ function vQuestDetail(q){
     <section class="c">
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <span class="t ${q.type}">${TP[q.type]}</span>
-        <span class="t ${q.status}">${ST[q.status]}</span>
         ${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}
       </div>
       <small style="display:block;margin-top:8px">${tx('q_prog',n,t,t?Math.round(n/t*100):0)}${kids.length?tx('q_children',kids.length):''}</small>
@@ -659,7 +650,7 @@ function vCard(q,ecoInfo){
   if(q.type==='daily'){
     const[n,t]=prog(q), pct=t?Math.round(n/t*100):0;
     return `<article class="c qcard"><button type="button" class="hd${open.has(q.id)?' hp':''}" data-a="tgl" data-q="${q.id}" aria-expanded="${open.has(q.id)}">
-      <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span><span class="t ${q.status}">${ST[q.status]}</span></span>
+      <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span></span>
       <span class="ttl">${esc(q.title)}</span>
       <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}</span><b class="qcard-pct">${pct}%</b></span>
       <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
@@ -667,7 +658,7 @@ function vCard(q,ecoInfo){
   }
   const kids=anakDari(q.id),[n,t]=prog(q,kids), pct=t?Math.round(n/t*100):0, tt=tautanInfo(q);
   return `<article class="c qcard"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
-    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span><span class="t ${q.status}">${ST[q.status]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}</span>
+    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}</span>
     <span class="ttl">${esc(q.title)}</span>
     <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}${kids.length?tx('q_children',kids.length):''}</span><b class="qcard-pct">${pct}%</b></span>
     <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>

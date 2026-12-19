@@ -1705,6 +1705,16 @@ function delQuest(id) {
     anak.parentId = null;
   }
   S.quests = S.quests.filter(x => x.id !== q.id);
+  if (q.type === 'bos' || q.type === 'mini') {
+    for (const list of [S.chapters, S.labos, S.labosArchive]) {
+      if (!Array.isArray(list)) continue;
+      for (const ch of list) {
+        if (!ch) continue;
+        if (Array.isArray(ch.bosIds)) ch.bosIds = ch.bosIds.filter(x => x !== q.id);
+        if (Array.isArray(ch.miniBosIds)) ch.miniBosIds = ch.miniBosIds.filter(x => x !== q.id);
+      }
+    }
+  }
   for (const induk of daftarLeluhur) {
     upd(induk);
     if (induk.type === 'bos') payBosDiv(induk);

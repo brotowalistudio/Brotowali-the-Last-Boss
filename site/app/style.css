@@ -1,7 +1,12 @@
 /* ===== 1. TEMA: warna awal dan font (latar dan aksen juga bisa diganti dari Pengaturan > Tampilan) ===== */
-:root{--bg:#F6F0EA;--card:#FFFCF8;--line:#E9DFD5;--field:#fff;--ink:#3B312C;--mut:#7F7068;--pri:#3F7A5C;--onpri:#fff;--honey:#E4A93C;--sage:#5E8C6E}
+:root{--bg:#F6F0EA;--card:#FFFCF8;--line:#E9DFD5;--field:#fff;--ink:#3B312C;--mut:#7F7068;--pri:#3F7A5C;--onpri:#fff;--honey:#E4A93C;--sage:#5E8C6E;--font:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
+body[data-font="nunito"]{--font:Nunito,ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+body[data-font="quicksand"]{--font:Quicksand,ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+body[data-font="jakarta"]{--font:"Plus Jakarta Sans",ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+body[data-font="lora"]{--font:Lora,Georgia,"Times New Roman",serif}
+button,input,select,textarea{font-family:inherit}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .wrap{max-width:780px;margin:0 auto;padding:0 16px}
 main{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
@@ -69,6 +74,10 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:18px;width:min(46
 dialog::backdrop{background:rgba(59,49,44,.35)}
 #cdlg .cm{margin:0 0 14px;white-space:pre-wrap;word-break:break-word}
 dialog h2{margin-top:0}
+#cdlg.tut[open]{position:fixed;inset:0;display:grid;place-items:center;z-index:35;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto;background:transparent;border:none;max-width:none;max-height:none;width:100%;height:100%;box-sizing:border-box;margin:0}
+#cdlg.tut::backdrop{background:rgba(59,49,44,.35)}
+#cdlg.tut .tut-box{width:min(460px,92vw);max-height:85vh;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,.12);box-sizing:border-box}
+#cdlg.tut[open]{animation:ovEnter 0.2s ease}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:20;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -546,4 +555,43 @@ body.lang-lock{overflow:hidden}
 .acc-hl{outline:2px solid var(--pri);box-shadow:0 0 0 4px rgba(63,122,92,.22);transition:box-shadow .3s ease}
 @media(max-width:420px){
   .qs-grid2{grid-template-columns:1fr}
+}
+
+/* ===== v0.2.2: Button transitions, active press effects, modal enter transitions, & reduced motion ===== */
+.b, .nv, .gear, .ttlb, .chip button, .mood-chip, .pomo-btn, .lang-btn, .cal-dow .b {
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .15s ease, opacity .15s ease;
+}
+.b:hover, .nv:hover, .gear:hover, .ttlb:hover, .chip button:hover, .mood-chip:hover, .pomo-btn:hover, .lang-btn:hover, .cal-dow .b:hover {
+  filter: brightness(0.97);
+}
+.b:active, .nv:active, .gear:active, .ttlb:active, .mood-chip:active, .chip button:active, .pomo-btn:active, .lang-btn:active, .cal-dow .b:active {
+  transform: scale(0.96);
+}
+.b:disabled, .nv:disabled, .gear:disabled, .ttlb:disabled {
+  transform: none;
+}
+@keyframes dlgEnter {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes ovEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+dialog[open] {
+  animation: dlgEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+dialog::backdrop {
+  transition: background-color 0.2s ease;
+}
+.pomo-ov:not([hidden]), .lang-ov:not([hidden]) {
+  animation: ovEnter 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

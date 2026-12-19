@@ -71,7 +71,7 @@ const DEF=()=>{
     labosArchive:[],
     profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[]},
     theme:{bg:'#F6F0EA',pri:'#3F7A5C'},
-    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,langChosen:false,seenTips:[],tutSeen:[]},
+    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,font:'default',langChosen:false,seenTips:[],tutSeen:[]},
     pet:{proudUntil:0,focusUntil:0},
     rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
     economy:{
@@ -421,6 +421,17 @@ function fix(raw){
     return cleanQ;
   }).filter(q=>q.title.trim());
 
+  const validBosIds=new Set(o.quests.filter(q=>q.type==='bos').map(q=>q.id));
+  const validMiniIds=new Set(o.quests.filter(q=>q.type==='mini').map(q=>q.id));
+  for(const list of [o.chapters,o.labos,o.labosArchive]){
+    if(!Array.isArray(list))continue;
+    for(const ch of list){
+      if(!ch)continue;
+      if(Array.isArray(ch.bosIds))ch.bosIds=ch.bosIds.filter(id=>validBosIds.has(id));
+      if(Array.isArray(ch.miniBosIds))ch.miniBosIds=ch.miniBosIds.filter(id=>validMiniIds.has(id));
+    }
+  }
+
   // 4. Validasi Aturan Induk (parentId) sesuai Tabel 2.3 & anti-siklus/loop
   const qById=new Map(o.quests.map(q=>[q.id,q]));
   o.quests.forEach(q=>{
@@ -460,6 +471,7 @@ function fix(raw){
 
   // Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
   o.quests.forEach(q=>{
+    if(q.type==='monster'&&q.status==='selesai'&&q.done!==true)q.done=true;
     const hasV1BonusFields=isV1Raw||('bonus' in q)||('bonusState' in q)||('divPaid' in q);
     if(!hasV1BonusFields)return;
     q.bonus=num(q.bonus)&&q.bonus>0?Math.min(R.maxMiniBonus,Math.round(q.bonus)):0;
@@ -595,6 +607,7 @@ function fix(raw){
   o.prefs.petVariant=['light','dark','pink'].includes(o.prefs.petVariant)?o.prefs.petVariant:'light';
   o.prefs.petBelt=['default','cream','dark','pink','blue','green','gold','purple'].includes(o.prefs.petBelt)?o.prefs.petBelt:'default';
   o.prefs.petAcc=o.prefs.petAcc!==false;
+  o.prefs.font=['default','nunito','quicksand','jakarta','lora'].includes(o.prefs.font)?o.prefs.font:'default';
   o.prefs.langChosen=o.prefs.langChosen===true;
   o.prefs.seenTips=[...new Set(arr(o.prefs.seenTips).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)))].slice(0,50);
   o.prefs.tutSeen=[...new Set(arr(o.prefs.tutSeen).filter(x=>typeof x==='string'&&TUTORIAL_KEYS.includes(x.trim())).map(x=>x.trim()))].slice(0,TUTORIAL_KEYS.length);

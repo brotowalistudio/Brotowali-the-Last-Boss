@@ -36,7 +36,7 @@ const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item
   learning:['p_lrn','book','book',l=>[l.icon||DI.learning,`${l.topic} (${tx('ls_'+l.status)})`]]};
 // Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
 function vProfile(){
-  const P=S.profile, bos=S.quests.filter(q=>q.type==='bos'&&q.status==='selesai').length;
+  const P=S.profile, bos=S.quests.filter(q=>{if(q.type!=='bos')return false;const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'}).length;
   const card=g=>{const[tk,ic,,fn]=PF_G[g], L=P[g], cnt=L.length;
     const summary=cnt>0?`<div class="pcs-line">${L.slice(0,3).map(fn).map(([,t])=>esc(t)).join(' · ')}${cnt>3?` (+${cnt-3})`:''}</div>`:'';
     return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${cnt}</span><span class="pc-arr" aria-hidden="true">›</span></div>${summary}</button>`};

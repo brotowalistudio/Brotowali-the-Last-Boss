@@ -29,7 +29,8 @@ function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr gan
     if(r){D+=r.d;T+=r.t;if(r.d===r.t)full++}
     days.push({i,r});
   }
-  const done=S.quests.filter(q=>q.status==='selesai'&&q.doneAt>=a&&q.doneAt<b);
+  const isQDone=q=>{const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'};
+  const done=S.quests.filter(q=>isQDone(q)&&q.doneAt>=a&&q.doneAt<b);
   const bos=done.filter(q=>q.type==='bos'), mini=done.filter(q=>q.type==='mini'&&!q.parentId), monster=done.filter(q=>q.type==='monster');
   const cl=S.coinLog.filter(l=>l.t>=a&&l.t<b), bl=S.buyLog.filter(l=>l.t>=a&&l.t<b);
   const cin=cl.filter(l=>l.n>0).reduce((s,l)=>s+l.n,0), cout=cl.filter(l=>l.n<0).reduce((s,l)=>s-l.n,0);
@@ -48,6 +49,31 @@ function noteBadges(x){
 // Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
 function noteFilterBar(){
   return `<div class="bar2">${['all',...NOTE_MOODS,'unlabeled'].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</button>`).join('')}</div>`;
+}
+function storyFilename(){
+  return `cerita-bulanku-${yr}-${pad(mo+1)}.md`;
+}
+function storyTitle(){
+  return `${tx('jt_cerita')} — ${mName(mo)} ${yr}`;
+}
+function formatMonsterLines(list,maxChars=0){
+  const named=[];
+  let unnamed=0;
+  for(const q of (list||[])){
+    const t=String(q?.title||'').trim();
+    if(t)named.push(`- ${t}`);
+    else unnamed++;
+  }
+  const lines=[...named];
+  if(unnamed>0)lines.push(`- ${tx('sy_mon_unnamed',unnamed)}`);
+  let cut=0;
+  if(maxChars>0){
+    while(lines.length&&lines.join('\n').length>maxChars){
+      lines.pop();
+      cut++;
+    }
+  }
+  return{lines,cut};
 }
 // Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
 function story(){
@@ -69,7 +95,16 @@ function story(){
   const chAktif=chapterAktif();
   if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+(chAktif.why?' — '+chAktif.why:''),'');
   if(Array.isArray(S.relik)&&S.relik.length)lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');
-  lines.push(tx('sy_mon',j.monster.length),'');
+  lines.push(tx('sy_mon_h'));
+  if(j.monster.length){
+    lines.push(tx('sy_mon',j.monster.length));
+    const mon=formatMonsterLines(j.monster,3000);
+    lines.push(...mon.lines);
+    if(mon.cut)lines.push(tx('sy_qcut',mon.cut));
+  }else{
+    lines.push(tx('sy_mon_none'));
+  }
+  lines.push('');
   lines.push(tx('sy_bos'));
   const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
   let bCut=0;while(bLines.length&&bLines.join('\n').length>4000){bLines.pop();bCut++}
@@ -80,7 +115,7 @@ function story(){
   let mCut=0;while(mLines.length&&mLines.join('\n').length>3000){mLines.pop();mCut++}
   lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
   if(mCut)lines.push(tx('sy_qcut',mCut));
-  lines.push('',tx('sy_coin'),tx('sy_coin1',j.cin,j.cout,j.bl.map(b=>b.name).join(', ')||tx('sy_none')));
+  lines.push('',tx('sy_rewards'),tx('sy_rewards1',j.bl.map(b=>b.name).filter(Boolean).join(', ')||tx('sy_none')));
   const moodLbl=n=>{
     const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
@@ -91,6 +126,46 @@ function story(){
   while(nLines.length&&(lines.join('\n').length+nLines.join('\n').length+60)>STORY_MAX){nLines.pop();cut++}
   if(nLines.length){lines.push('',tx('sy_notes'),...nLines);if(cut)lines.push(tx('sy_cut',cut))}
   else if(cut)lines.push('',tx('sy_notes'),tx('sy_cut',cut));
+  return lines.join('\n');
+}
+function storyMarkdown(){
+  const j=jd(), P=S.profile, m=mName(mo);
+  const lines=[`# ${storyTitle()}`,'',tx('sy_intro',m,yr),'',`## ${tx('sy_prof')}`];
+  if(P.name)lines.push(`- ${tx('sy_name')}: ${P.name}`);
+  if(P.bio)lines.push(`- ${tx('sy_about')}: ${P.bio}`);
+  if(P.personality.length)lines.push(`- ${tx('sy_pers')}: ${P.personality.map(x=>x.label+': '+x.value).join(', ')}`);
+  if(P.characteristics.length)lines.push(`- ${tx('sy_char')}: ${P.characteristics.map(c=>c.title+(c.traits.length?' ('+c.traits.join(', ')+')':'')).join('; ')}`);
+  if(P.hobbies.length)lines.push(`- ${tx('sy_hob')}: ${P.hobbies.map(h=>h.name).join(', ')}`);
+  if(P.learning.length)lines.push(`- ${tx('sy_learn')}: ${P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', ')}`);
+  if(P.skills.length)lines.push(`- ${tx('sy_skill')}: ${P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', ')}`);
+  lines.push('',`## ${tx('sy_cons')}`,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
+  j.days.filter(x=>x.r).forEach(({i,r})=>{
+    const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
+    lines.push(`- ${tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0)}`);
+  });
+  const chAktif=chapterAktif();
+  if(chAktif)lines.push('',`## ${tx('sy_labos')}`,`- ${chAktif.title}${chAktif.why?' — '+chAktif.why:''}`);
+  if(Array.isArray(S.relik)&&S.relik.length)lines.push('',`## ${tx('sy_relik')}`,...S.relik.map(r=>`- ${r.nama}${r.yangDijaga?' ('+r.yangDijaga+')':''}`));
+  lines.push('',`## ${tx('sy_mon_h')}`);
+  if(j.monster.length){
+    lines.push(tx('sy_mon',j.monster.length),...formatMonsterLines(j.monster,0).lines);
+  }else{
+    lines.push(tx('sy_mon_none'));
+  }
+  lines.push('',`## ${tx('sy_bos')}`);
+  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return `- ${tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))}`});
+  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
+  lines.push('',`## ${tx('sy_mn')}`);
+  const mLines=j.mini.map(q=>`- ${tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr'))}`);
+  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
+  lines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',j.bl.map(b=>b.name).filter(Boolean).join(', ')||tx('sy_none')));
+  const moodLbl=n=>{
+    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
+    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
+    return parts.join(', ');
+  };
+  const nLines=j.notes.map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
+  if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
   return lines.join('\n');
 }
 // Merender log Perjalanan dengan tujuh sub-tab; state lama 'catatan' diarahkan ke Daily.
@@ -130,6 +205,7 @@ function vJourney(){
     body=j.bl.length?`<div class="c">${j.bl.length>80?`<p class="note" style="margin-top:0">${tx('j_more',80,j.bl.length)}</p>`:''}`+j.bl.slice(0,80).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_noshop')}</p>`;
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
+    const validBosIds=new Set((S.quests||[]).filter(q=>q.type==='bos').map(q=>q.id)), validMiniIds=new Set((S.quests||[]).filter(q=>q.type==='mini').map(q=>q.id));
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
@@ -137,14 +213,14 @@ function vJourney(){
     +`<h3 class="sub">${tx('lb_arc')}</h3>`
     +(A.length?A.map(a=>`<div class="c"><span class="t ${a.status==='completed'?'selesai':''}">${tx(a.status==='completed'?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
       +(a.why?`<p class="note" style="color:var(--ink)">${esc(a.why)}</p>`:'')+(a.futureScene?`<p class="note">“${esc(a.futureScene)}”</p>`:'')
-      +((Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds))?`<p class="note">${tx('ch_sum',(a.bosIds||[]).length,(a.miniBosIds||[]).length,(a.relikIds||[]).length)}</p>`:'')
+      +((Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds))?`<p class="note">${tx('ch_sum',(a.bosIds||[]).filter(id=>validBosIds.has(id)).length,(a.miniBosIds||[]).filter(id=>validMiniIds.has(id)).length,(a.relikIds||[]).length)}</p>`:'')
       +photoView(a.photoIds)+`</div>`).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')}</b>
       <h3 class="sub">${tx('g_srct')}</h3><p class="note">${tx('g_src')}</p>
       <h3 class="sub">${tx('g_how')}</h3><ol class="gd"><li>${tx('g_s1')}</li><li>${tx('g_s2')}</li><li>${tx('g_s3')}</li></ol>
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>
-      <button type="button" class="b p" data-a="copy">${tx('copy')}</button></div>`;
+      <div class="acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
   }
   return sel+bar+body;
 }

@@ -330,8 +330,7 @@ document.addEventListener('click',e=>{
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
       const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
       const tags=Array.isArray(nd.tags)?[...new Set(nd.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
-      const linked=cariIndukMonsterHariIni();
-      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:linked,text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:'',text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
     case 'ntog':{const ntEl=$('#nt');if(ntEl)nd.text=ntEl.value;
       if(!Array.isArray(nd.tags))nd.tags=[];
       if(nd.tags.includes(d.k))nd.tags=nd.tags.filter(t=>t!==d.k);
@@ -359,6 +358,18 @@ document.addEventListener('click',e=>{
         if(noteEdit)noteEdit.saved=true;noteEdit=null;closeD();save();render()};break}
     case 'refq':if(q){ask=[q.id];askNext()}break;
     case 'copy':(async()=>{const t=story();try{await navigator.clipboard.writeText(t);toast(tx('copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'copied':'copyfail'))}})();break;
+    case 'dlstory':{const md=storyMarkdown(),fn=storyFilename(),blob=new Blob([md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
+    case 'shstory':(async()=>{const md=storyMarkdown(),fn=storyFilename(),title=storyTitle();
+      try{
+        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
+          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
+          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
+        }
+        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
+      }catch(e){if(e&&e.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
+      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
+    })();break;
     case 'biog':bioOpen=!bioOpen;render();break;
     case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio});break;
     case 'pcat':openPcat(d.g);break;
@@ -484,6 +495,12 @@ document.addEventListener('click',e=>{
         btn.setAttribute('aria-pressed',String(active));
       });
       if(typeof Pet!=='undefined'&&Pet.setBelt)Pet.setBelt(v);
+      save();render();break;
+    }
+    case 'setfont':{
+      const v=['default','nunito','quicksand','jakarta','lora'].includes(d.k)?d.k:'default';
+      S.prefs.font=v;
+      document.body.dataset.font=v;
       save();render();break;
     }
     case 'bg':S.theme.bg=d.c;applyTheme();save();render();break;
