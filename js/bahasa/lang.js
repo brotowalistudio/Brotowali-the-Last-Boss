@@ -798,6 +798,20 @@ qs_rec_stop::Hentikan Pengulangan::Stop Recurrence
 qs_rec_stopped::Pengulangan dihentikan; riwayat selesai tetap tersimpan.::Recurrence stopped; completed history is kept.
 hz_agenda::Agenda & Tenggat Terdekat::Upcoming Agenda & Deadlines
 hz_agenda_empty::Belum ada agenda atau tenggat terdekat.::No upcoming agenda or deadlines yet.
+ch_ep_bos::Bos::Bosses
+ch_ep_mini::Mini Bos::Mini Bosses
+ch_ep_relik::Relic::Relics
+ch_refl_lbl::Refleksi Penutup::Closing Reflection
+ch_ed_title::Edit Arsip Babak Hidup::Edit Archived Chapter
+ch_ed_name::Judul Babak::Chapter Title
+ch_ed_why::Deskripsi / Alasan::Description / Why
+ch_ed_scene::Target / Gambaran Masa Depan::Target / Future Scene
+ch_ed_refl::Refleksi penutup (opsional)::Closing reflection (optional)
+ch_ed_refl_ph::Tulis refleksi singkat tentang babak ini...::Write a brief reflection about this chapter...
+ch_title_req::Judul babak wajib diisi.::Chapter title is required.
+ch_saved::Arsip babak diperbarui.::Archived chapter updated.
+ch_del_q::Hapus arsip babak "{0}"? Quest dan Relic tidak akan ikut terhapus.::Delete archived chapter "{0}"? Quests and Relics will not be deleted.
+ch_deleted::Arsip babak dihapus.::Archived chapter deleted.
 hz_agenda_open::Buka Kalender::Open Calendar
 hz_agenda_lock::Kelola Event, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
 rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})

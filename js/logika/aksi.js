@@ -213,7 +213,31 @@ document.addEventListener('click',e=>{
     case 'rl_gate_no':closeD();toast(tx('rl_gate_skip'));break;
     case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
-    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
+    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r&&typeof recordRelikHistory==='function')recordRelikHistory('hapus',r);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
+    case 'edch':{
+      const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
+      if(!c)break;
+      $('#dlg').innerHTML=`<form id="echf"><h2>${tx('ch_ed_title')}</h2>
+        <div class="f"><label>${tx('ch_ed_name')}</label><input id="echt" maxlength="120" value="${esc(c.title||'')}"></div>
+        <div class="f"><label>${tx('ch_ed_why')}</label><textarea id="echw" rows="2" maxlength="600">${esc(c.why||'')}</textarea></div>
+        <div class="f"><label>${tx('ch_ed_scene')}</label><textarea id="echs" rows="2" maxlength="600">${esc(c.futureScene||'')}</textarea></div>
+        <div class="f"><label>${tx('ch_ed_refl')}</label><textarea id="echr" rows="3" maxlength="2000" placeholder="${esc(tx('ch_ed_refl_ph'))}">${esc(c.reflection||'')}</textarea></div>
+        <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
+      showD();
+      $('#echf').onsubmit=ev=>{
+        ev.preventDefault();
+        const ok=updateArchivedChapter(c.id,{title:$('#echt').value,why:$('#echw').value,futureScene:$('#echs').value,reflection:$('#echr').value});
+        if(!ok){toast(tx('ch_title_req'));$('#echt')?.focus();return}
+        closeD();commit();toast(tx('ch_saved'));
+      };
+      break;
+    }
+    case 'delch':{
+      const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
+      if(!c)break;
+      askConfirm(tx('ch_del_q',c.title||''),()=>{if(deleteArchivedChapter(c.id)){commit();toast(tx('ch_deleted'))}});
+      break;
+    }
     case 'fsx':fsClose();break;
     case 'fsex':if(fs){fsRead();fs.exOpen=!fs.exOpen;render()}break;
     case 'lbg':lbd=lbRead();fs.conf=d.k;render();break;

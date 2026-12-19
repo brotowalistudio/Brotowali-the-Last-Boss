@@ -208,16 +208,28 @@ function vJourney(){
     body=j.bl.length?`<div class="c">${j.bl.length>80?`<p class="note" style="margin-top:0">${tx('j_more',80,j.bl.length)}</p>`:''}`+j.bl.slice(0,80).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_noshop')}</p>`;
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
-    const validBosIds=new Set((S.quests||[]).filter(q=>q.type==='bos').map(q=>q.id)), validMiniIds=new Set((S.quests||[]).filter(q=>q.type==='mini').map(q=>q.id));
+    const validBosIds=new Set((S.quests||[]).filter(q=>q.type==='bos').map(q=>q.id)), validMiniIds=new Set((S.quests||[]).filter(q=>q.type==='mini').map(q=>q.id)), validRelikIds=new Set((S.relik||[]).map(r=>r.id));
+    const questMap=new Map((S.quests||[]).map(q=>[q.id,q])), relikMap=new Map((S.relik||[]).map(r=>[r.id,r]));
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
       +`<div class="acts"><button type="button" class="b s" data-a="labos">${tx('lb_open')}</button></div></div>`:'')
     +`<h3 class="sub">${tx('lb_arc')}</h3>`
-    +(A.length?A.map(a=>`<div class="c"><span class="t ${a.status==='completed'?'selesai':''}">${tx(a.status==='completed'?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
+    +(A.length?A.map(a=>{
+      const hasSnap=a.snapshot&&typeof a.snapshot==='object';
+      const bosNames=hasSnap?(a.snapshot.bosTitles||[]):(a.bosIds||[]).filter(id=>validBosIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
+      const miniNames=hasSnap?(a.snapshot.miniBosTitles||[]):(a.miniBosIds||[]).filter(id=>validMiniIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
+      const relikNames=hasSnap?(a.snapshot.relikNames||[]):(a.relikIds||[]).filter(id=>validRelikIds.has(id)).map(id=>relikMap.get(id)?.nama).filter(Boolean);
+      const showSum=hasSnap||Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds);
+      const epilog=[bosNames.length?`${tx('ch_ep_bos')}: ${bosNames.map(esc).join(', ')}`:'',miniNames.length?`${tx('ch_ep_mini')}: ${miniNames.map(esc).join(', ')}`:'',relikNames.length?`${tx('ch_ep_relik')}: ${relikNames.map(esc).join(', ')}`:''].filter(Boolean).join(' · ');
+      return `<div class="c"><span class="t ${a.status==='completed'?'selesai':''}">${tx(a.status==='completed'?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
       +(a.why?`<p class="note" style="color:var(--ink)">${esc(a.why)}</p>`:'')+(a.futureScene?`<p class="note">“${esc(a.futureScene)}”</p>`:'')
-      +((Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds))?`<p class="note">${tx('ch_sum',(a.bosIds||[]).filter(id=>validBosIds.has(id)).length,(a.miniBosIds||[]).filter(id=>validMiniIds.has(id)).length,(a.relikIds||[]).length)}</p>`:'')
-      +photoView(a.photoIds)+`</div>`).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
+      +(showSum?`<p class="note">${tx('ch_sum',hasSnap?(a.snapshot.bosTitles||[]).length:bosNames.length,hasSnap?(a.snapshot.miniBosTitles||[]).length:miniNames.length,hasSnap?(a.snapshot.relikNames||[]).length:relikNames.length)}</p>`:'')
+      +(epilog?`<p class="note">${epilog}</p>`:'')
+      +(a.reflection?`<p class="note" style="color:var(--ink)"><b>${tx('ch_refl_lbl')}:</b> ${esc(a.reflection)}</p>`:'')
+      +photoView(a.photoIds)
+      +`<div class="acts"><button type="button" class="b s" data-a="edch" data-i="${esc(a.id)}">${tx('edit')}</button><button type="button" class="b s" data-a="delch" data-i="${esc(a.id)}">${tx('del')}</button></div></div>`;
+    }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')}</b>
       <h3 class="sub">${tx('g_srct')}</h3><p class="note">${tx('g_src')}</p>
