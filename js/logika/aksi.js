@@ -61,7 +61,7 @@ document.addEventListener('click',e=>{
   switch(d.a){
     case 'retrySave':retrySave();break;
     case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
-    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();if(typeof maybeShowTutorial==='function'&&['quest','shop','perjalanan','profil','pengaturan'].includes(d.k))maybeShowTutorial(d.k);break;
+    case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;if(d.k==='perjalanan'&&tab!=='perjalanan'){jTab='daily';cbDay=0;jMenuOpen=false;}tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();if(typeof maybeShowTutorial==='function'&&['quest','shop','perjalanan','profil','pengaturan'].includes(d.k))maybeShowTutorial(d.k);break;
     case 'coininfo':if(typeof maybeShowTutorial==='function')maybeShowTutorial('coin');break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily'});break;
@@ -324,7 +324,8 @@ document.addEventListener('click',e=>{
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
-    case 'jt':jTab=d.k;cbDay=0;render();if(d.k==='cerita'&&typeof maybeShowTutorial==='function')maybeShowTutorial('story');break;
+    case 'jt':jTab=d.k;cbDay=0;jMenuOpen=false;render();if(d.k==='cerita'&&typeof maybeShowTutorial==='function')maybeShowTutorial('story');break;
+    case 'jtgl':jMenuOpen=!jMenuOpen;render();break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}

@@ -168,6 +168,7 @@ function storyMarkdown(){
   if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
   return lines.join('\n');
 }
+let jMenuOpen=false;
 // Merender log Perjalanan dengan tujuh sub-tab; state lama 'catatan' diarahkan ke Daily.
 function vJourney(){
   if(jTab==='catatan')jTab='daily';
@@ -179,7 +180,9 @@ function vJourney(){
   const sel=`<div class="bar2"><select id="mo" aria-label="${tx('month')}">${mNames.map((n,i)=>`<option value="${i}" ${i===mo?'selected':''}>${n}</option>`).join('')}</select>
     <select id="yr" aria-label="${tx('year')}">${yrs.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${y}</option>`).join('')}</select></div>`;
   const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
-  const bar=`<div class="jg" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}"${k==='cerita'?` data-tut="story"`:''} aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div>`;
+  const curTab=tabs.find(([k])=>k===jTab)||tabs[0];
+  const chev='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  const bar=`<aside class="j-menu"><button type="button" class="j-toggle" data-a="jtgl" aria-expanded="${jMenuOpen}" aria-controls="j-tablist">${ico(curTab[2])}<span>${tx(curTab[1])}</span>${chev}</button><div class="jg${jMenuOpen?' open':''}" id="j-tablist" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}"${k==='cerita'?` data-tut="story"`:''} aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div></aside>`;
   let body='';
   if(jTab==='daily'){
     const selD=cbDay&&j.days[cbDay-1]||j.days.find(x=>x.i===new Date().getDate()&&mo===new Date().getMonth()&&yr===cur)||[...j.days].reverse().find(x=>x.r)||j.days[0];
@@ -222,7 +225,7 @@ function vJourney(){
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>
       <div class="acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
   }
-  return sel+bar+body;
+  return sel+`<div class="j-split">${bar}<section class="j-pane" role="tabpanel">${body}</section></div>`;
 }
 
 /* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
