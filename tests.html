@@ -1611,7 +1611,7 @@
     async disconnect(){}
   };
   AccountManager.configureProvider(syncTestProvider);
-  S=fix({...DEF(),ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'},prefs:{tutSeen:['monster']},quests:[{id:'sync-monster-120',title:'Monster 120',type:'monster',minutes:120}]});
+  S=fix({...DEF(),lang:'id',ownerUid:'user-contract',account:{uid:'user-contract',bestWeeklyWs:4,currentWeeklyWs:2},profile:{name:'Pengguna Uji'},prefs:{tutSeen:['monster']},quests:[{id:'sync-monster-120',title:'Monster 120',type:'monster',minutes:120}]});
   await AccountManager.syncNow().then(async()=>{
     const serializedSnapshot=JSON.parse(JSON.stringify(syncedAccountArgs?.[1]||{}));
     eq('AccountProvider menerima uid, snapshot, dan profil saat sinkronisasi',{
@@ -1653,7 +1653,7 @@
       ...syncTestProvider,
       async syncState(){throw new TypeError('Failed to fetch')}
     });
-    S=fix({...DEF(),ownerUid:'background-user',account:{uid:'background-user'},coins:91});
+    S=fix({...DEF(),lang:'id',ownerUid:'background-user',account:{uid:'background-user'},coins:91});
     const savedBackgroundRender=render;
     let backgroundRenderCalls=0,backgroundSyncCaught=false;
     render=()=>{backgroundRenderCalls++};
