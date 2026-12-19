@@ -52,6 +52,7 @@ const DEF=()=>{
     quests:[],
     events:[],
     relik:[],
+    relikHistory:[],
     chapters:[],
     menunggu:[],
     ledger:[],
@@ -230,10 +231,24 @@ function fix(raw){
       alasan:sl(rawAlasan,600),
       yangDijaga:sl(r.yangDijaga,600),
       foto:fotoArr,
-      createdAt:num(r.createdAt)&&r.createdAt>0?Math.min(r.createdAt,Date.now()):Date.now()
+      createdAt:num(r.createdAt)&&r.createdAt>0?Math.min(r.createdAt,Date.now()):Date.now(),
+      ...(num(r.updatedAt)&&r.updatedAt>0?{updatedAt:Math.min(r.updatedAt,Date.now())}:{})
     };
   }).filter(r=>r.nama.trim()).slice(0,R.maxRelik);
   const relikIds=new Set(o.relik.map(r=>r.id));
+  o.relikHistory=arr(o.relikHistory).filter(isO).map(x=>{
+    const aksi=['tambah','ubah','hapus'].includes(x.aksi)?x.aksi:'';
+    const nama=sl(x.nama,120).trim();
+    if(!aksi||!nama)return null;
+    const prevNama=sl(x.prevNama,120).trim();
+    return{
+      ts:num(x.ts)&&x.ts>0?Math.min(x.ts,Date.now()):Date.now(),
+      aksi,
+      relicId:idc(x.relicId)||'',
+      nama,
+      ...(prevNama?{prevNama}:{})
+    };
+  }).filter(Boolean).slice(-200);
 
   // 2. Sanitasi Chapters v2 & LABOS (maksimal 1 chapter aktif; labos & labosArchive hanya untuk pra-migrasi v1)
   const isV1Raw=Number.isInteger(raw?.v)&&raw.v===1;
@@ -247,6 +262,13 @@ function fix(raw){
     }
     const ph=cleanPhotoIds(ch.photoIds,3);
     const idList=a=>[...new Set(arr(a).map(idc).filter(Boolean))].slice(0,500);
+    const refl=sl(ch.reflection,2000);
+    const titleList=a=>arr(a).map(x=>sl(x,120).trim()).filter(Boolean).slice(0,100);
+    const snap=isO(ch.snapshot)?{
+      bosTitles:titleList(ch.snapshot.bosTitles),
+      miniBosTitles:titleList(ch.snapshot.miniBosTitles),
+      relikNames:titleList(ch.snapshot.relikNames)
+    }:null;
     return{
       id:dd(Sch,ch.id),
       title:sl(ch.title,120),
@@ -256,6 +278,8 @@ function fix(raw){
       status,
       archivedAt:status==='archived'?(t(ch.archivedAt)||Date.now()):t(ch.archivedAt),
       completedAt:status==='completed'?(t(ch.completedAt)||Date.now()):t(ch.completedAt),
+      ...(refl.trim()?{reflection:refl}:{}),
+      ...(snap?{snapshot:snap}:{}),
       ...(Array.isArray(ch.bosIds)?{bosIds:idList(ch.bosIds)}:{}),
       ...(Array.isArray(ch.miniBosIds)?{miniBosIds:idList(ch.miniBosIds)}:{}),
       ...(Array.isArray(ch.relikIds)?{relikIds:idList(ch.relikIds)}:{}),
