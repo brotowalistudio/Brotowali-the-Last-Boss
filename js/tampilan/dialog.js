@@ -24,21 +24,70 @@ window.addEventListener('popstate',()=>{
   if(fs&&fsDepth>0){fsDepth--;fsPop()}});
 
 const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'];
-// Menampilkan kartu tutorial sekali saja, mencatat kuncinya, dan menjalankan tindakan lanjutan setelah ditutup.
+// Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.
+function tutLabel(k,fb){const v=typeof tx==='function'?tx(k):'';return v&&v!==k?v:fb}
+// Sumber tunggal 24 deck (35 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
+const TUTORIAL_DECKS=Object.freeze({
+  home:2,hierarchy:3,quest:1,coin:1,monster:2,daily:2,link:1,
+  shop:3,shop_manage:2,shop_infl:1,kurs_advice:1,bonus_wait:1,lock_edit:1,
+  labos:1,relik:1,perjalanan:1,notes:1,story:1,chapters:1,profil:1,
+  calendar:3,ws_discount:1,backup:2,push_notif:1
+});
+const AUTO_TUTORIAL_DECKS=Object.freeze(['home','hierarchy','monster','daily','shop','backup']);
+let _tutSuppressUntil=0;
+// Membuka deck tutorial terpusat berdasarkan id dan jumlah slide resmi; opts diteruskan ke maybeShowTutorial.
+function openTutorialDeck(id,opts={}){
+  const count=TUTORIAL_DECKS[id];
+  if(!count)return false;
+  const isManual=Boolean(opts.force||opts.manual);
+  if(!isManual&&Date.now()<_tutSuppressUntil)return false;
+  const slides=[];
+  for(let i=1;i<=count;i++){
+    const s={t:tx(id+'_'+i+'_t'),b:tx(id+'_'+i+'_b')};
+    if(id==='shop'&&i===2){
+      s.cta={label:tx('tut_shop_cta'),onClick:()=>{
+        _tutSuppressUntil=Date.now()+600;
+        if(typeof fs!=='undefined'&&fs)fsClear();
+        tab='shop';shTab='atur';render();
+      }};
+    }
+    slides.push(s);
+  }
+  const after=opts.noGate?null:(opts.onAfterClose||null);
+  return maybeShowTutorial(id,after,{...opts,slides});
+}
+// Menampilkan kartu tutorial (tunggal atau multi-slide) di atas dialog bila perlu; opts: { slides:[{t,b,cta?}], force, manual, allowFs, allowOverDlg }.
 function maybeShowTutorial(key,onAfterClose,opts={}){
   if(!key||typeof S==='undefined'||!S?.prefs)return false;
-  if(typeof TUTORIAL_KEYS!=='undefined'&&!TUTORIAL_KEYS.includes(key))return false;
+  if(!TUTORIAL_DECKS[key]&&typeof TUTORIAL_KEYS!=='undefined'&&!TUTORIAL_KEYS.includes(key))return false;
   if(!Array.isArray(S.prefs.tutSeen))S.prefs.tutSeen=[];
-  if(S.prefs.tutSeen.includes(key))return false;
+  const isManual=Boolean(opts.force||opts.manual);
+  if(!isManual&&S.prefs.tutSeen.includes(key))return false;
   const c=$('#cdlg'), d=$('#dlg');
-  if(!c||c.open||d?.open||typeof fs!=='undefined'&&fs&&opts.allowFs!==true)return false;
-  S.prefs.tutSeen=[...new Set([...S.prefs.tutSeen,key])];
-  if(typeof saveSoon==='function')saveSoon();else if(typeof save==='function')save();
-  let closed=false;
+  if(!c||c.open||(!isManual&&!opts.allowOverDlg&&d?.open)||(typeof fs!=='undefined'&&fs&&!isManual&&opts.allowFs!==true))return false;
+  const slides=Array.isArray(opts.slides)&&opts.slides.length?opts.slides:[{t:tx('tut_'+key+'_t'),b:tx('tut_'+key+'_b')}];
+  if(!S.prefs.tutSeen.includes(key)){
+    S.prefs.tutSeen=[...new Set([...S.prefs.tutSeen,key])];
+    if(typeof saveSoon==='function')saveSoon();else if(typeof save==='function')save();
+  }
+  let idx=0, closed=false;
   const finish=()=>{if(closed)return;closed=true;if(typeof onAfterClose==='function')onAfterClose()};
+  const draw=()=>{
+    const s=slides[idx], total=slides.length, isFirst=idx===0, isLast=idx===total-1;
+    const dots=total>1?`<div class="tut-dots" aria-hidden="true">${slides.map((_,i)=>`<span class="tut-dot${i===idx?' on':''}"></span>`).join('')}</div>`:'';
+    const cta=s.cta&&s.cta.label?`<div class="tut-cta"><button type="button" class="b" data-tut-cta="1">${esc(s.cta.label)}</button></div>`:'';
+    const nav=total>1
+      ?`<div class="acts tut-nav">${isFirst?`<button type="button" class="b" data-tut-skip="1">${esc(tutLabel('tut_skip','Lewati'))}</button>`:`<button type="button" class="b" data-tut-prev="1">${esc(tutLabel('tut_prev','Kembali'))}</button>`}${isLast?`<button type="button" class="b p" data-a="yes">${esc(tutLabel('tut_ok','Oke, paham'))}</button>`:`<button type="button" class="b p" data-tut-next="1">${esc(tutLabel('tut_next','Lanjut'))}</button>`}</div>`
+      :`<div class="acts"><button type="button" class="b p" data-a="yes">${esc(tutLabel('tut_ok','Oke, paham'))}</button></div>`;
+    c.innerHTML=`<div class="tut-box"><h2 style="margin:0 0 8px;font-size:1.1rem">${esc(s.t||'')}</h2><p class="cm" style="margin:0 0 12px">${esc(s.b||'')}</p>${cta}${dots}${nav}</div>`;
+    const btnPrev=c.querySelector('[data-tut-prev]');if(btnPrev)btnPrev.onclick=()=>{if(idx>0){idx--;draw()}};
+    const btnNext=c.querySelector('[data-tut-next]');if(btnNext)btnNext.onclick=()=>{if(idx<total-1){idx++;draw()}};
+    const btnSkip=c.querySelector('[data-tut-skip]');if(btnSkip)btnSkip.onclick=()=>{closed=true;closeC(0)};
+    const btnCta=c.querySelector('[data-tut-cta]');if(btnCta)btnCta.onclick=()=>{closed=true;if(!S.prefs.tutSeen.includes(key))S.prefs.tutSeen=[...new Set([...S.prefs.tutSeen,key])];if(typeof save==='function')save();const fn=s.cta&&s.cta.onClick;cbFn=null;closeC(0);if(typeof fn==='function')afterHistoryBack(fn)};
+  };
   cbFn=finish;
   c.classList.add('tut');
-  c.innerHTML=`<div class="tut-box"><h2 style="margin:0 0 8px;font-size:1.1rem">${esc(tx('tut_'+key+'_t'))}</h2><p class="cm" style="margin:0 0 12px">${esc(tx('tut_'+key+'_b'))}</p><div class="acts"><button type="button" class="b p" data-a="yes">${esc(tx('tut_ok'))}</button></div></div>`;
+  draw();
   c.oncancel=e=>{e.preventDefault();closeC(1)};
   showC();
   return true;

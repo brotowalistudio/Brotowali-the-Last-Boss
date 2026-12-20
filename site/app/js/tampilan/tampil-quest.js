@@ -14,10 +14,10 @@ function fsPop(){
   if(fsStack.length>0){const prev=fsStack.pop(),sy=prev.sy||0;releaseDraftPhotos(closing);fs=prev;render();scrollTo(0,sy);return}
   const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
 function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
-// Memilih tutorial konteks untuk tipe Quest yang sedang dibuka atau dipilih di form.
+// Memilih tutorial konteks hanya untuk form proyek (hierarchy); Daily dipicu setelah tersimpan.
 function maybeShowQuestTutorial(type){
-  const key=type==='monster'?'monster':type==='daily'?'daily':['bos','mini','elite'].includes(type)?'hierarchy':'';
-  if(key&&typeof maybeShowTutorial==='function')maybeShowTutorial(key,null,{allowFs:true});
+  if(type==='daily'||type==='monster')return;
+  if(['bos','mini','elite'].includes(type)&&typeof openTutorialDeck==='function')openTutorialDeck('hierarchy',{allowFs:true});
 }
 // Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
 function fsRead(){
@@ -104,7 +104,7 @@ function vFsEvent(){
   const remOpts=[['','rem_none'],['0','rem_0'],['10','rem_10'],['30','rem_30'],['60','rem_60']];
   const wdNames=tx('cal_wd').split(',');
   const recOpts=[['none','qs_rec_none'],['weekly','qs_rec_weekly'],['monthly','qs_rec_monthly']];
-  const recBlock=(typeof isCalendarPremium==='function'&&isCalendarPremium())?`<label>${tx('qs_rec')}</label>
+  const recBlock=(typeof isCalendarPremium==='function'&&isCalendarPremium())?`<label>${tx('qs_rec')}</label><small class="note">${tx('cal_rec_hint')}</small>
   <div class="bar2">${recOpts.map(([k,lbl])=>`<button type="button" class="b s${d.recFreq===k?' on':''}" data-a="evrecf" data-k="${k}" aria-pressed="${d.recFreq===k}">${tx(lbl)}</button>`).join('')}</div>
   ${d.recFreq==='weekly'?`<label>${tx('qs_rec_days')}</label><div class="cal-dow">${wdNames.map((nm,idx)=>{const on=(d.recDays||[]).includes(idx);return`<button type="button" class="b s${on?' on':''}" data-a="evrecdow" data-d="${idx}" aria-pressed="${on}">${esc(nm)}</button>`}).join('')}</div>`:''}
   ${d.recFreq==='monthly'?`<label for="ev_dom">${tx('qs_rec_dom')}</label><input type="number" id="ev_dom" name="recDom" min="1" max="31" value="${esc(d.recDom||'')}">`:''}
@@ -139,12 +139,12 @@ function vFsQuest(){
   if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
   (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
-  ${(fromParent||!isNew||Boolean(fs.id))?'':`<label>${tx('f_type')}</label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
+  ${(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
-  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')}</label><select id="fx_tautan" name="tautan" data-tut="link">${tautanOpts.join('')}</select><small class="note">${tx('tt_hint')}</small>`:''}
+  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')} <button type="button" class="b s" data-a="tutq" data-k="link" aria-label="?">?</button></label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select><small class="note">${tx('tt_hint')}</small>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   ${T==='daily'?'':vFsQuestSchedule(T,d)}
   <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
@@ -166,7 +166,7 @@ function vFsQuestSchedule(T,d){
         <div><label for="fx_st">${tx('qs_stime')}</label><input type="time" id="fx_st" name="scheduledTime" value="${esc(d.scheduledTime)}"></div>
       </div>
       <label for="fx_rem">${tx('ev_rem')}</label><select id="fx_rem" name="reminderMinutes">${remOpts.map(([v,k])=>`<option value="${v}" ${d.reminderMinutes===v?'selected':''}>${tx(k)}</option>`).join('')}</select>
-      <label>${tx('qs_rec')}</label>
+      <label>${tx('qs_rec')}</label><small class="note">${tx('cal_rec_hint')}</small>
       <div class="bar2">${recOpts.map(([k,lbl])=>`<button type="button" class="b s${d.recFreq===k?' on':''}" data-a="qrecf" data-k="${k}" aria-pressed="${d.recFreq===k}">${tx(lbl)}</button>`).join('')}</div>
       ${d.recFreq==='weekly'?`<label>${tx('qs_rec_days')}</label><div class="cal-dow">${wdNames.map((nm,idx)=>{const on=d.recDays.includes(idx);return`<button type="button" class="b s${on?' on':''}" data-a="qrecdow" data-d="${idx}" aria-pressed="${on}">${esc(nm)}</button>`}).join('')}</div>`:''}
       ${d.recFreq==='monthly'?`<label for="fx_dom">${tx('qs_rec_dom')}</label><input type="number" id="fx_dom" name="recDom" min="1" max="31" value="${esc(d.recDom)}">`:''}
@@ -412,7 +412,9 @@ function fsSubmit(e){
   if(isNew&&(t.type==='bos'||t.type==='mini'||t.type==='elite'))Pet.markFocus();
   save();
   if(typeof checkDueReminders==='function')checkDueReminders();
-  fsClose();return t}
+  fsClose();
+  if(isNew&&t.type==='daily'&&typeof openTutorialDeck==='function')openTutorialDeck('daily');
+  return t}
 function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
   const c=['var(--honey)','var(--pri)','var(--sage)'];
   $('#dlg').innerHTML=`<div class="cele"><div class="spk" aria-hidden="true">${Array.from({length:14},(_,k)=>`<i style="left:${(k*7+3)%96}%;animation-delay:${(k%6)*.4}s;background:${c[k%3]}"></i>`).join('')}</div>${ico('award')}<h2>${tx('lb_cele')}</h2><p><b>${esc(title)}</b></p><p class="note">${tx('lb_celem')}</p></div><div class="acts"><button type="button" class="b p" data-a="close">${tx('lb_go')}</button></div>`;
@@ -423,7 +425,7 @@ const currentNavId=()=>navStack.length?navStack[navStack.length-1]:null;
 // Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
 function openMonsterStartModal(q){
   if(!q||q.type!=='monster')return;
-  if(typeof maybeShowTutorial==='function'&&maybeShowTutorial('monster',()=>openMonsterStartModal(q),{allowFs:true}))return;
+  if(typeof openTutorialDeck==='function'&&openTutorialDeck('monster',{onAfterClose:()=>openMonsterStartModal(q),allowFs:true,allowOverDlg:true}))return;
   const R=defaultRules();
   const curM=Number(q.menit!==undefined?q.menit:q.minutes);
   pickMin=Number.isSafeInteger(curM)&&curM>0?curM:25;
@@ -433,7 +435,7 @@ function openMonsterStartModal(q){
   const mins=R.monsterMinutes;
   const difs=['easy','medium','hard'];
   $('#dlg').innerHTML=`<div class="mpick">
-    <h2>${tx('m_pick_title')}</h2>
+    <h2>${tx('m_pick_title')} <button type="button" class="b s" data-a="tutq" data-k="monster" data-over="1" aria-label="?">?</button></h2>
     <p class="mpick-name"><b>${esc(q.title)}</b></p>
     <p class="note">${tx('m_pick_sub')}</p>
     <label>${tx('m_pick_min')}</label>
@@ -495,7 +497,7 @@ function vQuestDetail(q){
   const bnsHtml=bnsPending
     ?(!bnsCek.detail.punyaRefleksi
       ?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" data-q="${q.id}">${tx('r_claim',q.bonusAmount||q.bonus||0)}</button>`
-      :(bnsCek.status==='menunggu'?`<small class="note">${tx('bns_wait_msg',formatAlasanBonus(bnsCek))}</small>`:''))
+      :(bnsCek.status==='menunggu'?`<small class="note">${tx('bns_wait_msg',formatAlasanBonus(bnsCek))} <button type="button" class="b s" data-a="tutq" data-k="bonus_wait" aria-label="?">?</button></small>`:''))
     :(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:'');
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
   const pend=kids.filter(k=>k.status!=='selesai'&&k.done!==true);
@@ -534,7 +536,7 @@ function vCalendarLocked(){
     ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
     :`<button type="button" class="b p" data-a="toprem">${tx('cal_go_prem')}</button>`;
   return `<section class="c cal-lock">
-    <div class="cal-item-badges" style="margin-bottom:6px"><span class="t prem">${tx('cal_prem_badge')}</span><b>${tx('cal_lock_t')}</b></div>
+    <div class="cal-item-badges" style="margin-bottom:6px"><span class="t prem">${tx('cal_prem_badge')}</span><b>${tx('cal_lock_t')}</b> <button type="button" class="b s" data-a="tutq" data-k="ws_discount" aria-label="?">?</button></div>
     <p class="note" style="margin-top:0">${tx('cal_lock_d')}</p>
     <p class="note">${tx('acc_base_price',q.basePrice)} · ${tx('acc_discount',q.discountPct)} · <b>${tx('acc_price',q.price)}</b></p>
     ${actions}
@@ -593,6 +595,7 @@ function vCalendar(){
         <button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button>
         <h3>${esc(mNames[calMo])} ${calYr}</h3>
         <button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button>
+        <button type="button" class="b s" data-a="tutq" data-k="calendar" aria-label="?">?</button>
       </div>
       <button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button>
     </div>

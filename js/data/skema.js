@@ -1,7 +1,7 @@
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const TUTORIAL_KEYS=Object.freeze(['home','quest','perjalanan','shop','profil','pengaturan','labos','relik','coin','gm','monster','hierarchy','link','daily','notes','story']);
+const TUTORIAL_KEYS=Object.freeze(['home','quest','perjalanan','shop','profil','pengaturan','labos','relik','coin','gm','monster','hierarchy','link','daily','notes','story','backup']);
 // Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
 function defaultRules(){
   const RULES=(typeof Economy!=='undefined'&&Economy&&typeof Economy.RULES==='object'&&Economy.RULES)?Economy.RULES:{};

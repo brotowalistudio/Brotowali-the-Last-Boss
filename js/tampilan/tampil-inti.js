@@ -96,9 +96,9 @@ function render(opts){
   $('#nav').innerHTML=NAV.map(([k,ic])=>`<button type="button" class="nv${tab===k?' on':''}" data-a="${k==='home'?'home':'tab'}" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ico(ic)}<span>${tx('tab_'+k)}</span></button>`).join('');
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession();
-  if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof maybeShowTutorial==='function'){
+  if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof openTutorialDeck==='function'){
     const dlgOpen=$('#dlg')?.open||$('#cdlg')?.open||$('#phlb')?.open;
-    if(!dlgOpen)maybeShowTutorial('home');
+    if(!dlgOpen)openTutorialDeck('home');
   }}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
@@ -141,7 +141,7 @@ function vHome(){
   const pr=isYest?yestPrioIds(yestSnap):prio();
   const sn=isYest?`<p class="note">${esc(tx('hz_yest_note',yestSnap.date))}</p>`:stNote();
   const yBtn=yestSnap&&all.length?`<button type="button" class="b s${isYest?' on':''}" data-a="dyest" aria-pressed="${isYest}">${tx(isYest?'hz_today_btn':'hz_yest_btn')}</button>`:'';
-  const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')}</h3><span class="row" style="gap:6px">${all.length?`<small>${dn}/${all.length}</small>`:''}${yBtn}</span></div>${sn}`
+  const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3><span class="row" style="gap:6px">${all.length?`<small>${dn}/${all.length}</small>`:''}${yBtn}</span></div>${sn}`
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
   const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
@@ -170,7 +170,8 @@ function vHome(){
     const qp=premiumQuoteInfo();
     z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></section>`;
   }
-  return '<div class="home">'+bk+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
+  const homeTip=`<div class="row" style="justify-content:flex-end;margin-bottom:4px"><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
+  return '<div class="home">'+bk+homeTip+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup

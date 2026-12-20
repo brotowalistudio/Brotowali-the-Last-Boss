@@ -4,17 +4,33 @@ function vShop(){
   const E=ECO(), inf=E.currentInflationPct;
   const interval=Economy.RULES.inflation.evalActiveDays;
   const sisaHariAktif=Math.max(1,interval-((E.hariAktif||0)-(E.siklusEval||0)));
-  const infBox=`<p class="note">${inf>0?tx('s_infl_v2',inf,E.lastRL)+' · ':''}${tx('s_eval_next',sisaHariAktif)}</p>`;
+  const infBox=`<p class="note">${inf>0?tx('s_infl_v2',inf,E.lastRL)+' · ':''}${tx('s_eval_next',sisaHariAktif)} <button type="button" class="b s" data-a="tutq" data-k="shop_infl" aria-label="?">?</button></p>`;
   const saran=Economy.cekSaranKurs(Array(E.saranBeruntun||0).fill(E.lastRL||0),E.kursGM);
-  const saranBox=saran.tampilkanSaran?`<div class="c c-advice"><p class="note" style="margin-top:0">${tx('s_kurs_advice',E.kursGM,saran.kursDisarankan)}</p><div class="acts"><button type="button" class="b s" data-a="kurs_dismiss">${tx('s_kurs_dismiss')}</button><button type="button" class="b s p" data-a="kurs_up" data-k="${saran.kursDisarankan}">${tx('s_kurs_accept',saran.kursDisarankan)}</button></div></div>`:'';
+  const saranBox=saran.tampilkanSaran?`<div class="c c-advice"><p class="note" style="margin-top:0">${tx('s_kurs_advice',E.kursGM,saran.kursDisarankan)} <button type="button" class="b s" data-a="tutq" data-k="kurs_advice" aria-label="?">?</button></p><div class="acts"><button type="button" class="b s" data-a="kurs_dismiss">${tx('s_kurs_dismiss')}</button><button type="button" class="b s p" data-a="kurs_up" data-k="${saran.kursDisarankan}">${tx('s_kurs_accept',saran.kursDisarankan)}</button></div></div>`:'';
   const infoFold=`<details class="info-fold"><summary>${tx('s_info_tgl')}</summary><div class="info-fold-body">${infBox}</div></details>`;
-  const sub=`<div class="bar2">${[['etalase',tx('s_tab_e')],['riwayat',tx('s_tab_h',S.buyLog.length)]].map(([k,l])=>`<button type="button" class="b s ${shTab===k?'on':''}" data-a="sht" data-k="${k}" aria-pressed="${shTab===k}">${l}</button>`).join('')}</div>`;
+  const tabA=tx('s_tab_a')==='s_tab_a'?(S.lang==='en'?'Manage Shop':'Atur Shop'):tx('s_tab_a');
+  const sub=`<div class="bar2">${[['etalase',tx('s_tab_e')],['riwayat',tx('s_tab_h',S.buyLog.length)],['atur',tabA]].map(([k,l])=>`<button type="button" class="b s ${shTab===k?'on':''}" data-a="sht" data-k="${k}" aria-pressed="${shTab===k}">${l}</button>`).join('')}</div>`;
+  if(shTab==='atur'){
+    const R=defaultRules(), lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'});
+    if(!draft)draft={kurs:E.kursGM,shop:S.shop.map(x=>({...x}))};
+    const kv=clampN(Math.round(+draft.kurs)||E.kursGM,R.minKurs,R.maxKurs);
+    const gmBox=`<div class="c"><b>${tx('gm_t')} <button type="button" class="b s" data-a="tutq" data-k="shop_manage" aria-label="?">?</button></b>
+      <p class="note">${lk?tx('gm_lk',until):tx('gm_ul',R.gmLockDays)} <button type="button" class="b s" data-a="tutq" data-k="shop_manage" aria-label="?">?</button></p>
+      <label for="gkurs">${tx('gm_kurs')}</label><select id="gkurs" data-sel="gkurs" ${lk?'disabled':''}>${R.kursOptions.map(k=>`<option value="${k}" ${kv===k?'selected':''}>${k}:1</option>`).join('')}</select>
+      ${kv===R.minKurs?`<p class="note" style="margin-top:6px">${tx('gm_kurs2_warn',kv)}</p>`:''}
+      <small class="note">${tx('gm_formula')}</small>
+      <label>${tx('gm_shop')}</label>${draft.shop.map((x,n)=>{const raw=Number(x.minutes), m=Math.round(raw), ok=Number.isInteger(raw)&&m>=1&&m<=R.maxShopMinutes, b=ok?Economy.hargaItemShop(m,kv,0).hargaDasar:0;return`<div class="gmr"><input type="text" maxlength="80" placeholder="${esc(tx('gm_name'))}" aria-label="${esc(tx('gm_name'))}" value="${esc(x.name)}" data-a="sn" data-n="${n}" ${lk?'disabled':''}><div class="row"><input type="number" class="pr" min="1" max="${R.maxShopMinutes}" step="1" placeholder="${esc(tx('gm_min'))}" aria-label="${esc(tx('gm_min'))}" value="${x.minutes}" data-a="sp" data-n="${n}" ${lk?'disabled':''}><small style="flex:1" data-shop-preview="${n}">${ok?`${tx('s_min',m)} · ${tx('s_price',b)}`:''}</small><button type="button" class="b s" data-a="sdel" data-n="${n}" ${lk?'disabled':''} aria-label="${tx('gm_del')}">✕</button></div></div>`}).join('')}
+      <div class="bar2"><button type="button" class="b s" data-a="sadd" ${lk?'disabled':''}>${tx('gm_add')}</button>
+        <button type="button" class="b p push" data-a="gmsave" ${lk?'disabled':''}>${tx('gm_save')}</button></div></div>`;
+    return `<p class="note">${tx('s_note')}</p>${saranBox}${sub}${gmBox}`;
+  }
   if(shTab==='riwayat'){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
     return `<p class="note">${tx('s_note')}</p>${saranBox}${sub}${hist}`;
   }
   const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p;return`<div class="sc${ok?' ok':''}"><div class="sch"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><b>${esc(x.name)}</b><button type="button" class="b s p" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${tx('buy')}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
-  return `<p class="note">${tx('s_note')}</p>${saranBox}${infoFold}${sub}${grid}`}
+  const manageLink=`<p class="note" style="margin-top:0"><button type="button" class="b s" data-a="tutq" data-k="shop">${tx('shop_manage_link')}</button></p>`;
+  return `<p class="note">${tx('s_note')}</p>${manageLink}${saranBox}${infoFold}${sub}${grid}`}
 
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
 const mRange=(y,m)=>[new Date(y,m,1).getTime(),new Date(y,m+1,1).getTime()];
@@ -314,7 +330,7 @@ function vJourney(){
   const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
   const curTab=tabs.find(([k])=>k===jTab)||tabs[0];
   const chev='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  const bar=`<aside class="j-menu"><button type="button" class="j-toggle" data-a="jtgl" aria-expanded="${jMenuOpen}" aria-controls="j-tablist">${ico(curTab[2])}<span>${tx(curTab[1])}</span>${chev}</button><div class="jg${jMenuOpen?' open':''}" id="j-tablist" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}"${k==='cerita'?` data-tut="story"`:''} aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div></aside>`;
+  const bar=`<aside class="j-menu"><button type="button" class="j-toggle" data-a="jtgl" aria-expanded="${jMenuOpen}" aria-controls="j-tablist">${ico(curTab[2])}<span>${tx(curTab[1])}</span>${chev}</button><div class="jg${jMenuOpen?' open':''}" id="j-tablist" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}" aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div></aside>`;
   let body='';
   if(jTab==='daily'){
     const selD=cbDay&&j.days[cbDay-1]||j.days.find(x=>x.i===new Date().getDate()&&mo===new Date().getMonth()&&yr===cur)||[...j.days].reverse().find(x=>x.r)||j.days[0];
@@ -346,7 +362,7 @@ function vJourney(){
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
       +`<div class="acts"><button type="button" class="b s" data-a="edlabos">${tx('lb_edit_btn')}</button></div></div>`:'')
-    +`<h3 class="sub">${tx('lb_arc')}</h3>`
+    +`<h3 class="sub">${tx('lb_arc')} <button type="button" class="b s" data-a="tutq" data-k="chapters" aria-label="?">?</button></h3>`
     +(A.length?A.map(a=>{
       const hasSnap=a.snapshot&&typeof a.snapshot==='object';
       const bosNames=hasSnap?(a.snapshot.bosTitles||[]):(a.bosIds||[]).filter(id=>validBosIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
@@ -365,7 +381,7 @@ function vJourney(){
       +`<div class="acts"><button type="button" class="b s" data-a="chstory" data-i="${esc(a.id)}">${tx('ch_story_btn')}</button><button type="button" class="b s" data-a="edch" data-i="${esc(a.id)}">${tx('edit')}</button><button type="button" class="b s" data-a="delch" data-i="${esc(a.id)}">${tx('del')}</button></div></div>`;
     }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
-    body=`<div class="c"><b>${tx('g_head')}</b>
+    body=`<div class="c"><b>${tx('g_head')} <button type="button" class="b s" data-a="tutq" data-k="story" aria-label="?">?</button></b>
       <h3 class="sub">${tx('g_srct')}</h3><p class="note">${tx('g_src')}</p>
       <h3 class="sub">${tx('g_how')}</h3><ol class="gd"><li>${tx('g_s1')}</li><li>${tx('g_s2')}</li><li>${tx('g_s3')}</li></ol>
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>

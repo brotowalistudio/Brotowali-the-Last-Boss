@@ -23,7 +23,7 @@ function vAccountSettings(){
       ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
       :`<p class="note">${tx('acc_premium_login_req')}</p>`;
   const webPush=account.isPremium
-    ?`<b style="display:block;margin-top:12px">${tx('acc_push_title')}</b>
+    ?`<b style="display:block;margin-top:12px">${tx('acc_push_title')} <button type="button" class="b s" data-a="tutq" data-k="push_notif" aria-label="?">?</button></b>
       <p class="note">${tx('acc_push_desc')}</p>
       <div class="bar2">
         <button type="button" class="b s p" data-a="push-enable">${tx('acc_push_enable')}</button>
@@ -42,11 +42,11 @@ function vAccountSettings(){
     </div>`;
   const premiumCard=`<div class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
       <p class="note">${tx('acc_base_price',q.basePrice)}</p>
-      <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)}</p>
+      <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)} <button type="button" class="b s" data-a="tutq" data-k="ws_discount" aria-label="?">?</button></p>
       <p class="note">${tx('acc_discount',q.discountPct)}</p>
       <p class="note">${tx('acc_price',q.price)}</p>
       ${premiumActions}
-      <b>${tx('acc_calendar')}</b>${calendar}${webPush}
+      <b>${tx('acc_calendar')} <button type="button" class="b s" data-a="tutq" data-k="calendar" aria-label="?">?</button></b>${calendar}${webPush}
     </div>`;
   return account.isPremium?premiumCard+accountCard:accountCard+premiumCard}
 // Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
@@ -67,7 +67,8 @@ function vContactSettings(){
     </div>`}
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings(){
-  const sub=`<div class="bar2">${[['pref','set_pref'],['akun','set_acc'],['gm','set_gm'],['tema','set_th'],['data','set_data'],['kontak','set_contact']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
+  if(setTab==='gm')setTab='pref';
+  const sub=`<div class="bar2">${[['pref','set_pref'],['akun','set_acc'],['tema','set_th'],['data','set_data'],['kontak','set_contact']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
   if(setTab==='pref'){
     const pm=S.prefs.petMode||'full', pv=['dark','pink'].includes(S.prefs.petVariant)?S.prefs.petVariant:'light', pb=S.prefs.petBelt||'default';
     return sub+`<div class="c"><b>${tx('pf_head')}</b>
@@ -81,23 +82,13 @@ function vSettings(){
         <label>${tx('pf_petb')}</label><small>${tx('pf_petbd')}</small>
         <div class="bar2" role="group" aria-label="${esc(tx('pf_petb'))}">${[['default','pf_pb_default'],['cream','pf_pb_cream'],['dark','pf_pb_dark'],['pink','pf_pb_pink'],['blue','pf_pb_blue'],['green','pf_pb_green'],['gold','pf_pb_gold'],['purple','pf_pb_purple']].map(([k,t])=>`<button type="button" class="b s ${pb===k?'on':''}" data-a="petb" data-k="${k}" aria-pressed="${pb===k}">${tx(t)}</button>`).join('')}</div>
       </div>
-      <div style="margin-top:16px"><b style="display:block">${tx('tut_reset_lbl')}</b><p class="note">${tx('tut_reset_desc')}</p><button type="button" class="b s" data-a="tut-reset">${tx('tut_reset_btn')}</button></div></div>`;
+      <div style="margin-top:16px"><b style="display:block">${tx('tut_reset_lbl')}</b><p class="note">${tx('tut_reset_desc')}</p><button type="button" class="b s" data-a="tut-reset">${tx('tut_reset_btn')}</button></div>
+      <div style="margin-top:16px"><b style="display:block">${tx('qg_head')}</b><p class="note">${tx('qg_desc')}</p>
+        ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','chapters','profil','calendar','ws_discount','backup','push_notif']]].map(([gk,ids])=>`<small style="display:block;margin:8px 0 4px;font-weight:700">${tx(gk)}</small><div class="bar2">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div>`).join('')}
+      </div></div>`;
   }
   if(setTab==='akun')return sub+vAccountSettings();
   if(setTab==='kontak')return sub+vContactSettings();
-  if(setTab==='gm'){
-    const R=defaultRules(), lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'}), E=ECO();
-    if(!draft)draft={kurs:E.kursGM,shop:S.shop.map(x=>({...x}))};
-    const kv=clampN(Math.round(+draft.kurs)||E.kursGM,R.minKurs,R.maxKurs);
-    return sub+`<div class="c"><b>${tx('gm_t')}</b>
-      <p class="note">${lk?tx('gm_lk',until):tx('gm_ul',R.gmLockDays)}</p>
-      <label for="gkurs">${tx('gm_kurs')}</label><select id="gkurs" data-sel="gkurs" ${lk?'disabled':''}>${R.kursOptions.map(k=>`<option value="${k}" ${kv===k?'selected':''}>${k}:1</option>`).join('')}</select>
-      ${kv===R.minKurs?`<p class="note" style="margin-top:6px">${tx('gm_kurs2_warn',kv)}</p>`:''}
-      <small class="note">${tx('gm_formula')}</small>
-      <label>${tx('gm_shop')}</label>${draft.shop.map((x,n)=>{const raw=Number(x.minutes), m=Math.round(raw), ok=Number.isInteger(raw)&&m>=1&&m<=R.maxShopMinutes, b=ok?Economy.hargaItemShop(m,kv,0).hargaDasar:0;return`<div class="gmr"><input type="text" maxlength="80" placeholder="${esc(tx('gm_name'))}" aria-label="${esc(tx('gm_name'))}" value="${esc(x.name)}" data-a="sn" data-n="${n}" ${lk?'disabled':''}><div class="row"><input type="number" class="pr" min="1" max="${R.maxShopMinutes}" step="1" placeholder="${esc(tx('gm_min'))}" aria-label="${esc(tx('gm_min'))}" value="${x.minutes}" data-a="sp" data-n="${n}" ${lk?'disabled':''}><small style="flex:1" data-shop-preview="${n}">${ok?`${tx('s_min',m)} · ${tx('s_price',b)}`:''}</small><button type="button" class="b s" data-a="sdel" data-n="${n}" ${lk?'disabled':''} aria-label="${tx('gm_del')}">✕</button></div></div>`}).join('')}
-      <div class="bar2"><button type="button" class="b s" data-a="sadd" ${lk?'disabled':''}>${tx('gm_add')}</button>
-        <button type="button" class="b p push" data-a="gmsave" ${lk?'disabled':''}>${tx('gm_save')}</button></div></div>`;
-  }
   if(setTab==='tema'){
     const{bg,pri}=S.theme, def=DEF().theme, fn=S.prefs.font||'default', sw=(a,cur,t)=>a.map(([c,n])=>`<button type="button" class="sw ${cur.toLowerCase()===c.toLowerCase()?'sel':''}" data-a="${t}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
     return sub+`<div class="c"><b>${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<span class="theme-custom"><input type="color" id="bgc" data-theme-color="bg" value="${bg}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="bghex" data-theme-color="bg" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${bg}" aria-label="${tx('th_hex')}"></span></div>
@@ -109,7 +100,7 @@ function vSettings(){
       <button type="button" class="b s" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></div>`;
   }
   const bk=bkDue()?`<p class="note" role="status" style="color:var(--pri);font-weight:600">${tx('d_rem',bkAge())}</p>`:'';
-  return sub+`<div class="c"><b>${tx('d_t')}</b><p class="note">${tx('d_n')}</p>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
+  return sub+`<div class="c"><b>${tx('d_t')} <button type="button" class="b s" data-a="tutq" data-k="backup" aria-label="?">?</button></b><p class="note">${tx('d_n')}</p>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
     <div class="bar2"><button type="button" class="b p" data-a="exp">${tx('d_exp')}</button><button type="button" class="b" data-a="imp">${tx('d_imp')}</button><button type="button" class="b" data-a="cpj">${tx('d_cj')}</button></div>
     <label for="pj">${tx('d_pj')}</label><textarea id="pj" rows="3" placeholder="${esc(tx('d_pjh'))}"></textarea>
     <div class="acts"><button type="button" class="b s" data-a="pji">${tx('d_pjb')}</button></div></div>

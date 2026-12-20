@@ -77,7 +77,13 @@ dialog h2{margin-top:0}
 #cdlg.tut[open]{position:fixed;inset:0;display:grid;place-items:center;z-index:35;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto;background:transparent;border:none;max-width:none;max-height:none;width:100%;height:100%;box-sizing:border-box;margin:0}
 #cdlg.tut::backdrop{background:rgba(59,49,44,.35)}
 #cdlg.tut .tut-box{width:min(460px,92vw);max-height:85vh;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,.12);box-sizing:border-box}
+#cdlg.tut .tut-cta{margin:0 0 12px}
+#cdlg.tut .tut-dots{display:flex;justify-content:center;gap:6px;margin:0 0 12px}
+#cdlg.tut .tut-dot{width:7px;height:7px;border-radius:99px;background:var(--line);transition:background .15s,width .15s}
+#cdlg.tut .tut-dot.on{width:18px;background:var(--ac)}
+#cdlg.tut .tut-nav{justify-content:space-between;gap:8px;flex-wrap:wrap}
 #cdlg.tut[open]{animation:ovEnter 0.2s ease}
+@media (prefers-reduced-motion:reduce){#cdlg.tut[open]{animation:none}#cdlg.tut .tut-dot{transition:none}}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:20;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
