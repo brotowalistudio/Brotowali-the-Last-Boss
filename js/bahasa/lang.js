@@ -1,31 +1,31 @@
 // @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 const LANG=(()=>{const L={id:{},en:{}};`
-tab_home::Beranda::Home
+tab_home::Home::Home
 tab_quest::Quest::Quest
 tab_shop::Shop::Shop
-tab_perjalanan::Perjalanan::Journey
-tab_profil::Profil::Profile
+tab_perjalanan::Journey::Journey
+tab_profil::Profile::Profile
 tab_pengaturan::Pengaturan::Settings
-back::← Beranda::← Home
+back::← Home::← Home
 hi::Halo, {0}!::Hello, {0}!
 hi0::Selamat datang!::Welcome!
-hisub::Mau kerjakan apa hari ini?::What do you want to get done today?
+hisub::Mau mulai dari mana hari ini?::Where would you like to start today?
 hs_q::Quest aktif::Active quests
-coin_u::koin::coins
-coin_a::Jumlah koin::Coin balance
+coin_u::Coin::Coin
+coin_a::Saldo Coin::Coin Balance
 pet_a::Pet pendamping::Companion pet
 f_all::Semua::All
-f_bos::Bos::Boss
-f_mini::Mini Bos::Mini Boss
+f_bos::Boss::Boss
+f_mini::Mini Boss::Mini Boss
 f_daily::Daily Quest::Daily Quest
 f_elite::Elite::Elite
 f_monster::Monster::Monster
 q_children::, {0} turunan::, {0} sub-quests
 q_nochildren::Belum ada turunan di dalamnya.::No sub-quests inside yet.
 q_sublist::Turunan di dalam quest ini::Sub-quests inside this quest
-tp_bos::Bos::Boss
-tp_mini::Mini Bos::Mini Boss
+tp_bos::Boss::Boss
+tp_mini::Mini Boss::Mini Boss
 tp_daily::Daily Quest::Daily Quest
 tp_elite::Elite::Elite
 tp_monster::Monster::Monster
@@ -38,14 +38,14 @@ st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
 newq::+ Quest baru::+ New quest
-q_empty::Belum ada quest. Mulai dari satu Bos atau satu Monster dulu.::No quests yet. Start with one Boss or one Monster.
+q_empty::Belum ada Quest di sini. Mulai dari satu Boss, atau cukup satu Monster dulu.::No Quests here yet. Start with a Boss, or just one Monster.
 q_prog::{0}/{1} item ({2}%)::{0}/{1} items ({2}%)
 q_prog_n::{0}/{1} item::{0}/{1} items
 q_item::Isi item::Item text
 q_ph::Tambah item checklist::Add checklist item
-q_nokids::Belum ada Mini Bos.::No Mini Bosses yet.
-q_minis::Mini Bos di dalam Bos ini::Mini Bosses inside this Boss
-q_addm::+ Tambah Mini Bos::+ Add Mini Boss
+q_nokids::Belum ada Mini Boss.::No Mini Bosses yet.
+q_minis::Mini Boss di dalam Boss ini::Mini Bosses inside this Boss
+q_addm::+ Tambah Mini Boss::+ Add Mini Boss
 up::Naik::Up
 down::Turun::Down
 deli::Hapus item::Delete item
@@ -62,13 +62,13 @@ f_edit::Ubah quest::Edit quest
 f_title::Judul::Title
 f_note::Catatan singkat::Short note
 f_type::Tipe::Type
-f_parent::Bagian dari Bos (untuk Mini Bos)::Part of a Boss (for Mini Boss)
+f_parent::Bagian dari Boss (untuk Mini Boss)::Part of a Boss (for Mini Boss)
 f_status::Status::Status
-r_bt::Catatan Perjalanan::Journey Note
+r_bt::Catatan Journey::Journey Note
 r_mt::Catatan singkat::Quick note
 r_msg::{0} “{1}” selesai. {2}::{0} “{1}” is done. {2}
 r_qb::Apa yang kamu rasakan atau pelajari selama mengerjakannya?::What did you feel or learn while working on it?
-r_qm::Mau menambah catatan? Boleh dikosongkan.::Want to add a note? You can leave it empty.
+r_qm::Ada yang ingin kamu catat dari ini? Boleh dilewati.::Anything you want to note from this? Feel free to skip.
 s_note::Tukar koin dengan hadiah.::Trade coins for rewards.
 s_price::{0} koin::{0} coins
 buy::Beli::Buy
@@ -299,7 +299,7 @@ d_pjh::Tempel teks cadangan JSON di sini::Paste JSON backup text here
 d_pjb::Impor::Import
 yes::Ya::Yes
 b_conf::Beli "{0}" seharga {1} koin?::Buy "{0}" for {1} coins?
-f_need::Isi judul quest dulu::Enter a quest title first
+f_need::Isi judul Quest dulu.::Enter a Quest title first.
 gm_noname::Isi nama semua hadiah dulu::Fill in every reward name first
 q_done::Selesai ({0})::Completed ({0})
 q_search::Cari quest (judul atau catatan)::Search quests (title or note)
@@ -395,9 +395,9 @@ lb_go::Terima kasih::Thank you
 lb_link::Langkah menuju LABOS::A step toward LABOS
 lb_cur::LABOS saat ini::Current LABOS
 lb_since::Sejak {0}::Since {0}
-lb_open::Buka Ruang Ritual::Open Ritual Room
-lb_arc::Arsip Chapter::Chapter Archive
-lb_arc0::Belum ada Chapter yang diarsipkan.::No archived Chapters yet.
+lb_open::Buka Sanctuary::Open Sanctuary
+lb_arc::Chapter Archive::Chapter Archive
+lb_arc0::Belum ada Chapter di arsip. Bab pertamamu masih berjalan.::No archived Chapters yet. Your first chapter is still unfolding.
 lb_st_c::Tercapai::Achieved
 lb_st_a::Diganti::Replaced
 rt_q_labos::Ada satu hal yang ingin kamu wujudkan?::Is there one thing you want to bring to life?
@@ -439,54 +439,54 @@ rl_ex2_t::Keluarga::Family
 rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara terlalu sibuk ngejar target, aku malah nggak pernah ada waktu buat ngobrol atau nemenin mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
 rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
-tt_lbl::Terhubung ke (opsional — tidak memengaruhi koin)::Linked to (optional — does not affect coins)
-tt_hint::Tautkan ke LABOS jika quest ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal berharga—supaya kamu tetap ingat alasan dan arahmu. Biarkan Mandiri jika tidak terkait keduanya.::Link to LABOS if this quest moves you toward your big goal, or to a Relic if it protects what matters—so you remember your reason and direction. Leave it Standalone if neither applies.
-tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
+tt_lbl::Terhubung ke (opsional — tidak memengaruhi Coin)::Linked to (optional — does not affect Coin)
+tt_hint::Tautkan ke LABOS jika Quest ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal berharga—supaya kamu tetap ingat alasan dan arahmu. Biarkan Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest moves you toward your big goal, or to a Relic if it protects what matters—so you remember your reason and direction. Leave it Unlinked if neither applies.
+tt_mandiri::Tanpa tautan::Unlinked
 tt_labos::LABOS::LABOS
 tt_relik::Relic::Relic
 hdr_relik::RELIC::RELIC
-ch_sum::{0} Bos · {1} Mini Bos · {2} Relic::{0} Bosses · {1} Mini Bosses · {2} Relics
+ch_sum::{0} Boss · {1} Mini Boss · {2} Relic::{0} Bosses · {1} Mini Bosses · {2} Relics
 hz_daily::Daily Quest::Daily Quest
 hz_yest_btn::Kemarin::Yesterday
 hz_today_btn::Hari ini::Today
-hz_yest_note::Mode kemarin ({0}): centang tugas yang kelupaan. Koin tetap cair (maks. 5 prioritas); bonus streak cuma jalan kalau kemarin ada Monster tuntas.::Yesterday mode ({0}): check off missed tasks. Coins still apply (max 5 priorities); streak bonus only counts if a Monster finished yesterday.
-hz_noit::Daily Quest ini masih kosong. Tambahkan langkah pertamanya.::This Daily Quest is still empty. Add its first step.
+hz_yest_note::Mode kemarin ({0}): centang langkah yang sempat terlewat. Coin tetap masuk (maks. 5 prioritas); bonus streak aktif jika kemarin ada Monster tuntas.::Yesterday mode ({0}): check off steps you missed logging. Coin still counts (max 5 priorities); streak bonus applies if a Monster finished yesterday.
+hz_noit::Daily Quest ini masih kosong. Tambah langkah pertamanya?::This Daily Quest is still empty. Add the first step?
 hz_nod::Belum ada Daily Quest. Buat satu untuk rutinitasmu?::No Daily Quest yet. Create one for your routine?
 hz_newd::Buat Daily Quest::Create Daily Quest
 hz_open::Buka di Quest::Open in Quest
-hz_boss::Fokus Bos Utama::Main Boss Focus
+hz_boss::Focus Boss Utama::Main Boss Focus
 hz_next::Langkah terdekat::Next steps
-hz_nost::Semua langkah di sini sudah beres. Kerja bagus!::Every step here is done. Nice work!
-hz_nost0::Bos ini belum punya langkah.::This Boss has no steps yet.
-hz_nob::Belum ada Bos yang berjalan.::No Boss in progress yet.
-hz_newb::Buat Bos::Create Boss
+hz_nost::Semua langkah di sini sudah beres.::Every step here is done.
+hz_nost0::Boss ini belum punya langkah.::This Boss has no steps yet.
+hz_nob::Belum ada Boss yang sedang berjalan.::No Boss in progress yet.
+hz_newb::Buat Boss::Create Boss
 hz_newm::+ Monster::+ Monster
-hz_monster::Monster Mandiri::Standalone Monsters
-hz_nomon::Belum ada Monster mandiri aktif.::No active standalone Monsters yet.
+hz_monster::Solo Monster::Solo Monster
+hz_nomon::Belum ada Solo Monster aktif.::No active Solo Monster yet.
 atur::Atur::Arrange
 atur_done::Selesai::Done
-q_dly::Prioritas ★ (maks. 5) bernilai 20 koin; lainnya 1 koin.::Priority ★ (max 5) gives 20 coins; others give 1 coin.
-q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
+q_dly::Prioritas ★ (maks. 5) bernilai 20 Coin; lainnya 1 Coin.::Priority ★ (max 5) gives 20 Coin; others give 1 Coin.
+q_lock::Menit dan kesulitan terkunci karena Boss/Mini Boss ini sudah berjalan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
 d_min::mnt::min
 df_easy::Mudah ×1::Easy ×1
 df_medium::Sedang ×1,5::Medium ×1.5
 df_hard::Sulit ×2::Hard ×2
-dq_val::Koin Daily::Daily coins
+dq_val::Daily Coin::Daily Coin
 star_on::Prioritas hari ini (ketuk untuk lepas)::Today's priority (tap to remove)
 star_off::Jadikan prioritas::Make priority
 star_max::Maksimal 5 Daily prioritas.::At most 5 priority Dailies.
-st_wait::Bonus streak menunggu 1 Monster tuntas hari ini.::Streak bonus is waiting for 1 completed Monster today.
+st_wait::Bonus streak aktif setelah 1 Monster tuntas hari ini.::Streak bonus unlocks after 1 completed Monster today.
 st_now::Streak aktif: +{0}% untuk Daily prioritas.::Streak active: +{0}% on priority Dailies.
 st_bonus::Bonus streak: ::Streak bonus: 
-cl_bonus::Bonus Mini Bos: ::Mini Boss bonus: 
-cl_div::Bonus Bos: ::Boss bonus: 
-cl_esc::Koin tertahan dikonfirmasi::Held coins confirmed
-esc_done_amt::Koin menunggu cair: +{0} koin::Pending coins released: +{0} coins
-r_bonus::Tulis satu kalimat refleksi untuk mencairkan bonus +{0} koin.::Write one reflection sentence to release the +{0} coin bonus.
-r_need::Satu kalimat refleksi diperlukan untuk bonus.::One reflection sentence is needed for the bonus.
-r_claim::Cairkan bonus +{0} (tulis refleksi)::Release +{0} bonus (write reflection)
-r_paid::Bonus +{0} koin cair.::Bonus +{0} coins released.
-r_div::Bonus Bos +{0} koin cair.::Boss bonus +{0} coins released.
+cl_bonus::Bonus Mini Boss: ::Mini Boss bonus: 
+cl_div::Bonus Boss: ::Boss bonus: 
+cl_esc::Coin menunggu masuk::Pending Coin credited
+esc_done_amt::Coin menunggu cair: +{0} Coin::Pending Coin released: +{0} Coin
+r_bonus::Tulis satu kalimat singkat tentang prosesnya untuk mencairkan bonus +{0} Coin.::Write one short sentence about the process to release your +{0} Coin bonus.
+r_need::Tulis satu kalimat singkat dulu untuk mencairkan bonusnya.::Write one short sentence first to release the bonus.
+r_claim::Cairkan bonus +{0} Coin (tulis refleksi)::Release +{0} Coin bonus (write reflection)
+r_paid::Bonus +{0} Coin masuk.::Bonus +{0} Coin credited.
+r_div::Bonus Boss +{0} Coin masuk.::Boss bonus +{0} Coin credited.
 gm_kurs::Kurs (koin per menit istirahat, 2–5)::Rate (coins per minute of rest, 2–5)
 gm_min::Durasi hadiah (menit, maks 480)::Reward duration (minutes, max 480)
 gm_formula::Harga dasar = menit × kurs × 1,25 untuk durasi 60 menit ke atas. Harga dihitung otomatis.::Base price = minutes × rate × 1.25 for durations of 60 minutes or more. Prices are calculated automatically.
@@ -512,39 +512,39 @@ st_dl_ok::File Markdown berhasil diunduh.::Markdown file downloaded.
 st_share_fb::Berbagi langsung tidak didukung di perangkat ini. Teks sudah disalin — tekan Unduh .md lalu kirim manual jika perlu.::Direct sharing is not supported on this device. Text copied — click Download .md to send manually if needed.
 st_share_fail::Berbagi tidak didukung. Tekan Unduh .md lalu kirim file secara manual.::Sharing is not supported. Click Download .md and send the file manually.
 bk_dot::Perlu cadangan data::Backup needed
-chk_paid::Koin item ini sudah cair dan tidak dihitung lagi.::This item's coins were already paid and are not counted again.
+chk_paid::Coin untuk langkah ini sudah masuk dan tidak dihitung ulang.::Coin for this step was already credited and won't be counted again.
 cl_unchk::Batal centang: ::Unchecked: 
 cl_unchk_st::Batal bonus streak: ::Streak bonus reverted: 
 fs_back::← Kembali::← Back
-fs_bos_new::Bos baru::New Boss
-fs_bos_edit::Ubah Bos::Edit Boss
-fs_mini_new::Mini Bos baru::New Mini Boss
-fs_mini_edit::Ubah Mini Bos::Edit Mini Boss
-fs_daily_new::Daily Quest baru::New Daily Quest
+fs_bos_new::Boss Baru::New Boss
+fs_bos_edit::Ubah Boss::Edit Boss
+fs_mini_new::Mini Boss Baru::New Mini Boss
+fs_mini_edit::Ubah Mini Boss::Edit Mini Boss
+fs_daily_new::Daily Quest Baru::New Daily Quest
 fs_daily_edit::Ubah Daily Quest::Edit Daily Quest
 fs_steps::Langkah awal::Initial steps
 fs_stepsp::Satu per baris (opsional). Contoh: Olahraga 15 menit, rapikan meja, atau baca buku::One per line (optional). e.g. 15-min workout, tidy desk, or read a book
 fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
-fs_stepsd::Tiap langkah bernilai 1 koin, atau 20 koin jika ditandai prioritas ★ (maks. 5).::Each step gives 1 coin, or 20 coins if marked as priority ★ (max 5).
-q_add_mini::+ Mini Bos::+ Mini Boss
+fs_stepsd::Tiap langkah bernilai 1 Coin, atau 20 Coin jika ditandai prioritas ★ (maks. 5).::Each step gives 1 Coin, or 20 Coin if starred as priority ★ (max 5).
+q_add_mini::+ Mini Boss::+ Mini Boss
 q_add_elite::+ Elite::+ Elite
 q_add_mon::+ Monster::+ Monster
-q_ph_bos::Tambah Mini Bos cepat::Quick-add Mini Boss
+q_ph_bos::Tambah Mini Boss cepat::Quick-add Mini Boss
 q_ph_mini::Tambah Elite cepat::Quick-add Elite
 q_ph_elite::Tambah Monster cepat::Quick-add Monster
-f_parent_mini::Bagian dari Bos (opsional)::Part of a Boss (optional)
-f_parent_elite::Bagian dari Mini Bos (opsional)::Part of a Mini Boss (optional)
-f_parent_monster::Bagian dari wadah (Bos / Mini Bos / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
-fs_steps_bos::Mini Bos awal::Initial Mini Bosses
+f_parent_mini::Bagian dari Boss (opsional)::Part of a Boss (optional)
+f_parent_elite::Bagian dari Mini Boss (opsional)::Part of a Mini Boss (optional)
+f_parent_monster::Bagian dari wadah (Boss / Mini Boss / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
+fs_steps_bos::Mini Boss awal::Initial Mini Bosses
 fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset awal, susun rencana, atau uji coba::One per line (optional). e.g. Initial research, draft plan, or prototype
-fs_stepsn_bos::Bos cocok untuk proyek jangka panjang (minimal 1 bulan, tanpa batas maksimal). Tiap baris di atas akan dibuat sebagai Mini Bos di dalamnya.::Bosses fit long-term projects (at least 1 month, with no upper limit). Each line above will be created as a Mini Boss inside it.
+fs_stepsn_bos::Boss cocok untuk proyek jangka panjang (minimal 1 bulan, tanpa batas maksimal). Tiap baris di atas akan dibuat sebagai Mini Boss di dalamnya.::Bosses fit long-term projects (at least 1 month, with no upper limit). Each line above will be created as a Mini Boss inside it.
 fs_steps_mini::Elite awal::Initial Elites
 fs_stepsp_mini::Satu per baris (opsional). Contoh: Siapkan bahan, buat draf, atau rapikan detail::One per line (optional). e.g. Gather materials, make a draft, or refine details
-fs_stepsn_mini::Mini Bos cocok untuk tahap utama yang selesai dalam 1–3 minggu. Tiap baris akan dibuat sebagai Elite di dalamnya.::Mini Bosses fit key milestones completed within 1–3 weeks. Each line becomes an Elite inside it.
+fs_stepsn_mini::Mini Boss cocok untuk tahap utama dalam 1–3 minggu. Tiap baris akan dibuat sebagai Elite di dalamnya.::Mini Bosses fit key milestones within 1–3 weeks. Each line becomes an Elite inside it.
 fs_steps_elite::Monster awal::Initial Monsters
 fs_stepsp_elite::Satu per baris (opsional). Contoh: Kerjakan 15 menit, rapikan catatan, atau latihan singkat::One per line (optional). e.g. Work for 15 mins, organize notes, or short practice
-fs_stepsn_elite::Elite cocok untuk target fokus 1–3 hari. Tiap baris dimulai sebagai Monster di dalamnya.::Elites fit 1–3 day focus targets. Each line starts as a Monster inside it.
-hn_note::Catatan::Notes
+fs_stepsn_elite::Elite cocok untuk target Focus 1–3 hari. Tiap baris dimulai sebagai Monster di dalamnya.::Elites fit 1–3 day Focus targets. Each line starts as a Monster inside it.
+hn_note::Journal::Journal
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
 bns_min_dur::Durasi di bawah ambang minimal ({0}/{1} menit)::Duration below minimum threshold ({0}/{1} min)
@@ -563,28 +563,28 @@ gm_kurs2_warn::Kurs {0}:1 = {0} menit fokus untuk 1 menit istirahat.::Rate {0}:1
 m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
 m_paused_rem::Sisa {0}::Left {0}
-m_pick_title::Mulai Sesi Fokus::Start Focus Session
-m_pick_sub::Pilih Mulai Fokus untuk timer mundur (durasi bebas), atau Langsung Mulai untuk stopwatch.::Pick Start Focus for a countdown (no time limit), or Start Without a Timer for a stopwatch.
-m_pick_min::Durasi fokus::Focus duration
+m_pick_title::Mulai Focus::Start Focus
+m_pick_sub::Pilih Mulai Focus untuk hitung mundur (durasi bebas), atau Langsung Mulai untuk stopwatch.::Pick Start Focus for a countdown (no time limit), or Start Without a Timer for a stopwatch.
+m_pick_min::Durasi Focus::Focus duration
 m_pick_custom::Atau masukkan durasi kustom (menit)::Or enter a custom duration (minutes)
 m_pick_dif::Tingkat kesulitan::Difficulty
-m_pick_go::Mulai Fokus::Start Focus
+m_pick_go::Mulai Focus::Start Focus
 m_pick_free_start::Langsung Mulai::Start Without a Timer
-f_monster_later::Durasi (bebas tanpa batas maksimal, termasuk 2 jam+) dan tingkat kesulitan dipilih saat sesi fokus dimulai—bisa hitungan mundur atau hitungan naik.::Duration (no maximum limit, including 2+ hours) and difficulty are chosen when starting a focus session—supports both countdown and count-up.
+f_monster_later::Durasi (bebas tanpa batas, termasuk 2 jam+) dan tingkat kesulitan dipilih saat sesi Focus dimulai—bisa hitung mundur atau stopwatch.::Duration (no maximum limit, including 2+ hours) and difficulty are chosen when starting Focus—supports both countdown and stopwatch.
 pomo_pause::Jeda::Pause
 pomo_resume::Lanjut::Resume
 pomo_later::Lanjut Nanti::Continue Later
 pomo_paused_lbl::Dijeda::Paused
 pomo_countup::Stopwatch::Stopwatch
 pomo_finish_now::Langsung Selesai::Finish Now
-pomo_finish_short::Durasi aktif belum mencapai 1 menit, jadi koin yang didapat 0. Tetap selesaikan Monster ini?::Active time is under 1 minute, so no coins will be earned. Finish this Monster anyway?
+pomo_finish_short::Durasi Focus belum mencapai 1 menit, jadi belum ada Coin yang masuk. Tetap selesaikan Monster ini?::Active Focus time is under 1 minute, so no Coin will be earned yet. Finish this Monster anyway?
 m_paused_elapsed::Waktu aktif {0}::Active time {0}
-pomo_done::Sesi fokus selesai! +{0} koin::Focus session complete! +{0} coins
-pomo_done_title::Sesi Selesai!::Session Complete!
+pomo_done::Sesi Focus selesai — +{0} Coin masuk.::Focus session done — +{0} Coin earned.
+pomo_done_title::Satu Monster tumbang.::Monster cleared.
 pomo_ok::Selesai::Done
 nav_add_child::+ Tambah::+ Add
 nav_children::Daftar isi::Contents
-home_add_m::Tambah Monster mandiri::Add standalone Monster
+home_add_m::Tambah Solo Monster::Add Solo Monster
 df_s_easy::Mudah::Easy
 df_s_medium::Sedang::Medium
 df_s_hard::Sulit::Hard
@@ -742,23 +742,23 @@ ch_sy_status_arch::Chapter diganti::Chapter replaced
 ch_sy_relik_add::Tambah::Added
 ch_sy_relik_edit::Ubah::Edited
 ch_sy_relik_del::Hapus::Deleted
-ch_ep_bos::Bos::Bosses
-ch_ep_mini::Mini Bos::Mini Bosses
+ch_ep_bos::Boss::Bosses
+ch_ep_mini::Mini Boss::Mini Bosses
 ch_ep_relik::Relic::Relics
 ch_refl_lbl::Refleksi Penutup::Closing Reflection
-ch_ed_title::Edit Arsip Chapter::Edit Archived Chapter
+ch_ed_title::Ubah Chapter Archive::Edit Chapter Archive
 ch_ed_name::Judul Chapter::Chapter Title
 ch_ed_why::Deskripsi / Alasan::Description / Why
 ch_ed_scene::Target / Gambaran Masa Depan::Target / Future Scene
 ch_ed_refl::Refleksi penutup (opsional)::Closing reflection (optional)
 ch_ed_refl_ph::Tulis refleksi singkat tentang Chapter ini...::Write a brief reflection about this Chapter...
 ch_title_req::Judul Chapter wajib diisi.::Chapter title is required.
-ch_saved::Arsip Chapter diperbarui.::Archived Chapter updated.
-ch_del_q::Hapus arsip Chapter "{0}"? Quest dan Relic tidak akan ikut terhapus.::Delete archived Chapter "{0}"? Quests and Relics will not be deleted.
-ch_deleted::Arsip Chapter dihapus.::Archived Chapter deleted.
+ch_saved::Chapter Archive diperbarui.::Chapter Archive updated.
+ch_del_q::Hapus Chapter "{0}" dari Chapter Archive? Quest dan Relic tidak ikut terhapus.::Delete "{0}" from Chapter Archive? Quests and Relics will not be deleted.
+ch_deleted::Chapter dihapus dari Chapter Archive.::Chapter removed from Chapter Archive.
 lb_swap_note::LABOS saat ini disimpan ke arsip sebagai "Diganti", bukan dihapus.::Your current LABOS will be archived as "Replaced", not deleted.
 hz_agenda_open::Buka Kalender::Open Calendar
-hz_agenda_lock::Kelola Event, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
+hz_agenda_lock::Kelola Event, tenggat Quest, dan Monster berulang langsung dari Home dengan akun Premium.::Manage Events, Quest deadlines, and recurring Monsters right from Home with Premium.
 rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})
 rem_denied::Izin notifikasi ditolak. Aktifkan notifikasi di pengaturan perangkat agar pengingat muncul.::Notification permission denied. Enable notifications in device settings so reminders appear.
 s_tab_a::Atur Shop::Manage Shop
