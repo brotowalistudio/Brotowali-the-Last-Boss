@@ -8,7 +8,7 @@ function vShop(){
   const saran=Economy.cekSaranKurs(Array(E.saranBeruntun||0).fill(E.lastRL||0),E.kursGM);
   const saranBox=saran.tampilkanSaran?`<div class="c c-advice"><p class="note" style="margin-top:0">${tx('s_kurs_advice',E.kursGM,saran.kursDisarankan)} <button type="button" class="b s" data-a="tutq" data-k="kurs_advice" aria-label="?">?</button></p><div class="acts"><button type="button" class="b s" data-a="kurs_dismiss">${tx('s_kurs_dismiss')}</button><button type="button" class="b s p" data-a="kurs_up" data-k="${saran.kursDisarankan}">${tx('s_kurs_accept',saran.kursDisarankan)}</button></div></div>`:'';
   const infoFold=`<details class="info-fold"><summary>${tx('s_info_tgl')}</summary><div class="info-fold-body">${infBox}</div></details>`;
-  const tabA=tx('s_tab_a')==='s_tab_a'?(S.lang==='en'?'Manage Shop':'Atur Shop'):tx('s_tab_a');
+  const tabA=tx('s_tab_a')==='s_tab_a'?'Manage Shop':tx('s_tab_a');
   const sub=`<div class="bar2">${[['etalase',tx('s_tab_e')],['riwayat',tx('s_tab_h',S.buyLog.length)],['atur',tabA]].map(([k,l])=>`<button type="button" class="b s ${shTab===k?'on':''}" data-a="sht" data-k="${k}" aria-pressed="${shTab===k}">${l}</button>`).join('')}</div>`;
   if(shTab==='atur'){
     const R=defaultRules(), lk=locked(), until=new Date(lockedUntil()).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'});
@@ -67,7 +67,7 @@ function noteFilterBar(){
   return `<div class="bar2">${['all',...NOTE_MOODS,'unlabeled'].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</button>`).join('')}</div>`;
 }
 function storyFilename(){
-  return `cerita-bulanku-${yr}-${pad(mo+1)}.md`;
+  return `monthly-chronicle-${yr}-${pad(mo+1)}.md`;
 }
 function storyTitle(){
   return `${tx('jt_cerita')} — ${mName(mo)} ${yr}`;
@@ -134,7 +134,7 @@ function chapterStory(chapterId){
   const buyNames=buyList.map(b=>b.name).filter(Boolean);
 
   const title=tx('ch_sy_title',ch.title);
-  const filename=`cerita-babak-${ch.id}.md`;
+  const filename=`chapter-${ch.id}.md`;
 
   const pLines=[
     tx('ch_sy_prompt_head'),
@@ -151,7 +151,7 @@ function chapterStory(chapterId){
   pLines.push(`${tx('ch_ep_mini')}: ${miniNames.join(', ')||tx('sy_none')}`);
   pLines.push(`${tx('ch_ep_relik')}: ${relikNames.join(', ')||tx('sy_none')}`);
   if(rhLines.length){pLines.push('');pLines.push(`${tx('ch_sy_relik_hist')}:`);pLines.push(...rhLines)}
-  if(buyNames.length){pLines.push('');pLines.push(tx('sy_rewards1',buyNames.join(', ')))}
+  if(buyNames.length){pLines.push('');pLines.push(tx('sy_rewards1',formatGroupedRewards(buyNames)))}
   if(noteLines.length){
     pLines.push('');
     pLines.push(`${tx('sy_notes')}:`);
@@ -176,7 +176,7 @@ function chapterStory(chapterId){
   mLines.push('',`## ${tx('ch_ep_mini')}`,...(miniNames.length?miniNames.map(m=>`- ${m}`):[`- ${tx('sy_none')}`]));
   mLines.push('',`## ${tx('ch_ep_relik')}`,...(relikNames.length?relikNames.map(r=>`- ${r}`):[`- ${tx('sy_none')}`]));
   if(rhLines.length)mLines.push('',`## ${tx('ch_sy_relik_hist')}`,...rhLines);
-  if(buyNames.length)mLines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',buyNames.join(', ')));
+  if(buyNames.length)mLines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',formatGroupedRewards(buyNames)));
   if(noteLines.length)mLines.push('',`## ${tx('sy_notes')}`,...noteLines);
   const md=mLines.join('\n');
 
@@ -244,7 +244,7 @@ function story(){
   let mCut=0;while(mLines.length&&mLines.join('\n').length>3000){mLines.pop();mCut++}
   lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
   if(mCut)lines.push(tx('sy_qcut',mCut));
-  lines.push('',tx('sy_rewards'),tx('sy_rewards1',j.bl.map(b=>b.name).filter(Boolean).join(', ')||tx('sy_none')));
+  lines.push('',tx('sy_rewards'),tx('sy_rewards1',formatGroupedRewards(j.bl.map(b=>b.name).filter(Boolean))||tx('sy_none')));
   const moodLbl=n=>{
     const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
@@ -257,6 +257,16 @@ function story(){
   else if(cut)lines.push('',tx('sy_notes'),tx('sy_cut',cut));
   return lines.join('\n');
 }
+// Helper untuk mengelompokkan nama item hadiah dengan format Nama (xN)
+function formatGroupedRewards(names){
+  if(!names||!names.length)return '';
+  const counts=new Map();
+  for(const n of names){
+    counts.set(n,(counts.get(n)||0)+1);
+  }
+  return Array.from(counts.entries()).map(([n,c])=>c>1?`${n} (x${c})`:n).join(', ');
+}
+
 function storyMarkdown(){
   const j=jd(), P=S.profile, m=mName(mo);
   const lines=[`# ${storyTitle()}`,'',tx('sy_intro',m,yr),'',`## ${tx('sy_prof')}`];
@@ -270,7 +280,7 @@ function storyMarkdown(){
   lines.push('',`## ${tx('sy_cons')}`,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
   j.days.filter(x=>x.r).forEach(({i,r})=>{
     const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
-    lines.push(`- ${tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0)}`);
+    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
   });
   const chAktif=chapterAktif();
   if(chAktif)lines.push('',`## ${tx('sy_labos')}`,`- ${chAktif.title} (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})${chAktif.why?' — '+chAktif.why:''}`);
@@ -301,12 +311,12 @@ function storyMarkdown(){
     lines.push(tx('sy_mon_none'));
   }
   lines.push('',`## ${tx('sy_bos')}`);
-  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return `- ${tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))}`});
+  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
   lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
   lines.push('',`## ${tx('sy_mn')}`);
-  const mLines=j.mini.map(q=>`- ${tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr'))}`);
+  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
   lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
-  lines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',j.bl.map(b=>b.name).filter(Boolean).join(', ')||tx('sy_none')));
+  lines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',formatGroupedRewards(j.bl.map(b=>b.name).filter(Boolean))||tx('sy_none')));
   const moodLbl=n=>{
     const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
@@ -346,7 +356,7 @@ function vJourney(){
   }else if(jTab==='bos'){
     body=j.bos.length?j.bos.map(q=>{const kids=S.quests.filter(x=>x.parentId===q.id), tt=tautanInfo(q);
       return `<div class="c">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon} ${esc(tt.label)}</span> `:''}<b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>
-        ${photoView(q.photoIds)}${kids.length?`<p class="note">Mini Bos: ${kids.map(k=>esc(k.title)).join(', ')}</p>`:`<p class="note">${tx('j_nomini')}</p>`}${rBox(q)}</div>`}).join(''):`<p class="empty">${tx('j_nobos')}</p>`;
+        ${photoView(q.photoIds)}${kids.length?`<p class="note">${tx('tp_mini')}: ${kids.map(k=>esc(k.title)).join(', ')}</p>`:`<p class="note">${tx('j_nomini')}</p>`}${rBox(q)}</div>`}).join(''):`<p class="empty">${tx('j_nobos')}</p>`;
   }else if(jTab==='mini'){
     body=j.mini.length?j.mini.map(q=>{const tt=tautanInfo(q), kids=S.quests.filter(x=>x.parentId===q.id);
       return `<div class="c">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon} ${esc(tt.label)}</span> `:''}<b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>${photoView(q.photoIds)}${kids.length?`<p class="note">${kids.map(k=>esc(k.title)).join(', ')}</p>`:''}${rBox(q)}</div>`}).join(''):`<p class="empty">${tx('j_nomn')}</p>`;
