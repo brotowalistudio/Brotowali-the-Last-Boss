@@ -216,7 +216,7 @@ function vHome(){
     z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></section>`;
   }
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
-  const homeTip=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><p class="note" style="margin:0">${tx(greetKey)}</p><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
+  const homeTip=`<div class="row" style="justify-content:flex-start;align-items:center;gap:4px;margin-bottom:4px"><p class="note" style="margin:0">${tx(greetKey)}</p><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
   return '<div class="home">'+bk+homeTip+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
