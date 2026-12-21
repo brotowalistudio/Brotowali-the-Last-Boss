@@ -412,7 +412,8 @@ document.addEventListener('click',e=>{
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
       const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
       const tags=Array.isArray(nd.tags)?[...new Set(nd.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
-      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:'',text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+      const hasHeavyMood=tags.some(t=>['tertekan','sedih','kosong'].includes(t));
+      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:'',text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx(hasHeavyMood?'n_saved_heavy':'n_saved'));save();fs.noread=true;render();break}
     case 'ntog':{const ntEl=$('#nt');if(ntEl)nd.text=ntEl.value;
       if(!Array.isArray(nd.tags))nd.tags=[];
       if(nd.tags.includes(d.k))nd.tags=nd.tags.filter(t=>t!==d.k);

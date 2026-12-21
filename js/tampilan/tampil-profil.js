@@ -13,11 +13,13 @@ function vNotesList(){
 // Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
 function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
+  const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));
   const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
   const html=`<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
     <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${photoEditor('note-new',nd.photoIds)}
     <label>${tx('n_mood_lbl')}</label>${moodPicker}
+    ${hasHeavyMood?`<p class="note">${tx('n_support_note')}</p>`:''}
     <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
     ${noteFilterBar()}
