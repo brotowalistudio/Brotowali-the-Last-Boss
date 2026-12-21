@@ -171,9 +171,9 @@ function vHome(){
   const old=bkDue()&&!bkHide;
   const bk=old?`<div class="c" role="status"><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
-  const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}">${Pet.markup()}</button>`;
+  const greetKey=isWelcomeBack()?'welcome_back':'hisub';
+  const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
   const zr=`<div class="hright"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hnote-top"><span class="hch">${ico('pen')}<b>${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg">${S.notes.length}</span>`:''}</span>`
-    +(lastN?`<span class="hcb">${esc(lastN.text)}</span>`:`<span class="hcb" style="color:var(--mut)">${tx('n_ph')}</span>`)
     +`</span><span class="hnote-bot">`
     +(lastN?`<span class="hcf">${fmt(lastN.t)}</span>`:`<span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)
     +`</span></button></div>`;
@@ -188,7 +188,7 @@ function vHome(){
   const yBtn=yestSnap&&all.length?`<button type="button" class="b s${isYest?' on':''}" data-a="dyest" aria-pressed="${isYest}">${tx(isYest?'hz_today_btn':'hz_yest_btn')}</button>`:'';
   const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3><span class="row" style="gap:6px">${all.length?`<small>${dn}/${all.length}</small>`:''}${yBtn}</span></div>${sn}`
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
-    :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+(ds.length&&!isYest?`<p class="note" style="margin-bottom:0">${tx('daily_adjust_note')}</p>`:'')+`</section>`;
+    :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
   const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
   const isBossDone=q=>{const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'};
   const bo=S.quests.filter(q=>q.type==='bos'&&!isBossDone(q)).sort((a,b)=>((prog(b)[0]>0||b.status==='berjalan')?1:0)-((prog(a)[0]>0||a.status==='berjalan')?1:0)||(b.tautan?1:0)-(a.tautan?1:0))[0];
@@ -215,10 +215,8 @@ function vHome(){
     const qp=premiumQuoteInfo();
     z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></section>`;
   }
-  const greetKey=isWelcomeBack()?'welcome_back':'hisub';
-  const homeTip=`<div class="row" style="justify-content:flex-start;align-items:center;gap:4px;margin-bottom:4px"><p class="note" style="margin:0">${tx(greetKey)}</p><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
   const homeFab=`<button type="button" class="b p home-fab" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span>${tx('f_monster')}</button>`; // Tombol melayang tambah Monster cepat, hanya di Beranda
-  return '<div class="home">'+bk+homeTip+z1+(isPrem?z4+z2+z3:z2+z3+z4)+homeFab+'</div>'}
+  return '<div class="home">'+bk+z1+(isPrem?z4+z2+z3:z2+z3+z4)+homeFab+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
@@ -270,15 +268,27 @@ function tickPomoOverlay(){
   if(!fokusMonsterId)return;
   const q=Q(fokusMonsterId);
   if(!q||q.done||q.status==='selesai'){tutupLayarFokus();return}
+  const wrap=$('#pomo-ov .pomo-ring-wrap'), fg=$('#pomo-ov .pomo-ring-fg');
+  const isCountup=q.modeSesi==='countup';
+  if(wrap){
+    wrap.classList.toggle('is-countup',isCountup);
+    wrap.classList.toggle('is-paused',q.statusSesi==='paused');
+  }
   if(q.statusSesi==='running'){
     const el=$('#pomo-time');
-    if(q.modeSesi==='countup'){
+    if(isCountup){
       if(el)el.textContent=fmtMMSS(Math.floor(durasiAktifMonster(q)));
+      if(fg)fg.style.strokeDashoffset='0';
       return;
     }
     const sisaMs=Number(q.waktuSelesai)-Date.now();
     if(sisaMs<=0){selesaikanDanTampilkan(q.id);return}
     if(el)el.textContent=fmtMMSS(Math.ceil(sisaMs/1000));
+    if(fg){
+      const total=(Number(q.menit!==undefined?q.menit:q.minutes)||15)*60;
+      const ratio=total>0?Math.max(0,Math.min(1,(sisaMs/1000)/total)):1;
+      fg.style.strokeDashoffset=(326.73*(1-ratio)).toFixed(2);
+    }
   }
 }
 // Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
@@ -307,13 +317,22 @@ function syncPomoSession(){
   if(isRun&&!isCountup&&sisa<=0){selesaikanDanTampilkan(q.id);return}
   const dif=q.kesulitan||q.difficulty||'easy';
   const difKey='df_s_'+( ['easy','medium','hard'].includes(dif)?dif:'easy' );
+  const total=isCountup?0:(Number(q.menit!==undefined?q.menit:q.minutes)||15)*60;
+  const ratio=(!isCountup&&total>0)?Math.max(0,Math.min(1,sisa/total)):1;
+  const dashOffset=isCountup?'0':(326.73*(1-ratio)).toFixed(2);
   document.body.classList.add('pomo-lock');
   ov.hidden=false;
   ov.innerHTML=`<div class="pomo-box">
     <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${isCountup?`<span class="t">${tx('pomo_countup')}</span>`:''}${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
     <h2 class="pomo-title">${esc(q.title)}</h2>
     <button type="button" class="pomo-pet pet-btn" aria-label="${esc(tx('pet_a'))}">${Pet.markup()}</button>
-    <div class="pomo-time" id="pomo-time" aria-live="off">${fmtMMSS(sisa)}</div>
+    <div class="pomo-ring-wrap${isCountup?' is-countup':''}${q.statusSesi==='paused'?' is-paused':''}">
+      <svg class="pomo-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="pomo-ring-track" cx="60" cy="60" r="52"></circle>
+        <circle class="pomo-ring-fg" cx="60" cy="60" r="52" style="stroke-dasharray:326.73;stroke-dashoffset:${dashOffset}"></circle>
+      </svg>
+      <div class="pomo-time" id="pomo-time" aria-live="off">${fmtMMSS(sisa)}</div>
+    </div>
     <div class="pomo-acts">
       <button type="button" class="b p pomo-btn" data-a="${isRun?'mpause':'mresume'}" data-q="${q.id}">${tx(isRun?'pomo_pause':'pomo_resume')}</button>
       <button type="button" class="b pomo-btn" data-a="mfinish" data-q="${q.id}">${tx('pomo_finish_now')}</button>
