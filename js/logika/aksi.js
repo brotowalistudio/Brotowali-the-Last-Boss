@@ -550,6 +550,17 @@ document.addEventListener('click',e=>{
     case 'lang':
     case 'picklang':
       S.lang=d.k==='id'?'id':'en';
+      if(typeof defaultShopItems==='function'&&Array.isArray(S.shop)){
+        const defId=defaultShopItems('id'),defEn=defaultShopItems('en'),defCur=defaultShopItems(S.lang);
+        const defMap=new Map(defCur.map(item=>[item.id,item.name]));
+        const defNames=new Set([...defId,...defEn].map(item=>item.name));
+        const buyLog=Array.isArray(S.buyLog)?S.buyLog:[];
+        for(const x of S.shop){
+          if(!x||!defMap.has(x.id)||!defNames.has(x.name))continue;
+          const used=buyLog.some(b=>b&&(b.shopId===x.id||b.id===x.id||b.name===x.name));
+          if(!used)x.name=defMap.get(x.id);
+        }
+      }
       if(typeof markLangChosen==='function')markLangChosen();
       save();render();break;
     case 'petm':{
@@ -648,7 +659,8 @@ document.addEventListener('click',e=>{
           try{
             if(ownerUid)await BTLBDB.deleteOwnerState(ownerUid);
             await BTLBDB.clearPhotos(ownerUid);
-            S=DEF();applyTheme();resetUI();save();render();
+            const keepLang=S.lang==='id'?'id':'en';
+            S=DEF(keepLang);applyTheme();resetUI();save();render();
           }catch(error){reportStorageFailure(error)}
         })();
       });
