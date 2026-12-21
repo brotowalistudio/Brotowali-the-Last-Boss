@@ -46,6 +46,153 @@ function animateScreen(key){
   }
   app.classList.remove('tab-enter');void app.offsetWidth;app.classList.add('tab-enter');
 }
+const HOME_FAB_POS_KEY='btlb.homeFab.pos', HOME_FAB_GAP=12, HOME_FAB_NAV_GAP=8, HOME_FAB_DRAG_PX=7;
+let homeFabDrag=null, homeFabSuppressClick=false, homeFabSuppressTimer=0, homeFabInsetsCache=null, homeFabGlobalBound=false;
+// Mengambil/membuat elemen tunggal tombol "+ Monster" di luar #app agar tidak ikut transform tab.
+function homeFabEl(){
+  let el=document.getElementById('home-fab');
+  if(el)return el;
+  el=document.createElement('button');
+  el.type='button';el.id='home-fab';el.className='b p home-fab';el.dataset.a='newm';el.hidden=true;
+  document.body.appendChild(el);
+  return el;
+}
+// Membaca posisi FAB tersimpan; data belum ada atau tidak valid mengembalikan null.
+function readHomeFabPos(){
+  try{
+    const raw=localStorage.getItem(HOME_FAB_POS_KEY);
+    if(!raw)return null;
+    const p=JSON.parse(raw);
+    if(!p||typeof p!=='object')return null;
+    const x=Number(p.x), y=Number(p.y);
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0)return null;
+    return {x,y};
+  }catch(_){return null}
+}
+// Menyimpan posisi terakhir FAB ke localStorage.
+function writeHomeFabPos(x,y){
+  try{localStorage.setItem(HOME_FAB_POS_KEY,JSON.stringify({x:Math.round(x),y:Math.round(y)}))}catch(_){}
+}
+// Mengukur inset aman layar (safe-area) untuk batas geser FAB.
+function homeFabInsets(){
+  if(homeFabInsetsCache)return homeFabInsetsCache;
+  const p=document.createElement('div');
+  p.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(p);
+  const cs=getComputedStyle(p), n=v=>parseFloat(v)||0;
+  homeFabInsetsCache={top:n(cs.paddingTop),right:n(cs.paddingRight),bottom:n(cs.paddingBottom),left:n(cs.paddingLeft)};
+  p.remove();
+  return homeFabInsetsCache;
+}
+// Membatasi posisi FAB agar tetap dalam viewport dan tidak menumpuk #nav.
+function clampHomeFab(el,x,y){
+  const r=el.getBoundingClientRect(), w=r.width||el.offsetWidth, h=r.height||el.offsetHeight;
+  const vw=document.documentElement.clientWidth||window.innerWidth, vh=document.documentElement.clientHeight||window.innerHeight;
+  const ins=homeFabInsets();
+  let minX=HOME_FAB_GAP+ins.left, maxX=vw-w-HOME_FAB_GAP-ins.right;
+  let minY=HOME_FAB_GAP+ins.top, maxY=vh-h-HOME_FAB_GAP-ins.bottom;
+  if(maxX<minX)minX=maxX=Math.max(0,(vw-w)/2);
+  if(maxY<minY)minY=maxY=Math.max(0,(vh-h)/2);
+  x=Math.min(Math.max(x,minX),maxX);
+  y=Math.min(Math.max(y,minY),maxY);
+  const nav=$('#nav'), nr=nav&&nav.getClientRects().length?nav.getBoundingClientRect():null;
+  if(nr&&nr.width>0&&nr.height>0){
+    const nx1=nr.left-HOME_FAB_NAV_GAP, nx2=nr.right+HOME_FAB_NAV_GAP, nTop=nr.top-HOME_FAB_NAV_GAP;
+    if(x<nx2&&x+w>nx1&&y+h>nTop&&y<nr.bottom+HOME_FAB_NAV_GAP){
+      const above=nTop-h;
+      if(above>=minY)y=above;
+      else{
+        const below=nr.bottom+HOME_FAB_NAV_GAP;
+        if(below<=maxY)y=below;
+      }
+    }
+  }
+  return {x:Math.round(x),y:Math.round(y)};
+}
+// Menerapkan posisi FAB dalam px (left/top) dan opsional menyimpannya.
+function placeHomeFab(el,x,y,persist){
+  const p=clampHomeFab(el,x,y);
+  el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.right='auto';el.style.bottom='auto';
+  if(persist)writeHomeFabPos(p.x,p.y);
+  return p;
+}
+// Mengembalikan FAB ke posisi default CSS (kanan bawah).
+function resetHomeFabPos(el){el.style.left=el.style.top=el.style.right=el.style.bottom=''}
+// Memulihkan posisi FAB dari localStorage atau fallback ke default CSS.
+function restoreHomeFabPos(el){
+  const p=readHomeFabPos();
+  if(p)placeHomeFab(el,p.x,p.y,false);else resetHomeFabPos(el);
+}
+// Membatasi ulang posisi FAB yang sedang memakai left/top saat viewport berubah.
+function reclampHomeFab(){
+  const el=document.getElementById('home-fab');
+  if(!el||el.hidden||!el.style.left||!el.style.top)return;
+  const x=parseFloat(el.style.left), y=parseFloat(el.style.top);
+  if(!Number.isFinite(x)||!Number.isFinite(y)){resetHomeFabPos(el);return}
+  placeHomeFab(el,x,y,true);
+}
+// Memasang Pointer Events drag/geser FAB beserta penjaga klik setelah drag dan re-clamp resize.
+function bindHomeFabDrag(el){
+  if(el.dataset.fabBound==='1')return;
+  el.dataset.fabBound='1';
+  if(!homeFabGlobalBound){
+    homeFabGlobalBound=true;
+    document.addEventListener('click',e=>{
+      if(!homeFabSuppressClick)return;
+      homeFabSuppressClick=false;clearTimeout(homeFabSuppressTimer);
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    },true);
+    window.addEventListener('resize',()=>{homeFabInsetsCache=null;reclampHomeFab()});
+    window.addEventListener('orientationchange',()=>{homeFabInsetsCache=null;setTimeout(reclampHomeFab,120)});
+  }
+  el.addEventListener('pointerdown',e=>{
+    if((e.pointerType==='mouse'&&e.button!==0)||homeFabDrag)return;
+    const r=el.getBoundingClientRect();
+    homeFabDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:r.left,oy:r.top,moved:false};
+    homeFabSuppressClick=false;clearTimeout(homeFabSuppressTimer);
+    try{el.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  el.addEventListener('pointermove',e=>{
+    const d=homeFabDrag;if(!d||e.pointerId!==d.id)return;
+    const dx=e.clientX-d.x, dy=e.clientY-d.y;
+    if(!d.moved){
+      if(Math.hypot(dx,dy)<HOME_FAB_DRAG_PX)return;
+      d.moved=true;el.classList.add('dragging');
+    }
+    e.preventDefault();
+    placeHomeFab(el,d.ox+dx,d.oy+dy,false);
+  });
+  const finish=e=>{
+    const d=homeFabDrag;if(!d||e.pointerId!==d.id)return;
+    homeFabDrag=null;el.classList.remove('dragging');
+    try{if(el.hasPointerCapture&&el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId)}catch(_){}
+    if(!d.moved)return;
+    const x=parseFloat(el.style.left), y=parseFloat(el.style.top);
+    if(Number.isFinite(x)&&Number.isFinite(y))writeHomeFabPos(x,y);
+    homeFabSuppressClick=true;
+    clearTimeout(homeFabSuppressTimer);
+    homeFabSuppressTimer=setTimeout(()=>{homeFabSuppressClick=false},400);
+  };
+  el.addEventListener('pointerup',finish);
+  el.addEventListener('pointercancel',finish);
+  el.addEventListener('lostpointercapture',e=>{if(homeFabDrag&&homeFabDrag.id===e.pointerId)finish(e)});
+}
+// Menampilkan/menyembunyikan FAB (hanya Beranda), memperbarui teks bahasa, dan memulihkan posisinya.
+function syncHomeFab(show){
+  const el=homeFabEl(), lang=(typeof S!=='undefined'&&S&&S.lang)||'';
+  if(el.dataset.lang!==lang){
+    el.dataset.lang=lang;
+    el.setAttribute('aria-label',tx('home_add_m'));
+    el.innerHTML=`<span aria-hidden="true">+</span>${tx('f_monster')}`;
+  }
+  bindHomeFabDrag(el);
+  if(!show){el.hidden=true;return}
+  const wasHidden=el.hidden;
+  el.hidden=false;
+  if(homeFabDrag)return;
+  if(wasHidden||!el.style.left)restoreHomeFabPos(el);
+  else reclampHomeFab();
+}
 // Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
 function render(opts){
   if(opts&&opts.background&&typeof isModalOrInputActive==='function'&&isModalOrInputActive()){
@@ -61,6 +208,7 @@ function render(opts){
     $('#gear').disabled=true;
     $('#app').innerHTML=`<section class="c" role="alert"><h2>${tx('db_title')}</h2><p class="note">${tx('db_failed')}</p>${storageFailureDetail?`<p class="note" style="font-family:monospace;font-size:.85em">${esc(storageFailureDetail)}</p>`:''}<button type="button" class="b p" data-a="retrydb" ${booting?'disabled':''}>${tx('db_retry')}</button></section>`;
     $('#nav').innerHTML='';
+    const hf=$('#home-fab');if(hf)hf.hidden=true;
     updateStorageAlert();
     lastScreenKey='';
     $('#app')?.classList?.remove('tab-enter');
@@ -94,6 +242,7 @@ function render(opts){
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
     hydratePhotos();
+    const hf=$('#home-fab');if(hf)hf.hidden=true;
     animateScreen('fs:'+fs.k);
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
@@ -113,6 +262,7 @@ function render(opts){
   const pb=$('.pet-btn');if(pb)pb.setAttribute('aria-label',tx('pet_a'));
   if(tab==='home'&&$('#pet'))Pet.start();else Pet.stop();
   $('#nav').innerHTML=NAV.map(([k,ic])=>`<button type="button" class="nv${tab===k?' on':''}" data-a="${k==='home'?'home':'tab'}" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ico(ic)}<span>${tx('tab_'+k)}</span></button>`).join('');
+  syncHomeFab(tab==='home');
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession();
   if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof openTutorialDeck==='function'){
@@ -215,8 +365,7 @@ function vHome(){
     const qp=premiumQuoteInfo();
     z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></section>`;
   }
-  const homeFab=`<button type="button" class="b p home-fab" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span>${tx('f_monster')}</button>`; // Tombol melayang tambah Monster cepat, hanya di Beranda
-  return '<div class="home">'+bk+z1+(isPrem?z4+z2+z3:z2+z3+z4)+homeFab+'</div>'}
+  return '<div class="home">'+bk+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
