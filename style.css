@@ -624,6 +624,13 @@ dialog::backdrop {
 .pomo-ov:not([hidden]), .lang-ov:not([hidden]) {
   animation: ovEnter 0.2s ease;
 }
+@keyframes tabEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#app.tab-enter {
+  animation: tabEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;

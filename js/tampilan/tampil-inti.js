@@ -31,6 +31,21 @@ function markLangChosen(){
 const bkAge=()=>Math.floor((Date.now()-S.lastBackup)/864e5), bkDue=()=>hasData()&&Date.now()-S.lastBackup>BK_DAYS*864e5;
 function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
 let pendingBackgroundRender=false;
+let lastScreenKey='', screenAnimBound=false;
+// Memutar animasi masuk hanya saat kunci layar/tab berubah, tanpa replay saat render ulang.
+function animateScreen(key){
+  const app=$('#app');
+  if(!app||!app.classList||!lastScreenKey){lastScreenKey=key;return}
+  if(key===lastScreenKey)return;
+  lastScreenKey=key;
+  if(!screenAnimBound&&typeof app.addEventListener==='function'){
+    screenAnimBound=true;
+    app.addEventListener('animationend',ev=>{
+      if(ev.target===app&&ev.animationName==='tabEnter')app.classList.remove('tab-enter');
+    });
+  }
+  app.classList.remove('tab-enter');void app.offsetWidth;app.classList.add('tab-enter');
+}
 // Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
 function render(opts){
   if(opts&&opts.background&&typeof isModalOrInputActive==='function'&&isModalOrInputActive()){
@@ -47,6 +62,8 @@ function render(opts){
     $('#app').innerHTML=`<section class="c" role="alert"><h2>${tx('db_title')}</h2><p class="note">${tx('db_failed')}</p>${storageFailureDetail?`<p class="note" style="font-family:monospace;font-size:.85em">${esc(storageFailureDetail)}</p>`:''}<button type="button" class="b p" data-a="retrydb" ${booting?'disabled':''}>${tx('db_retry')}</button></section>`;
     $('#nav').innerHTML='';
     updateStorageAlert();
+    lastScreenKey='';
+    $('#app')?.classList?.remove('tab-enter');
     return
   }
   $('#gear').disabled=false;
@@ -77,6 +94,7 @@ function render(opts){
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
     hydratePhotos();
+    animateScreen('fs:'+fs.k);
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
   const V={home:vHome,quest:vQuest,shop:vShop,perjalanan:vJourney,profil:vProfile,pengaturan:vSettings};
@@ -91,6 +109,7 @@ function render(opts){
     if(typeof navStack!=='undefined'&&navStack.length)navStack.length=0;
     $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
   }
+  animateScreen(navQ?'nav:'+navQ.id:'tab:'+tab);
   const pb=$('.pet-btn');if(pb)pb.setAttribute('aria-label',tx('pet_a'));
   if(tab==='home'&&$('#pet'))Pet.start();else Pet.stop();
   $('#nav').innerHTML=NAV.map(([k,ic])=>`<button type="button" class="nv${tab===k?' on':''}" data-a="${k==='home'?'home':'tab'}" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ico(ic)}<span>${tx('tab_'+k)}</span></button>`).join('');
