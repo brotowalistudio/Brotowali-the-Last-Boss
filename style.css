@@ -759,6 +759,21 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-card);box-shadow:var(
 @media(max-width:360px){
   .mood-chips,.sws,#nl .acts,#acc-premium-card .bar2{flex-wrap:wrap;min-width:0}
 }
+/* ===== v0.2.3 Batch 3.1: Form terlipat & pemisahan tombol hapus (.fsa) ===== */
+.fsa{align-items:center;gap:var(--s-2)}
+.fsa .b{min-height:44px}
+.fsa .fsa-del{margin-right:auto;color:var(--ov-ink);background:transparent;border-color:var(--line-soft)}
+.info-fold.form-fold{margin:var(--s-3) 0 0;padding:0;border:1px solid var(--line-soft);border-radius:var(--r-ctl);background:transparent;box-shadow:none}
+.info-fold.form-fold summary{min-height:44px;padding:0 var(--s-3);display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);cursor:pointer;font-size:var(--t-body);font-weight:600;color:var(--ink);list-style:none}
+.info-fold.form-fold summary::-webkit-details-marker{display:none}
+.info-fold.form-fold summary::before{content:none}
+.info-fold.form-fold summary::after{content:"";width:8px;height:8px;flex:none;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s ease}
+.info-fold.form-fold[open] summary::after{transform:rotate(45deg)}
+.info-fold.form-fold .info-fold-body{margin-top:0;padding:var(--s-2) var(--s-3) var(--s-3);border-top:1px solid var(--line-soft)}
+.info-fold.form-fold .qs-box{margin-top:0;padding:0;border:0;background:transparent;box-shadow:none}
+@media(max-width:380px){
+  .fsa .b{padding:8px 12px}
+}
 @keyframes tabEnter{
   from{opacity:0;transform:translateY(6px)}
   to{opacity:1;transform:translateY(0)}

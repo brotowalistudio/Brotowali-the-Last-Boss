@@ -10,16 +10,17 @@ function vNotesList(){
     <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
     +(list.length>nLim?`<button type="button" class="b s" data-a="nmore" style="width:100%;margin:4px 0 8px">${tx('show_more',list.length-nLim)}</button>`:'');
 }
-// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
+// Merender form catatan layar penuh dengan foto terlipat, chip multi-pilih 8 suasana hati, dan daftar catatan.
 function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
+  const hasPhoto=Array.isArray(nd.photoIds)&&nd.photoIds.length>0;
   const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));
   const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
   const html=`<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
     <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
-    ${photoEditor('note-new',nd.photoIds)}
     <label>${tx('n_mood_lbl')}</label>${moodPicker}
     ${hasHeavyMood?`<p class="note">${tx('n_support_note')}</p>`:''}
+    <details class="info-fold form-fold"${hasPhoto?' open':''}><summary>${tx('fold_photo')}</summary><div class="info-fold-body">${photoEditor('note-new',nd.photoIds)}</div></details>
     <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
     ${noteFilterBar()}
@@ -72,6 +73,7 @@ function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah
     <div class="srch" style="margin-top:10px"><input type="text" id="pcs" maxlength="40" value="${esc(pcq)}" placeholder="${esc(tx('p_search'))}" aria-label="${esc(tx('p_search'))}" autocomplete="off"><button type="button" class="x" id="pcsx" data-a="pcsx" aria-label="${esc(tx('q_clear'))}" ${pcq?'':'hidden'}>✕</button></div>
     <div class="pls" id="pcl">${pcatList(g,pcq)}</div>`}
 function openPview(g,id){fsShow({k:'pview',g,id})}
+// Merender tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh) dengan tombol Hapus terpisah di kiri.
 function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
   const{g,id}=fs, r=S.profile[g].find(x=>x.id===id);if(!r)return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
   const isS=g==='skills';
@@ -79,21 +81,27 @@ function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (lay
     <div class="vw">${ico(r.icon)}<h2>${esc(isS?r.name:r.title)}</h2>`
     +(isS?`<span class="t selesai">${tx('lv_'+LV.indexOf(r.level))}</span><p class="nt">${esc(r.desc||tx('p_nodesc'))}</p>`
     :`<h3 class="sub">${tx('p_traits')}</h3>`+(r.traits.length?`<ul class="tl">${r.traits.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p class="note">${tx('p_notr')}</p>`))
-    +`</div><div class="fsa"><button type="button" class="b" data-a="delp" data-g="${g}" data-i="${id}">${tx('del')}</button><button type="button" class="b p" data-a="edpi" data-g="${g}" data-i="${id}">${tx('edit')}</button></div>`}
+    +`</div><div class="fsa"><button type="button" class="b fsa-del" data-a="delp" data-g="${g}" data-i="${id}">${tx('del')}</button><button type="button" class="b p" data-a="edpi" data-g="${g}" data-i="${id}">${tx('edit')}</button></div>`}
 function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
   const isS=g==='skills', r=id&&S.profile[g].find(x=>x.id===id);
   fsShow({k:'pedit',g,id:r?r.id:null,icon:r?r.icon:PF_G[g][2],title:r?(isS?r.name:r.title):'',level:r&&isS?r.level:'Pemula',desc:r&&isS?r.desc:'',traits:r&&!isS?[...r.traits]:[],traitDraft:''})}
+// Merender form tambah/ubah Karakteristik atau Keahlian (layar penuh) dengan detail opsional terlipat.
 function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
   const{g,id,icon,title,level,desc,traits,traitDraft}=fs, isS=g==='skills';
   const hd=tx(id?(isS?'p_editsk':'p_editc'):(isS?'p_newsk':'p_newc'));
+  const hasMore=Boolean(id&&(isS?desc:(traits.length>0||(traitDraft||'').trim())));
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${hd}</h2></div>
     <label>${tx('p_icon')}</label>
     <button type="button" class="ipick" data-a="picki" data-m="pe">${ico(icon)}<span><b>${esc(icl(icon))}</b><small>${tx('p_ic_chg')}</small></span></button>
     <label for="pt">${tx(isS?'p_skname':'p_ntitle')}</label><input type="text" id="pt" name="ti" maxlength="40" value="${esc(title)}" placeholder="${isS?'':esc(tx('p_ph_t'))}">`
     +(isS?`<label for="plv">${tx('p_level')}</label><select id="plv" name="lv">${LV.map((l,i)=>`<option value="${l}" ${level===l?'selected':''}>${tx('lv_'+i)}</option>`).join('')}</select>
-      <label for="pds">${tx('p_desc')}</label><textarea id="pds" name="ds" rows="3" maxlength="300">${esc(desc)}</textarea>`
-    :`<label for="tn">${tx('p_traits')}</label><div class="chips">${traits.map((t,i)=>`<span class="chip">${esc(t)}<button type="button" data-a="rmtr" data-n="${i}" aria-label="${tx('del')}">✕</button></span>`).join('')}</div>
-      <div class="row"><input type="text" id="tn" maxlength="60" value="${esc(traitDraft||'')}" placeholder="${esc(tx('p_trait_ph'))}"><button type="button" class="b s" data-a="addtr">${tx('add')}</button></div>`)
+      <details class="info-fold form-fold"${hasMore?' open':''}><summary>${tx('fold_more')}</summary><div class="info-fold-body">
+      <label for="pds">${tx('p_desc')}</label><textarea id="pds" name="ds" rows="3" maxlength="300">${esc(desc)}</textarea>
+      </div></details>`
+    :`<details class="info-fold form-fold"${hasMore?' open':''}><summary>${tx('fold_more')}</summary><div class="info-fold-body">
+      <label for="tn">${tx('p_traits')}</label><div class="chips">${traits.map((t,i)=>`<span class="chip">${esc(t)}<button type="button" data-a="rmtr" data-n="${i}" aria-label="${tx('del')}">✕</button></span>`).join('')}</div>
+      <div class="row"><input type="text" id="tn" maxlength="60" value="${esc(traitDraft||'')}" placeholder="${esc(tx('p_trait_ph'))}"><button type="button" class="b s" data-a="addtr">${tx('add')}</button></div>
+      </div></details>`)
     +`<div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
   const g=fs.g, cur=m==='pe'?fs.icon:(fs.rows[n]?.icon||DI[g]), grp=g==='skills'?'skl':(IGK[g]||'kog');
