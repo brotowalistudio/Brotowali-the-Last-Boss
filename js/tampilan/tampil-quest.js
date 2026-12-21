@@ -216,6 +216,7 @@ function fsSubmit(e){
     }
     save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){
+    const nextPh=commitPhotoList(fs.photoBase,cleanPhotoIds(fs.photoIds,1));S.profile.photoIds=nextPh;
     S.profile.name=fs.name.trim();S.profile.bio=fs.bio.trim();bioOpen=false;save();fsClose();return}
   if(fs.k==='pedit'){
     const tn=$('#tn');

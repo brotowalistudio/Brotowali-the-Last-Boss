@@ -42,18 +42,21 @@ function vProfile(){
   const card=g=>{const[tk,ic,,fn]=PF_G[g], L=P[g], cnt=L.length;
     const summary=cnt>0?`<div class="pcs-line">${L.slice(0,3).map(fn).map(([,t])=>esc(t)).join(' · ')}${cnt>3?` (+${cnt-3})`:''}</div>`:'';
     return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${cnt}</span><span class="pc-arr" aria-hidden="true">›</span></div>${summary}</button>`};
-  return `<div class="c"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
-    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p>
-    <div class="bar2" style="margin-top:8px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
+  const init=(P.name||'').trim()?P.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'';
+  const avatarHtml=P.photoIds?.length?`<img data-ph="${esc(P.photoIds[0])}" alt="">`:init?`<span class="pf-init">${esc(init)}</span>`:`<span class="pf-ico">${ico('sparkles')}</span>`;
+  return `<div class="c"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
+    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p></div></div>
+    <div class="bar2" style="margin-top:12px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
       <button type="button" class="b s push" data-a="edp">${tx('p_editp')}</button></div></div>
     <div class="stats"><span><b>${S.coins}</b><small>${tx('p_coins')}</small></span><span><b>${bos}</b><small>${tx('p_bosn')}</small></span><span><b>${P.skills.length}</b><small>${tx('p_sks')}</small></span></div>
     <div class="ps">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
 }
 function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('p_editp')}</h2></div>
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx('p_editp')}</h2></div>
+    <div class="pf-photo-ed">${photoEditor('profile',fs.photoIds||[])}</div>
     <label for="pn">${tx('p_name')}</label><input type="text" id="pn" name="n" maxlength="40" value="${esc(fs.name)}">
     <label for="pb">${tx('p_bio')}</label><textarea id="pb" name="b" rows="4" maxlength="2000">${esc(fs.bio)}</textarea>
-    <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+    <div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
   const P=S.profile[g], isC=g==='characteristics', isS=g==='skills', tm=q.trim().toLowerCase();
   const hay=r=>isC?[r.title,...r.traits].join(' '):isS?[r.name,tx('lv_'+LV.indexOf(r.level)),r.desc].join(' '):g==='personality'?[r.label,r.value].join(' '):g==='hobbies'?r.name:[r.topic,tx('ls_'+r.status)].join(' ');

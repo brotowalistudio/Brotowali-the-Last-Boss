@@ -483,7 +483,7 @@ document.addEventListener('click',e=>{
       catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
     })();break;
     case 'biog':bioOpen=!bioOpen;render();break;
-    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio});break;
+    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,photoIds:[...(S.profile.photoIds||[])],photoBase:[...(S.profile.photoIds||[])],photoAdded:[]});break;
     case 'pcat':openPcat(d.g);break;
     case 'pcsx':pcq='';render();$('#pcs')?.focus();break;
     case 'pv':openPview(d.g,d.i);break;
