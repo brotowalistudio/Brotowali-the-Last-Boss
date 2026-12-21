@@ -437,6 +437,22 @@ document.addEventListener('click',e=>{
       else if(NOTE_MOODS.includes(d.k))noteEdit.tags.push(d.k);
       const on=noteEdit.tags.includes(d.k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));break}
     case 'nft':nTagF=d.k;nLim=PAGE;render();break;
+    case 'nftm':{const chk='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      nTagDraft=new Set(nTagFs);
+      $('#dlg').innerHTML=`<h2>${tx('n_flt_title')}</h2><div class="sheet-list" role="group">${[...NOTE_MOODS,'unlabeled'].map(k=>{const on=nTagDraft.has(k);return `<button type="button" class="sheet-opt${on?' on':''}" data-a="nfttog" data-k="${k}" role="checkbox" aria-checked="${on}"><span class="sheet-opt-l"><span>${k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</span></span><span class="sheet-check" aria-hidden="true">${on?chk:''}</span></button>`}).join('')}</div><div class="acts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button type="button" class="b" data-a="nftrst">${tx('n_flt_reset')}</button><button type="button" class="b p" data-a="nftapply">${tx('n_flt_apply')}</button></div>`;
+      showD();break}
+    case 'nfttog':{if(!NOTE_MOODS.includes(d.k)&&d.k!=='unlabeled')break;
+      const chk='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      if(!nTagDraft)nTagDraft=new Set(nTagFs);
+      if(nTagDraft.has(d.k))nTagDraft.delete(d.k);else nTagDraft.add(d.k);
+      const on=nTagDraft.has(d.k);
+      b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));
+      const sc=b.querySelector('.sheet-check');if(sc)sc.innerHTML=on?chk:'';break}
+    case 'nftrst':{if(nTagDraft)nTagDraft.clear();else nTagDraft=new Set();
+      $('#dlg').querySelectorAll('[data-a="nfttog"]').forEach(el=>{el.classList.remove('on');el.setAttribute('aria-checked','false');const sc=el.querySelector('.sheet-check');if(sc)sc.innerHTML=''});break}
+    case 'nftapply':{nTagFs=new Set(nTagDraft||[]);nTagDraft=null;nLim=PAGE;closeD();
+      const lbl=document.querySelector('[data-a="nftm"] .picker-btn-l span');if(lbl)lbl.textContent=nTagFs.size===0?tx('n_flt_all'):tx('n_flt_cnt',nTagFs.size);
+      const nl=$('#nl');if(nl){nl.innerHTML=vNotesList();if(typeof hydratePhotos==='function')hydratePhotos(nl)}break}
     case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
     case 'edn':{const x=S.notes.find(n=>n.id===d.i);if(!x)break;
       abandonNoteEdit();

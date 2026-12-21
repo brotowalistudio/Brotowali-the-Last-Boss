@@ -66,6 +66,7 @@ function saveSoon(){if(appOutdated)return;clearTimeout(stT);stT=setTimeout(()=>{
 function flushSave(){if(stT){clearTimeout(stT);stT=0;save()}}
 let S=fix(DEF()), tab='home', nd={text:'',tags:[]}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
 let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
+let nTagFs=new Set(), nTagDraft=null; // filter multi-label suasana hati catatan (memori UI, tidak disimpan)
 const photoUrls=new Map(), photoLoads=new Map();
 let photoGeneration=0;
 function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)

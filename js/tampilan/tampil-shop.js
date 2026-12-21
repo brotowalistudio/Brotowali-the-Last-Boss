@@ -63,7 +63,7 @@ function noteBadges(x){
 }
 // Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
 function noteFilterBar(){
-  return `<div class="bar2">${['all',...NOTE_MOODS,'unlabeled'].map(k=>`<button type="button" class="b s ${nTagF===k?'on':''}" data-a="nft" data-k="${k}" aria-pressed="${nTagF===k}">${k==='all'?tx('f_all'):k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</button>`).join('')}</div>`;
+  return `<button type="button" class="b picker-btn" data-a="nftm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${nTagFs.size===0?tx('n_flt_all'):tx('n_flt_cnt',nTagFs.size)}</span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
 }
 function storyFilename(){
   return `monthly-chronicle-${yr}-${pad(mo+1)}.md`;
