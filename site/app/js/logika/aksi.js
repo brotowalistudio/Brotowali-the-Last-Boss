@@ -65,7 +65,7 @@ document.addEventListener('click',e=>{
     case 'coininfo':if(typeof openTutorialDeck==='function')openTutorialDeck('coin',{force:true});break;
     case 'tutq':if(typeof openTutorialDeck==='function'&&d.k)openTutorialDeck(d.k,{force:true,allowFs:true,allowOverDlg:d.over==='1',noGate:d.nogate==='1'});break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
-    case 'newd':openQ(null,{type:'daily'});break;
+    case 'newd':openQ(null,{type:'daily',lockType:true});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
     case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{
     case 'qrecdow':if(fs?.k==='quest'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
     case 'qrecstop':if(fs?.k==='quest'&&d.s){stopRecurrence(d.s);fs.d.recFreq='none';fs.d.recDays=[];fs.d.recDom='';fs.d.recUntil='';fs.d.seriesId='';save();toast(tx('qs_rec_stopped'));render()}break;
     case 'newb':openQ(null,{type:'bos'});break;
-    case 'newm':openQ(null,{type:'monster'});break;
+    case 'newm':openQ(null,{type:'monster',lockType:true});break;
     case 'bkx':bkHide=true;render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':
@@ -319,6 +319,13 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;render()}break;
+    case 'qfltm':{
+      const chk='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      $('#dlg').innerHTML=`<h2>${tx('f_label')}</h2><div class="sheet-list" role="radiogroup">${['all','bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="sheet-opt${filter===k?' on':''}" data-a="qfltset" data-k="${k}" role="radio" aria-checked="${filter===k}"><span>${tx('f_'+k)}</span>${filter===k?chk:''}</button>`).join('')}</div>`;
+      showD();
+      break;
+    }
+    case 'qfltset':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;closeD();render()}break;
     case 'qnav':if(q&&(q.type==='bos'||q.type==='mini'||q.type==='elite')){if(typeof navStack!=='undefined'&&navStack[navStack.length-1]!==q.id)navStack.push(q.id);Pet.markFocus();scrollTo(0,0);render()}break;
     case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
     case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
@@ -405,7 +412,13 @@ document.addEventListener('click',e=>{
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
-    case 'jt':jTab=d.k;cbDay=0;jMenuOpen=false;render();break;
+    case 'jtm':{
+      const chk='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      $('#dlg').innerHTML=`<h2>${tx('tab_perjalanan')}</h2><div class="sheet-list" role="tablist">${JOURNEY_TABS.map(([k,t,ic])=>`<button type="button" class="sheet-opt${jTab===k?' on':''}" data-a="jt" data-k="${k}" role="tab" aria-selected="${jTab===k}"><span class="sheet-opt-l">${ico(ic)}<span>${tx(t)}</span></span>${jTab===k?chk:''}</button>`).join('')}</div>`;
+      showD();
+      break;
+    }
+    case 'jt':jTab=d.k;cbDay=0;jMenuOpen=false;if($('#dlg')?.open)closeD();render();break;
     case 'jtgl':jMenuOpen=!jMenuOpen;render();break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;
@@ -423,7 +436,22 @@ document.addEventListener('click',e=>{
       if(noteEdit.tags.includes(d.k))noteEdit.tags=noteEdit.tags.filter(t=>t!==d.k);
       else if(NOTE_MOODS.includes(d.k))noteEdit.tags.push(d.k);
       const on=noteEdit.tags.includes(d.k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));break}
-    case 'nft':nTagF=d.k;nLim=PAGE;render();break;
+    case 'nftm':{const chk='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      nTagDraft=new Set(nTagFs);
+      $('#dlg').innerHTML=`<h2>${tx('n_flt_title')}</h2><div class="sheet-list" role="group">${[...NOTE_MOODS,'unlabeled'].map(k=>{const on=nTagDraft.has(k);return `<button type="button" class="sheet-opt${on?' on':''}" data-a="nfttog" data-k="${k}" role="checkbox" aria-checked="${on}"><span class="sheet-opt-l"><span>${k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</span></span><span class="sheet-check" aria-hidden="true">${on?chk:''}</span></button>`}).join('')}</div><div class="acts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button type="button" class="b" data-a="nftrst">${tx('n_flt_reset')}</button><button type="button" class="b p" data-a="nftapply">${tx('n_flt_apply')}</button></div>`;
+      showD();break}
+    case 'nfttog':{if(!NOTE_MOODS.includes(d.k)&&d.k!=='unlabeled')break;
+      const chk='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      if(!nTagDraft)nTagDraft=new Set(nTagFs);
+      if(nTagDraft.has(d.k))nTagDraft.delete(d.k);else nTagDraft.add(d.k);
+      const on=nTagDraft.has(d.k);
+      b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));
+      const sc=b.querySelector('.sheet-check');if(sc)sc.innerHTML=on?chk:'';break}
+    case 'nftrst':{if(nTagDraft)nTagDraft.clear();else nTagDraft=new Set();
+      $('#dlg').querySelectorAll('[data-a="nfttog"]').forEach(el=>{el.classList.remove('on');el.setAttribute('aria-checked','false');const sc=el.querySelector('.sheet-check');if(sc)sc.innerHTML=''});break}
+    case 'nftapply':{nTagFs=new Set(nTagDraft||[]);nTagDraft=null;nLim=PAGE;closeD();
+      const lbl=document.querySelector('[data-a="nftm"] .picker-btn-l span');if(lbl)lbl.textContent=nTagFs.size===0?tx('n_flt_all'):tx('n_flt_cnt',nTagFs.size);
+      const nl=$('#nl');if(nl){nl.innerHTML=vNotesList();if(typeof hydratePhotos==='function')hydratePhotos(nl)}break}
     case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
     case 'edn':{const x=S.notes.find(n=>n.id===d.i);if(!x)break;
       abandonNoteEdit();
@@ -454,7 +482,7 @@ document.addEventListener('click',e=>{
       catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
     })();break;
     case 'biog':bioOpen=!bioOpen;render();break;
-    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio});break;
+    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,photoIds:[...(S.profile.photoIds||[])],photoBase:[...(S.profile.photoIds||[])],photoAdded:[]});break;
     case 'pcat':openPcat(d.g);break;
     case 'pcsx':pcq='';render();$('#pcs')?.focus();break;
     case 'pv':openPview(d.g,d.i);break;
@@ -468,7 +496,13 @@ document.addEventListener('click',e=>{
     case 'edr':openPfRows(d.g);break;
     case 'pfra':{const r=d.g==='hobbies'?{name:'',icon:''}:d.g==='personality'?{label:'',value:'',icon:''}:{topic:'',status:'sedang',icon:''};fs.rows.push(r);render();$('#app [data-pr]:last-of-type')?.focus();break}
     case 'pfrd':fs.rows.splice(+d.n,1);render();break;
-    case 'st':if(d.k==='gm'){if(typeof _tutSuppressUntil!=='undefined')_tutSuppressUntil=Date.now()+600;tab='shop';shTab='atur';render();break}draft=null;setTab=d.k;render();if(d.k==='data'&&typeof openTutorialDeck==='function')openTutorialDeck('backup');break;
+    case 'stm':{
+      const chk='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      $('#dlg').innerHTML=`<h2>${tx('tab_pengaturan')}</h2><div class="sheet-list" role="tablist">${SET_TABS.map(([k,t])=>`<button type="button" role="tab" class="sheet-opt${setTab===k?' on':''}" data-a="st" data-k="${k}" aria-selected="${setTab===k}"><span class="sheet-opt-l"><span>${tx(t)}</span>${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</span>${setTab===k?chk:''}</button>`).join('')}</div>`;
+      showD();
+      break;
+    }
+    case 'st':if(d.k==='gm'){if(typeof _tutSuppressUntil!=='undefined')_tutSuppressUntil=Date.now()+600;tab='shop';shTab='atur';if($('#dlg')?.open)closeD();render();break}draft=null;setTab=d.k;if($('#dlg')?.open)closeD();render();if(d.k==='data'&&typeof openTutorialDeck==='function')openTutorialDeck('backup');break;
     case 'tut-reset':if(S?.prefs){const autoKeys=typeof AUTO_TUTORIAL_DECKS!=='undefined'?AUTO_TUTORIAL_DECKS:['home','hierarchy','monster','daily','shop','backup'];S.prefs.tutSeen=(Array.isArray(S.prefs.tutSeen)?S.prefs.tutSeen:[]).filter(k=>!autoKeys.includes(k));save();toast(tx('tut_reset_done'))}break;
     case 'account-login':(async()=>{
       try{

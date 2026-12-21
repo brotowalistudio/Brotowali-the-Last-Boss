@@ -2,29 +2,30 @@
 // Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
 function vNotesList(){
   const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>{
-    const matchTag=nTagF==='all'||(nTagF==='unlabeled'?(!Array.isArray(x.tags)||x.tags.length===0):(Array.isArray(x.tags)&&x.tags.includes(nTagF)));
+    const matchTag=nTagFs.size===0||[...nTagFs].some(k=>k==='unlabeled'?(!Array.isArray(x.tags)||x.tags.length===0):(Array.isArray(x.tags)&&x.tags.includes(k)));
     return matchTag&&(!term||x.text.toLowerCase().includes(term));
   });
-  if(!list.length)return '<p class="empty">'+tx(term||nTagF!=='all'?'n_nores':'n_empty')+'</p>';
-  return list.slice(0,nLim).map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
-    <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
+  if(!list.length)return '<p class="empty">'+tx(term||nTagFs.size>0?'n_nores':'n_empty')+'</p>';
+  return list.slice(0,nLim).map(x=>`<div class="c note-card"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
+    <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
     +(list.length>nLim?`<button type="button" class="b s" data-a="nmore" style="width:100%;margin:4px 0 8px">${tx('show_more',list.length-nLim)}</button>`:'');
 }
 // Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
 function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));
-  const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
-  const html=`<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
+  const moodPicker=`<details class="info-fold mood-fold"${selTags.length?' open':''}><summary>${tx('n_mood_lbl')}${selTags.length?` (${selTags.length})`:''}</summary><div class="info-fold-body"><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div></div></details>`;
+  const html=`<div class="fsb"><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
     <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${photoEditor('note-new',nd.photoIds)}
-    <label>${tx('n_mood_lbl')}</label>${moodPicker}
-    ${hasHeavyMood?`<p class="note">${tx('n_support_note')}</p>`:''}
+    ${moodPicker}
+    ${hasHeavyMood?`<p class="note n-support">${tx('n_support_note')}</p>`:''}
     <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
     ${noteFilterBar()}
     <div class="srch" style="margin-top:8px"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>
-    <div id="nl">${vNotesList()}</div>`;
+    <div id="nl">${vNotesList()}</div>
+    <div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
   return html;
 }
 
@@ -41,18 +42,21 @@ function vProfile(){
   const card=g=>{const[tk,ic,,fn]=PF_G[g], L=P[g], cnt=L.length;
     const summary=cnt>0?`<div class="pcs-line">${L.slice(0,3).map(fn).map(([,t])=>esc(t)).join(' · ')}${cnt>3?` (+${cnt-3})`:''}</div>`:'';
     return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${cnt}</span><span class="pc-arr" aria-hidden="true">›</span></div>${summary}</button>`};
-  return `<div class="c"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
-    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p>
-    <div class="bar2" style="margin-top:8px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
+  const init=(P.name||'').trim()?P.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'';
+  const avatarHtml=P.photoIds?.length?`<img data-ph="${esc(P.photoIds[0])}" alt="">`:init?`<span class="pf-init">${esc(init)}</span>`:`<span class="pf-ico">${ico('sparkles')}</span>`;
+  return `<div class="c"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
+    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p></div></div>
+    <div class="bar2" style="margin-top:12px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
       <button type="button" class="b s push" data-a="edp">${tx('p_editp')}</button></div></div>
     <div class="stats"><span><b>${S.coins}</b><small>${tx('p_coins')}</small></span><span><b>${bos}</b><small>${tx('p_bosn')}</small></span><span><b>${P.skills.length}</b><small>${tx('p_sks')}</small></span></div>
     <div class="ps">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
 }
 function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('p_editp')}</h2></div>
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx('p_editp')}</h2></div>
+    <div class="pf-photo-ed">${photoEditor('profile',fs.photoIds||[])}</div>
     <label for="pn">${tx('p_name')}</label><input type="text" id="pn" name="n" maxlength="40" value="${esc(fs.name)}">
     <label for="pb">${tx('p_bio')}</label><textarea id="pb" name="b" rows="4" maxlength="2000">${esc(fs.bio)}</textarea>
-    <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+    <div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
   const P=S.profile[g], isC=g==='characteristics', isS=g==='skills', tm=q.trim().toLowerCase();
   const hay=r=>isC?[r.title,...r.traits].join(' '):isS?[r.name,tx('lv_'+LV.indexOf(r.level)),r.desc].join(' '):g==='personality'?[r.label,r.value].join(' '):g==='hobbies'?r.name:[r.topic,tx('ls_'+r.status)].join(' ');
@@ -68,25 +72,26 @@ function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
 function openPcat(g){pcq='';fsShow({k:'pcat',g})}
 function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
   const g=fs.g, [tk,ic]=PF_G[g], isCS=g==='characteristics'||g==='skills';
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button>${ico(ic)}<h2>${tx(tk)}</h2><button type="button" class="b s p fn" data-a="${isCS?'addp':'edr'}" data-g="${g}">${tx(isCS?'p_add':'edit')}</button></div>
+  return `<div class="fsb">${ico(ic)}<h2>${tx(tk)}</h2><button type="button" class="b s p fn" data-a="${isCS?'addp':'edr'}" data-g="${g}">${tx(isCS?'p_add':'edit')}</button></div>
     <div class="srch" style="margin-top:10px"><input type="text" id="pcs" maxlength="40" value="${esc(pcq)}" placeholder="${esc(tx('p_search'))}" aria-label="${esc(tx('p_search'))}" autocomplete="off"><button type="button" class="x" id="pcsx" data-a="pcsx" aria-label="${esc(tx('q_clear'))}" ${pcq?'':'hidden'}>✕</button></div>
-    <div class="pls" id="pcl">${pcatList(g,pcq)}</div>`}
+    <div class="pls" id="pcl">${pcatList(g,pcq)}</div>
+    <div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`}
 function openPview(g,id){fsShow({k:'pview',g,id})}
 function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
-  const{g,id}=fs, r=S.profile[g].find(x=>x.id===id);if(!r)return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
+  const{g,id}=fs, r=S.profile[g].find(x=>x.id===id);if(!r)return `<div class="fsb"></div><div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
   const isS=g==='skills';
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(isS?'p_skn':'p_char')}</h2></div>
+  return `<div class="fsb"><h2>${tx(isS?'p_skn':'p_char')}</h2></div>
     <div class="vw">${ico(r.icon)}<h2>${esc(isS?r.name:r.title)}</h2>`
     +(isS?`<span class="t selesai">${tx('lv_'+LV.indexOf(r.level))}</span><p class="nt">${esc(r.desc||tx('p_nodesc'))}</p>`
     :`<h3 class="sub">${tx('p_traits')}</h3>`+(r.traits.length?`<ul class="tl">${r.traits.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p class="note">${tx('p_notr')}</p>`))
-    +`</div><div class="fsa"><button type="button" class="b" data-a="delp" data-g="${g}" data-i="${id}">${tx('del')}</button><button type="button" class="b p" data-a="edpi" data-g="${g}" data-i="${id}">${tx('edit')}</button></div>`}
+    +`</div><div class="fsa fsa-pview"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><button type="button" class="b b-danger-ghost" style="margin-left:auto" data-a="delp" data-g="${g}" data-i="${id}">${tx('del')}</button><button type="button" class="b p" data-a="edpi" data-g="${g}" data-i="${id}">${tx('edit')}</button></div>`}
 function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
   const isS=g==='skills', r=id&&S.profile[g].find(x=>x.id===id);
   fsShow({k:'pedit',g,id:r?r.id:null,icon:r?r.icon:PF_G[g][2],title:r?(isS?r.name:r.title):'',level:r&&isS?r.level:'Pemula',desc:r&&isS?r.desc:'',traits:r&&!isS?[...r.traits]:[],traitDraft:''})}
 function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
   const{g,id,icon,title,level,desc,traits,traitDraft}=fs, isS=g==='skills';
   const hd=tx(id?(isS?'p_editsk':'p_editc'):(isS?'p_newsk':'p_newc'));
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${hd}</h2></div>
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${hd}</h2></div>
     <label>${tx('p_icon')}</label>
     <button type="button" class="ipick" data-a="picki" data-m="pe">${ico(icon)}<span><b>${esc(icl(icon))}</b><small>${tx('p_ic_chg')}</small></span></button>
     <label for="pt">${tx(isS?'p_skname':'p_ntitle')}</label><input type="text" id="pt" name="ti" maxlength="40" value="${esc(title)}" placeholder="${isS?'':esc(tx('p_ph_t'))}">`
@@ -94,24 +99,25 @@ function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penu
       <label for="pds">${tx('p_desc')}</label><textarea id="pds" name="ds" rows="3" maxlength="300">${esc(desc)}</textarea>`
     :`<label for="tn">${tx('p_traits')}</label><div class="chips">${traits.map((t,i)=>`<span class="chip">${esc(t)}<button type="button" data-a="rmtr" data-n="${i}" aria-label="${tx('del')}">✕</button></span>`).join('')}</div>
       <div class="row"><input type="text" id="tn" maxlength="60" value="${esc(traitDraft||'')}" placeholder="${esc(tx('p_trait_ph'))}"><button type="button" class="b s" data-a="addtr">${tx('add')}</button></div>`)
-    +`<div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+    +`<div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
   const g=fs.g, cur=m==='pe'?fs.icon:(fs.rows[n]?.icon||DI[g]), grp=g==='skills'?'skl':(IGK[g]||'kog');
   fsShow({k:'picon',m,n:n??0,grp,cur})}
 function vFsPicon(){
   const{grp,cur}=fs, tile=k=>`<button type="button" class="ic${cur===k?' sel':''}" data-a="seti" data-ic="${k}" aria-pressed="${cur===k}">${ico(k)}<span>${esc(icl(k))}</span></button>`;
   const body=grp==='pers'?PERS_GRP.map(([tk,L])=>`<h3 class="sub">${tx(tk)}</h3>${L.map(tile).join('')}`).join(''):IG[grp].map(tile).join('');
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('p_icon')}</h2></div><div class="ig">${body}</div>`}
+  return `<div class="fsb"><h2>${tx('p_icon')}</h2></div><div class="ig">${body}</div><div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`}
 function openPfRows(g){fsShow({k:'pfrows',g,rows:S.profile[g].map(x=>({...x}))})}
 function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
   const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>`<button type="button" class="ib" data-a="picki" data-m="rw" data-n="${n}" aria-label="${esc(tx('p_ic_chg'))}">${ico(ic||di)}</button>`;
+  const delBtn=n=>`<button type="button" class="b s b-danger-ghost pfr-del" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button>`;
   const rows=fs.rows.map((r,n)=>g==='hobbies'
-    ?`<div class="row">${b(n,r.icon)}<input type="text" maxlength="60" value="${esc(r.name)}" placeholder="${esc(tx('ph_hob'))}" aria-label="${esc(tx('ph_hob'))}" data-pr="name" data-n="${n}"><button type="button" class="b s" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button></div>`
-    :g==='personality'?`<div class="row">${b(n,r.icon)}<input type="text" maxlength="60" value="${esc(r.label)}" placeholder="${esc(tx('ph_type'))}" aria-label="${esc(tx('ph_type'))}" data-pr="label" data-n="${n}"><input type="text" maxlength="60" value="${esc(r.value)}" placeholder="${esc(tx('ph_res'))}" aria-label="${esc(tx('ph_res'))}" data-pr="value" data-n="${n}"><button type="button" class="b s" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button></div>`
-    :`<div class="row">${b(n,r.icon)}<input type="text" maxlength="60" value="${esc(r.topic)}" placeholder="${esc(tx('ph_top'))}" aria-label="${esc(tx('ph_top'))}" data-pr="topic" data-n="${n}"><select data-pr="status" data-n="${n}" aria-label="${esc(tx('p_status'))}"><option value="sedang" ${r.status==='sedang'?'selected':''}>${tx('ls_sedang')}</option><option value="selesai" ${r.status==='selesai'?'selected':''}>${tx('ls_selesai')}</option></select><button type="button" class="b s" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button></div>`).join('');
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(PF_G[g][0])}</h2></div>
+    ?`<div class="pfr-card"><div class="pfr-head">${b(n,r.icon)}${delBtn(n)}</div><div class="pfr-fields"><input type="text" maxlength="60" value="${esc(r.name)}" placeholder="${esc(tx('ph_hob'))}" aria-label="${esc(tx('ph_hob'))}" data-pr="name" data-n="${n}"></div></div>`
+    :g==='personality'?`<div class="pfr-card"><div class="pfr-head">${b(n,r.icon)}${delBtn(n)}</div><div class="pfr-fields pfr-pers"><input type="text" maxlength="60" value="${esc(r.label)}" placeholder="${esc(tx('ph_type'))}" aria-label="${esc(tx('ph_type'))}" data-pr="label" data-n="${n}"><input type="text" maxlength="60" value="${esc(r.value)}" placeholder="${esc(tx('ph_res'))}" aria-label="${esc(tx('ph_res'))}" data-pr="value" data-n="${n}"></div></div>`
+    :`<div class="pfr-card"><div class="pfr-head">${b(n,r.icon)}${delBtn(n)}</div><div class="pfr-fields"><input type="text" maxlength="60" value="${esc(r.topic)}" placeholder="${esc(tx('ph_top'))}" aria-label="${esc(tx('ph_top'))}" data-pr="topic" data-n="${n}"><select data-pr="status" data-n="${n}" aria-label="${esc(tx('p_status'))}"><option value="sedang" ${r.status==='sedang'?'selected':''}>${tx('ls_sedang')}</option><option value="selesai" ${r.status==='selesai'?'selected':''}>${tx('ls_selesai')}</option></select></div></div>`).join('');
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx(PF_G[g][0])}</h2></div>
     <div style="margin-top:10px">${rows}</div>
     <button type="button" class="b s" data-a="pfra" ${d} style="margin-top:8px">+ ${tx(g==='hobbies'?'p_a_hob':g==='learning'?'p_a_lrn':'p_a_pers')}</button>
-    <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+    <div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */

@@ -860,4 +860,15 @@ rem_ch_name::Pengingat BTLB::BTLB Reminders
 rem_ch_desc::Pengingat Event, Monster, dan tenggat Quest::Event, Monster, and Quest deadline reminders
 d_share_title::Cadangan Data BTLB::BTLB Data Backup
 d_share_dlg::Simpan atau Bagikan Cadangan BTLB::Save or Share BTLB Backup
+bk_badge::Pengingat Cadangan::Backup Reminder
+f_label::Kategori::Category
+nav_add_mini::Tambah Mini Bos::Add Mini Boss
+nav_add_elite::Tambah Elite::Add Elite
+nav_add_monster::Tambah Monster::Add Monster
+n_flt_all::Filter Label::Filter Labels
+n_flt_cnt::Label ({0})::Labels ({0})
+n_flt_title::Filter Suasana Hati::Filter by Mood
+n_flt_reset::Reset::Reset
+n_flt_apply::Terapkan::Apply
+th_default_bdg::Bawaan::Default
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

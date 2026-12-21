@@ -50,7 +50,7 @@ function fsRead(){
     if(v.recUntil!==undefined)d.recUntil=v.recUntil}}
 function vFsLabos(){
   const ch=chapterAktif(), L=lbd||ch||{title:'',why:'',futureScene:''}, has=!!ch, conf=fs.conf;
-  return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('lb_t')}</h2></div>
+  return `<form id="fsf" class="lbf" novalidate autocomplete="off"><div class="fsb"><h2>${tx('lb_t')}</h2></div>
   <p class="note">${tx('lb_sub')}</p>
   <p class="note">${tx('lb_info')}</p>
   <p class="note" style="color:var(--pri);font-weight:700">${tx('lb_swap_note')}</p>
@@ -61,7 +61,7 @@ function vFsLabos(){
   <label for="lbs">${tx('lb_scene')}</label><textarea id="lbs" name="scene" rows="5" maxlength="600">${esc(L.futureScene)}</textarea>
   ${photoEditor('labos',fs.photoIds)}
   ${conf?`<p class="note" role="alert" style="font-weight:700;margin-top:18px">${tx(conf==='capai'?'lb_cq2':'lb_cq1')}</p><div class="fsa"><button type="button" class="b" data-a="lbn">${tx('cancel')}</button><button type="button" class="b p" data-a="lby" data-k="${conf}">${tx('lb_yes')}</button></div>`
-  :`<div class="fsa">${has?`<button type="button" class="b" data-a="lbg" data-k="ganti">${tx('lb_swap')}</button><button type="button" class="b" data-a="lbg" data-k="capai">${tx('lb_done')}</button>`:''}<button class="b p">${tx('lb_save')}</button></div>`}</form>`}
+  :`<div class="fsa fsa-acts fsa-labos">${has?`<div class="fsa-labos-dest"><button type="button" class="b b-danger-ghost" data-a="lbg" data-k="ganti">${tx('lb_swap')}</button><button type="button" class="b b-danger-ghost" data-a="lbg" data-k="capai">${tx('lb_done')}</button></div>`:''}<div class="fsa-labos-main"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('lb_save')}</button></div></div>`}</form>`}
 // Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
 function openQ(q,pre,occDate){
   const isNew=!q;
@@ -75,7 +75,7 @@ function openQ(q,pre,occDate){
   const chAktif=chapterAktif();
   const initTautan=b.tautan&&b.tautan.jenis&&b.tautan.id?`${b.tautan.jenis}:${b.tautan.id}`:(b.linkedToLabos&&chAktif?`labos:${chAktif.id}`:'');
   const rec=b.recurrence&&typeof b.recurrence==='object'?b.recurrence:{};
-  fsShow({k:'quest',q:q||null,isNew,fromParent,occDate:occDate||b.scheduledDate||'',photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
+  fsShow({k:'quest',q:q||null,isNew,fromParent,lockType:Boolean(pre?.lockType),occDate:occDate||b.scheduledDate||'',photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
     title:b.title||'',note:b.note||'',type:b.type,parent:b.parentId||'',tautan:initTautan,
     minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])],
     deadline:b.deadline||'',scheduledDate:b.scheduledDate||'',scheduledTime:b.scheduledTime||'',
@@ -109,7 +109,7 @@ function vFsEvent(){
   ${d.recFreq==='weekly'?`<label>${tx('qs_rec_days')}</label><div class="cal-dow">${wdNames.map((nm,idx)=>{const on=(d.recDays||[]).includes(idx);return`<button type="button" class="b s${on?' on':''}" data-a="evrecdow" data-d="${idx}" aria-pressed="${on}">${esc(nm)}</button>`}).join('')}</div>`:''}
   ${d.recFreq==='monthly'?`<label for="ev_dom">${tx('qs_rec_dom')}</label><input type="number" id="ev_dom" name="recDom" min="1" max="31" value="${esc(d.recDom||'')}">`:''}
   ${d.recFreq!=='none'?`<label for="ev_until">${tx('qs_rec_until')}</label><input type="date" id="ev_until" name="recUntil" value="${esc(d.recUntil||'')}">`:''}`:'';
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(isNew?'ev_new':'ev_edit')}</h2></div>
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx(isNew?'ev_new':'ev_edit')}</h2></div>
   <label for="ev_t">${tx('ev_title')}</label><input type="text" id="ev_t" name="title" maxlength="120" value="${esc(d.title)}" required>
   <div class="qs-grid2">
     <div><label for="ev_d">${tx('ev_date')}</label><input type="date" id="ev_d" name="date" value="${esc(d.date)}" required></div>
@@ -123,11 +123,11 @@ function vFsEvent(){
   <label for="ev_rem">${tx('ev_rem')}</label><select id="ev_rem" name="reminderMinutes">${remOpts.map(([v,k])=>`<option value="${v}" ${d.reminderMinutes===v?'selected':''}>${tx(k)}</option>`).join('')}</select>
   ${recBlock}
   <label for="ev_n">${tx('ev_note')}</label><textarea id="ev_n" name="note" rows="3" maxlength="500">${esc(d.note)}</textarea>
-  <div class="fsa">${!isNew&&id?`<button type="button" class="b" data-a="delev" data-i="${esc(id)}" data-d="${esc(fs.occDate||d.date)}">${tx('del')}</button>`:''}<button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
+  <div class="fsa fsa-acts">${!isNew&&id?`<button type="button" class="b b-danger-ghost" style="margin-right:auto" data-a="delev" data-i="${esc(id)}" data-d="${esc(fs.occDate||d.date)}">${tx('del')}</button>`:''}<button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
 }
 // Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest(){
-  const{q,d,isNew,fromParent}=fs, T=d.type;
+  const{q,d,isNew,fromParent,lockType}=fs, T=d.type;
   const stepKeys=T==='bos'?['fs_steps_bos','fs_stepsp_bos','fs_stepsn_bos']
     :T==='mini'?['fs_steps_mini','fs_stepsp_mini','fs_stepsn_mini']
     :T==='elite'?['fs_steps_elite','fs_stepsp_elite','fs_stepsn_elite']
@@ -138,8 +138,8 @@ function vFsQuest(){
   const tautanOpts=[`<option value="">${tx('tt_mandiri')}</option>`];
   if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
   (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
-  ${(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
+  ${(lockType&&isNew)?'':(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
@@ -147,7 +147,7 @@ function vFsQuest(){
   ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')} <button type="button" class="b s" data-a="tutq" data-k="link" aria-label="?">?</button></label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   ${T==='daily'?'':vFsQuestSchedule(T,d)}
-  <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
+  <div class="fsa fsa-acts${isNew&&T==='monster'?' fsa-3':''}"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
 // Merender bagian opsional Jadwal, Tenggat & Pengulangan pada form Quest/Monster.
 function vFsQuestSchedule(T,d){
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium()){
@@ -216,6 +216,7 @@ function fsSubmit(e){
     }
     save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){
+    const nextPh=commitPhotoList(fs.photoBase,cleanPhotoIds(fs.photoIds,1));S.profile.photoIds=nextPh;
     S.profile.name=fs.name.trim();S.profile.bio=fs.bio.trim();bioOpen=false;save();fsClose();return}
   if(fs.k==='pedit'){
     const tn=$('#tn');
@@ -438,12 +439,12 @@ function openMonsterStartModal(q){
     <h2>${tx('m_pick_title')} <button type="button" class="b s" data-a="tutq" data-k="monster" data-over="1" aria-label="?">?</button></h2>
     <p class="mpick-name"><b>${esc(q.title)}</b></p>
     <label>${tx('m_pick_min')}</label>
-    <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
+    <div class="mpick-opts mpick-mins" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
     <label for="mpmin-custom">${tx('m_pick_custom')}</label>
-    <input id="mpmin-custom" type="number" min="1" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}">
+    <div style="display:flex;align-items:center;gap:8px"><input id="mpmin-custom" type="number" min="1" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}" style="flex:1;min-height:44px"><span>${tx('d_min')}</span></div>
     <label>${tx('m_pick_dif')}</label>
-    <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
-    <div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button></div>
+    <div class="mpick-opts mpick-difs" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
+    <div class="acts"><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button><button type="button" class="b mpick-cancel" data-a="close">${tx('cancel')}</button></div>
   </div>`;
   showD();
 }
@@ -482,7 +483,7 @@ function vQList(){
   const doneSection=fini.length?(()=>{
     doneAuto=fini.length<=10;
     const op=doneOpen===null?doneAuto:doneOpen;
-    return `<h3 class="sub" style="margin-top:22px"><button type="button" class="hd" data-a="dtgl" aria-expanded="${op}">${op?'▾':'▸'} ${tx('q_done',fini.length)}</button></h3>`
+    return `<h3 class="sub" style="margin-top:22px"><button type="button" class="hd" data-a="dtgl" aria-expanded="${op}"><svg class="hd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>${tx('q_done',fini.length)}</button></h3>`
       +(op?cards(fini.slice(0,doneLim))+(fini.length>doneLim?`<button type="button" class="b s" data-a="dmore" style="width:100%;margin:6px 0 0">${tx('show_more',fini.length-doneLim)}</button>`:''):'')
   })():'';
   return cards(pend.slice(0,questLim))+more+doneSection}
@@ -501,11 +502,10 @@ function vQuestDetail(q){
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
   const pend=kids.filter(k=>k.status!=='selesai'&&k.done!==true);
   const fini=kids.filter(k=>k.status==='selesai'||k.done===true);
+  const childKey=q.type==='bos'?'nav_add_mini':q.type==='mini'?'nav_add_elite':'nav_add_monster';
   return `<div class="qdet">
     <div class="fsb">
-      <button type="button" class="b" data-a="qback">${tx('fs_back')}</button>
       <h2>${esc(q.title)}</h2>
-      <button type="button" class="b s p" data-a="addchild" data-q="${q.id}" aria-label="${esc(tx('nav_add_child'))}">${tx('nav_add_child')}</button>
     </div>
     <section class="c">
       <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -518,13 +518,17 @@ function vQuestDetail(q){
       ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
       ${q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:''}
       ${bnsHtml}
-      <div class="bar2">
-        <button type="button" class="b s push" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
-        <button type="button" class="b s" data-a="delq" data-q="${q.id}">${tx('del')}</button>
+      <div class="bar2" style="margin-top:12px;gap:8px">
+        <button type="button" class="b s b-danger-ghost" style="margin-right:auto" data-a="delq" data-q="${q.id}">${tx('del')}</button>
+        <button type="button" class="b s" style="background:transparent;border:1px solid var(--line-soft);min-height:40px;padding:0 14px" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
       </div>
     </section>
     <h3 class="sub">${tx(q.type==='bos'?'q_minis':'q_sublist')}</h3>
-    ${kids.length?pend.map(k=>vCard(k,ecoMap)).join('')+fini.map(k=>vCard(k,ecoMap)).join(''):`<p class="note">${tx(q.type==='bos'?'q_nokids':'q_nochildren')}</p>`}
+    ${kids.length?pend.map(k=>vCard(k,ecoMap)).join('')+fini.map(k=>vCard(k,ecoMap)).join(''):`<p class="empty">${tx(q.type==='bos'?'q_nokids':'q_nochildren')}</p>`}
+    <div class="fsa qdet-fsa">
+      <button type="button" class="b" data-a="qback" style="min-height:48px;padding:0 18px;border-radius:var(--r-pill)">${tx('fs_back')}</button>
+      <button type="button" class="b p" data-a="addchild" data-q="${q.id}" style="min-height:48px;width:100%;border-radius:var(--r-pill);font-weight:700">+ ${tx(childKey)}</button>
+    </div>
   </div>`;
 }
 
@@ -578,12 +582,12 @@ function vCalendar(){
     const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
     const act=it.kind==='event'
-      ?`<span class="bar2" style="gap:6px"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button><button type="button" class="b s" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></span>`
-      :`<span class="bar2" style="gap:6px">${it.kind==='monster'&&!it.done?`<button type="button" class="b s" data-a="montoev" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_mon_to_ev')}</button>`:''}<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${it.kind==='monster'?`<button type="button" class="b s" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</span>`;
-    const shiftBtns=it.overdue?`<div class="bar2"><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button></div>`:'';
+      ?`<div class="cal-item-acts"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></div>`
+      :`<div class="cal-item-acts">${it.kind==='monster'&&!it.done?`<button type="button" class="b s" data-a="montoev" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_mon_to_ev')}</button>`:''}<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${it.kind==='monster'?`<button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</div>`;
+    const shiftBtns=it.overdue?`<div class="cal-item-shift"><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button></div>`:'';
     return `<div class="cal-item">
-      <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span>${act}</div>
-      ${it.time?`<small class="note" style="margin:0">${esc(it.time)}${it.endTime?'–'+esc(it.endTime):''}</small>`:''}
+      <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span>${it.time?`<small class="cal-item-time">${esc(it.time)}${it.endTime?'–'+esc(it.endTime):''}</small>`:''}</div>
+      ${act}
       ${shiftBtns}
     </div>`;
   };
@@ -612,9 +616,9 @@ function vCalendar(){
 }
 // Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
 function vQuest(){
-  const sub=`<div class="bar2" style="margin-bottom:10px">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
+  const sub=`<div class="seg" style="max-width:320px;margin-bottom:14px" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
   if(qTab==='calendar')return sub+vCalendar();
-  return sub+`<div class="fgrid">${['all','bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s ${filter===k?'on':''}" data-a="flt" data-k="${k}" aria-pressed="${filter===k}">${tx('f_'+k)}</button>`).join('')}</div>
+  return sub+`<button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${tx('f_label')}: <b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="srch" style="margin-top:10px"><input type="text" id="qs" maxlength="60" value="${esc(qSearch)}" placeholder="${esc(tx('q_search'))}" aria-label="${esc(tx('q_search'))}" autocomplete="off"><button type="button" class="x" id="qsx" data-a="qsx" aria-label="${esc(tx('q_clear'))}" ${qSearch?'':'hidden'}>✕</button></div>
   <div id="ql">${vQList()}</div>`}
 
@@ -644,20 +648,30 @@ function vCard(q,ecoInfo){
     const targetMinutes=Number(q.menit!==undefined?q.menit:q.minutes)||15;
     const mnt=done&&Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0?q.menitSelesai:targetMinutes;
     const info=done?((ecoInfo&&ecoInfo.get(q.id))||hitungInfoMonsterWadah([q]).get(q.id)||{pengali:1,koin:15}):null;
-    const actBtn=done
-      ?`<small class="tg">${mnt}${tx('d_min')} · +${info.koin}</small>`
+    const metaTxt=done
+      ?`${mnt}${tx('d_min')} · +${info.koin}`
       :(paused
-        ?`<small class="tg">${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}</small><button type="button" class="b s p" data-a="mresume" data-q="${q.id}">${tx('m_resume')}</button>`
-        :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}">${tx('m_start')}</button>`);
+        ?`${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}`
+        :`${targetMinutes}${tx('d_min')}`);
+    const actBtn=done
+      ?`<span class="t selesai">${ST.selesai}</span>`
+      :(paused
+        ?`<button type="button" class="b s p" data-a="mresume" data-q="${q.id}" style="min-height:40px;padding:0 16px">${tx('m_resume')}</button>`
+        :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}" style="min-height:40px;padding:0 16px">${tx('m_start')}</button>`);
     return `<article class="c mcard">
-      <div class="row mcard-row">
-        <span class="t monster">${TP.monster}</span>
+      <div class="mcard-top">
+        <span class="t monster" style="flex:none;margin-top:2px">${TP.monster}</span>
         <span class="mcard-title${done?' dn':''}">${esc(q.title)}</span>
-        ${actBtn}
-        <button type="button" class="b s mcard-sec" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
-        <button type="button" class="b s mcard-sec" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}">✕</button>
+        <div class="mcard-util">
+          <button type="button" class="b s mcard-ic" data-a="edq" data-q="${q.id}" aria-label="${esc(tx('edit'))}" title="${esc(tx('edit'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+          <button type="button" class="b s mcard-ic" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}" title="${esc(tx('del'))}">✕</button>
+        </div>
       </div>
-      ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
+      ${q.note?`<p class="note" style="margin:6px 0 0;font-size:.875rem">${esc(q.note)}</p>`:''}
+      <div class="mcard-bot">
+        <div class="mcard-meta">${metaTxt}</div>
+        ${actBtn}
+      </div>
     </article>`;
   }
   if(q.type==='daily'){
