@@ -1,31 +1,31 @@
 // @tugas: Kamus terjemahan dua bahasa (Indonesia dan Inggris) serta helper lokalisasi
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 const LANG=(()=>{const L={id:{},en:{}};`
-tab_home::Beranda::Home
+tab_home::Home::Home
 tab_quest::Quest::Quest
 tab_shop::Shop::Shop
-tab_perjalanan::Perjalanan::Journey
-tab_profil::Profil::Profile
+tab_perjalanan::Journey::Journey
+tab_profil::Profile::Profile
 tab_pengaturan::Pengaturan::Settings
-back::← Beranda::← Home
+back::← Home::← Home
 hi::Halo, {0}!::Hello, {0}!
 hi0::Selamat datang!::Welcome!
-hisub::Mau kerjakan apa hari ini?::What do you want to get done today?
+hisub::Mau mulai dari mana hari ini?::Where would you like to start today?
 hs_q::Quest aktif::Active quests
-coin_u::koin::coins
-coin_a::Jumlah koin::Coin balance
+coin_u::Coin::Coin
+coin_a::Saldo Coin::Coin Balance
 pet_a::Pet pendamping::Companion pet
 f_all::Semua::All
-f_bos::Bos::Boss
-f_mini::Mini Bos::Mini Boss
+f_bos::Boss::Boss
+f_mini::Mini Boss::Mini Boss
 f_daily::Daily Quest::Daily Quest
 f_elite::Elite::Elite
 f_monster::Monster::Monster
 q_children::, {0} turunan::, {0} sub-quests
 q_nochildren::Belum ada turunan di dalamnya.::No sub-quests inside yet.
 q_sublist::Turunan di dalam quest ini::Sub-quests inside this quest
-tp_bos::Bos::Boss
-tp_mini::Mini Bos::Mini Boss
+tp_bos::Boss::Boss
+tp_mini::Mini Boss::Mini Boss
 tp_daily::Daily Quest::Daily Quest
 tp_elite::Elite::Elite
 tp_monster::Monster::Monster
@@ -38,14 +38,14 @@ st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
 newq::+ Quest baru::+ New quest
-q_empty::Belum ada quest. Mulai dari satu Bos atau satu Monster dulu.::No quests yet. Start with one Boss or one Monster.
+q_empty::Belum ada Quest di sini. Mulai dari satu Boss, atau cukup satu Monster dulu.::No Quests here yet. Start with a Boss, or just one Monster.
 q_prog::{0}/{1} item ({2}%)::{0}/{1} items ({2}%)
 q_prog_n::{0}/{1} item::{0}/{1} items
 q_item::Isi item::Item text
 q_ph::Tambah item checklist::Add checklist item
-q_nokids::Belum ada Mini Bos.::No Mini Bosses yet.
-q_minis::Mini Bos di dalam Bos ini::Mini Bosses inside this Boss
-q_addm::+ Tambah Mini Bos::+ Add Mini Boss
+q_nokids::Belum ada Mini Boss.::No Mini Bosses yet.
+q_minis::Mini Boss di dalam Boss ini::Mini Bosses inside this Boss
+q_addm::+ Tambah Mini Boss::+ Add Mini Boss
 up::Naik::Up
 down::Turun::Down
 deli::Hapus item::Delete item
@@ -62,19 +62,19 @@ f_edit::Ubah quest::Edit quest
 f_title::Judul::Title
 f_note::Catatan singkat::Short note
 f_type::Tipe::Type
-f_parent::Bagian dari Bos (untuk Mini Bos)::Part of a Boss (for Mini Boss)
+f_parent::Bagian dari Boss (untuk Mini Boss)::Part of a Boss (for Mini Boss)
 f_status::Status::Status
-r_bt::Catatan Perjalanan::Journey Note
+r_bt::Catatan Journey::Journey Note
 r_mt::Catatan singkat::Quick note
 r_msg::{0} “{1}” selesai. {2}::{0} “{1}” is done. {2}
 r_qb::Apa yang kamu rasakan atau pelajari selama mengerjakannya?::What did you feel or learn while working on it?
-r_qm::Mau menambah catatan? Boleh dikosongkan.::Want to add a note? You can leave it empty.
-s_note::Tukar koin dengan hadiah.::Trade coins for rewards.
-s_price::{0} koin::{0} coins
+r_qm::Ada yang ingin kamu catat dari ini? Boleh dilewati.::Anything you want to note from this? Feel free to skip.
+s_note::Tukar Coin dengan waktu istirahat atau hiburan pilihanmu.::Trade Coin for breaks or downtime of your choice.
+s_price::{0} Coin::{0} Coin
 buy::Beli::Buy
-s_empty::Hadiah masih kosong. Tambahin lewat tab Atur Shop.::No rewards yet. Add them in the Manage Shop tab.
+s_empty::Etalase masih kosong. Tambah pilihan istirahat atau hiburanmu lewat tab Manage Shop.::The showcase is empty. Add your breaks or downtime options in Manage Shop.
 s_hist::Riwayat pembelian::Purchase history
-s_nohist::Belum ada pembelian — koinmu masih aman.::No purchases yet — your coins are safe.
+s_nohist::Belum ada yang ditebus — Coin-mu masih aman. Tukarkan kapan pun ingin jeda atau bersantai.::Nothing redeemed yet — your Coin is safe. Redeem it whenever you want a break or downtime.
 bought::Dibeli: {0}::Bought: {0}
 cl_chk::Centang: ::Checked: 
 cl_buy::Beli: ::Bought: 
@@ -82,38 +82,38 @@ mn::Januari,Februari,Maret,April,Mei,Juni,Juli,Agustus,September,Oktober,Novembe
 month::Bulan::Month
 year::Tahun::Year
 jt_daily::Ringkasan & Daily::Summary & Daily
-jt_bos::Bos Ditaklukkan::Bosses Defeated
-jt_mini::Mini Bos Mandiri::Standalone Mini Bosses
-jt_koin::Riwayat Koin::Coin History
+jt_bos::Boss Ditaklukkan::Bosses Defeated
+jt_mini::Solo Mini Boss::Solo Mini Boss
+jt_koin::Riwayat Coin::Coin History
 jt_shop::Riwayat Shop::Shop History
-jt_cerita::Cerita Bulanku::My Month Story
-jt_catatan::Catatan Bebas::Free Notes
+jt_cerita::Monthly Chronicle::Monthly Chronicle
+jt_catatan::Journal::Journal
 j_pct::Persentase Keberhasilan Daily Quest::Daily Quest Success Rate
 j_sum::{0} dari {1} item selesai dalam {2} hari tercatat.::{0} of {1} items done over {2} recorded days.
 j_norec::Belum ada rekaman bulan ini. Rekaman dibuat otomatis tiap pergantian hari.::No records this month yet. Records are created automatically each day.
 j_day::Tgl {0}: {1}::Day {0}: {1}
 j_nodata::tanpa data::no data
 j_s1::hari Daily 100%::days with 100% Daily
-j_s2::Bos ditaklukkan::Bosses defeated
-j_s3::Mini Bos mandiri::Standalone Mini Bosses
-j_s4::koin masuk::coins in
-j_s5::koin keluar::coins out
-j_s6::hadiah dibeli::rewards bought
+j_s2::Boss ditaklukkan::Bosses defeated
+j_s3::Solo Mini Boss::Solo Mini Boss
+j_s4::Coin masuk::Coin in
+j_s5::Coin keluar::Coin out
+j_s6::hadiah ditebus::rewards redeemed
 j_s7::Monster selesai::Monsters completed
-j_nomini::Tanpa Mini Bos.::No Mini Bosses.
+j_nomini::Tanpa Mini Boss.::No Mini Bosses.
 j_nonote::Belum ada catatan.::No note yet.
 j_write::Tulis catatan::Write note
 j_editn::Ubah catatan::Edit note
-j_nobos::Belum ada Bos yang ditaklukkan bulan ini.::No Bosses defeated this month.
-j_nomn::Belum ada Mini Bos mandiri yang selesai bulan ini.::No standalone Mini Bosses completed this month.
+j_nobos::Belum ada Boss yang ditaklukkan bulan ini.::No Bosses defeated this month.
+j_nomn::Belum ada Solo Mini Boss yang selesai bulan ini.::No Solo Mini Boss completed this month.
 j_inout::Masuk +{0}, keluar -{1}::In +{0}, out -{1}
 j_more::Menampilkan {0} terbaru dari {1}::Showing latest {0} of {1}
 corrupt::Data tersimpan tidak terbaca, jadi disimpan dulu di tempat aman. Aplikasi mulai dengan data baru.::Saved data could not be read, so it has been set aside for safety. Starting with fresh data.
-j_nocoin::Belum ada koin bergerak bulan ini.::No coin movement this month.
-j_noshop::Belum ada hadiah yang dibeli bulan ini.::No rewards bought this month.
-g_head::Panduan Cerita Bulanku::My Month Story Guide
+j_nocoin::Belum ada pergerakan Coin bulan ini.::No Coin movement this month.
+j_noshop::Belum ada hadiah yang ditebus bulan ini.::No rewards redeemed this month.
+g_head::Panduan Monthly Chronicle::Monthly Chronicle Guide
 g_srct::Sumber data otomatis::Automatic data sources
-g_src::Merangkum data bulan terpilih secara lokal dari Profil, Quest, Catatan, dan Shop.::Summarizes the selected month locally from Profile, Quests, Notes, and Shop.
+g_src::Merangkum data bulan terpilih secara lokal dari Profile, Quest, Journal, dan Shop.::Summarizes the selected month locally from Profile, Quests, Journal, and Shop.
 g_how::Cara menggunakan::How to use
 g_s1::<b>Langkah 1:</b> Pilih Bulan & Tahun yang ingin diceritakan di bagian atas.::<b>Step 1:</b> Pick the Month & Year you want to tell about at the top.
 g_s2::<b>Langkah 2:</b> Tekan tombol <b>Salin Teks untuk AI</b> di bawah untuk menyalin seluruh perintah (prompt) beserta rangkuman datamu.::<b>Step 2:</b> Press the <b>Copy Text for AI</b> button below to copy the whole prompt together with your data summary.
@@ -123,7 +123,7 @@ copy::Salin Teks untuk AI::Copy Text for AI
 copied::Teks disalin::Text copied
 copyfail::Gagal menyalin::Copy failed
 sy_intro::Tolong ubah data berikut menjadi catatan pribadi tentang perjalananku untuk terus maju sepanjang bulan {0} {1}. Tulis dalam bahasa Indonesia dengan sudut pandang orang pertama ("aku") dan gaya penceritaan seperti light novel yang mengalir, hangat, dan introspektif—boleh membawa nuansa petualangan yang epik atau terasa seperti potongan legenda kecil yang sedang kutulis sendiri, tetapi tetap membumi, natural, tidak alay atau hiperbola, dan tanpa menambah fakta di luar data.::Please turn the following data into a personal chronicle of my journey to keep moving forward through {0} {1}. Write in English from a first-person ("I") perspective in a flowing, warm, and introspective light-novel style—a subtle sense of epic adventure or a quiet personal legend in the making is welcome, as long as the prose stays grounded, natural, free of melodrama or exaggeration, and strictly faithful to the provided data.
-sy_prof::PROFIL::PROFILE
+sy_prof::PROFILE::PROFILE
 sy_name::Nama::Name
 sy_about::Tentang saya::About me
 sy_pers::Kepribadian::Personality
@@ -135,17 +135,17 @@ sy_cons::KONSISTENSI DAILY QUEST::DAILY QUEST CONSISTENCY
 sy_cons1::{0}% ({1} dari {2} item selesai dalam {3} hari tercatat)::{0}% ({1} of {2} items done over {3} recorded days)
 sy_cons_day::- {0}: {1}/{2} item selesai ({3}%)::- {0}: {1}/{2} items completed ({3}%)
 sy_norec::Belum ada rekaman bulan ini::No records this month
-sy_bos::BOS DITAKLUKKAN::BOSSES DEFEATED
-sy_bos1::- {0} ({1}). Mini Bos: {2}. Refleksi: {3}::- {0} ({1}). Mini Bosses: {2}. Reflection: {3}
+sy_bos::BOSS DITAKLUKKAN::BOSSES DEFEATED
+sy_bos1::- {0} ({1}). Mini Boss: {2}. Refleksi: {3}::- {0} ({1}). Mini Bosses: {2}. Reflection: {3}
 sy_none::tidak ada::none
 sy_nr::tidak ditulis::not written
-sy_mn::MINI BOS MANDIRI SELESAI::STANDALONE MINI BOSSES DONE
+sy_mn::SOLO MINI BOSS SELESAI::SOLO MINI BOSS COMPLETED
 sy_mn1::- {0} ({1}). Catatan: {2}::- {0} ({1}). Note: {2}
 sy_none2::Tidak ada::None
-sy_coin::KOIN DAN HADIAH::COINS AND REWARDS
-sy_coin1::Koin masuk {0}, keluar {1}. Hadiah dibeli: {2}::Coins in {0}, out {1}. Rewards bought: {2}
-sy_notes::CATATAN & IDE SPONTAN::NOTES & SPONTANEOUS IDEAS
-n_ph::Tulis catatan, ide, atau hal yang ingin kamu ingat...::Write a note, idea, or something you want to remember...
+sy_coin::COIN DAN HADIAH::COIN AND REWARDS
+sy_coin1::Coin masuk {0}, keluar {1}. Hadiah ditebus: {2}::Coin in {0}, out {1}. Rewards redeemed: {2}
+sy_notes::JOURNAL & IDE SPONTAN::JOURNAL & SPONTANEOUS IDEAS
+n_ph::Tulis ide baru, cerita hari ini, atau hal yang sedang dipikirkan...::Write a new idea, today's story, or whatever's on your mind...
 n_mood_lbl::Suasana Hati (opsional)::Mood (optional)
 n_tenang::Tenang::Calm
 n_bingung::Bingung::Confused
@@ -156,13 +156,13 @@ n_sedih::Sedih::Sad
 n_marah::Marah::Angry
 n_kosong::Kosong::Empty
 n_unlabeled::Tanpa Label::Unlabeled
-n_save::Simpan Catatan::Save Note
-n_list::Semua catatan::All notes
-n_empty::Belum ada catatan. Tulis apa pun yang terlintas.::No notes yet. Write whatever comes to mind.
-n_saved::Catatan disimpan::Note saved
+n_save::Simpan di Journal::Save to Journal
+n_list::Isi Journal::Journal Entries
+n_empty::Journal masih kosong. Ide spontan, cerita seru, atau refleksi pribadi—semuanya boleh masuk ke sini.::Your Journal is empty. Spontaneous ideas, good moments, or personal reflections—everything fits here.
+n_saved::Tersimpan di Journal.::Saved to Journal.
 n_need::Tulis sesuatu dulu::Write something first
 n_del::Hapus catatan ini?::Delete this note?
-n_edit::Ubah Catatan::Edit Note
+n_edit::Ubah Journal::Edit Journal
 ph_add::+ Foto::+ Photo
 ph_del::Hapus foto::Remove photo
 ph_open::Lihat foto::View photo
@@ -170,11 +170,11 @@ ph_close::Tutup foto::Close photo
 ph_fail::Foto tidak bisa diproses. Coba gambar lain.::Could not process the photo. Try another image.
 p_name::Nama karakter::Character name
 p_bio::Tentang aku::About me
-p_editp::Edit Profil::Edit Profile
+p_editp::Edit Profile::Edit Profile
 p_noname::Belum ada nama::No name yet
 p_nobio::Belum ada deskripsi.::No description yet.
-p_coins::Total Koin::Total Coins
-p_bosn::Bos Ditaklukkan::Bosses Defeated
+p_coins::Total Coin::Total Coin
+p_bosn::Boss Ditaklukkan::Bosses Defeated
 p_sks::Total Keahlian::Total Skills
 p_char::Karakteristik::Characteristics
 p_charn::Gaya berpikir dan pemahaman. Ketuk kotak untuk melihat detail.::Thinking and understanding style. Tap a tile to see details.
@@ -224,7 +224,7 @@ set_data::Data::Data
 set_acc::Akun::Account
 set_contact::Kontak::Contact
 ct_fb_t::Kirim Saran / Masukan::Send Feedback / Suggestions
-ct_fb_d::Punya ide fitur, laporan bug, atau masukan untuk BTLB? Kirimkan langsung ke tim kami.::Have a feature idea, bug report, or feedback for BTLB? Send it directly to our team.
+ct_fb_d::Punya ide fitur, laporan bug, atau sekadar cerita soal pengalamanmu? Kirimkan langsung ke pembuat BTLB—setiap pesan dibaca.::Have a feature idea, bug report, or just want to share your experience? Send it directly to the maker of BTLB—every message is read.
 ct_fb_btn::Kirim Saran via Email::Send Feedback via Email
 ct_soc_t::Media Sosial & Komunitas::Social Media & Community
 ct_soc_d::Ikuti pembaruan resmi BTLB melalui kanal di bawah ini.::Follow official BTLB updates through the channels below.
@@ -267,9 +267,9 @@ tut_reset_lbl::Tutorial::Tutorials
 tut_reset_desc::Atur ulang 6 tutorial otomatis supaya bisa tampil lagi dari awal.::Reset the 6 automatic tutorials so they can appear again.
 tut_reset_btn::Ulangi Tutorial::Replay Tutorials
 tut_reset_done::Tutorial otomatis diatur ulang.::Automatic tutorials reset.
-gm_t::Atur Shop::Manage Shop
-gm_lk::Lagi dikunci biar konsisten. Bisa diubah lagi mulai {0}.::Locked to keep things consistent. Editable again from {0}.
-gm_ul::Kurs dan hadiah bisa diubah sekarang. Setelah disimpan, otomatis dikunci {0} hari.::Rate and rewards can be edited now. Once saved, they lock for {0} days.
+gm_t::Manage Shop::Manage Shop
+gm_lk::Sedang dikunci agar aturanmu tetap terjaga. Bisa diubah lagi mulai {0}.::Locked to help keep your rules steady. Editable again from {0}.
+gm_ul::Kurs dan isi Shop bisa diubah sekarang. Setelah disimpan, otomatis dikunci {0} hari agar konsisten.::Rate and Shop items can be edited now. Once saved, they lock for {0} days to stay consistent.
 gm_shop::Isi Shop::Shop items
 gm_name::Nama hadiah::Reward name
 gm_del::Hapus hadiah::Delete reward
@@ -284,7 +284,7 @@ d_t::Cadangan data::Data backup
 d_n::Mode Tamu menyimpan data di perangkat ini; akun Google ikut menyinkronkannya ke cloud. Ekspor file .json tetap disarankan sebagai cadangan mandiri.::Guest Mode saves data on this device; Google accounts also sync to the cloud. Exporting a .json file is still recommended as a standalone backup.
 d_exp::Ekspor data::Export data
 d_bk_serial_fail::Data cadangan tidak dapat disiapkan. Periksa data dan penyimpanan foto, lalu coba lagi.::Backup data could not be prepared. Check your data and photo storage, then try again.
-d_exp_device_fail::Gagal menyimpan atau membagikan file backup ({0}). Coba lagi atau gunakan Salin JSON.::Could not save or share the backup file ({0}). Try again or use Copy JSON.
+d_exp_device_fail::Gagal menyimpan atau membagikan file cadangan. Coba lagi atau gunakan Salin JSON.::Could not save or share the backup file. Try again or use Copy JSON.
 d_bkfail::Cadangan data tidak lengkap atau gagal diproses. Periksa penyimpanan lalu coba lagi.::Data backup is incomplete or could not be processed. Check storage and try again.
 db_failed::Penyimpanan perangkat tidak dapat dibaca. Data lama tidak akan ditimpa. Periksa izin atau ruang penyimpanan perangkat, lalu coba lagi.::Device storage could not be read. Existing data will not be overwritten. Check device storage permissions or available space, then retry.
 db_title::Data belum dapat dibuka::Data could not be opened
@@ -298,19 +298,19 @@ d_pj::Tempel JSON::Paste JSON
 d_pjh::Tempel teks cadangan JSON di sini::Paste JSON backup text here
 d_pjb::Impor::Import
 yes::Ya::Yes
-b_conf::Beli "{0}" seharga {1} koin?::Buy "{0}" for {1} coins?
-f_need::Isi judul quest dulu::Enter a quest title first
+b_conf::Tebus "{0}" seharga {1} Coin?::Redeem "{0}" for {1} Coin?
+f_need::Isi judul Quest dulu.::Enter a Quest title first.
 gm_noname::Isi nama semua hadiah dulu::Fill in every reward name first
 q_done::Selesai ({0})::Completed ({0})
 q_search::Cari quest (judul atau catatan)::Search quests (title or note)
 q_nores::Tidak ada quest yang cocok.::No matching quests.
-n_search::Cari catatan::Search notes
-n_nores::Tidak ada catatan yang cocok.::No matching notes.
+n_search::Cari di Journal::Search Journal
+n_nores::Tidak ada isi Journal yang cocok.::No matching Journal entries.
 bk_go::Cadangkan sekarang::Back up now
 bk_later::Nanti::Later
-d_rem::Sudah {0} hari sejak cadangan terakhir. Ekspor atau salin JSON untuk berjaga-jaga.::It has been {0} days since your last backup. Export or copy the JSON to be safe.
+d_rem::Sudah {0} hari sejak cadangan terakhir. Perjalananmu terlalu berharga untuk hilang begitu saja—simpan cadangan sebentar, yuk.::It has been {0} days since your last backup. Your journey is too valuable to lose—take a moment to back it up.
 d_z::Mulai dari nol::Start fresh
-d_zn::Menghapus semua quest, koin, Shop, dan riwayat di perangkat ini.::Deletes all quests, coins, Shop items, and history on this device.
+d_zn::Menghapus semua Quest, Coin, Shop, dan riwayat di perangkat ini.::Deletes all Quests, Coin, Shop items, and history on this device.
 d_zb::Hapus semua data::Delete all data
 d_c1::Hapus quest ini beserta checklist-nya?::Delete this quest and its checklist?
 q_delete_container_title::Hapus wadah Quest::Delete Quest container
@@ -321,7 +321,7 @@ q_container_elite::Elite::Elite
 d_c2::Hapus semua data? Ini tidak bisa dibatalkan.::Delete all data? This cannot be undone.
 imp_c::Data saat ini akan diganti dengan isi file. Lanjutkan?::Current data will be replaced by the file. Continue?
 imp_mode_t::Pilih Mode Impor::Choose Import Mode
-imp_mode_m::Timpa: hapus data sekarang lalu ganti dengan isi file. Gabungkan: data sekarang aman, cuma menambah yang belum ada.::Overwrite: replace all current data with the file. Merge: keep current data and add only what's missing.
+imp_mode_m::Timpa: ganti semua data sekarang dengan isi file. Gabungkan: data sekarang tetap aman, hanya menambah yang belum ada.::Overwrite: replace all current data with the file. Merge: keep current data safe and add only what's missing.
 imp_over::Timpa semua data::Overwrite all data
 imp_merge::Gabungkan data::Merge data
 imp_ok::Data berhasil diimpor::Data imported
@@ -331,7 +331,7 @@ imp_json_bad::Format JSON tidak lengkap atau rusak — pastikan seluruh teks ter
 savefail::Gagal menyimpan data::Failed to save data
 th_bg::Latar belakang::Background
 th_ac::Warna aksen::Accent color
-th_acn::Dipakai untuk tombol utama, label Bos, dan pengeluaran koin.::Used for main buttons, Boss labels, and coin spending.
+th_acn::Dipakai untuk tombol utama, label Boss, dan pengeluaran Coin.::Used for main buttons, Boss labels, and Coin spending.
 th_own::Pilih warna sendiri::Pick your own color
 th_hex::Kode warna Hex::Hex color code
 th_note::Pilih preset cepat atau tentukan warna sendiri.::Pick a quick preset or set your own colors.
@@ -373,7 +373,7 @@ p_nores::Tidak ada yang cocok.::No matches.
 p_search::Cari…::Search…
 p_back::Kembali ke daftar::Back to list
 j_tap::Ketuk batang untuk melihat detail hari.::Tap a bar to see that day's details.
-jt_labos::Arsip Chapter::Chapter Archive
+jt_labos::Chapter Archive::Chapter Archive
 lb_empty::Tetapkan 1 LABOS — tujuan jangka panjang yang paling berarti buat kamu::Set 1 LABOS — the long-term goal that matters most to you
 lb_t::LABOS::LABOS
 lb_sub::Apa ada sesuatu yang ingin kamu perjuangkan?::Is there something you want to fight for?
@@ -395,9 +395,9 @@ lb_go::Terima kasih::Thank you
 lb_link::Langkah menuju LABOS::A step toward LABOS
 lb_cur::LABOS saat ini::Current LABOS
 lb_since::Sejak {0}::Since {0}
-lb_open::Buka Ruang Ritual::Open Ritual Room
-lb_arc::Arsip Chapter::Chapter Archive
-lb_arc0::Belum ada Chapter yang diarsipkan.::No archived Chapters yet.
+lb_open::Buka Sanctuary::Open Sanctuary
+lb_arc::Chapter Archive::Chapter Archive
+lb_arc0::Belum ada Chapter di arsip. Bab pertamamu masih berjalan.::No archived Chapters yet. Your first chapter is still unfolding.
 lb_st_c::Tercapai::Achieved
 lb_st_a::Diganti::Replaced
 rt_q_labos::Ada satu hal yang ingin kamu wujudkan?::Is there one thing you want to bring to life?
@@ -439,62 +439,62 @@ rl_ex2_t::Keluarga::Family
 rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara terlalu sibuk ngejar target, aku malah nggak pernah ada waktu buat ngobrol atau nemenin mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
 rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
-tt_lbl::Terhubung ke (opsional — tidak memengaruhi koin)::Linked to (optional — does not affect coins)
-tt_hint::Tautkan ke LABOS jika quest ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal berharga—supaya kamu tetap ingat alasan dan arahmu. Biarkan Mandiri jika tidak terkait keduanya.::Link to LABOS if this quest moves you toward your big goal, or to a Relic if it protects what matters—so you remember your reason and direction. Leave it Standalone if neither applies.
-tt_mandiri::Mandiri (tanpa tautan)::Standalone (no link)
+tt_lbl::Terhubung ke (opsional — tidak memengaruhi Coin)::Linked to (optional — does not affect Coin)
+tt_hint::Tautkan ke LABOS jika Quest ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal berharga—supaya kamu tetap ingat alasan dan arahmu. Biarkan Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest moves you toward your big goal, or to a Relic if it protects what matters—so you remember your reason and direction. Leave it Unlinked if neither applies.
+tt_mandiri::Tanpa tautan::Unlinked
 tt_labos::LABOS::LABOS
 tt_relik::Relic::Relic
 hdr_relik::RELIC::RELIC
-ch_sum::{0} Bos · {1} Mini Bos · {2} Relic::{0} Bosses · {1} Mini Bosses · {2} Relics
+ch_sum::{0} Boss · {1} Mini Boss · {2} Relic::{0} Bosses · {1} Mini Bosses · {2} Relics
 hz_daily::Daily Quest::Daily Quest
 hz_yest_btn::Kemarin::Yesterday
 hz_today_btn::Hari ini::Today
-hz_yest_note::Mode kemarin ({0}): centang tugas yang kelupaan. Koin tetap cair (maks. 5 prioritas); bonus streak cuma jalan kalau kemarin ada Monster tuntas.::Yesterday mode ({0}): check off missed tasks. Coins still apply (max 5 priorities); streak bonus only counts if a Monster finished yesterday.
-hz_noit::Daily Quest ini masih kosong. Tambahkan langkah pertamanya.::This Daily Quest is still empty. Add its first step.
+hz_yest_note::Mode kemarin ({0}): centang langkah yang sempat terlewat. Coin tetap masuk (maks. 5 prioritas); bonus streak aktif jika kemarin ada Monster tuntas.::Yesterday mode ({0}): check off steps you missed logging. Coin still counts (max 5 priorities); streak bonus applies if a Monster finished yesterday.
+hz_noit::Daily Quest ini masih kosong. Tambah langkah pertamanya?::This Daily Quest is still empty. Add the first step?
 hz_nod::Belum ada Daily Quest. Buat satu untuk rutinitasmu?::No Daily Quest yet. Create one for your routine?
 hz_newd::Buat Daily Quest::Create Daily Quest
 hz_open::Buka di Quest::Open in Quest
-hz_boss::Fokus Bos Utama::Main Boss Focus
+hz_boss::Focus Boss Utama::Main Boss Focus
 hz_next::Langkah terdekat::Next steps
-hz_nost::Semua langkah di sini sudah beres. Kerja bagus!::Every step here is done. Nice work!
-hz_nost0::Bos ini belum punya langkah.::This Boss has no steps yet.
-hz_nob::Belum ada Bos yang berjalan.::No Boss in progress yet.
-hz_newb::Buat Bos::Create Boss
+hz_nost::Semua langkah di sini sudah beres.::Every step here is done.
+hz_nost0::Boss ini belum punya langkah.::This Boss has no steps yet.
+hz_nob::Belum ada Boss yang sedang berjalan.::No Boss in progress yet.
+hz_newb::Buat Boss::Create Boss
 hz_newm::+ Monster::+ Monster
-hz_monster::Monster Mandiri::Standalone Monsters
-hz_nomon::Belum ada Monster mandiri aktif.::No active standalone Monsters yet.
+hz_monster::Solo Monster::Solo Monster
+hz_nomon::Belum ada Solo Monster aktif.::No active Solo Monster yet.
 atur::Atur::Arrange
 atur_done::Selesai::Done
-q_dly::Prioritas ★ (maks. 5) bernilai 20 koin; lainnya 1 koin.::Priority ★ (max 5) gives 20 coins; others give 1 coin.
-q_lock::Menit dan kesulitan terkunci karena Bos/Mini Bos ini sudah dikerjakan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
+q_dly::Prioritas ★ (maks. 5) bernilai 20 Coin; lainnya 1 Coin.::Priority ★ (max 5) gives 20 Coin; others give 1 Coin.
+q_lock::Menit dan kesulitan terkunci karena Boss/Mini Boss ini sudah berjalan.::Minutes and difficulty are locked because this Boss/Mini Boss has started.
 d_min::mnt::min
 df_easy::Mudah ×1::Easy ×1
 df_medium::Sedang ×1,5::Medium ×1.5
 df_hard::Sulit ×2::Hard ×2
-dq_val::Koin Daily::Daily coins
+dq_val::Daily Coin::Daily Coin
 star_on::Prioritas hari ini (ketuk untuk lepas)::Today's priority (tap to remove)
 star_off::Jadikan prioritas::Make priority
 star_max::Maksimal 5 Daily prioritas.::At most 5 priority Dailies.
-st_wait::Bonus streak menunggu 1 Monster tuntas hari ini.::Streak bonus is waiting for 1 completed Monster today.
+st_wait::Bonus streak aktif setelah 1 Monster tuntas hari ini.::Streak bonus unlocks after 1 completed Monster today.
 st_now::Streak aktif: +{0}% untuk Daily prioritas.::Streak active: +{0}% on priority Dailies.
 st_bonus::Bonus streak: ::Streak bonus: 
-cl_bonus::Bonus Mini Bos: ::Mini Boss bonus: 
-cl_div::Bonus Bos: ::Boss bonus: 
-cl_esc::Koin tertahan dikonfirmasi::Held coins confirmed
-esc_done_amt::Koin menunggu cair: +{0} koin::Pending coins released: +{0} coins
-r_bonus::Tulis satu kalimat refleksi untuk mencairkan bonus +{0} koin.::Write one reflection sentence to release the +{0} coin bonus.
-r_need::Satu kalimat refleksi diperlukan untuk bonus.::One reflection sentence is needed for the bonus.
-r_claim::Cairkan bonus +{0} (tulis refleksi)::Release +{0} bonus (write reflection)
-r_paid::Bonus +{0} koin cair.::Bonus +{0} coins released.
-r_div::Bonus Bos +{0} koin cair.::Boss bonus +{0} coins released.
-gm_kurs::Kurs (koin per menit istirahat, 2–5)::Rate (coins per minute of rest, 2–5)
+cl_bonus::Bonus Mini Boss: ::Mini Boss bonus: 
+cl_div::Bonus Boss: ::Boss bonus: 
+cl_esc::Coin menunggu masuk::Pending Coin credited
+esc_done_amt::Coin menunggu cair: +{0} Coin::Pending Coin released: +{0} Coin
+r_bonus::Tulis satu kalimat singkat tentang prosesnya untuk mencairkan bonus +{0} Coin.::Write one short sentence about the process to release your +{0} Coin bonus.
+r_need::Tulis satu kalimat singkat dulu untuk mencairkan bonusnya.::Write one short sentence first to release the bonus.
+r_claim::Cairkan bonus +{0} Coin (tulis refleksi)::Release +{0} Coin bonus (write reflection)
+r_paid::Bonus +{0} Coin masuk.::Bonus +{0} Coin credited.
+r_div::Bonus Boss +{0} Coin masuk.::Boss bonus +{0} Coin credited.
+gm_kurs::Kurs (Coin per menit istirahat, 2–5)::Rate (Coin per minute of rest, 2–5)
 gm_min::Durasi hadiah (menit, maks 480)::Reward duration (minutes, max 480)
 gm_formula::Harga dasar = menit × kurs × 1,25 untuk durasi 60 menit ke atas. Harga dihitung otomatis.::Base price = minutes × rate × 1.25 for durations of 60 minutes or more. Prices are calculated automatically.
 gm_cur::Kurs aktif {0}:1::Active rate {0}:1
 gm_pend::Perubahan terjadwal, berlaku {0}.::Scheduled change, effective {0}.
 gm_minerr::Durasi hadiah harus bilangan bulat 1–480 menit.::Reward duration must be a whole number from 1 to 480 minutes.
 s_min::{0} menit::{0} min
-s_infl::Harga naik +{0}% karena saldomu sedang tinggi dibanding rata-rata belanjamu ({1} hari). Dipakai belanja akan menurunkannya lagi.::Prices are up +{0}% because your balance is high vs. average spending ({1} days). Spending coins lowers it again.
+s_infl::Coin-mu cukup lama menumpuk, jadi harga naik +{0}% sementara ({1} hari). Pakai untuk jeda atau hiburan—harganya akan turun lagi.::Your Coin has been piling up, so prices are temporarily +{0}% ({1} days). Spend it on breaks or downtime—prices drop right back down.
 show_more::Tampilkan lebih banyak ({0} lagi)::Show more ({0} left)
 sy_cut::(Catatan yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older notes, {0} in total, were left out so the text stays within AI app input limits.)
 sy_labos::LABOS AKTIF::ACTIVE LABOS
@@ -504,47 +504,47 @@ sy_qcut::(Quest yang lebih lama, {0} buah, dipotong agar teks tidak melebihi bat
 sy_mon_h::MONSTER DIKALAHKAN::MONSTERS DEFEATED
 sy_mon_none::Belum ada monster selesai bulan ini.::No monsters completed this month.
 sy_mon_unnamed::(Nama monster tidak tercatat × {0})::(Monster name not recorded × {0})
-sy_rewards::HADIAH DIBELI::REWARDS BOUGHT
-sy_rewards1::Hadiah dibeli: {0}::Rewards bought: {0}
+sy_rewards::HADIAH DITEBUS::REWARDS REDEEMED
+sy_rewards1::Hadiah ditebus: {0}::Rewards redeemed: {0}
 st_dl_md::Unduh .md::Download .md
 st_share::Bagikan / Kirim::Share / Send
 st_dl_ok::File Markdown berhasil diunduh.::Markdown file downloaded.
 st_share_fb::Berbagi langsung tidak didukung di perangkat ini. Teks sudah disalin — tekan Unduh .md lalu kirim manual jika perlu.::Direct sharing is not supported on this device. Text copied — click Download .md to send manually if needed.
 st_share_fail::Berbagi tidak didukung. Tekan Unduh .md lalu kirim file secara manual.::Sharing is not supported. Click Download .md and send the file manually.
 bk_dot::Perlu cadangan data::Backup needed
-chk_paid::Koin item ini sudah cair dan tidak dihitung lagi.::This item's coins were already paid and are not counted again.
+chk_paid::Coin untuk langkah ini sudah masuk dan tidak dihitung ulang.::Coin for this step was already credited and won't be counted again.
 cl_unchk::Batal centang: ::Unchecked: 
 cl_unchk_st::Batal bonus streak: ::Streak bonus reverted: 
 fs_back::← Kembali::← Back
-fs_bos_new::Bos baru::New Boss
-fs_bos_edit::Ubah Bos::Edit Boss
-fs_mini_new::Mini Bos baru::New Mini Boss
-fs_mini_edit::Ubah Mini Bos::Edit Mini Boss
-fs_daily_new::Daily Quest baru::New Daily Quest
+fs_bos_new::Boss Baru::New Boss
+fs_bos_edit::Ubah Boss::Edit Boss
+fs_mini_new::Mini Boss Baru::New Mini Boss
+fs_mini_edit::Ubah Mini Boss::Edit Mini Boss
+fs_daily_new::Daily Quest Baru::New Daily Quest
 fs_daily_edit::Ubah Daily Quest::Edit Daily Quest
 fs_steps::Langkah awal::Initial steps
 fs_stepsp::Satu per baris (opsional). Contoh: Olahraga 15 menit, rapikan meja, atau baca buku::One per line (optional). e.g. 15-min workout, tidy desk, or read a book
 fs_stepsn::Tiap langkah dimulai dari 15 menit, mudah. Ubah menit dan kesulitannya lewat tombol Atur di kartu.::Each step starts at 15 minutes, easy. Change minutes and difficulty with the Arrange button on the card.
-fs_stepsd::Tiap langkah bernilai 1 koin, atau 20 koin jika ditandai prioritas ★ (maks. 5).::Each step gives 1 coin, or 20 coins if marked as priority ★ (max 5).
-q_add_mini::+ Mini Bos::+ Mini Boss
+fs_stepsd::Tiap langkah bernilai 1 Coin, atau 20 Coin jika ditandai prioritas ★ (maks. 5).::Each step gives 1 Coin, or 20 Coin if starred as priority ★ (max 5).
+q_add_mini::+ Mini Boss::+ Mini Boss
 q_add_elite::+ Elite::+ Elite
 q_add_mon::+ Monster::+ Monster
-q_ph_bos::Tambah Mini Bos cepat::Quick-add Mini Boss
+q_ph_bos::Tambah Mini Boss cepat::Quick-add Mini Boss
 q_ph_mini::Tambah Elite cepat::Quick-add Elite
 q_ph_elite::Tambah Monster cepat::Quick-add Monster
-f_parent_mini::Bagian dari Bos (opsional)::Part of a Boss (optional)
-f_parent_elite::Bagian dari Mini Bos (opsional)::Part of a Mini Boss (optional)
-f_parent_monster::Bagian dari wadah (Bos / Mini Bos / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
-fs_steps_bos::Mini Bos awal::Initial Mini Bosses
+f_parent_mini::Bagian dari Boss (opsional)::Part of a Boss (optional)
+f_parent_elite::Bagian dari Mini Boss (opsional)::Part of a Mini Boss (optional)
+f_parent_monster::Bagian dari wadah (Boss / Mini Boss / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
+fs_steps_bos::Mini Boss awal::Initial Mini Bosses
 fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset awal, susun rencana, atau uji coba::One per line (optional). e.g. Initial research, draft plan, or prototype
-fs_stepsn_bos::Bos cocok untuk proyek jangka panjang (minimal 1 bulan, tanpa batas maksimal). Tiap baris di atas akan dibuat sebagai Mini Bos di dalamnya.::Bosses fit long-term projects (at least 1 month, with no upper limit). Each line above will be created as a Mini Boss inside it.
+fs_stepsn_bos::Boss cocok untuk proyek jangka panjang (minimal 1 bulan, tanpa batas maksimal). Tiap baris di atas akan dibuat sebagai Mini Boss di dalamnya.::Bosses fit long-term projects (at least 1 month, with no upper limit). Each line above will be created as a Mini Boss inside it.
 fs_steps_mini::Elite awal::Initial Elites
 fs_stepsp_mini::Satu per baris (opsional). Contoh: Siapkan bahan, buat draf, atau rapikan detail::One per line (optional). e.g. Gather materials, make a draft, or refine details
-fs_stepsn_mini::Mini Bos cocok untuk tahap utama yang selesai dalam 1–3 minggu. Tiap baris akan dibuat sebagai Elite di dalamnya.::Mini Bosses fit key milestones completed within 1–3 weeks. Each line becomes an Elite inside it.
+fs_stepsn_mini::Mini Boss cocok untuk tahap utama dalam 1–3 minggu. Tiap baris akan dibuat sebagai Elite di dalamnya.::Mini Bosses fit key milestones within 1–3 weeks. Each line becomes an Elite inside it.
 fs_steps_elite::Monster awal::Initial Monsters
 fs_stepsp_elite::Satu per baris (opsional). Contoh: Kerjakan 15 menit, rapikan catatan, atau latihan singkat::One per line (optional). e.g. Work for 15 mins, organize notes, or short practice
-fs_stepsn_elite::Elite cocok untuk target fokus 1–3 hari. Tiap baris dimulai sebagai Monster di dalamnya.::Elites fit 1–3 day focus targets. Each line starts as a Monster inside it.
-hn_note::Catatan::Notes
+fs_stepsn_elite::Elite cocok untuk target Focus 1–3 hari. Tiap baris dimulai sebagai Monster di dalamnya.::Elites fit 1–3 day Focus targets. Each line starts as a Monster inside it.
+hn_note::Journal::Journal
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
 bns_min_dur::Durasi di bawah ambang minimal ({0}/{1} menit)::Duration below minimum threshold ({0}/{1} min)
@@ -552,39 +552,40 @@ bns_wait_days::masa kerja {0} dari {1} hari::work span {0} of {1} days
 bns_wait_prereq::prasyarat belum tuntas::prerequisites not completed
 bns_wait_refl::refleksi belum ditulis::reflection not written yet
 bns_wait_msg::Bonus menunggu: {0}::Bonus waiting: {0}
-s_infl_v2::Harga +{0}% (RL {1})::Prices +{0}% (RL {1})
+s_infl_v2::Harga sementara +{0}%::Temporary +{0}%
 s_eval_next::Dicek ulang dalam {0} hari aktif.::Re-checked in {0} active days.
-s_info_tgl::Info inflasi::Inflation info
-s_kurs_advice::Saldo koinmu cukup tinggi dibanding belanjamu. Naikkan kurs dari {0}:1 ke {1}:1?::Your balance is quite high vs. spending. Raise the rate from {0}:1 to {1}:1?
+s_info_tgl::Kenapa harga naik?::Why are prices up?
+s_kurs_advice::Saldo Coin-mu cukup lama tinggi dibanding pemakaianmu. Mau naikkan kurs dari {0}:1 ke {1}:1 supaya lebih seimbang?::Your Coin balance has stayed high compared to your spending. Raise the rate from {0}:1 to {1}:1 for better balance?
 s_kurs_accept::Naikkan ke {0}:1::Raise to {0}:1
 s_kurs_dismiss::Nanti saja::Not now
 s_kurs_updated::Kurs diperbarui ke {0}:1.::Rate updated to {0}:1.
-gm_kurs2_warn::Kurs {0}:1 = {0} menit fokus untuk 1 menit istirahat.::Rate {0}:1 = {0} focus minutes for 1 minute of rest.
+gm_kurs2_warn::Kurs {0}:1 = {0} menit Focus untuk 1 menit istirahat.::Rate {0}:1 = {0} Focus minutes for 1 minute of rest.
 m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
 m_paused_rem::Sisa {0}::Left {0}
-m_pick_title::Mulai Sesi Fokus::Start Focus Session
-m_pick_sub::Pilih Mulai Fokus untuk timer mundur (durasi bebas), atau Langsung Mulai untuk stopwatch.::Pick Start Focus for a countdown (no time limit), or Start Without a Timer for a stopwatch.
-m_pick_min::Durasi fokus::Focus duration
+m_pick_title::Mulai Focus::Start Focus
+m_pick_sub::Pilih Mulai Focus untuk hitung mundur (durasi bebas), atau Langsung Mulai untuk stopwatch.::Pick Start Focus for a countdown (no time limit), or Start Without a Timer for a stopwatch.
+m_pick_min::Durasi Focus::Focus duration
 m_pick_custom::Atau masukkan durasi kustom (menit)::Or enter a custom duration (minutes)
 m_pick_dif::Tingkat kesulitan::Difficulty
-m_pick_go::Mulai Fokus::Start Focus
+m_pick_go::Mulai Focus::Start Focus
 m_pick_free_start::Langsung Mulai::Start Without a Timer
-f_monster_later::Durasi (bebas tanpa batas maksimal, termasuk 2 jam+) dan tingkat kesulitan dipilih saat sesi fokus dimulai—bisa hitungan mundur atau hitungan naik.::Duration (no maximum limit, including 2+ hours) and difficulty are chosen when starting a focus session—supports both countdown and count-up.
+f_monster_later::Durasi (bebas tanpa batas, termasuk 2 jam+) dan tingkat kesulitan dipilih saat sesi Focus dimulai—bisa hitung mundur atau stopwatch.::Duration (no maximum limit, including 2+ hours) and difficulty are chosen when starting Focus—supports both countdown and stopwatch.
 pomo_pause::Jeda::Pause
 pomo_resume::Lanjut::Resume
 pomo_later::Lanjut Nanti::Continue Later
 pomo_paused_lbl::Dijeda::Paused
 pomo_countup::Stopwatch::Stopwatch
 pomo_finish_now::Langsung Selesai::Finish Now
-pomo_finish_short::Durasi aktif belum mencapai 1 menit, jadi koin yang didapat 0. Tetap selesaikan Monster ini?::Active time is under 1 minute, so no coins will be earned. Finish this Monster anyway?
+pomo_finish_short::Durasi Focus belum mencapai 1 menit, jadi belum ada Coin yang masuk. Tetap selesaikan Monster ini?::Active Focus time is under 1 minute, so no Coin will be earned yet. Finish this Monster anyway?
 m_paused_elapsed::Waktu aktif {0}::Active time {0}
-pomo_done::Sesi fokus selesai! +{0} koin::Focus session complete! +{0} coins
-pomo_done_title::Sesi Selesai!::Session Complete!
+pomo_done::Sesi Focus selesai — +{0} Coin masuk.::Focus session done — +{0} Coin earned.
+pomo_done_min::{1} menit Focus selesai — +{0} Coin masuk.::{1} min of Focus done — +{0} Coin earned.
+pomo_done_title::Satu Monster tumbang.::Monster cleared.
 pomo_ok::Selesai::Done
 nav_add_child::+ Tambah::+ Add
 nav_children::Daftar isi::Contents
-home_add_m::Tambah Monster mandiri::Add standalone Monster
+home_add_m::Tambah Solo Monster::Add Solo Monster
 df_s_easy::Mudah::Easy
 df_s_medium::Sedang::Medium
 df_s_hard::Sulit::Hard
@@ -595,25 +596,25 @@ acc_google::Masuk dengan Google::Sign in with Google
 acc_relogin_google::Login Ulang dengan Google::Sign In Again with Google
 acc_sync::Sinkronkan Sekarang::Sync Now
 acc_logout::Keluar::Log Out
-acc_logout_confirm::State akun akan disimpan dan cache aktif dibersihkan untuk kembali ke Mode Tamu. Lanjutkan?::Your account state will be saved and the active cache cleared to return to Guest Mode. Continue?
-acc_logout_done::Kamu sudah keluar. Perangkat kembali ke Mode Tamu yang bersih.::You’re signed out. This device is back to a clean Guest Mode.
-acc_login_error::Login akun gagal. Coba lagi setelah layanan tersedia.::Account sign-in failed. Try again when the service is available.
-acc_sync_failed::Sinkronisasi gagal; state lokal tetap disimpan.::Sync failed; local state remains saved.
-acc_sync_failed_detail::Sinkronisasi gagal; state lokal tetap disimpan. Detail: {0}::Sync failed; local state remains saved. Details: {0}
+acc_logout_confirm::Kamu akan kembali ke Mode Tamu di perangkat ini. Data akunmu tetap tersimpan aman di cloud. Lanjutkan?::You'll return to Guest Mode on this device. Your account data stays safely stored in the cloud. Continue?
+acc_logout_done::Kamu sudah keluar. Perangkat ini kembali ke Mode Tamu yang kosong.::You're signed out. This device is back to a fresh Guest Mode.
+acc_login_error::Masuk ke akun belum berhasil. Datamu di perangkat ini tetap aman—coba lagi sebentar lagi.::Sign-in didn't go through. Your data on this device is safe—please try again shortly.
+acc_sync_failed::Sinkronisasi belum berhasil. Datamu di perangkat ini aman, coba lagi nanti.::Sync didn't go through. Your data on this device is safe—try again later.
+acc_sync_failed_detail::Sinkronisasi belum berhasil. Datamu di perangkat ini aman. (Info teknis: {0})::Sync didn't go through. Your data on this device is safe. (Technical info: {0})
 acc_sync_error_label::Detail sinkronisasi terakhir: {0}::Last sync error: {0}
-acc_sync_relogin::Sesi login kedaluwarsa atau tidak valid. Coba sinkronkan lagi atau login ulang.::The login session expired or is invalid. Try syncing again or sign in again.
-acc_sync_network::Tidak dapat terhubung ke server. Periksa koneksi internet.::Could not reach the server. Check your internet connection.
+acc_sync_relogin::Sesi login sudah berakhir. Datamu di perangkat ini aman—silakan masuk ulang agar sinkronisasi berjalan lagi.::Your login session has expired. Your data on this device is safe—sign in again to resume syncing.
+acc_sync_network::Belum bisa terhubung ke internet. Datamu tetap aman di perangkat ini.::Couldn't reach the internet right now. Your data stays safe on this device.
 acc_sync_http::HTTP {0} {1}::HTTP {0} {1}
 acc_sync_code::Kode: {0}::Code: {0}
 acc_sync_unknown::Server tidak memberikan detail tambahan.::The server provided no additional details.
 acc_sync_done::Sinkronisasi selesai.::Sync complete.
 acc_sync_guest::Sinkronisasi memerlukan akun yang terhubung.::Sync requires a connected account.
-acc_oauth_unavailable::Google OAuth belum dikonfigurasi. Data offline tetap tersedia.::Google OAuth is not configured yet. Offline data remains available.
+acc_oauth_unavailable::Login Google belum tersedia saat ini. Kamu tetap bisa menggunakan aplikasi secara offline dan datamu aman.::Google sign-in isn't available right now. You can keep using the app offline and your data stays safe.
 acc_conflict_title::Pilih data akun::Choose account data
-acc_conflict_message::Data akun yang tersimpan sudah ada. Gabungkan data tamu tanpa menjumlahkan saldo koin (untuk mencegah duplikasi), atau ganti dengan data akun.::Saved account data already exists. Merge guest data without adding coin balances (to avoid duplicates), or replace it with account data.
+acc_conflict_message::Akun ini sudah memiliki data di cloud. Kamu bisa menggabungkan data perangkat ini (saldo Coin tidak digandakan) atau langsung memakai data dari cloud.::This account already has cloud data. You can merge this device's data (Coin won't be duplicated) or load your cloud data directly.
 acc_merge::Gabungkan data tamu::Merge guest data
 acc_replace::Gunakan data akun::Use account data
-acc_premium_title::BTLB Lifetime Premium ($3.00 USD)::BTLB Lifetime Premium ($3.00 USD)
+acc_premium_title::BTLB Lifetime Premium — Sekali bayar, selamanya (~Rp50 rb / $3 USD)::BTLB Lifetime Premium — Pay once, yours forever ($3.00 USD)
 acc_premium_active::Lifetime Premium Aktif::Lifetime Premium Active
 acc_buy_premium::Beli Lifetime Premium (\${0} USD)::Buy Lifetime Premium (\${0} USD)
 acc_check_premium::Periksa Status Pembayaran::Check Payment Status
@@ -644,10 +645,10 @@ acc_push_desc::Terima pengingat jadwal & tenggat meskipun aplikasi sedang ditutu
 acc_push_enable::Aktifkan Notifikasi Push::Enable Push Notifications
 acc_push_test::Tes Notifikasi::Test Notification
 acc_push_enabled::Notifikasi Push latar belakang aktif.::Background Push notifications enabled.
-acc_push_missing_vapid::Kunci VAPID Web Push belum dikonfigurasi.::Web Push VAPID key is not configured yet.
+acc_push_missing_vapid::Pengingat latar belakang belum aktif di server saat ini. Pengingat saat aplikasi terbuka tetap berjalan.::Background reminders aren't active on the server yet. In-app reminders still work normally.
 acc_push_unsupported::Perangkat atau browser ini belum mendukung Web Push.::This device or browser does not support Web Push.
-acc_push_failed::Gagal mengaktifkan notifikasi Push.::Failed to enable Push notifications.
-acc_push_test_body::Pengingat BTLB siap digunakan di perangkat ini.::BTLB reminders are ready on this device.
+acc_push_failed::Notifikasi latar belakang belum bisa diaktifkan. Coba cek izin notifikasi di perangkatmu.::Couldn't enable background notifications. Check your device's notification permissions.
+acc_push_test_body::Halo dari BTLB. Pengingatmu sudah siap menemani di perangkat ini.::Hello from BTLB. Your reminders are ready on this device.
 acc_push_test_ok::Notifikasi uji coba dikirim.::Test notification sent.
 acc_last_sync::Sinkron terakhir: {0}::Last sync: {0}
 qt_list::Daftar::List
@@ -669,7 +670,7 @@ cal_shift_tmrw::Geser ke Besok::Move to Tomorrow
 cal_shifted::Jadwal digeser ke {0}.::Schedule moved to {0}.
 cal_lock_t::Kalender Premium::Premium Calendar
 cal_lock_d::Buka Kalender bulanan, Event, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
-cal_lock_ws::Harga buat kamu: \${0} USD (diskon WS {1}%).::Your price: \${0} USD ({1}% WS discount).
+cal_lock_ws::Harga khusus untukmu: \${0} USD (apresiasi diskon WS {1}%).::Your price: \${0} USD ({1}% WS appreciation discount).
 cal_go_shop::Buka Shop::Open Shop
 cal_go_prem::Buka Lifetime Premium::Unlock Lifetime Premium
 cal_prem_badge::Premium::Premium
@@ -742,100 +743,100 @@ ch_sy_status_arch::Chapter diganti::Chapter replaced
 ch_sy_relik_add::Tambah::Added
 ch_sy_relik_edit::Ubah::Edited
 ch_sy_relik_del::Hapus::Deleted
-ch_ep_bos::Bos::Bosses
-ch_ep_mini::Mini Bos::Mini Bosses
+ch_ep_bos::Boss::Bosses
+ch_ep_mini::Mini Boss::Mini Bosses
 ch_ep_relik::Relic::Relics
 ch_refl_lbl::Refleksi Penutup::Closing Reflection
-ch_ed_title::Edit Arsip Chapter::Edit Archived Chapter
+ch_ed_title::Ubah Chapter Archive::Edit Chapter Archive
 ch_ed_name::Judul Chapter::Chapter Title
 ch_ed_why::Deskripsi / Alasan::Description / Why
 ch_ed_scene::Target / Gambaran Masa Depan::Target / Future Scene
 ch_ed_refl::Refleksi penutup (opsional)::Closing reflection (optional)
 ch_ed_refl_ph::Tulis refleksi singkat tentang Chapter ini...::Write a brief reflection about this Chapter...
 ch_title_req::Judul Chapter wajib diisi.::Chapter title is required.
-ch_saved::Arsip Chapter diperbarui.::Archived Chapter updated.
-ch_del_q::Hapus arsip Chapter "{0}"? Quest dan Relic tidak akan ikut terhapus.::Delete archived Chapter "{0}"? Quests and Relics will not be deleted.
-ch_deleted::Arsip Chapter dihapus.::Archived Chapter deleted.
+ch_saved::Chapter Archive diperbarui.::Chapter Archive updated.
+ch_del_q::Hapus Chapter "{0}" dari Chapter Archive? Quest dan Relic tidak ikut terhapus.::Delete "{0}" from Chapter Archive? Quests and Relics will not be deleted.
+ch_deleted::Chapter dihapus dari Chapter Archive.::Chapter removed from Chapter Archive.
 lb_swap_note::LABOS saat ini disimpan ke arsip sebagai "Diganti", bukan dihapus.::Your current LABOS will be archived as "Replaced", not deleted.
 hz_agenda_open::Buka Kalender::Open Calendar
-hz_agenda_lock::Kelola Event, Tenggat Quest, dan Monster berulang dari Beranda dengan akun Premium.::Manage Events, Quest Deadlines, and recurring Monsters from Home with a Premium account.
-rem_fire::Pengingat: {0} ({1})::Reminder: {0} ({1})
+hz_agenda_lock::Kelola Event, tenggat Quest, dan Monster berulang langsung dari Home dengan akun Premium.::Manage Events, Quest deadlines, and recurring Monsters right from Home with Premium.
+rem_fire::{0} ({1}) — sudah waktunya.::{0} ({1}) — it's time.
 rem_denied::Izin notifikasi ditolak. Aktifkan notifikasi di pengaturan perangkat agar pengingat muncul.::Notification permission denied. Enable notifications in device settings so reminders appear.
-s_tab_a::Atur Shop::Manage Shop
+s_tab_a::Manage Shop::Manage Shop
 tut_prev::Kembali::Back
 tut_next::Lanjut::Next
 tut_skip::Lewati::Skip
-tut_shop_cta::Buka Atur Shop::Open Manage Shop
-shop_manage_link::Cara ganti hadiah?::How to edit rewards?
+tut_shop_cta::Buka Manage Shop::Open Manage Shop
+shop_manage_link::Cara atur Shop?::How to edit Shop?
 cal_rec_hint::Pilih sekali, mingguan, atau bulanan. Event berulang bisa diubah/dihapus per tanggal atau semuanya.::Pick once, weekly, or monthly. Recurring items can be edited or deleted per date or as a series.
 home_1_t::Aktivitas Jadi Quest::Tasks Into Quests
-home_1_b::BTLB mengubah aktivitas harianmu jadi quest. Selesaikan tugas untuk dapat koin, lalu pakai koinnya di Shop.::BTLB turns your daily tasks into quests. Finish them to earn coins, then spend those coins in the Shop.
+home_1_b::BTLB mengubah aktivitas harianmu jadi Quest. Selesaikan langkah kecil untuk dapat Coin, lalu tukarkan dengan waktu istirahat atau hiburan di Shop.::BTLB turns your daily tasks into Quests. Finish small steps to earn Coin, then trade it for breaks or downtime in the Shop.
 home_2_t::Butuh Penjelasan?::Need a Quick Tip?
 home_2_b::Ketuk ikon ? di fitur mana pun untuk melihat penjelasannya. Semua topik juga ada di Panduan Singkat (Pengaturan).::Tap the ? icon on any feature to see how it works. All topics also live in Quick Guide (Settings).
-hierarchy_1_t::Bos dan Mini Bos::Boss and Mini Boss
-hierarchy_1_b::Bos adalah wadah proyek besar, cocok untuk proyek minimal satu bulan. Mini Bos adalah tahapannya, biasanya selesai dalam 1–3 minggu.::A Boss holds a large project (fits goals of a month or more). A Mini Boss is a stage inside it, usually 1–3 weeks.
+hierarchy_1_t::Boss dan Mini Boss::Boss and Mini Boss
+hierarchy_1_b::Boss adalah wadah proyek besar (cocok untuk target sebulan atau lebih). Mini Boss adalah tahapannya, biasanya 1–3 minggu.::A Boss holds a large project (fits goals of a month or more). A Mini Boss is a stage inside it, usually 1–3 weeks.
 hierarchy_2_t::Elite dan Monster::Elite and Monster
-hierarchy_2_b::Elite adalah target pendek 1–3 hari yang bisa dipecah jadi sesi Monster. Monster adalah satu sesi kerja pakai timer — sumber koin utamamu.::An Elite is a 1–3 day target you can split into Monsters. A Monster is one timed work session—your main coin source.
+hierarchy_2_b::Elite adalah target pendek 1–3 hari yang bisa dipecah jadi Monster. Monster adalah satu sesi Focus pakai timer—sumber Coin utamamu.::An Elite is a 1–3 day target you can split into Monsters. A Monster is one timed Focus session—your main Coin source.
 hierarchy_3_t::Daily Quest::Daily Quest
-hierarchy_3_b::Daily Quest khusus rutinitas yang otomatis reset tiap ganti hari. Kamu tidak wajib pakai semua tingkat — mulai dari satu Monster aja juga bisa.::Daily Quests are routines that reset each day. You don't have to use every tier—starting with one Monster works too.
+hierarchy_3_b::Daily Quest khusus rutinitas yang otomatis reset tiap hari. Kamu tidak perlu memakai semua tingkat—mulai dari satu Solo Monster juga bisa.::Daily Quests are routines that reset each day. You don't have to use every tier—starting with a single Solo Monster works too.
 quest_1_t::Semua Misimu di Sini::All Your Quests Here
-quest_1_b::Tempat menyusun rutinitas harian dan proyek besar. Buka Bos, Mini Bos, atau Elite untuk melihat dan mengatur tugas di dalamnya.::Organize daily routines and big projects here. Open a Boss, Mini Boss, or Elite to view and manage tasks inside.
-coin_1_t::Tabungan Koinmu::Your Coin Balance
-coin_1_b::Koin masuk tiap kamu menuntaskan sesi Monster atau mencentang Daily Quest. Pakai koinnya untuk membeli waktu istirahat di Shop.::Coins roll in whenever you finish a Monster session or check off a Daily Quest. Spend them on rest time in the Shop.
-monster_1_t::Sesi Kerja Nyata::Real Focus Sessions
-monster_1_b::Monster adalah sesi fokusmu, durasinya bebas tanpa batas maksimal. Koin dihitung dari menit aktif dikali tingkat kesulitan.::A Monster is your focus session with no maximum duration. Coins equal active minutes times difficulty.
+quest_1_b::Tempat menyusun rutinitas harian dan proyek besar. Buka Boss, Mini Boss, atau Elite untuk melihat dan mengatur langkah di dalamnya.::Organize daily routines and big projects here. Open a Boss, Mini Boss, or Elite to view and manage tasks inside.
+coin_1_t::Saldo Coin::Your Coin Balance
+coin_1_b::Coin masuk tiap kamu menuntaskan sesi Focus Monster atau mencentang Daily Quest. Pakai Coin-nya untuk istirahat atau hiburan pilihanmu di Shop.::Coin rolls in whenever you finish a Monster Focus session or check off a Daily Quest. Spend it on breaks or downtime you enjoy in the Shop.
+monster_1_t::Sesi Focus Monster::Monster Focus Sessions
+monster_1_b::Monster adalah satu sesi Focus berdurasi bebas—bisa proyek besar, belajar, atau langkah sederhana seperti makan dan beberes. Coin dihitung dari menit aktif dikali tingkat kesulitan.::A Monster is one Focus session with no time limit—it can be deep work, studying, or simple steps like eating and tidying up. Coin equals active minutes times difficulty.
 monster_2_t::Mundur atau Stopwatch?::Countdown or Stopwatch?
-monster_2_b::Pilih Mulai Fokus untuk timer mundur, atau Langsung Mulai untuk stopwatch. Keduanya bisa dijeda kapan saja.::Pick Start Focus for a countdown, or Start Without a Timer for a stopwatch. Both can be paused anytime.
+monster_2_b::Pilih Mulai Focus untuk hitung mundur, atau Langsung Mulai untuk stopwatch. Keduanya bisa dijeda kapan saja.::Pick Start Focus for a countdown, or Start Without a Timer for a stopwatch. Both can be paused anytime.
 daily_1_t::Bintang Prioritas::Priority Stars
-daily_1_b::Tandai maksimal 5 tugas terpenting dengan bintang (masing-masing 20 koin). Tugas lainnya tetap dapat 1 koin.::Star up to 5 top tasks for 20 coins each. Every other task still earns 1 coin.
+daily_1_b::Tandai maksimal 5 langkah terpenting dengan bintang (20 Coin tiap langkah). Langkah lainnya tetap mendapat 1 Coin. Mengubah target sesuai kondisimu juga wajar.::Star up to 5 top steps for 20 Coin each. Every other step still earns 1 Coin. Adjusting targets to match your condition is completely fine.
 daily_2_t::Biar Streak Jalan::Keep Your Streak Going
 daily_2_b::Selesaikan 1 Monster hari ini supaya bonus streak harianmu ikut cair.::Finish 1 Monster today so your daily streak bonus pays out.
 link_1_t::Biar Langkahmu Punya Arah::Give Steps Direction
-link_1_b::Tautkan quest ke LABOS jika ini langkah menuju hal yang kamu tuju, atau ke Relic jika untuk menjaga yang penting. Koin tetap sama.::Link a quest to LABOS if it moves toward your goal, or to a Relic if it protects what matters. Coins stay the same.
+link_1_b::Tautkan Quest ke LABOS jika ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal yang berharga. Jumlah Coin tetap sama.::Link a Quest to LABOS if it moves toward your big goal, or to a Relic if it protects what matters. Coin stays the same.
 bonus_wait_1_t::Kenapa Bonus Belum Cair?::Why Is a Bonus Waiting?
-bonus_wait_1_b::Bonus Mini Bos atau Bos menunggu karena salah satu syarat belum beres: durasi minimal, masa kerja, prasyarat, atau refleksi. Alasan pastinya tampil di label bonus.::A Mini Boss or Boss bonus waits until all requirements clear: minimum duration, work span, prerequisites, or reflection. The exact reason shows on the bonus label.
+bonus_wait_1_b::Bonus Mini Boss atau Boss menunggu sampai syaratnya lengkap: durasi minimal, masa kerja, prasyarat, atau refleksi. Detailnya tampil di label bonus.::A Mini Boss or Boss bonus waits until all requirements clear: minimum duration, work span, prerequisites, or reflection. The exact reason shows on the bonus label.
 lock_edit_1_t::Kenapa Sebagian Terkunci?::Why Are Some Fields Locked?
-lock_edit_1_b::Tipe quest cuma dipilih saat dibuat (atau mengikuti induknya). Durasi dan kesulitan Monster juga tidak berubah setelah sesi dimulai supaya koin tetap adil. Judul dan catatan tetap bisa diedit.::Quest type is set when created (or follows its parent). Monster duration and difficulty also stay fixed once started to keep coins fair. Title and notes remain editable.
+lock_edit_1_b::Tipe Quest dipilih saat dibuat (atau mengikuti induknya). Durasi dan kesulitan Monster juga terkunci setelah sesi Focus dimulai agar Coin tetap adil. Judul dan catatan tetap bisa diubah.::Quest type is set when created (or follows its parent). Monster duration and difficulty also lock once Focus starts to keep Coin fair. Title and notes remain editable.
 labos_1_t::LABOS: Satu Hal yang Kamu Tuju::LABOS: One Thing You Aim For
 labos_1_b::LABOS menyimpan satu hal yang ingin kamu wujudkan atau selesaikan. Quest bisa kamu hubungkan ke sini.::LABOS holds one thing you want to build or finish. You can link quests to it.
 relik_1_t::Relic: Hal yang Tetap Dijaga::Relic: What You Keep Protecting
 relik_1_b::Relic menyimpan hingga tiga hal yang tetap ingin kamu jaga saat kamu mengejar hal lain.::Relic holds up to three things you want to keep protecting while chasing other goals.
 shop_1_t::Shop Buat Apa?::What's the Shop For?
-shop_1_b::Tukar koin hasil fokusmu dengan waktu istirahat atau hadiah di Shop. Harga dihitung otomatis dari durasi menit.::Trade your focus coins for break time or rewards here. Prices calculate automatically from minutes.
+shop_1_b::Tukar Coin hasil Focus dengan waktu istirahat atau hiburan di Shop. Harga dihitung otomatis dari durasi menit agar kerja dan jedamu tetap seimbang.::Trade your Focus Coin for breaks or downtime in the Shop. Prices calculate automatically from minutes to keep work and rest balanced.
 shop_2_t::Cara Ganti Hadiah::How to Edit Rewards
-shop_2_b::Mau menambah, mengubah, atau menghapus hadiah? Buka tab Atur Shop di atas halaman ini, isi nama dan menitnya.::Want to add, edit, or delete rewards? Open the Manage Shop tab above, then enter a name and minutes.
+shop_2_b::Mau menambah, mengubah, atau menghapus isi Shop? Buka tab Manage Shop di atas halaman ini, lalu isi nama dan durasinya.::Want to add, edit, or delete Shop items? Open the Manage Shop tab above, then enter a name and duration.
 shop_3_t::Kok Harga Bisa Naik?::Why Do Prices Go Up?
-shop_3_b::Kalau saldo koinmu jauh lebih tinggi daripada rata-rata belanjamu, harga Shop naik sementara. Belanja rutin menurunkannya lagi.::If your balance climbs far above your average spending, Shop prices rise temporarily. Spending brings them back down.
+shop_3_b::Kalau saldo Coin-mu lama jauh di atas rata-rata pemakaian, harga Shop naik sementara. Dipakai untuk jeda atau hiburan akan menurunkannya lagi.::If your Coin balance stays far above your average spending, Shop prices rise temporarily. Spending brings them right back down.
 shop_manage_1_t::Atur Harga Sendiri::Set Your Own Rates
 shop_manage_1_b::Atur kurs dan hadiah di sini. Harga dihitung otomatis dari durasi dan kurs (durasi 60 menit ke atas kena tambahan 25%).::Set your rate and rewards here. Prices follow minutes times rate (durations of 60 minutes or more add 25%).
 shop_manage_2_t::Kenapa Dikunci 14 Hari?::Why a 14-Day Lock?
-shop_manage_2_b::Setelah disimpan, kurs dan hadiah terkunci 14 hari. Cek lagi sebelum menekan Simpan perubahan.::Once saved, your rate and rewards lock for 14 days. Double-check before hitting Save changes.
+shop_manage_2_b::Setelah disimpan, kurs dan isi Shop terkunci 14 hari agar aturanmu tetap konsisten. Cek lagi sebelum menyimpan.::Once saved, your rate and Shop items lock for 14 days to keep your rules steady. Double-check before saving.
 shop_infl_1_t::Kenapa Ada Harga Tambahan?::Why Is There a Markup?
-shop_infl_1_b::RL membandingkan saldo koinmu dengan rata-rata koin yang kamu belanjakan. Makin besar selisihnya, harga bisa naik sementara hingga koin terpakai.::RL compares your coin balance to average spending. The larger the gap, the more prices adjust upward until coins get spent.
+shop_infl_1_b::Sistem membandingkan saldo Coin dengan rata-rata pemakaianmu (rasio RL). Semakin besar selisihnya, harga naik sementara hingga Coin dipakai kembali.::This compares your Coin balance against your average spending (RL ratio). The wider the gap, the higher prices adjust temporarily until you spend again.
 kurs_advice_1_t::Saran Kenaikan Kurs::Rate Increase Suggestion
-kurs_advice_1_b::Saldo koinmu cukup tinggi dibanding belanjamu. Kamu bisa naikkan kurs supaya harga hadiah ikut menyesuaikan.::Your balance is high compared to your spending. You can raise the rate so reward prices adjust.
-perjalanan_1_t::Jejak Langkahmu::Your Journey Log
-perjalanan_1_b::Semua jejakmu terkumpul otomatis di sini: progres Daily, Bos tuntas, riwayat koin, Arsip Chapter, sampai Cerita Bulanku.::Everything logs automatically here: Daily progress, cleared Bosses, coin history, Chapter Archive, and My Month Story.
-notes_1_t::Catatan Bebas::Free Notes
-notes_1_b::Tulis catatan, ide, atau hal yang ingin kamu ingat. Tag suasana hati opsional, buat melihat pola perasaanmu.::Write notes, ideas, or anything you want to remember. Mood tags are optional to spot patterns over time.
-story_1_t::Ubah Progres Jadi Cerita::Turn Progress Into a Story
-story_1_b::Aktivitas sebulanmu dirangkum otomatis jadi teks. Salin lalu tempel ke AI favoritmu untuk membaca cerita perjalananmu.::Your month's activity compiles into one prompt. Copy and paste it into your favorite AI to read your story.
+kurs_advice_1_b::Saldo Coin-mu cukup tinggi dibanding pemakaianmu. Kamu bisa menaikkan kurs supaya nilai istirahatnya terasa lebih seimbang.::Your Coin balance is high compared to your spending. You can raise the rate so rest prices feel better balanced.
+perjalanan_1_t::Journey::Your Journey
+perjalanan_1_b::Semua jejakmu terkumpul otomatis di sini: progres Daily Quest, Boss tuntas, riwayat Coin, Chapter Archive, sampai Monthly Chronicle.::Everything logs automatically here: Daily Quest progress, cleared Bosses, Coin history, Chapter Archive, and Monthly Chronicle.
+notes_1_t::Journal::Journal
+notes_1_b::Ruang pribadi untuk ide, catatan harian, atau cerita apa pun. Label suasana hati bersifat opsional dan bebas penilaian.::A private space for ideas, daily notes, or any story. Mood tags are optional and judgment-free.
+story_1_t::Monthly Chronicle::Monthly Chronicle
+story_1_b::Perjalanan sebulanmu dirangkum otomatis jadi satu naskah siap salin. Tempel ke AI favoritmu untuk membacanya sebagai kisah perjalananmu sendiri.::Your month's journey compiles into one ready-to-copy prompt. Paste it into your favorite AI to read it as your own story.
 chapters_1_t::Arsip Chapter::Chapter Archive
 chapters_1_b::Satu LABOS menandai satu Chapter. LABOS yang selesai atau diganti disimpan di sini lengkap dengan refleksinya, bukan dihapus.::One LABOS marks one Chapter. Completed or replaced LABOS entries are kept here with their reflections, not deleted.
-profil_1_t::Kenali Dirimu Sendiri::Know Your Character
-profil_1_b::Catat skill, kepribadian, hobi, dan hal yang sedang dipelajari. Data ini juga menjadi bahan Cerita Bulanku.::Record skills, personality, hobbies, and what you're learning. This also feeds My Month Story.
+profil_1_t::Profile::Your Profile
+profil_1_b::Catat keahlian, kepribadian, hobi, dan hal yang sedang dipelajari. Data ini juga ikut membentuk Monthly Chronicle-mu.::Record skills, personality, hobbies, and what you're learning. This also shapes your Monthly Chronicle.
 calendar_1_t::Apa Itu Event?::What's an Event?
-calendar_1_b::Event adalah jadwal atau agenda biasa, misalnya rapat atau janji. Tanpa timer dan tanpa koin.::An Event is a regular schedule item like a meeting or appointment—no timer, no coins.
+calendar_1_b::Event adalah agenda biasa seperti rapat atau janji—tanpa timer dan tanpa Coin.::An Event is a regular schedule item like a meeting or appointment—no timer, no Coin.
 calendar_2_t::Satu Kalender::One Calendar
 calendar_2_b::Lihat semua Event, jadwal Monster, dan tenggat Quest dalam satu kalender bulanan agar tidak bentrok.::See Events, Monster sessions, and Quest deadlines together in one monthly calendar to avoid clashes.
 calendar_3_t::Saling Ubah::Convert Both Ways
-calendar_3_b::Event bisa diubah jadi Monster supaya menghasilkan koin, dan Monster terjadwal juga bisa diubah balik jadi Event.::Events can convert into coin-earning Monsters, and scheduled Monsters can convert back into Events.
+calendar_3_b::Event bisa diubah jadi Monster supaya menghasilkan Coin, dan Monster terjadwal juga bisa diubah balik jadi Event.::Events can convert into Coin-earning Monsters, and scheduled Monsters can convert back into Events.
 ws_discount_1_t::Rekor Mingguan & Diskon::Weekly Streak & Discount
-ws_discount_1_b::Rekor mingguan (WS) terhitung saat ada minimal 5 Daily dalam seminggu (Senin–Minggu) dan semuanya selesai. Tiap rekor memotong harga Lifetime 10% (maks. 50%).::A Weekly Streak (WS) counts when a week (Mon–Sun) has at least 5 Dailies and all are done. Each record cuts Lifetime price by 10% (max 50%).
+ws_discount_1_b::Rekor mingguan (WS) tercatat saat ada minimal 5 Daily Quest dalam sepekan (Senin–Minggu) yang tuntas semua. Sebagai apresiasi konsistensimu, tiap rekor memotong harga Lifetime 10% (maks. 50%).::A Weekly Streak (WS) records when a week (Mon–Sun) has at least 5 Daily Quests all completed. As a thank-you for your consistency, each record takes 10% off Lifetime Premium (max 50%).
 backup_1_t::Buat Apa Rajin Ekspor?::Why Export Backups?
 backup_1_b::Mode Tamu menyimpan data di perangkat; akun Google ikut menyinkronkannya ke cloud. Ekspor file .json tetap disarankan sebagai cadangan mandiri.::Guest Mode saves on this device; Google accounts also sync to the cloud. Exporting a .json file stays smart as a standalone backup.
 backup_2_t::Bedanya Timpa dan Gabungkan::Overwrite vs. Merge
-backup_2_b::Timpa: hapus data sekarang lalu ganti dengan isi file. Gabungkan: data sekarang aman, cuma menambah yang belum ada.::Overwrite: replace current data with the file. Merge: keep current data and add only what's missing.
+backup_2_b::Timpa: ganti semua data sekarang dengan isi file. Gabungkan: data sekarang tetap aman, hanya menambah yang belum ada.::Overwrite: replace current data with the file. Merge: keep current data safe and add only what's missing.
 push_notif_1_t::Pengingat di Luar Aplikasi::Reminders Outside the App
 push_notif_1_b::Jika diaktifkan, pengingat Event, jadwal Monster, dan tenggat Quest tetap masuk meski aplikasi ditutup (khusus Premium).::When enabled, Event, Monster, and Quest deadline reminders arrive even with the app closed (Premium).
 qg_head::Panduan Singkat::Quick Guide
@@ -846,25 +847,36 @@ qg_g3::Arsip & Lainnya::Archive & More
 qg_home::Kenalan BTLB::Intro to BTLB
 qg_hierarchy::Hirarki Quest::Quest Hierarchy
 qg_quest::Tab Quest::Quest Tab
-qg_coin::Saldo Koin::Coin Balance
-qg_monster::Monster & Timer::Monster & Timer
+qg_coin::Saldo Coin::Coin Balance
+qg_monster::Monster & Focus::Monster & Focus
 qg_daily::Daily Quest & Streak::Daily Quest & Streak
 qg_link::Tautan Quest::Quest Links
-qg_shop::Shop & Cara Ganti Hadiah::Shop & Editing Rewards
-qg_shop_manage::Atur Shop & Harga::Manage Shop & Rates
+qg_shop::Shop & Manage Shop::Shop & Manage Shop
+qg_shop_manage::Manage Shop & Kurs::Manage Shop & Rates
 qg_shop_infl::Inflasi / RL::Inflation / RL
 qg_kurs_advice::Saran Kurs::Rate Advice
 qg_bonus_wait::Bonus Menunggu::Waiting Bonuses
 qg_lock_edit::Kunci Edit Quest::Locked Quest Fields
 qg_labos::LABOS::LABOS
 qg_relik::Relic::Relic
-qg_perjalanan::Perjalanan::Journey
-qg_notes::Catatan & Mood::Notes & Mood
-qg_story::Cerita Bulanku::My Month Story
-qg_chapters::Arsip Chapter::Chapter Archive
-qg_profil::Profil::Profile
+qg_perjalanan::Journey::Journey
+qg_notes::Journal & Mood::Journal & Mood
+qg_story::Monthly Chronicle::Monthly Chronicle
+qg_chapters::Chapter Archive::Chapter Archive
+qg_profil::Profile::Profile
 qg_calendar::Kalender & Event::Calendar & Events
 qg_ws_discount::Rekor WS & Diskon::Weekly WS & Discount
 qg_backup::Cadangan & Impor::Backup & Import
 qg_push_notif::Notifikasi Push::Push Notifications
+n_saved_heavy::Terima kasih sudah menuliskannya. Tidak perlu melakukan apa-apa lagi sekarang—istirahat saja dulu.::Thank you for writing that down. Nothing else is asked of you right now—just rest for a bit.
+welcome_back::Senang kamu kembali. Mau mulai dari yang paling ringan?::Good to have you back. Want to start with something light?
+pet_calm_note::Aku di sini kalau kamu butuh.::I'm right here whenever you need me.
+pet_flow_note::Ritme yang bagus hari ini.::Good rhythm today.
+daily_adjust_note::Menyesuaikan target Daily Quest dengan kondisimu sekarang itu wajar—tujuannya menjaga ritme jangka panjang.::Adjusting Daily Quests to fit your current condition is completely fine—it's how you keep a sustainable pace.
+n_support_note::Kalau bebannya terasa terlalu berat untuk ditanggung sendiri, tidak apa-apa bercerita ke orang yang kamu percaya atau tenaga profesional.::If things ever feel too heavy to carry alone, it's okay to talk to someone you trust or a professional.
+rem_notif_body::{0} — sudah waktunya.::{0} — it's time.
+rem_ch_name::Pengingat BTLB::BTLB Reminders
+rem_ch_desc::Pengingat Event, Monster, dan tenggat Quest::Event, Monster, and Quest deadline reminders
+d_share_title::Cadangan Data BTLB::BTLB Data Backup
+d_share_dlg::Simpan atau Bagikan Cadangan BTLB::Save or Share BTLB Backup
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

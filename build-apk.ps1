@@ -4,11 +4,16 @@ $root=Split-Path -Parent $MyInvocation.MyCommand.Path
 $www=Join-Path $root 'www'
 
 Write-Host 'Menyiapkan aset web untuk Android...'
+if(Test-Path $www){Remove-Item -Path $www -Recurse -Force}
 New-Item -ItemType Directory -Force -Path $www | Out-Null
 Copy-Item -Path (Join-Path $root 'index.html') -Destination $www -Force
 Copy-Item -Path (Join-Path $root 'style.css') -Destination $www -Force
 Copy-Item -Path (Join-Path $root 'sw.js') -Destination $www -Force
+Copy-Item -Path (Join-Path $root 'manifest.json') -Destination $www -Force
+Copy-Item -Path (Join-Path $root 'gcal-callback.html') -Destination $www -Force
 Copy-Item -Path (Join-Path $root 'js') -Destination $www -Recurse -Force
+Copy-Item -Path (Join-Path $root 'assets') -Destination $www -Recurse -Force
+Remove-Item -Path (Join-Path $www 'assets/.gitkeep') -Force -ErrorAction SilentlyContinue
 
 Push-Location $root
 try{

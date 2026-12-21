@@ -902,7 +902,7 @@ function evalMonday(){
   E.rlv=RLV;
   if(rl>=Economy.RULES.inflation.kursAdviceRlThreshold){E.saranBeruntun=(E.saranBeruntun||0)+1}
   else{E.saranBeruntun=0}
-  save();
+  save(false,{skipCloudSync:true,preserveTimestamp:true});
   return true;
 }
 // Menangani perubahan pilihan pada item quest proyek atau pengaturan kurs GM
@@ -1721,11 +1721,11 @@ function dailyReset(){
   if(S.lastDaily&&today()>S.lastDaily&&L.length)S.dayLog[S.lastDaily]={t:L.length,d:L.filter(i=>i.done).length};
   const wsChanged=typeof AccountManager!=='undefined'&&AccountManager.evaluateWeeklyWs();
   const recCreated=syncRecurringMonsters()>0;
-  if(!S.lastDaily){S.lastDaily=today();save();return ev||cair>0||bns||wsChanged||recCreated}
+  if(!S.lastDaily){S.lastDaily=today();save(false,{skipCloudSync:true,preserveTimestamp:true});return ev||cair>0||bns||wsChanged||recCreated}
   if(today()<=S.lastDaily){
     let yCleared=false;
     if(S.dailyYesterday&&S.dailyYesterday.date!==prevDay(today())){S.dailyYesterday=null;yCleared=true}
-    if(cair>0||bns||wsChanged||yCleared||recCreated)save();
+    if(cair>0||bns||wsChanged||yCleared||recCreated)save(false,{skipCloudSync:true,preserveTimestamp:true});
     return ev||cair>0||bns||wsChanged||yCleared||recCreated;
   }
   // Simpan snapshot item Daily kemarin (H-1) sebelum direset agar tidak bisa klaim ganda
@@ -1740,7 +1740,7 @@ function dailyReset(){
   S.dailyYesterday={date:yDate,items:yItems};
   // Rekam hanya hari terakhir yang dibuka; hari vakum tetap "tanpa data".
   dq.forEach(q=>{q.items.forEach(i=>{i.done=false;i.paid=false;i.pri=false;i.sb=false;delete i.got});q.status='belum'});
-  S.lastDaily=today();homeDailyDay='today';save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
+  S.lastDaily=today();homeDailyDay='today';save(false,{skipCloudSync:true,preserveTimestamp:true});return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
 // Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
 function delQuest(id) {

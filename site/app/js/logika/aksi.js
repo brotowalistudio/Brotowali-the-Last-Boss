@@ -15,7 +15,7 @@ async function shareBackupWithWeb(json,filename,nativeError){
     if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||!navigator.canShare({files:[file]})){
       throw new Error('Web Share API tidak mendukung berbagi file.');
     }
-    await navigator.share({files:[file],title:'Backup Data BTLB'});
+    await navigator.share({files:[file],title:tx('d_share_title')});
   }catch(error){
     if(error?.name==='AbortError')throw error;
     const primary=String(nativeError?.message||nativeError||'unknown error');
@@ -412,7 +412,8 @@ document.addEventListener('click',e=>{
     case 'addn':{const v=($('#nt')?.value||nd.text).trim();if(!v){toast(tx('n_need'));$('#nt')?.focus();break}
       const ph=commitPhotoList([],cleanPhotoIds(nd.photoIds,1));
       const tags=Array.isArray(nd.tags)?[...new Set(nd.tags.filter(t=>NOTE_MOODS.includes(t)))]:[];
-      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:'',text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx('n_saved'));save();fs.noread=true;render();break}
+      const hasHeavyMood=tags.some(t=>['tertekan','sedih','kosong'].includes(t));
+      S.notes.unshift({id:uid(),t:Date.now(),tags,linkedQuestId:'',text:v,...(ph.length?{photoIds:ph}:{})});catatJejakTahunan('catatan',{tags});nd={text:'',tags:[],photoIds:[]};nLim=PAGE;toast(tx(hasHeavyMood?'n_saved_heavy':'n_saved'));save();fs.noread=true;render();break}
     case 'ntog':{const ntEl=$('#nt');if(ntEl)nd.text=ntEl.value;
       if(!Array.isArray(nd.tags))nd.tags=[];
       if(nd.tags.includes(d.k))nd.tags=nd.tags.filter(t=>t!==d.k);
@@ -493,8 +494,7 @@ document.addEventListener('click',e=>{
         toast(tx('acc_sync_done'));
       }catch(error){
         console.error('BTLB cloud sync failed',error);
-        const detail=AccountManager.getSyncError();
-        toast(detail?tx('acc_sync_failed_detail',detail):tx('acc_sync_failed'));
+        toast(tx('acc_sync_failed'));
         if(typeof render==='function')render({background:true});
       }
     })();break;
@@ -550,6 +550,17 @@ document.addEventListener('click',e=>{
     case 'lang':
     case 'picklang':
       S.lang=d.k==='id'?'id':'en';
+      if(typeof defaultShopItems==='function'&&Array.isArray(S.shop)){
+        const defId=defaultShopItems('id'),defEn=defaultShopItems('en'),defCur=defaultShopItems(S.lang);
+        const defMap=new Map(defCur.map(item=>[item.id,item.name]));
+        const defNames=new Set([...defId,...defEn].map(item=>item.name));
+        const buyLog=Array.isArray(S.buyLog)?S.buyLog:[];
+        for(const x of S.shop){
+          if(!x||!defMap.has(x.id)||!defNames.has(x.name))continue;
+          const used=buyLog.some(b=>b&&(b.shopId===x.id||b.id===x.id||b.name===x.name));
+          if(!used)x.name=defMap.get(x.id);
+        }
+      }
       if(typeof markLangChosen==='function')markLangChosen();
       save();render();break;
     case 'petm':{
@@ -606,7 +617,7 @@ document.addEventListener('click',e=>{
            if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
            await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
            const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
-           await share.share({title:'Backup Data BTLB',files:[uri],dialogTitle:'Simpan atau Bagikan Backup BTLB'});
+           await share.share({title:tx('d_share_title'),files:[uri],dialogTitle:tx('d_share_dlg')});
          }catch(error){
            if(error?.name==='AbortError')return;
            await shareBackupWithWeb(js,fn,error);
@@ -620,9 +631,8 @@ document.addEventListener('click',e=>{
         S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
       }catch(error){
         if(error?.name==='AbortError')return;
-        const detail=String(error?.message||error||'unknown error').slice(0,120);
         console.error('BTLB data file export failed',error);
-        toast(tx('d_exp_device_fail',detail));
+        toast(tx('d_exp_device_fail'));
       }
     })();break;
     case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
@@ -648,7 +658,8 @@ document.addEventListener('click',e=>{
           try{
             if(ownerUid)await BTLBDB.deleteOwnerState(ownerUid);
             await BTLBDB.clearPhotos(ownerUid);
-            S=DEF();applyTheme();resetUI();save();render();
+            const keepLang=S.lang==='id'?'id':'en';
+            S=DEF(keepLang);applyTheme();resetUI();save();render();
           }catch(error){reportStorageFailure(error)}
         })();
       });

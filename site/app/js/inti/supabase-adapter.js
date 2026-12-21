@@ -326,10 +326,22 @@
   }
 
   // Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-  async function syncState(uid,snapshot,profile){
+  async function syncState(uid,snapshot,profile,options={}){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');
     await ensureSyncSession(activeClient,uid);
+    const existing=await activeClient.from('user_states').select('updated_at').eq('user_id',uid).maybeSingle();
+    if(existing.error)throwPostgrestError(existing);
+    const remoteMs=Date.parse(existing.data?.updated_at||'');
+    const expectedMs=Date.parse(options?.expectedCloudUpdatedAt||'');
+    const localMs=Number(snapshot?.localUpdatedAt)||0;
+    if(Number.isFinite(remoteMs)&&((Number.isFinite(expectedMs)&&remoteMs>expectedMs)||
+      (!Number.isFinite(expectedMs)&&localMs>0&&remoteMs>localMs))){
+      const error=new Error('Konflik versi sinkronisasi.');
+      error.code='SYNC_CONFLICT';
+      error.remoteUpdatedAt=existing.data.updated_at;
+      throw error;
+    }
     const localTimestamp=Number(snapshot?.localUpdatedAt);
     const updatedAt=Number.isFinite(localTimestamp)&&localTimestamp>0
       ?new Date(localTimestamp).toISOString()
@@ -350,7 +362,7 @@
     ]);
     if(stateResult.error)throwPostgrestError(stateResult);
     if(profileResult.error)throwPostgrestError(profileResult);
-    return{saved:true};
+    return{saved:true,updatedAt};
   }
 
   // Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.

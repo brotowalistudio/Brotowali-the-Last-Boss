@@ -41,12 +41,26 @@ function defaultRules(){
     bonusStatuses:['none','menunggu','cair','tidakBerlaku']
   };
 }
-const DEF=()=>{
+// Mengembalikan item Shop bawaan sesuai bahasa aktif.
+function defaultShopItems(lang){
+  if(lang==='id')return[
+    {id:'s1',name:'Istirahat 15 menit',minutes:15},
+    {id:'s2',name:'Waktu hiburan 45 menit',minutes:45},
+    {id:'s3',name:'Waktu luang bebas 1 jam',minutes:60}
+  ];
+  return[
+    {id:'s1',name:'15-minute break',minutes:15},
+    {id:'s2',name:'45-minute downtime',minutes:45},
+    {id:'s3',name:'1-hour free time',minutes:60}
+  ];
+}
+const DEF=(lang)=>{
   const R=defaultRules();
+  const useLang=lang==='id'?'id':'en';
   return{
     v:SCHEMA_VERSION,
     startedAt:today(),
-    lang:'en',
+    lang:useLang,
     notes:[],
     coins:0,
     quests:[],
@@ -97,11 +111,7 @@ const DEF=()=>{
       saranBeruntun:0,
       migrasiV1Selesai:false
     },
-    shop:[
-      {id:'s1',name:'Istirahat 15 menit',minutes:15},
-      {id:'s2',name:'Waktu hiburan 45 menit',minutes:45},
-      {id:'s3',name:'Waktu luang bebas 1 jam',minutes:60}
-    ]
+    shop:defaultShopItems(useLang)
   };
 };
 const $=s=>document.querySelector(s);

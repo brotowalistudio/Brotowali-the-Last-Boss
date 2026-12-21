@@ -49,7 +49,7 @@ function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
 // Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
 function save(forceRetry=false,options={}){
   if(!storageReady||importing||bootFailed||appOutdated||((storageFailed||saveFailed)&&!(forceRetry&&storageFailureType==='state')))return;
-  S.localUpdatedAt=Date.now();
+  if(!options.preserveTimestamp)S.localUpdatedAt=Math.max(Date.now(),(Number(S.localUpdatedAt)||0)+1);
   rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
   let data;try{data=JSON.parse(JSON.stringify(S))}catch(e){reportStorageFailure(e);return}
   queueWrite(()=>BTLBDB.persistState(data)).then(()=>clearStorageFailure('state'),reportStorageFailure);

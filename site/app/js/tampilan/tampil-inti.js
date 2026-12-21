@@ -68,7 +68,7 @@ function render(opts){
       </div>`;
     }else if(langOv.innerHTML){langOv.innerHTML=''}
   }
-  $('#coins').textContent=S.coins;$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='Last Boss';
+  $('#coins').textContent=S.coins;$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='LABOS — Last Boss';
   const rb=$('#relik-btn');if(rb){rb.textContent=tx('hdr_relik');rb.title=tx('hdr_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
   if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
@@ -121,6 +121,32 @@ function vMonsterActionRow(m){
     :`<button type="button" class="b s p" data-a="mstart" data-q="${m.id}">${tx('m_start')}</button>`;
   return `<div class="mrow"><span class="mrow-t">${esc(m.title)}</span>${rem}${btn}</div>`;
 }
+// Menentukan sapaan kembali alami: kemarin kurang produktif (<=20%) atau absen >=3 hari dari data lokal.
+function isWelcomeBack(){
+  const todayStr=today();
+  const yd=new Date();yd.setDate(yd.getDate()-1);
+  const yestStr=yd.getFullYear()+'-'+pad(yd.getMonth()+1)+'-'+pad(yd.getDate());
+  const yl=S.dayLog?.[yestStr];
+  if(yl&&Number(yl.t)>0&&Number(yl.d)/Number(yl.t)<=0.2)return true;
+  if(!yl&&S.dailyYesterday?.date===yestStr&&S.dailyYesterday.items){
+    const it=S.dailyYesterday.items, vals=Array.isArray(it)?it:Object.values(it);
+    const total=vals.length, done=vals.filter(x=>x&&x.done).length;
+    if(total>0&&done/total<=0.2)return true;
+  }
+  const ds=new Set(), dateOf=ts=>{const n=Number(ts);if(!Number.isFinite(n)||n<=0)return '';const d=new Date(n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  const add=s=>{if(typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&s<todayStr)ds.add(s)};
+  Object.keys(S.dayLog||{}).forEach(add);
+  if(typeof S.economy?.actDay==='string')add(S.economy.actDay);
+  (S.quests||[]).forEach(q=>add(dateOf(q.doneAt)));
+  (S.notes||[]).forEach(n=>add(dateOf(n.t)));
+  (S.coinLog||[]).forEach(x=>add(dateOf(x.t)));
+  (S.buyLog||[]).forEach(x=>add(dateOf(x.t)));
+  if(!ds.size)return false;
+  const lastStr=[...ds].sort().pop();
+  const [ty,tm,td]=todayStr.split('-').map(Number), [ly,lm,ld]=lastStr.split('-').map(Number);
+  const dayDiff=Math.round((Date.UTC(ty,tm-1,td)-Date.UTC(ly,lm-1,ld))/864e5);
+  return dayDiff>=3;
+}
 // Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
 function vHome(){
   const old=bkDue()&&!bkHide;
@@ -143,7 +169,7 @@ function vHome(){
   const yBtn=yestSnap&&all.length?`<button type="button" class="b s${isYest?' on':''}" data-a="dyest" aria-pressed="${isYest}">${tx(isYest?'hz_today_btn':'hz_yest_btn')}</button>`:'';
   const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3><span class="row" style="gap:6px">${all.length?`<small>${dn}/${all.length}</small>`:''}${yBtn}</span></div>${sn}`
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
-    :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
+    :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+(ds.length&&!isYest?`<p class="note" style="margin-bottom:0">${tx('daily_adjust_note')}</p>`:'')+`</section>`;
   const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
   const isBossDone=q=>{const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'};
   const bo=S.quests.filter(q=>q.type==='bos'&&!isBossDone(q)).sort((a,b)=>((prog(b)[0]>0||b.status==='berjalan')?1:0)-((prog(a)[0]>0||a.status==='berjalan')?1:0)||(b.tautan?1:0)-(a.tautan?1:0))[0];
@@ -170,7 +196,8 @@ function vHome(){
     const qp=premiumQuoteInfo();
     z4=`<section class="c cal-lock"><div class="zt"><h3>${tx('hz_agenda')}</h3><span class="t prem">${tx('cal_prem_badge')}</span></div><p class="note" style="margin-top:0">${tx('hz_agenda_lock')}</p><p class="note"><b>${tx('cal_lock_ws',qp.price,qp.discountPct)}</b></p><button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></section>`;
   }
-  const homeTip=`<div class="row" style="justify-content:flex-end;margin-bottom:4px"><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
+  const greetKey=isWelcomeBack()?'welcome_back':'hisub';
+  const homeTip=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><p class="note" style="margin:0">${tx(greetKey)}</p><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
   return '<div class="home">'+bk+homeTip+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
@@ -208,7 +235,8 @@ function selesaikanDanTampilkan(id,minutesOverride){
   evaluasiBonusMenunggu();
   save();render();askNext();
   const coinsGot=S.coins-coinsBefore;
-  const msg=tx('pomo_done',coinsGot);
+  const mins=Math.max(0,Math.round(Number(q.menitSelesai)||0));
+  const msg=mins>0?tx('pomo_done_min',coinsGot,mins):tx('pomo_done',coinsGot);
   const dlg=$('#dlg');
   if(dlg&&!dlg.open){
     dlg.innerHTML=`<h2>${tx('pomo_done_title')}</h2><p><b>${esc(q.title)}</b></p><p class="note">${esc(msg)}</p><div class="acts"><button type="button" class="b p" data-a="close">${tx('pomo_ok')}</button></div>`;
