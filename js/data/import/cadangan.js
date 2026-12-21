@@ -100,6 +100,7 @@ async function remapImportedPhotos(candidate){
   (state.quests||[]).forEach(remapEntity);
   (state.notes||[]).forEach(remapEntity);
   (state.relik||[]).forEach(remapEntity);
+  remapEntity(state.profile);
   candidate.photos=remapped;
 }
 
