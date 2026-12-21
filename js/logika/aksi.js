@@ -15,7 +15,7 @@ async function shareBackupWithWeb(json,filename,nativeError){
     if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function'||!navigator.canShare({files:[file]})){
       throw new Error('Web Share API tidak mendukung berbagi file.');
     }
-    await navigator.share({files:[file],title:'Backup Data BTLB'});
+    await navigator.share({files:[file],title:tx('d_share_title')});
   }catch(error){
     if(error?.name==='AbortError')throw error;
     const primary=String(nativeError?.message||nativeError||'unknown error');
@@ -493,8 +493,7 @@ document.addEventListener('click',e=>{
         toast(tx('acc_sync_done'));
       }catch(error){
         console.error('BTLB cloud sync failed',error);
-        const detail=AccountManager.getSyncError();
-        toast(detail?tx('acc_sync_failed_detail',detail):tx('acc_sync_failed'));
+        toast(tx('acc_sync_failed'));
         if(typeof render==='function')render({background:true});
       }
     })();break;
@@ -617,7 +616,7 @@ document.addEventListener('click',e=>{
            if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
            await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
            const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
-           await share.share({title:'Backup Data BTLB',files:[uri],dialogTitle:'Simpan atau Bagikan Backup BTLB'});
+           await share.share({title:tx('d_share_title'),files:[uri],dialogTitle:tx('d_share_dlg')});
          }catch(error){
            if(error?.name==='AbortError')return;
            await shareBackupWithWeb(js,fn,error);
@@ -631,9 +630,8 @@ document.addEventListener('click',e=>{
         S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
       }catch(error){
         if(error?.name==='AbortError')return;
-        const detail=String(error?.message||error||'unknown error').slice(0,120);
         console.error('BTLB data file export failed',error);
-        toast(tx('d_exp_device_fail',detail));
+        toast(tx('d_exp_device_fail'));
       }
     })();break;
     case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';

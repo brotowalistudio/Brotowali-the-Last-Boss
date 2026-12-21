@@ -33,7 +33,7 @@ function vAccountSettings(){
   const accountCard=`<div class="c"><b>${tx('acc_head')}</b>
       <p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
       <p class="note">${tx('acc_last_sync',lastSync)}</p>
-      ${syncError?`<p class="note" role="alert">${tx('acc_sync_error_label',esc(syncError))}</p>`:''}
+      ${syncError?`<p class="note" role="alert">${tx(reloginRequired?'acc_sync_relogin':'acc_sync_failed')}</p><details class="info-fold"><summary>${S.lang==='en'?'Technical details':'Detail teknis'}</summary><div class="info-fold-body"><p class="note">${tx('acc_sync_error_label',esc(syncError))}</p></div></details>`:''}
       <div class="bar2">
         <button type="button" class="b p" data-a="account-login" ${connected&&!reloginRequired?'disabled':''}>${tx(reloginRequired?'acc_relogin_google':'acc_google')}</button>
         <button type="button" class="b" data-a="account-sync" ${connected?'':'disabled'}>${tx('acc_sync')}</button>
