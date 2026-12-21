@@ -703,6 +703,21 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
   .home .htop2,.home .mrow{flex-wrap:wrap;min-width:0}
   .home .mrow .b{min-width:0}
 }
+.qdet .c{padding:14px 16px;border-radius:var(--r-md);border:1px solid var(--line-soft);box-shadow:var(--shadow-sm)}
+.qdet .b{min-height:44px}
+.qdet small{font-size:.82rem;color:var(--mut)}
+.cal-wd,.cal-grid{gap:5px}
+.cal-cell{min-height:44px;border-radius:var(--r-sm)}
+.cal-lock{padding:20px 18px;border-radius:var(--r-lg);border-color:var(--prem-ink);background:var(--prem-bg);color:var(--prem-ink)}
+.mpick{display:flex;flex-direction:column;gap:12px}
+.mpick .b{min-height:44px}
+.mpick .b.p{box-shadow:var(--shadow-pri)}
+@media(max-width:520px){
+  dialog[open]:not(.phlb):not(.tut)::before{content:"";display:block;width:36px;height:4px;border-radius:var(--r-pill);background:var(--line);margin:0 auto 14px}
+}
+@media(max-width:360px){
+  .cal-head,.cal-nav,.cal-item-badges,.qdet .bar2,.qdet .fsb{flex-wrap:wrap;min-width:0}
+}
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
