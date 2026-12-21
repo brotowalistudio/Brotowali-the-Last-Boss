@@ -436,7 +436,6 @@ document.addEventListener('click',e=>{
       if(noteEdit.tags.includes(d.k))noteEdit.tags=noteEdit.tags.filter(t=>t!==d.k);
       else if(NOTE_MOODS.includes(d.k))noteEdit.tags.push(d.k);
       const on=noteEdit.tags.includes(d.k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));break}
-    case 'nft':nTagF=d.k;nLim=PAGE;render();break;
     case 'nftm':{const chk='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
       nTagDraft=new Set(nTagFs);
       $('#dlg').innerHTML=`<h2>${tx('n_flt_title')}</h2><div class="sheet-list" role="group">${[...NOTE_MOODS,'unlabeled'].map(k=>{const on=nTagDraft.has(k);return `<button type="button" class="sheet-opt${on?' on':''}" data-a="nfttog" data-k="${k}" role="checkbox" aria-checked="${on}"><span class="sheet-opt-l"><span>${k==='unlabeled'?tx('n_unlabeled'):tx('n_'+k)}</span></span><span class="sheet-check" aria-hidden="true">${on?chk:''}</span></button>`}).join('')}</div><div class="acts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button type="button" class="b" data-a="nftrst">${tx('n_flt_reset')}</button><button type="button" class="b p" data-a="nftapply">${tx('n_flt_apply')}</button></div>`;
