@@ -359,6 +359,12 @@ global.getSharePlugin=()=>
 global.getLocalNotificationsPlugin=()=>
 </file>
 
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
 <file path="js/inti/supabase-config.js">
 // @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
 </file>
@@ -469,12 +475,6 @@ function vFsRitual()
 ⋮----
 // Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
 function vFsReliks()
-</file>
-
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
 <file path="js/inti/weekly-ws.js">
