@@ -1,8 +1,8 @@
-# RULES — BTLB / LABOS (Brotowali The Last Boss) v0.2.2
+# RULES — BTLB / LABOS (Brotowali The Last Boss) v0.2.3
 
 Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur APK, protokol hemat token, dan template prompt untuk Cline.
 
-> **Versi saat ini:** `APP_VERSION` = `0.2.2` (label/cache) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Keduanya tidak boleh saling menggantikan.
+> **Versi saat ini:** `APP_VERSION` = `0.2.3` (label/cache) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Keduanya tidak boleh saling menggantikan.
 
 ---
 
@@ -62,7 +62,7 @@ Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur 
 
 ---
 
-## 3. Arsitektur, Urutan Muat Script & Model Data (`v0.2.2`)
+## 3. Arsitektur, Urutan Muat Script & Model Data (`v0.2.3`)
 
 - **Visi:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), integrasi AI, dan sinkronisasi cloud/sosial.
 - **Prinsip:** Logika inti (`Economy`) wajib *pure functions* tanpa ketergantungan DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
@@ -122,7 +122,8 @@ Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur 
 - `v0.2.2`:
   - **Batch A (`4ef5bdb`, tag `0.2.2-ui-font-dan-penjelasan`):** pilihan font (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand`), teks penjelasan UI, efek tekan tombol (`:active` `scale(0.96)`), transisi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), `prefers-reduced-motion`.
   - **Batch B (`c0194b4`, tag `0.2.2-batch-b`):** catatan baru murni (`linkedQuestId: ''`, tanpa auto-link), pembersihan ID di `bosIds`/`miniBosIds` saat quest dihapus (`delQuest`), pembaruan Cerita Bulanku (diganti "Hadiah dibeli", tombol Unduh `.md` & Bagikan/Kirim), dan penghapusan UI status quest (dropdown/label/filter diganti bar progres; logika inti & kompatibilitas data lama tetap utuh).
-  - **Item tertunda:** (1) Perbaikan hitungan bos & tambah menu Edit/Hapus pada kartu **Arsip Babak Hidup (LABOS)**; (2) Transisi perpindahan antar layar/tab utama; (3) Penyeragaman awalan `./` di `site/app/index.html`; (4) Regenerasi `repomix-output.xml` tanpa `js/vendor/**`.
+  - **Item tertunda:** (1) Perbaikan hitungan bos & tambah menu Edit/Hapus pada kartu **Arsip Babak Hidup (LABOS)**; (2) Transisi perpindahan antar layar/tab utama; (3) Penyeragaman awalan `./` di `site/app/index.html` — selesai di v0.2.3; (4) Regenerasi `repomix-output.xml` tanpa `js/vendor/**` — `repomix.config.json` sudah mengecualikan `js/vendor/**`, tetapi file `repomix-output.xml` belum diregenerasi.
+- `v0.2.3`: Revisi UI dan bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub` + catatan dukungan), pesan durasi Focus (`pomo_done_min`), pesan Pet (`pet_flow_note`/`pet_calm_note`), error tenang, serta penyeragaman path relatif `./`.
 
 ---
 
@@ -132,18 +133,20 @@ Wajib dipatuhi setiap kali memodifikasi website publik (`site/`) maupun versi we
 
 1. **Struktur Direktori Publik (`./site`) & Sinkronisasi `www/`**
    - Aset website publik ada di `site/` (`index.html`, `style.css`, `terms.html`, `privacy.html`, `refund.html`), versi web aplikasi BTLB ada di subpath `site/app/`.
-   - Karena `www/` ada di `.gitignore` dan `package.json` tidak memiliki skrip sync, lakukan salin bertahap **hanya file web yang valid** (`index.html`, `style.css`, `sw.js`, folder `js/`, dan folder `assets/`) dari root → `www/` → `site/app/`.
+   - Karena `www/` ada di `.gitignore` dan `package.json` tidak memiliki skrip sync, lakukan salin bertahap **hanya file web yang valid** (`index.html`, `style.css`, `sw.js`, `manifest.json`, folder `js/`, dan folder `assets/`) dari root → `www/` → `site/app/`.
    - **Larangan keras:** Jangan pernah menyalin file konfigurasi/proyek ke dalam `site/app/` (`package.json`, `package-lock.json`, `capacitor.config.json`, `repomix.config.json`, `repomix-output.xml`, `tests.html`, `.gitignore`) dan pastikan tidak ada folder duplikat bersarang (misal `site/app/js/js/`).
    ```cmd
    copy /Y index.html www\index.html
    copy /Y style.css www\style.css
    copy /Y sw.js www\sw.js
+   copy /Y manifest.json www\manifest.json
    robocopy js www\js /E /NFL /NDL /NJH /NJS /NC /NS /NP
    robocopy assets www\assets /E /NFL /NDL /NJH /NJS /NC /NS /NP
 
    copy /Y www\index.html site\app\index.html
    copy /Y www\style.css site\app\style.css
    copy /Y www\sw.js site\app\sw.js
+   copy /Y www\manifest.json site\app\manifest.json
    robocopy www\js site\app\js /E /XD "C:\BTLB-App\www\js\js" /NFL /NDL /NJH /NJS /NC /NS /NP
    robocopy www\assets site\app\assets /E /NFL /NDL /NJH /NJS /NC /NS /NP
    if exist "site\app\js\js" rmdir /s /q "site\app\js\js"
@@ -183,7 +186,7 @@ Wajib dipatuhi setiap kali memodifikasi website publik (`site/`) maupun versi we
 
 ### Template 1 — Audit / Diagnosa Bug Read-Only (Cline)
 ```text
-Proyek BTLB v0.2.2 (root C:\BTLB-App). MODE AUDIT (JANGAN edit file).
+Proyek BTLB v0.2.3 (root C:\BTLB-App). MODE AUDIT (JANGAN edit file).
 Masalah: [jelaskan gejala singkat + file/baris dari git grep jika sudah ada].
 Aturan: maks 2 pencarian, hanya baca folder js/ (abaikan www/, site/app/, android/, js/vendor/). Jangan jalankan perintah CLI/tes.
 Output maks 8 baris: (1) file:baris penyebab, (2) akar masalah, (3) rencana perbaikan minimal & file yang perlu disentuh.
@@ -191,7 +194,7 @@ Output maks 8 baris: (1) file:baris penyebab, (2) akar masalah, (3) rencana perb
 
 ### Template 2 — Edit Kecil / Sub-Tugas (Cline, Default Harian)
 ```text
-Proyek BTLB v0.2.2 (root C:\BTLB-App).
+Proyek BTLB v0.2.3 (root C:\BTLB-App).
 Kerjakan HANYA tugas ini: [1 tugas kecil spesifik].
 Target file: [sebutkan 1-3 file + nama fungsi].
 Aturan wajib:
@@ -204,7 +207,7 @@ Laporan akhir maks 6 baris: daftar file, fungsi diubah, hasil node --check, dan 
 
 ### Template 3 — Rencana Fitur Baru (Cline, Mode Rencana)
 ```text
-Proyek BTLB v0.2.2 (root C:\BTLB-App). MODE RENCANA (JANGAN edit file).
+Proyek BTLB v0.2.3 (root C:\BTLB-App). MODE RENCANA (JANGAN edit file).
 Ide fitur: [jelaskan singkat].
 Aturan: baca RULES.md [dan repomix-output.xml jika lintas modul]; abaikan www/, site/app/, android/, js/vendor/. Jangan jalankan perintah CLI/tes.
 Output ringkas:

@@ -5,6 +5,6 @@
   },
   "include": ["js/**/*", "index.html"],
   "ignore": {
-    "customPatterns": ["backup/**", "fixtures/**", "docs/**", "tests.html", "style.css"]
+    "customPatterns": ["backup/**", "fixtures/**", "docs/**", "tests.html", "style.css", "js/vendor/**"]
   }
 }
