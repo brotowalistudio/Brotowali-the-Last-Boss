@@ -18,19 +18,18 @@ function vShop(){
       <p class="note">${lk?tx('gm_lk',until):tx('gm_ul',R.gmLockDays)} <button type="button" class="b s" data-a="tutq" data-k="shop_manage" aria-label="?">?</button></p>
       <label for="gkurs">${tx('gm_kurs')}</label><select id="gkurs" data-sel="gkurs" ${lk?'disabled':''}>${R.kursOptions.map(k=>`<option value="${k}" ${kv===k?'selected':''}>${k}:1</option>`).join('')}</select>
       ${kv===R.minKurs?`<p class="note" style="margin-top:6px">${tx('gm_kurs2_warn',kv)}</p>`:''}
-      <small class="note">${tx('gm_formula')}</small>
       <label>${tx('gm_shop')}</label>${draft.shop.map((x,n)=>{const raw=Number(x.minutes), m=Math.round(raw), ok=Number.isInteger(raw)&&m>=1&&m<=R.maxShopMinutes, b=ok?Economy.hargaItemShop(m,kv,0).hargaDasar:0;return`<div class="gmr"><input type="text" maxlength="80" placeholder="${esc(tx('gm_name'))}" aria-label="${esc(tx('gm_name'))}" value="${esc(x.name)}" data-a="sn" data-n="${n}" ${lk?'disabled':''}><div class="row"><input type="number" class="pr" min="1" max="${R.maxShopMinutes}" step="1" placeholder="${esc(tx('gm_min'))}" aria-label="${esc(tx('gm_min'))}" value="${x.minutes}" data-a="sp" data-n="${n}" ${lk?'disabled':''}><small style="flex:1" data-shop-preview="${n}">${ok?`${tx('s_min',m)} · ${tx('s_price',b)}`:''}</small><button type="button" class="b s" data-a="sdel" data-n="${n}" ${lk?'disabled':''} aria-label="${tx('gm_del')}">✕</button></div></div>`}).join('')}
       <div class="bar2"><button type="button" class="b s" data-a="sadd" ${lk?'disabled':''}>${tx('gm_add')}</button>
         <button type="button" class="b p push" data-a="gmsave" ${lk?'disabled':''}>${tx('gm_save')}</button></div></div>`;
-    return `<p class="note">${tx('s_note')}</p>${saranBox}${sub}${gmBox}`;
+    return `${saranBox}${sub}${gmBox}`;
   }
   if(shTab==='riwayat'){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
-    return `<p class="note">${tx('s_note')}</p>${saranBox}${sub}${hist}`;
+    return `${saranBox}${sub}${hist}`;
   }
   const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p;return`<div class="sc${ok?' ok':''}"><div class="sch"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><b>${esc(x.name)}</b><button type="button" class="b s p" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${tx('buy')}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   const manageLink=`<p class="note" style="margin-top:0"><button type="button" class="b s" data-a="tutq" data-k="shop">${tx('shop_manage_link')}</button></p>`;
-  return `<p class="note">${tx('s_note')}</p>${manageLink}${saranBox}${infoFold}${sub}${grid}`}
+  return `${manageLink}${saranBox}${infoFold}${sub}${grid}`}
 
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
 const mRange=(y,m)=>[new Date(y,m,1).getTime(),new Date(y,m+1,1).getTime()];
@@ -94,8 +93,8 @@ function formatMonsterLines(list,maxChars=0){
 // Menghitung ringkasan arsip chapter (Boss, Mini Boss, Relic) dengan snapshot dan fallback per-bidang.
 function chapterArchiveSummary(ch,ctx){
   const c=ctx||{};
-  const validBosIds=c.validBosIds||new Set((S.quests||[]).filter(q=>q.type==='bos'&&q.status==='selesai').map(q=>q.id));
-  const validMiniIds=c.validMiniIds||new Set((S.quests||[]).filter(q=>q.type==='mini'&&q.status==='selesai').map(q=>q.id));
+  const validBosIds=c.validBosIds||new Set((S.quests||[]).filter(q=>q.type==='bos'&&(q.status==='selesai'||q.done===true)).map(q=>q.id));
+  const validMiniIds=c.validMiniIds||new Set((S.quests||[]).filter(q=>q.type==='mini'&&(q.status==='selesai'||q.done===true)).map(q=>q.id));
   const validRelikIds=c.validRelikIds||new Set((S.relik||[]).map(r=>r.id));
   const questMap=c.questMap||new Map((S.quests||[]).map(q=>[q.id,q]));
   const relikMap=c.relikMap||new Map((S.relik||[]).map(r=>[r.id,r]));
@@ -363,7 +362,7 @@ function vJourney(){
       <p class="note">${j.T?tx('j_sum',j.D,j.T,j.days.filter(x=>x.r).length):tx('j_norec')}</p>
       <div class="chart">${bars}</div><div class="ax"><small>1</small><small>${j.days.length}</small></div>
       <p class="note" style="margin:8px 0 0"><b id="cbd">${esc(dCap)}</b> · <small>${tx('j_tap')}</small></p></div>
-      <div class="stats"><span><b>${j.full}</b><small>${tx('j_s1')}</small></span><span><b>${j.bos.length}</b><small>${tx('j_s2')}</small></span><span><b>${j.mini.length}</b><small>${tx('j_s3')}</small></span>
+      <div class="stats stats-journey"><span><b>${j.full}</b><small>${tx('j_s1')}</small></span><span><b>${j.bos.length}</b><small>${tx('j_s2')}</small></span><span><b>${j.mini.length}</b><small>${tx('j_s3')}</small></span>
       <span><b>${j.monster.length}</b><small>${tx('j_s7')}</small></span><span><b>+${j.cin}</b><small>${tx('j_s4')}</small></span><span><b>-${j.cout}</b><small>${tx('j_s5')}</small></span><span><b>${j.bl.length}</b><small>${tx('j_s6')}</small></span></div>`;
   }else if(jTab==='bos'){
     body=j.bos.length?j.bos.map(q=>{const kids=S.quests.filter(x=>x.parentId===q.id), tt=tautanInfo(q);
@@ -379,8 +378,8 @@ function vJourney(){
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
     const ctx={
-      validBosIds:new Set((S.quests||[]).filter(q=>q.type==='bos'&&q.status==='selesai').map(q=>q.id)),
-      validMiniIds:new Set((S.quests||[]).filter(q=>q.type==='mini'&&q.status==='selesai').map(q=>q.id)),
+      validBosIds:new Set((S.quests||[]).filter(q=>q.type==='bos'&&(q.status==='selesai'||q.done===true)).map(q=>q.id)),
+      validMiniIds:new Set((S.quests||[]).filter(q=>q.type==='mini'&&(q.status==='selesai'||q.done===true)).map(q=>q.id)),
       validRelikIds:new Set((S.relik||[]).map(r=>r.id)),
       questMap:new Map((S.quests||[]).map(q=>[q.id,q])),
       relikMap:new Map((S.relik||[]).map(r=>[r.id,r]))
@@ -389,7 +388,6 @@ function vJourney(){
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
       +`<div class="acts"><button type="button" class="b s" data-a="edlabos">${tx('lb_edit_btn')}</button></div></div>`:'')
-    +`<h3 class="sub">${tx('lb_arc')} <button type="button" class="b s" data-a="tutq" data-k="chapters" aria-label="?">?</button></h3>`
     +(A.length?A.map(a=>{
       const {bosNames,miniNames,relikNames,showSum}=chapterArchiveSummary(a,ctx);
       const epilog=[bosNames.length?`${tx('ch_ep_bos')}: ${bosNames.map(esc).join(', ')}`:'',miniNames.length?`${tx('ch_ep_mini')}: ${miniNames.map(esc).join(', ')}`:'',relikNames.length?`${tx('ch_ep_relik')}: ${relikNames.map(esc).join(', ')}`:''].filter(Boolean).join(' · ');
@@ -405,7 +403,6 @@ function vJourney(){
     }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')} <button type="button" class="b s" data-a="tutq" data-k="story" aria-label="?">?</button></b>
-      <h3 class="sub">${tx('g_srct')}</h3><p class="note">${tx('g_src')}</p>
       <h3 class="sub">${tx('g_how')}</h3><ol class="gd"><li>${tx('g_s1')}</li><li>${tx('g_s2')}</li><li>${tx('g_s3')}</li></ol>
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>
       <div class="acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;

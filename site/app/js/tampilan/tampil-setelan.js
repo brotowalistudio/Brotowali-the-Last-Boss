@@ -23,8 +23,7 @@ function vAccountSettings(){
       ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
       :`<p class="note">${tx('acc_premium_login_req')}</p>`;
   const webPush=account.isPremium
-    ?`<b style="display:block;margin-top:12px">${tx('acc_push_title')} <button type="button" class="b s" data-a="tutq" data-k="push_notif" aria-label="?">?</button></b>
-      <p class="note">${tx('acc_push_desc')}</p>
+    ?`<b style="display:block;margin-top:12px;margin-bottom:8px">${tx('acc_push_title')} <button type="button" class="b s" data-a="tutq" data-k="push_notif" aria-label="?">?</button></b>
       <div class="bar2">
         <button type="button" class="b s p" data-a="push-enable">${tx('acc_push_enable')}</button>
         <button type="button" class="b s" data-a="push-test">${tx('acc_push_test')}</button>
@@ -40,15 +39,16 @@ function vAccountSettings(){
         <button type="button" class="b" data-a="account-logout" ${connected?'':'disabled'}>${tx('acc_logout')}</button>
       </div>
     </div>`;
-  const premiumCard=`<div class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
+  const premiumCard=`<section class="c" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
       <p class="note">${tx('acc_base_price',q.basePrice)}</p>
       <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)} <button type="button" class="b s" data-a="tutq" data-k="ws_discount" aria-label="?">?</button></p>
       <p class="note">${tx('acc_discount',q.discountPct)}</p>
       <p class="note">${tx('acc_price',q.price)}</p>
       ${premiumActions}
-      <b>${tx('acc_calendar')} <button type="button" class="b s" data-a="tutq" data-k="calendar" aria-label="?">?</button></b>${calendar}${webPush}
-    </div>`;
-  return account.isPremium?premiumCard+accountCard:accountCard+premiumCard}
+    </section>`;
+  const calendarCard=`<section class="c"><b>${tx('acc_calendar')} <button type="button" class="b s" data-a="tutq" data-k="calendar" aria-label="?">?</button></b>${calendar}${webPush}
+    </section>`;
+  return account.isPremium?premiumCard+calendarCard+accountCard:accountCard+premiumCard+calendarCard}
 // Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
 function vContactSettings(){
   const socialLinks=[
@@ -61,49 +61,49 @@ function vContactSettings(){
       <p class="note">${tx('ct_fb_d')}</p>
       <a class="b p" style="display:inline-block;text-decoration:none" href="mailto:btlb.support@gmail.com?subject=BTLB%20Feedback" target="_blank" rel="noopener">${tx('ct_fb_btn')}</a>
     </div>
-    <div class="c"><b>${tx('ct_soc_t')}</b>
-      <p class="note">${tx('ct_soc_d')}</p>
+    <div class="c"><b style="display:block;margin-bottom:8px">${tx('ct_soc_t')}</b>
       <div class="bar2">${socialLinks.map(([key,url])=>`<a class="b s" style="text-decoration:none" href="${url}" target="_blank" rel="noopener">${tx(key)}</a>`).join('')}</div>
     </div>`}
 // Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
 function vSettings(){
   if(setTab==='gm')setTab='pref';
-  const sub=`<div class="bar2">${[['pref','set_pref'],['akun','set_acc'],['tema','set_th'],['data','set_data'],['kontak','set_contact']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
+  const sub=`<div class="bar2">${[['pref','set_pref'],['akun','set_acc'],['tema','set_th'],['data','set_data'],['bantuan','set_help'],['kontak','set_contact']].map(([k,t])=>`<button type="button" class="b s ${setTab===k?'on':''}" data-a="st" data-k="${k}">${tx(t)}${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</button>`).join('')}</div>`;
   if(setTab==='pref'){
     const pm=S.prefs.petMode||'full', pv=['dark','pink'].includes(S.prefs.petVariant)?S.prefs.petVariant:'light', pb=S.prefs.petBelt||'default';
-    return sub+`<div class="c"><b>${tx('pf_head')}</b>
-      <label>${tx('pf_lang')}</label><small>${tx('pf_langs')}</small>
-      <div class="bar2">${[['id','Bahasa Indonesia'],['en','English']].map(([k,n])=>`<button type="button" class="b s ${S.lang===k?'on':''}" data-a="lang" data-k="${k}" aria-pressed="${S.lang===k}">${n}</button>`).join('')}</div>
-      <label>${tx('pf_petm')}</label><small>${tx('pf_petmd')}</small>
+    return sub+`<section class="c"><b style="display:block;margin-bottom:8px">${tx('pf_lang')}</b>
+      <div class="bar2">${[['id','Bahasa Indonesia'],['en','English']].map(([k,n])=>`<button type="button" class="b s ${S.lang===k?'on':''}" data-a="lang" data-k="${k}" aria-pressed="${S.lang===k}">${n}</button>`).join('')}</div></section>
+      <section class="c"><b>${tx('pf_pet_head')}</b>
+      <label>${tx('pf_petm')}</label>
       <div class="bar2">${[['full','pf_pm_full'],['micro','pf_pm_micro'],['static','pf_pm_static']].map(([k,t])=>`<button type="button" class="b s ${pm===k?'on':''}" data-a="petm" data-k="${k}" aria-pressed="${pm===k}">${tx(t)}</button>`).join('')}</div>
       <div id="pf-petvar-row"${pm==='off'?' hidden':''}>
-        <label>${tx('pf_petv')}</label><small>${tx('pf_petvd')}</small>
+        <label>${tx('pf_petv')}</label>
         <div class="bar2" role="group" aria-label="${esc(tx('pf_petv'))}">${[['light','pf_pv_light'],['dark','pf_pv_dark'],['pink','pf_pv_pink']].map(([k,t])=>`<button type="button" class="b s ${pv===k?'on':''}" data-a="petv" data-k="${k}" data-pet-var="${k}" aria-pressed="${pv===k}">${tx(t)}</button>`).join('')}</div>
-        <label>${tx('pf_petb')}</label><small>${tx('pf_petbd')}</small>
+        <label>${tx('pf_petb')}</label>
         <div class="bar2" role="group" aria-label="${esc(tx('pf_petb'))}">${[['default','pf_pb_default'],['cream','pf_pb_cream'],['dark','pf_pb_dark'],['pink','pf_pb_pink'],['blue','pf_pb_blue'],['green','pf_pb_green'],['gold','pf_pb_gold'],['purple','pf_pb_purple']].map(([k,t])=>`<button type="button" class="b s ${pb===k?'on':''}" data-a="petb" data-k="${k}" aria-pressed="${pb===k}">${tx(t)}</button>`).join('')}</div>
-      </div>
-      <div style="margin-top:16px"><b style="display:block">${tx('tut_reset_lbl')}</b><p class="note">${tx('tut_reset_desc')}</p><button type="button" class="b s" data-a="tut-reset">${tx('tut_reset_btn')}</button></div>
-      <div style="margin-top:16px"><b style="display:block">${tx('qg_head')}</b><p class="note">${tx('qg_desc')}</p>
-        ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','chapters','profil','calendar','ws_discount','backup','push_notif']]].map(([gk,ids])=>`<small style="display:block;margin:8px 0 4px;font-weight:700">${tx(gk)}</small><div class="bar2">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div>`).join('')}
-      </div></div>`;
+      </div></section>`;
+  }
+  if(setTab==='bantuan'){
+    return sub+`<section class="c"><b style="display:block;margin-bottom:8px">${tx('tut_reset_lbl')}</b><button type="button" class="b s" data-a="tut-reset">${tx('tut_reset_btn')}</button></section>
+      <section class="c"><b style="display:block;margin-bottom:8px">${tx('qg_head')}</b>
+        ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','profil','calendar','ws_discount','backup','push_notif']]].map(([gk,ids])=>`<details class="info-fold"><summary>${tx(gk)}</summary><div class="info-fold-body"><div class="bar2">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div></div></details>`).join('')}
+      </section>`;
   }
   if(setTab==='akun')return sub+vAccountSettings();
   if(setTab==='kontak')return sub+vContactSettings();
   if(setTab==='tema'){
     const{bg,pri}=S.theme, def=DEF().theme, fn=S.prefs.font||'default', sw=(a,cur,t)=>a.map(([c,n])=>`<button type="button" class="sw ${cur.toLowerCase()===c.toLowerCase()?'sel':''}" data-a="${t}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
-    return sub+`<div class="c"><b>${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<span class="theme-custom"><input type="color" id="bgc" data-theme-color="bg" value="${bg}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="bghex" data-theme-color="bg" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${bg}" aria-label="${tx('th_hex')}"></span></div>
+    return sub+`<section class="c"><b>${tx('th_color_head')}</b>
+      <b style="display:block;margin-top:10px">${tx('th_bg')}</b><div class="sws">${sw(BGS,bg,'bg')}<span class="theme-custom"><input type="color" id="bgc" data-theme-color="bg" value="${bg}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="bghex" data-theme-color="bg" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${bg}" aria-label="${tx('th_hex')}"></span></div>
       <b style="display:block;margin-top:16px">${tx('th_ac')}</b><small>${tx('th_acn')}</small>
       <div class="sws">${sw(PRIS,pri,'pri')}<span class="theme-custom"><input type="color" id="pric" data-theme-color="pri" value="${pri}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="prihex" data-theme-color="pri" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${pri}" aria-label="${tx('th_hex')}"></span></div>
-      <b style="display:block;margin-top:16px">${tx('th_font')}</b><small>${tx('th_fontd')}</small>
-      <div class="bar2" role="group" aria-label="${esc(tx('th_font'))}">${[['default','th_f_default'],['nunito','th_f_nunito'],['quicksand','th_f_quicksand'],['jakarta','th_f_jakarta'],['lora','th_f_lora']].map(([k,t])=>`<button type="button" class="b s ${fn===k?'on':''}" data-a="setfont" data-k="${k}" aria-pressed="${fn===k}">${tx(t)}</button>`).join('')}</div>
-      <p class="note" style="margin-top:14px">${tx('th_note')}</p>
-      <button type="button" class="b s" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></div>`;
+      <button type="button" class="b s" style="margin-top:14px" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></section>
+      <section class="c"><b style="display:block;margin-bottom:8px">${tx('th_font')}</b>
+      <div class="bar2" role="group" aria-label="${esc(tx('th_font'))}">${[['default','th_f_default'],['nunito','th_f_nunito'],['quicksand','th_f_quicksand'],['jakarta','th_f_jakarta'],['lora','th_f_lora']].map(([k,t])=>`<button type="button" class="b s ${fn===k?'on':''}" data-a="setfont" data-k="${k}" aria-pressed="${fn===k}">${tx(t)}</button>`).join('')}</div></section>`;
   }
   const bk=bkDue()?`<p class="note" role="status" style="color:var(--pri);font-weight:600">${tx('d_rem',bkAge())}</p>`:'';
-  return sub+`<div class="c"><b>${tx('d_t')} <button type="button" class="b s" data-a="tutq" data-k="backup" aria-label="?">?</button></b><p class="note">${tx('d_n')}</p>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
+  return sub+`<div class="c"><b style="display:block;margin-bottom:8px">${tx('d_t')} <button type="button" class="b s" data-a="tutq" data-k="backup" aria-label="?">?</button></b>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
     <div class="bar2"><button type="button" class="b p" data-a="exp">${tx('d_exp')}</button><button type="button" class="b" data-a="imp">${tx('d_imp')}</button><button type="button" class="b" data-a="cpj">${tx('d_cj')}</button></div>
-    <label for="pj">${tx('d_pj')}</label><textarea id="pj" rows="3" placeholder="${esc(tx('d_pjh'))}"></textarea>
-    <div class="acts"><button type="button" class="b s" data-a="pji">${tx('d_pjb')}</button></div></div>
+    <details class="info-fold" style="margin-top:10px"><summary>${tx('d_pj')}</summary><div class="info-fold-body"><textarea id="pj" rows="3" placeholder="${esc(tx('d_pjh'))}"></textarea><div class="acts"><button type="button" class="b s" data-a="pji">${tx('d_pjb')}</button></div></div></details></div>
     <div class="c"><b>${tx('d_z')}</b><p class="note">${tx('d_zn')}</p><button type="button" class="b" data-a="zero">${tx('d_zb')}</button></div>`;
 }
 
@@ -117,14 +117,18 @@ const lum=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.p
 // Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
 function applyTheme(){
   const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>r.setProperty(k,v);
+  document.body.dataset.themePack=S.theme.pack||'default';
   r.colorScheme=dark?'dark':'light';
   s('--bg',bg);s('--pri',pri);
-  s('--card',dark?mix(bg,'#ffffff',.07):mix(bg,'#ffffff',.72));
-  s('--line',dark?mix(bg,'#ffffff',.16):mix(bg,'#000000',.12));
-  s('--field',dark?mix(bg,'#ffffff',.1):'#ffffff');
-  s('--ink',dark?'#EFE9E3':'#3B312C');
-  s('--mut',dark?'#A89E96':'#7F7068');
-  s('--onpri',lum(pri)>.42?'#241F1C':'#ffffff');
+  s('--pri-ink',dark?mix(pri,'#ffffff',.48):mix(pri,'#000000',.16));
+  s('--card',dark?mix(bg,'#ffffff',.075):mix(bg,'#ffffff',.78));
+  s('--card-2',dark?mix(bg,'#ffffff',.12):'#ffffff');
+  s('--line',dark?mix(bg,'#ffffff',.13):mix(bg,'#000000',.09));
+  s('--line-soft',dark?mix(bg,'#ffffff',.085):mix(bg,'#000000',.055));
+  s('--field',dark?mix(bg,'#ffffff',.09):'#ffffff');
+  s('--ink',dark?'#F2ECE6':'#2F2622');
+  s('--mut',dark?'#A99F97':'#786A62');
+  s('--onpri',lum(pri)>.21?'#241F1C':'#ffffff');
   s('--sage',mix(pri,dark?'#ffffff':'#2d5a42',dark?.22:.12));
   s('--t-bg',dark?mix(bg,'#ffffff',.14):mix(bg,'#000000',.08));
   s('--t-ink',dark?'#DFD7CF':mix(bg,'#000000',.72));
@@ -140,8 +144,24 @@ function applyTheme(){
   s('--monster-ink',dark?'#DFD2C8':'#54463D');
   s('--sel-bg',mix(bg,'#4D8B62',dark?.3:.18));
   s('--sel-ink',dark?'#B9E3C6':'#285237');
-  s('--chip-bg',mix(bg,pri,dark?.25:.14));
-  s('--hc-act',mix(bg,pri,dark?.2:.1));
+  s('--ev-bg',mix(bg,'#2F6F9E',dark?.28:.14));
+  s('--ev-ink',dark?'#A8D0EE':'#1F557D');
+  s('--dl-bg',mix(bg,'#C87D24',dark?.28:.16));
+  s('--dl-ink',dark?'#F2C583':'#8E5210');
+  s('--ov-bg',mix(bg,'#C93B36',dark?.3:.15));
+  s('--ov-ink',dark?'#F7A9A6':'#9B221E');
+  s('--prem-bg',mix(bg,'#B88632',dark?.28:.16));
+  s('--prem-ink',dark?'#ECD196':'#7A5318');
+  s('--pri-soft',mix(bg,pri,dark?.22:.11));
+  s('--chip-bg',mix(bg,pri,dark?.22:.11));
+  s('--hc-act',mix(bg,pri,dark?.18:.08));
+  s('--glass',`rgba(${rgb(bg).join(',')},${dark?.8:.78})`);
+  s('--nav-bg',`rgba(${rgb(dark?mix(bg,'#ffffff',.09):'#ffffff').join(',')},${dark?.88:.9})`);
+  s('--ring',`rgba(${rgb(pri).join(',')},${dark?.32:.22})`);
+  s('--shadow-sm',dark?'0 1px 2px rgba(0,0,0,.35)':'0 1px 2px rgba(59,49,44,.04),0 2px 6px rgba(59,49,44,.04)');
+  s('--shadow-md',dark?'0 8px 24px -8px rgba(0,0,0,.55)':'0 8px 24px -10px rgba(59,49,44,.12),0 2px 6px rgba(59,49,44,.05)');
+  s('--shadow-lg',dark?'0 18px 44px -12px rgba(0,0,0,.65)':'0 18px 44px -14px rgba(59,49,44,.18),0 4px 12px rgba(59,49,44,.06)');
+  s('--shadow-pri',`0 8px 20px -6px rgba(${rgb(pri).join(',')},${dark?.45:.35})`);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',bg);
 }
 

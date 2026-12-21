@@ -2,7 +2,7 @@
 
 Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur APK, protokol hemat token, dan template prompt untuk Cline.
 
-> **Versi saat ini:** `APP_VERSION` = `0.2.3` (label/cache) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Keduanya tidak boleh saling menggantikan.
+> **Versi saat ini (stabil):** `APP_VERSION` = `0.2.3` (label/cache) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan. Seluruh pembaruan hingga `v0.2.3` sudah tuntas tanpa item tertunda.
 
 ---
 
@@ -66,7 +66,7 @@ Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur 
 
 - **Visi:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), integrasi AI, dan sinkronisasi cloud/sosial.
 - **Prinsip:** Logika inti (`Economy`) wajib *pure functions* tanpa ketergantungan DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
-- **Aset Font & Transisi (`index.html` & `style.css`):** Google Fonts (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand`, dipilih lewat `S.prefs.font` / `body[data-font]`). Efek tekan tombol (`:active` `scale(0.96)`), animasi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), dan dukungan `prefers-reduced-motion` sudah aktif.
+- **Aset Font & Transisi (`index.html` & `style.css`):** Google Fonts (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand`, dipilih lewat `S.prefs.font` / `body[data-font]`). Efek tekan tombol (`:active` `scale(0.96)`), animasi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), transisi perpindahan antar layar/tab utama, dan dukungan `prefers-reduced-motion` sudah aktif.
 
 ### Urutan Muat Script (`index.html` dan `sw.js` harus sinkron)
 `js/inti/db.js` → `capacitor.js` *(disuntik runtime Android)* → `js/inti/capacitor-plugins.js` → `js/pet/pet.js` → `js/ekonomi/economy.js` → `js/inti/konfig.js` → `js/bahasa/lang.js` → `js/ikon/ikon.js` → `js/data/skema.js` → `js/data/migrasi.js` → `js/data/penyimpanan.js` → `js/inti/weekly-ws.js` → `js/inti/akun.js` → `js/vendor/supabase.min.js` → `js/inti/supabase-config.js` → `js/inti/supabase-adapter.js` → `js/inti/kalender-sync.js` → `js/inti/notifikasi.js` → `js/logika/mesin.js` → `js/tampilan/tampil-inti.js` → `js/tampilan/tampil-quest.js` → `js/tampilan/tampil-relik.js` → `js/tampilan/tampil-shop.js` → `js/tampilan/tampil-profil.js` → `js/tampilan/tampil-setelan.js` → `js/tampilan/dialog.js` → `js/data/import/cadangan.js` → `js/logika/aksi.js` → `js/inti/boot.js`
@@ -85,14 +85,14 @@ Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur 
   - `tampil-inti.js`: Beranda (`vHome`, `vMonsterActionRow`), overlay `#pomo-ov` & wake lock (`syncPomoSession`, `tickPomoOverlay`), pemilih bahasa awal `#lang-ov`.
   - `tampil-quest.js`: form layar penuh (`vFsLabos`, `vFsEvent`, `vFsQuest`, `vFsQuestSchedule`), daftar tingkat atas (`vQList`), detail hierarki (`vQuestDetail`), modal mulai Monster (`openMonsterStartModal`), Kalender Premium (`vCalendar`, `vCalendarLocked`).
   - `tampil-relik.js`: `vFsReliks` (3 slot), `vFsRelik`, `vFsRitual`, `vFsExamples`.
-  - `tampil-shop.js`: `vShop`, `vJourney` (7 sub-tab), `story()` (Cerita Bulanku).
+  - `tampil-shop.js`: `vShop`, `vJourney` (7 sub-tab termasuk Arsip Babak Hidup LABOS), `story()` (Cerita Bulanku).
   - `tampil-profil.js`: Catatan bebas (`vNotesList`, `vFsNotes`) dan Profil (`vProfile`, editor ikon & baris).
   - `tampil-setelan.js`: `vAccountSettings`, `vContactSettings`, `vSettings`, `applyTheme`, `askNext`.
-  - `dialog.js` / `aksi.js`: navigasi riwayat `<dialog>`, tutorial kontekstual (`maybeShowTutorial`, `maybeShowElementTutorial`), `shareBackupWithWeb`, penghapusan wadah (`containerDeleteChoicesMarkup`).
+  - `dialog.js` / `aksi.js`: navigasi riwayat `<dialog>`, tutorial kontekstual (`openTutorialDeck` — 24 deck, 35 slide; `maybeShowTutorial`), `shareBackupWithWeb`, penghapusan wadah (`containerDeleteChoicesMarkup`).
 
 ### Model Data Tersimpan (`S`, `SCHEMA_VERSION = 2`)
 - **Identitas & Akun:** `v` (=2), `ownerUid`, `account{uid, email, displayName, isPremium, premiumType, bestWeeklyWs, currentWeeklyWs, lastSyncAt, gcalConnected, weeklyWsEvaluatedThrough}`, `lang`.
-- **Progres & Konten:** `coins`, `quests[]`, `events[]` (acara kalender & perulangan), `relik[]` (maks 3, foto di `foto[]`), `chapters[]` (sumber tunggal LABOS: `aktif|completed|archived`, maks 1 `aktif`, berisi `bosIds[]`, `miniBosIds[]`, `relikIds[]`), `labos`/`labosArchive[]` (hanya untuk pra-migrasi v1 → v2), `notes[]` (`tags[]` dari `NOTE_MOODS`, `linkedQuestId` — catatan baru disimpan murni tanpa menaut otomatis ke quest), `profile{}`.
+- **Progres & Konten:** `coins`, `quests[]`, `events[]` (acara kalender & perulangan), `relik[]` (maks 3, foto di `foto[]`), `relikHistory[]` (maks 200 entri via `recordRelikHistory`), `chapters[]` (sumber tunggal LABOS: `aktif|completed|archived`, maks 1 `aktif`, berisi `bosIds[]`, `miniBosIds[]`, `relikIds[]`), `labos`/`labosArchive[]` (hanya untuk pra-migrasi v1 → v2), `notes[]` (`tags[]` dari `NOTE_MOODS`, `linkedQuestId` — catatan baru disimpan murni tanpa menaut otomatis ke quest), `profile{}`.
 - **Ekonomi & Riwayat:** `shop[]`, `coinLog[]`, `buyLog[]`, `ledger[]`, `menunggu[]`, `dayLog{}` (maks 730 hari), `yearlyStats{}` (per tahun `YYYY` via `normYearStats()`), `lastDaily`, `lastBackup`.
 - **Preferensi & Tampilan Tersimpan:** `theme{bg, pri}`, `prefs{petMode, petVariant, font}`, `pet`.
 - **`economy`:** `kursGM`, `gmLockUntil`, `firstUsedAt`, `currentInflationPct`, `lastMondayEval`, `lastRL`, `rlv`, `actDay`, `dailyBalanceHistory[]`, `streak{last, n}`, `escrowCoins`, `escrowLogs[]`, `maxSeen`, `hariAktif`, `siklusEval`, `saranBeruntun`, `migrasiV1Selesai` (`pendingGmConfig` sudah dihapus; `pinId`/`pinGantiAt` otomatis direset ke `''` oleh `fix()` untuk kompatibilitas cadangan lama).
@@ -119,11 +119,8 @@ Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur 
 - `v0.1.1`: Ekonomi tanpa plafon 600 menit/kuota/pinId, Daily 20/1, catatan 8 mood multi-pilih (`NOTE_MOODS`), `S.yearlyStats`.
 - `v0.1.2`: Tema kustom `bg`/`pri` + Hex, pemulihan simpan IndexedDB, rincian Daily di `story()`, edit hadiah GM reaktif, timer hitung naik & selesai awal.
 - `v0.1.3` (fondasi cloud & kalender): Isolasi akun & foto, Supabase Google Sign-In, Weekly WS, quote/checkout Lifetime Premium (Polar), Google Calendar server-side, `S.events[]`, Monster berulang, `notifikasi.js` & Web Push, tutorial kontekstual.
-- `v0.2.2`:
-  - **Batch A (`4ef5bdb`, tag `0.2.2-ui-font-dan-penjelasan`):** pilihan font (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand`), teks penjelasan UI, efek tekan tombol (`:active` `scale(0.96)`), transisi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), `prefers-reduced-motion`.
-  - **Batch B (`c0194b4`, tag `0.2.2-batch-b`):** catatan baru murni (`linkedQuestId: ''`, tanpa auto-link), pembersihan ID di `bosIds`/`miniBosIds` saat quest dihapus (`delQuest`), pembaruan Cerita Bulanku (diganti "Hadiah dibeli", tombol Unduh `.md` & Bagikan/Kirim), dan penghapusan UI status quest (dropdown/label/filter diganti bar progres; logika inti & kompatibilitas data lama tetap utuh).
-  - **Item tertunda:** (1) Perbaikan hitungan bos & tambah menu Edit/Hapus pada kartu **Arsip Babak Hidup (LABOS)**; (2) Transisi perpindahan antar layar/tab utama; (3) Penyeragaman awalan `./` di `site/app/index.html` — selesai di v0.2.3; (4) Regenerasi `repomix-output.xml` tanpa `js/vendor/**` — selesai di v0.2.3 (file sudah diregenerasi: 28 file, 20.395 token).
-- `v0.2.3`: Revisi UI dan bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub` + catatan dukungan), pesan durasi Focus (`pomo_done_min`), pesan Pet (`pet_flow_note`/`pet_calm_note`), error tenang, serta penyeragaman path relatif `./`.
+- `v0.2.2`: Batch A (`4ef5bdb`, tag `0.2.2-ui-font-dan-penjelasan`) pilihan font, teks penjelasan UI, efek tekan tombol, transisi modal/overlay, dan `prefers-reduced-motion`; Batch B (`c0194b4`, tag `0.2.2-batch-b`) catatan baru murni, pembersihan ID di `bosIds`/`miniBosIds` saat `delQuest`, pembaruan Cerita Bulanku ("Hadiah dibeli", Unduh `.md` & Bagikan/Kirim), dan penghapusan UI status quest (diganti bar progres).
+- `v0.2.3` *(rilis stabil saat ini — semua selesai, tanpa item tertunda)*: Revisi UI dan bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub` + catatan dukungan), pesan durasi Focus (`pomo_done_min`), pesan Pet (`pet_flow_note`/`pet_calm_note`), error tenang, perbaikan hitungan bos & menu Edit/Hapus kartu Arsip Babak Hidup LABOS (`updateArchivedChapter`, `deleteArchivedChapter`), transisi perpindahan antar layar/tab utama, penyeragaman path relatif `./` di `site/app/index.html`, serta regenerasi `repomix-output.xml` tanpa `js/vendor/**` (28 file, 20.395 token).
 
 ---
 
@@ -178,7 +175,7 @@ Wajib dipatuhi setiap kali memodifikasi website publik (`site/`) maupun versi we
 
 0. **Build otomatis:** Jalankan `.\build-apk.ps1` dari root (membersihkan `www/` terlebih dahulu, menyalin `index.html`, `style.css`, `sw.js`, `manifest.json`, `gcal-callback.html`, `js/`, dan `assets/` tanpa `.gitkeep` ke `www/`, menjalankan `npx.cmd cap sync android`, lalu `.\gradlew.bat assembleDebug`).
 1. **Naikkan versi sebelum build:**
-   - Di `android/app/build.gradle`: naikkan `versionCode` (`+1`) dan ubah `versionName` (misal `"0.2.2"`).
+   - Di `android/app/build.gradle`: naikkan `versionCode` (`+1`) dan ubah `versionName` (misal `"0.2.4"` dari `"0.2.3"`).
    - Samakan versi di `js/inti/konfig.js` (`APP_VERSION`), `sw.js` (`CACHE_NAME`), `package.json`, dan tampilan UI.
 2. **Anti-Reset Data Pengguna:** Selalu gunakan *signing key* yang sama (`assembleDebug` untuk debug) dan **jangan pernah uninstall** APK lama di HP sebelum memasang versi baru agar IndexedDB tetap utuh.
 3. **Manual & Rilis:** `npx cap sync android` di root → `.\gradlew.bat assembleDebug` di `android/` → output di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah teruji, perbarui `repomix-output.xml`, commit, dan beri tag rilis (`git tag -a vX.Y.Z -m "Rilis BTLB vX.Y.Z"`).
@@ -227,6 +224,6 @@ Output ringkas:
 Proyek BTLB (root C:\BTLB-App).
 Baru selesai rilis/fase [X] (ringkasan perubahan: [daftar singkat]).
 Baca `RULES.md` (atau `docs/RULES.md`) dan `repomix-output.xml` terbaru (abaikan js/vendor/, www/, site/app/, android/).
-Edit minimal in-place pada file RULES agar sinkron (versi, urutan muat script, model data, integrasi, status rilis, item tertunda) dan tetap ringkas (riwayat lama 1 baris per versi).
+Edit minimal in-place pada file RULES agar sinkron (versi, urutan muat script, model data, integrasi, status rilis, dan item tertunda bila ada) dan tetap ringkas (riwayat lama 1 baris per versi).
 Jangan jalankan perintah CLI/build/deploy atau tempel ulang isi RULES ke chat. Laporan akhir maks 6 baris berisi daftar bagian yang diperbarui.
 ```

@@ -144,7 +144,7 @@ function vFsQuest(){
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
-  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')} <button type="button" class="b s" data-a="tutq" data-k="link" aria-label="?">?</button></label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select><small class="note">${tx('tt_hint')}</small>`:''}
+  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')} <button type="button" class="b s" data-a="tutq" data-k="link" aria-label="?">?</button></label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
   ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
   ${T==='daily'?'':vFsQuestSchedule(T,d)}
   <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
@@ -437,7 +437,6 @@ function openMonsterStartModal(q){
   $('#dlg').innerHTML=`<div class="mpick">
     <h2>${tx('m_pick_title')} <button type="button" class="b s" data-a="tutq" data-k="monster" data-over="1" aria-label="?">?</button></h2>
     <p class="mpick-name"><b>${esc(q.title)}</b></p>
-    <p class="note">${tx('m_pick_sub')}</p>
     <label>${tx('m_pick_min')}</label>
     <div class="ty mpick-opts" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
     <label for="mpmin-custom">${tx('m_pick_custom')}</label>
