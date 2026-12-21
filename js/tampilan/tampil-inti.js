@@ -481,8 +481,10 @@ function syncPomoSession(){
     </div>
     <div class="pomo-acts">
       <button type="button" class="b p pomo-btn" data-a="${isRun?'mpause':'mresume'}" data-q="${q.id}">${tx(isRun?'pomo_pause':'pomo_resume')}</button>
-      <button type="button" class="b pomo-btn" data-a="mfinish" data-q="${q.id}">${tx('pomo_finish_now')}</button>
-      <button type="button" class="b pomo-btn" data-a="mlater" data-q="${q.id}">${tx('pomo_later')}</button>
+      <div class="pomo-acts-sec">
+        <button type="button" class="b pomo-btn pomo-btn-fin" data-a="mfinish" data-q="${q.id}">${tx('pomo_finish_now')}</button>
+        <button type="button" class="b pomo-btn pomo-btn-lat" data-a="mlater" data-q="${q.id}">${tx('pomo_later')}</button>
+      </div>
     </div>
   </div>`;
   Pet.start();
