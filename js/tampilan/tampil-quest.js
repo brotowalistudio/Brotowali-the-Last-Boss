@@ -495,7 +495,7 @@ function vQuestDetail(q){
   const bnsCek=bnsPending?cekBonusWadah(q):null;
   const bnsHtml=bnsPending
     ?(!bnsCek.detail.punyaRefleksi
-      ?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" data-q="${q.id}">${tx('r_claim',q.bonusAmount||q.bonus||0)}</button>`
+      ?`<button type="button" class="b s" style="margin:6px 0" data-a="bclaim" data-q="${q.id}">${tx('r_claim',q.bonusAmount||q.bonus||0)}</button>`
       :(bnsCek.status==='menunggu'?`<small class="note">${tx('bns_wait_msg',formatAlasanBonus(bnsCek))} <button type="button" class="b s" data-a="tutq" data-k="bonus_wait" aria-label="?">?</button></small>`:''))
     :(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:'');
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
@@ -636,7 +636,7 @@ function hitungInfoMonsterWadah(daftarMonster){
   return map;
 }
 
-// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
+// Merender kartu quest ringkas (judul, progres, dan satu info penting) tanpa tombol .p ganda
 function vCard(q,ecoInfo){
   if(q.type==='monster'){
     const done=typeof q.done==='boolean'?q.done:q.status==='selesai';
@@ -644,38 +644,40 @@ function vCard(q,ecoInfo){
     const targetMinutes=Number(q.menit!==undefined?q.menit:q.minutes)||15;
     const mnt=done&&Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0?q.menitSelesai:targetMinutes;
     const info=done?((ecoInfo&&ecoInfo.get(q.id))||hitungInfoMonsterWadah([q]).get(q.id)||{pengali:1,koin:15}):null;
-    const actBtn=done
-      ?`<small class="tg">${mnt}${tx('d_min')} · +${info.koin}</small>`
+    const meta=done
+      ?`${mnt}${tx('d_min')} · +${info.koin}`
       :(paused
-        ?`<small class="tg">${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}</small><button type="button" class="b s p" data-a="mresume" data-q="${q.id}">${tx('m_resume')}</button>`
-        :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}">${tx('m_start')}</button>`);
+        ?tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))
+        :(q.deadline||q.date||`${targetMinutes}${tx('d_min')}`));
+    const actBtn=done?'':(paused
+      ?`<button type="button" class="b s" data-a="mresume" data-q="${q.id}">${tx('m_resume')}</button>`
+      :`<button type="button" class="b s" data-a="mstart" data-q="${q.id}">${tx('m_start')}</button>`);
     return `<article class="c mcard">
       <div class="row mcard-row">
-        <span class="t monster">${TP.monster}</span>
-        <span class="mcard-title${done?' dn':''}">${esc(q.title)}</span>
+        <div class="mcard-info">
+          <span class="mcard-title${done?' dn':''}">${esc(q.title)}</span>
+          <small class="qcard-meta-one">${esc(meta)}</small>
+        </div>
         ${actBtn}
         <button type="button" class="b s mcard-sec" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
         <button type="button" class="b s mcard-sec" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}">✕</button>
       </div>
-      ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
     </article>`;
   }
   if(q.type==='daily'){
     const[n,t]=prog(q), pct=t?Math.round(n/t*100):0;
     return `<article class="c qcard"><button type="button" class="hd${open.has(q.id)?' hp':''}" data-a="tgl" data-q="${q.id}" aria-expanded="${open.has(q.id)}">
-      <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span></span>
       <span class="ttl">${esc(q.title)}</span>
-      <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}</span><b class="qcard-pct">${pct}%</b></span>
-      <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
+      <span class="bar" style="display:block"><i style="width:${pct}%"></i></span>
+      <span class="qcard-meta"><span class="qcard-meta-one">${tx('q_prog_n',n,t)}</span><b class="qcard-pct">${pct}%</b></span></button>
       ${open.has(q.id)?`<button type="button" class="b s at" data-a="atur" data-q="${q.id}" aria-pressed="${aturS.has(q.id)}">${tx(aturS.has(q.id)?'atur_done':'atur')}</button>`+vBody(q):''}</article>`;
   }
   const kids=anakDari(q.id),[n,t]=prog(q,kids), pct=t?Math.round(n/t*100):0, tt=tautanInfo(q);
+  const metaText=q.deadline||q.date||(tt?`${tt.icon} ${tt.label}`:TP[q.type]);
   return `<article class="c qcard"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
-    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}</span>
     <span class="ttl">${esc(q.title)}</span>
-    <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}${kids.length?tx('q_children',kids.length):''}</span><b class="qcard-pct">${pct}%</b></span>
-    <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
-    ${photoView(q.photoIds)}</article>`}
+    <span class="bar" style="display:block"><i style="width:${pct}%"></i></span>
+    <span class="qcard-meta"><span class="qcard-meta-one">${esc(metaText)}</span><b class="qcard-pct">${pct}%</b></span></button></article>`}
 
 // Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
 function vBody(q){
