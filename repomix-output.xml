@@ -34,7 +34,7 @@ The content is organized as follows:
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
 - Only files matching these patterns are included: js/**/*, index.html
-- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css
+- Files matching these patterns are excluded: backup/**, fixtures/**, docs/**, tests.html, style.css, js/vendor/**
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Content has been compressed - code blocks are separated by ⋮---- delimiter
@@ -81,130 +81,11 @@ js/
     tampil-relik.js
     tampil-setelan.js
     tampil-shop.js
-  vendor/
-    supabase.min.js
 index.html
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
-
-<file path="js/vendor/supabase.min.js">
-/**
- * Skipped minification because the original files appears to be already minified.
- * Original file: /npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js
- *
- * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
- */
-var supabase=(function(e){function t(e,t)
-`),()=>this.onerror(`timeout`),t=>{!t||t.status!==200?(this.awaitingBatchAck=!1,this.onerror(t&&t.status),this.closeAndRetry(1011,`internal server error`,!1)):n<e.length?this.batchSend(e,n):this.batchBuffer.length>0?(this.batchSend(this.batchBuffer),this.batchBuffer=[]):this.awaitingBatchAck=!1})}close(e,t,n)
-⋮----
-});`],{type:`application/javascript`});t=URL.createObjectURL(e)}return t}_initializeOptions(e)
-\r=`.split(``),Dr=(()=>{let e=Array(128);for(let t=0;t<e.length;t+=1)e[t]=-1;for(let t=0;t<Er.length;t+=1)e[Er[t].charCodeAt(0)]=-2;for(let t=0;t<Tr.length;t+=1)e[Tr[t].charCodeAt(0)]=t;return e})();function Or(e,t,n)
-⋮----
-Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/auth-js: Invalid SIWE message field "resources". Every resource must be a valid string. Provided value: ${t}`);e+=`\n- ${t}`}m+=e}return`${p}\n${m}`}var $=class extends Error{constructor({message:e,code:t,cause:n,name:r}){super(e,{cause:n}),this.__isWebAuthnError=!0,this.name=r??(n instanceof Error?n.name:void 0)??`Unknown Error`,this.code=t}toJSON()
-</file>
-
-<file path="js/inti/capacitor-plugins.js">
-function getPlugin(name)
-⋮----
-global.getFilesystemPlugin=()=>
-global.getSharePlugin=()=>
-global.getLocalNotificationsPlugin=()=>
-</file>
-
-<file path="js/inti/db.js">
-/* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
-⋮----
-const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
-⋮----
-const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
-const ownerKey = uid =>
-const photoKey = (id, uid) =>
-⋮----
-const cloneValue = val =>
-⋮----
-function open()
-⋮----
-req.onupgradeneeded = () =>
-req.onsuccess = () =>
-⋮----
-db.onversionchange = () =>
-⋮----
-req.onerror = () =>
-⋮----
-function request(store, mode, fn)
-⋮----
-const run = base =>
-⋮----
-tx.oncomplete = () =>
-tx.onerror = () =>
-tx.onabort = () =>
-⋮----
-// Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
-function loadState()
-⋮----
-function putState(data)
-⋮----
-// Menulis state aktif dan salinan owner akun dalam satu transaksi IndexedDB tanpa menaikkan versi DB.
-function persistState(data)
-⋮----
-// Membaca state lokal yang dipartisi berdasarkan UID tanpa menyentuh state aktif.
-function loadOwnerState(uid)
-⋮----
-// Menyimpan snapshot owner akun tanpa mengubah state aktif.
-function putOwnerState(uid, data)
-⋮----
-// Menghapus snapshot lokal akun saat pengguna meminta penghapusan seluruh data perangkat.
-function deleteOwnerState(uid)
-⋮----
-// Membaca salinan state awal yang disimpan sebelum migrasi.
-function getMigrationSnapshot()
-⋮----
-// Transaksi atomik tunggal:
-// 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiState):
-//    baca 'app_state' -> simpan structuredClone ke 'snapshot-migrasi' (jika belum ada) ->
-//    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
-// 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
-//    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
-function atomicUpdate(stateOrMutator, photosOrOptions, maybeOptions)
-⋮----
-const failAndAbort = err =>
-⋮----
-const onReadDone = () =>
-⋮----
-// Salin state mentah dengan structuredClone sebelum dimutasi/dimigrasi
-⋮----
-// Jalankan mutator/migrasi (termasuk cekInvarianState) di dalam transaksi yang sama
-⋮----
-// Simpan ke 'snapshot-migrasi' HANYA jika belum ada agar salinan awal tetap utuh
-⋮----
-// Tulis hasil migrasi v2 ke kunci aktif 'app_state'
-⋮----
-// Bersihkan kunci lama 'main' bila data berasal dari fallback tersebut
-⋮----
-reqActive.onerror = () =>
-reqLegacy.onerror = () =>
-reqSnap.onerror = () =>
-⋮----
-req.onsuccess=event=>
-⋮----
-getState: loadState, // Alias agar pemanggil lama tetap kompatibel
-⋮----
-putPhoto(id, blob, uid)
-putPhotos(entries)
-getPhoto(id, uid)
-photoBytes(ids)
-delPhotos(ids, uid)
-photoKeys(uid)
-clearPhotos(uid)
-⋮----
-s.openCursor().onsuccess=e=>
-</file>
-
-<file path="js/inti/supabase-config.js">
-// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
-</file>
 
 <file path="js/data/migrasi.js">
 // @tugas: Migrasi state antarversi skema dan validasi invarian migrasi
@@ -299,172 +180,93 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
-<file path="js/inti/weekly-ws.js">
-// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+<file path="js/inti/db.js">
+/* Penyimpanan tunggal BTLB: IndexedDB (state + foto), tanpa batas 5 MB localStorage. */
 ⋮----
-const dayDate=value=>
-const dateKey=date=>
-// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
-function weekStart(value)
-// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
-function isValidWeek(dayLog,start)
-// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
-function evaluate(dayLog,account,now=new Date())
-// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
-function lifetimePrice(bestWeeklyWs)
-</file>
-
-<file path="js/pet/pet.js">
-// @tugas: Maskot pet robotik berbulu, mesin emosi berprioritas, gerak mikro, dan pembangkit SVG
-/* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
-   Seluruh warna dikontrol melalui CSS Custom Properties pada .pet-sprite[data-variant="light|dark"]. */
+const VERSION = 1; // PERTAHANKAN VERSI 1: hindari VersionError pada tab/SW lama
 ⋮----
-const rand = (a, b) =>
-const clamp = (v, a, b) =>
+const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
+const ownerKey = uid =>
+const photoKey = (id, uid) =>
 ⋮----
-function normVariant(v)
-function normBelt(v)
+const cloneValue = val =>
 ⋮----
-function rawMode()
+function open()
 ⋮----
-function mode()
+req.onupgradeneeded = () =>
+req.onsuccess = () =>
 ⋮----
-function dailyPending()
+db.onversionchange = () =>
 ⋮----
-function focusOverlayOpen()
+req.onerror = () =>
 ⋮----
-// Menentukan mood aktif pet berdasarkan prioritas interaksi, pencapaian, waktu malam, atau diam
-function mood(now)
+function request(store, mode, fn)
 ⋮----
-function stamp(key, ms)
+const run = base =>
 ⋮----
-function setVariant(variant)
+tx.oncomplete = () =>
+tx.onerror = () =>
+tx.onabort = () =>
 ⋮----
-function setBelt(belt)
+// Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
+function loadState()
 ⋮----
-function markup()
+function putState(data)
 ⋮----
-// Definisi path siluet dasar untuk lapisan sticker outline & pengisian bentuk
+// Menulis state aktif dan salinan owner akun dalam satu transaksi IndexedDB tanpa menaikkan versi DB.
+function persistState(data)
 ⋮----
-// === [BLOK 1: OUTLINE & SILUET DASAR + EKOR] ===
+// Membaca state lokal yang dipartisi berdasarkan UID tanpa menyentuh state aktif.
+function loadOwnerState(uid)
 ⋮----
-// === [BLOK 2: TELINGA, JAMBUL & BULU TUDUNG] ===
+// Menyimpan snapshot owner akun tanpa mengubah state aktif.
+function putOwnerState(uid, data)
 ⋮----
-// === [BLOK 3: WAJAH & EKSPRESI] ===
+// Menghapus snapshot lokal akun saat pengguna meminta penghapusan seluruh data perangkat.
+function deleteOwnerState(uid)
 ⋮----
-// === [BLOK 4: SABUK & SIMPUL DEPAN] ===
+// Membaca salinan state awal yang disimpan sebelum migrasi.
+function getMigrationSnapshot()
 ⋮----
-function bind()
+// Transaksi atomik tunggal:
+// 1) Jika argumen pertama adalah fungsi mutator (mis. migrasiState):
+//    baca 'app_state' -> simpan structuredClone ke 'snapshot-migrasi' (jika belum ada) ->
+//    jalankan mutator pada klona -> simpan hasil ke 'app_state'.
+// 2) Jika argumen pertama adalah objek state langsung (mis. impor data):
+//    tulis state ke 'app_state' dan daftar foto ke 'photos' secara atomik.
+function atomicUpdate(stateOrMutator, photosOrOptions, maybeOptions)
 ⋮----
-function xform(el, ox, oy, rot, tx, ty, sx, sy)
+const failAndAbort = err =>
 ⋮----
-function lidPulse(age, dur)
+const onReadDone = () =>
 ⋮----
-function take(src)
+// Salin state mentah dengan structuredClone sebelum dimutasi/dimigrasi
 ⋮----
-function draw(now)
+// Jalankan mutator/migrasi (termasuk cekInvarianState) di dalam transaksi yang sama
 ⋮----
-// 1. Siklus Langkah Ringan (Walk) saat mood calm
+// Simpan ke 'snapshot-migrasi' HANYA jika belum ada agar salinan awal tetap utuh
 ⋮----
-// 2. Napas, Kibasan Ekor, & Pantulan Sentuh (Poke)
+// Tulis hasil migrasi v2 ke kunci aktif 'app_state'
 ⋮----
-// 3. Kedipan Mata Berkala Natural (#pet-eyes-wrap)
+// Bersihkan kunci lama 'main' bila data berasal dari fallback tersebut
 ⋮----
-// 4. Kedutan Telinga Sesekali (#pet-ears)
+reqActive.onerror = () =>
+reqLegacy.onerror = () =>
+reqSnap.onerror = () =>
 ⋮----
-// 5. Pelacakan Kursor Halus di Dalam Visor
+req.onsuccess=event=>
 ⋮----
-// 6. Terapkan Transformasi ke Setiap Grup Anatomi & Lapisan Outline Sinkron
+getState: loadState, // Alias agar pemanggil lama tetap kompatibel
 ⋮----
-// Animasi langkah 2 kaki depan (#pet-leg-l & #pet-leg-r) beserta outline-nya
+putPhoto(id, blob, uid)
+putPhotos(entries)
+getPhoto(id, uid)
+photoBytes(ids)
+delPhotos(ids, uid)
+photoKeys(uid)
+clearPhotos(uid)
 ⋮----
-function scheduleStaticRefresh(now)
-⋮----
-function loop()
-⋮----
-function start()
-⋮----
-function stop()
-⋮----
-function poke()
-⋮----
-function noteInput()
-⋮----
-function track(e)
-⋮----
-const motionChanged = () =>
-⋮----
-markProud()
-markFocus()
-</file>
-
-<file path="js/inti/notifikasi.js">
-// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
-⋮----
-// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
-function notifNumericId(id)
-⋮----
-// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
-async function ensureReminderChannel()
-⋮----
-// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
-function parseLocalDateTimeMs(dateStr,timeStr)
-⋮----
-// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
-function computeReminderTrigger(item)
-⋮----
-// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
-async function requestReminderPermission()
-⋮----
-// Menampilkan notifikasi web melalui Service Worker registration dengan fallback Notification API.
-async function showWebNotification(title,body,tag)
-⋮----
-// Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
-function urlBase64ToUint8Array(base64String)
-⋮----
-// Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
-function arrayBufferToBase64Url(buf)
-⋮----
-// Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
-async function ensureWebPushSubscription()
-⋮----
-// Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
-async function sendTestNotification()
-⋮----
-// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
-async function scheduleItemReminder(item)
-⋮----
-// Membatalkan notifikasi sistem berdasarkan ID item.
-async function cancelItemReminder(id)
-⋮----
-// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
-function checkDueReminders(nowMs=Date.now())
-⋮----
-const process=item=>
-⋮----
-// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
-function initReminderLoop()
-⋮----
-const runCheck=()=>
-</file>
-
-<file path="js/tampilan/tampil-relik.js">
-// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
-⋮----
-// Membuka layar penuh form pembuatan atau pengubahan Relik
-function openRelik(r)
-⋮----
-// Merender panel 3 kartu contoh lengkap untuk form LABOS atau Relic saat dibuka.
-function vFsExamples(kind)
-⋮----
-// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
-function vFsRelik()
-⋮----
-// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
-function vFsRitual()
-⋮----
-// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
-function vFsReliks()
+s.openCursor().onsuccess=e=>
 </file>
 
 <file path="js/ekonomi/economy.js">
@@ -549,6 +351,300 @@ function simulasiAmbangRL(profil, opsi = {})
 function _ping()
 </file>
 
+<file path="js/inti/capacitor-plugins.js">
+function getPlugin(name)
+⋮----
+global.getFilesystemPlugin=()=>
+global.getSharePlugin=()=>
+global.getLocalNotificationsPlugin=()=>
+</file>
+
+<file path="js/inti/supabase-config.js">
+// @tugas: Konfigurasi publik Supabase dan Google Sign-In untuk akun BTLB
+</file>
+
+<file path="js/pet/pet.js">
+// @tugas: Maskot pet robotik berbulu, mesin emosi berprioritas, gerak mikro, dan pembangkit SVG
+/* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
+   Seluruh warna dikontrol melalui CSS Custom Properties pada .pet-sprite[data-variant="light|dark"]. */
+⋮----
+const rand = (a, b) =>
+const clamp = (v, a, b) =>
+⋮----
+function normVariant(v)
+function normBelt(v)
+⋮----
+function rawMode()
+⋮----
+function mode()
+⋮----
+function dailyPending()
+⋮----
+function focusOverlayOpen()
+⋮----
+// Menentukan mood aktif pet berdasarkan prioritas interaksi, pencapaian, waktu malam, atau diam
+function mood(now)
+⋮----
+function stamp(key, ms)
+⋮----
+function setVariant(variant)
+⋮----
+function setBelt(belt)
+⋮----
+function markup()
+⋮----
+// Definisi path siluet dasar untuk lapisan sticker outline & pengisian bentuk
+⋮----
+// === [BLOK 1: OUTLINE & SILUET DASAR + EKOR] ===
+⋮----
+// === [BLOK 2: TELINGA, JAMBUL & BULU TUDUNG] ===
+⋮----
+// === [BLOK 3: WAJAH & EKSPRESI] ===
+⋮----
+// === [BLOK 4: SABUK & SIMPUL DEPAN] ===
+⋮----
+function bind()
+⋮----
+function xform(el, ox, oy, rot, tx, ty, sx, sy)
+⋮----
+function lidPulse(age, dur)
+⋮----
+function take(src)
+⋮----
+function draw(now)
+⋮----
+// 1. Siklus Langkah Ringan (Walk) saat mood calm
+⋮----
+// 2. Napas, Kibasan Ekor, & Pantulan Sentuh (Poke)
+⋮----
+// 3. Kedipan Mata Berkala Natural (#pet-eyes-wrap)
+⋮----
+// 4. Kedutan Telinga Sesekali (#pet-ears)
+⋮----
+// 5. Pelacakan Kursor Halus di Dalam Visor
+⋮----
+// 6. Terapkan Transformasi ke Setiap Grup Anatomi & Lapisan Outline Sinkron
+⋮----
+// Animasi langkah 2 kaki depan (#pet-leg-l & #pet-leg-r) beserta outline-nya
+⋮----
+function scheduleStaticRefresh(now)
+⋮----
+function loop()
+⋮----
+function start()
+⋮----
+function stop()
+⋮----
+// Menentukan apakah pengguna sedang dalam flow hari ini (>=1 Monster tuntas atau >=1 langkah Daily selesai).
+function isPetInFlow()
+⋮----
+const sameLocalDay = ts =>
+⋮----
+function poke()
+⋮----
+function noteInput()
+⋮----
+function track(e)
+⋮----
+const motionChanged = () =>
+⋮----
+markProud()
+markFocus()
+</file>
+
+<file path="js/tampilan/tampil-relik.js">
+// @tugas: Tampilan layar penuh daftar 3 slot Relik, form Relik, dan Ruang Ritual
+⋮----
+// Membuka layar penuh form pembuatan atau pengubahan Relik
+function openRelik(r)
+⋮----
+// Merender panel 3 kartu contoh lengkap untuk form LABOS atau Relic saat dibuka.
+function vFsExamples(kind)
+⋮----
+// Merender form layar penuh Relic dengan pembuka, nama, alasan terdalam, dan 1 foto
+function vFsRelik()
+⋮----
+// Merender layar Ruang Ritual dua kutub berisi LABOS aktif dan tiga slot Relik yang tenang
+function vFsRitual()
+⋮----
+// Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
+function vFsReliks()
+</file>
+
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
+<file path="js/inti/weekly-ws.js">
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+⋮----
+const dayDate=value=>
+const dateKey=date=>
+// Mengembalikan tanggal Senin untuk tanggal ISO lokal, menjaga perhitungan tetap murni terhadap zona waktu perangkat.
+function weekStart(value)
+// Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
+function isValidWeek(dayLog,start)
+// Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
+function evaluate(dayLog,account,now=new Date())
+// Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+function lifetimePrice(bestWeeklyWs)
+</file>
+
+<file path="js/inti/notifikasi.js">
+// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
+⋮----
+// Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
+function notifNumericId(id)
+⋮----
+// Mengambil terjemahan aman: tx(key,...args) bila tersedia dan bukan key mentah, selain itu fallback.
+function notifTx(key,fallback,...args)
+⋮----
+// Memformat tanggal YYYY-MM-DD (opsional jam HH:mm) menjadi label ringkas seperti "20 Des · 09:00".
+function formatReminderWhen(dateStr,timeStr)
+⋮----
+// Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
+async function ensureReminderChannel()
+⋮----
+// Mengubah tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal menjadi timestamp milidetik.
+function parseLocalDateTimeMs(dateStr,timeStr)
+⋮----
+// Menghitung waktu pemicu pengingat (fireAtMs) serta judul dan isi notifikasi untuk Acara, Monster terjadwal, atau Tenggat Quest.
+function computeReminderTrigger(item)
+⋮----
+// Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
+async function requestReminderPermission()
+⋮----
+// Menampilkan notifikasi web melalui Service Worker registration dengan fallback Notification API.
+async function showWebNotification(title,body,tag)
+⋮----
+// Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
+function urlBase64ToUint8Array(base64String)
+⋮----
+// Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
+function arrayBufferToBase64Url(buf)
+⋮----
+// Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
+async function ensureWebPushSubscription()
+⋮----
+// Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
+async function sendTestNotification()
+⋮----
+// Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
+async function scheduleItemReminder(item)
+⋮----
+// Membatalkan notifikasi sistem berdasarkan ID item.
+async function cancelItemReminder(id)
+⋮----
+// Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
+function checkDueReminders(nowMs=Date.now())
+⋮----
+const process=item=>
+⋮----
+// Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
+function initReminderLoop()
+⋮----
+const runCheck=()=>
+</file>
+
+<file path="js/data/penyimpanan.js">
+// @tugas: State global, penyimpanan, dan pengelolaan foto lokal
+const mg=raw=>
+var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
+⋮----
+function isDbClosingError(error)
+function markAppOutdated()
+⋮----
+// rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
+let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
+function queueWrite(write)
+function updateStorageAlert()
+function clearStorageFailure(type)
+function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
+// Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
+function save(forceRetry=false,options={})
+⋮----
+rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
+⋮----
+// Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
+function retrySave()
+⋮----
+let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
+function saveSoon()
+function flushSave()
+let S=fix(DEF()), tab='home', nd={text:'',tags:[]}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
+let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
+⋮----
+function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
+⋮----
+function itemPhotoIds(item)
+function allPhotoIds(s)
+// Menghitung ukuran state dan foto pada namespace tamu atau akun aktif.
+async function updateDataSize()
+function blobBase64(blob)
+⋮----
+reader.onload=()=>
+reader.onerror=()=>
+⋮----
+function base64Blob(data,type)
+async function copyBackupText(text)
+async function copyBackupJSON(json)
+function removeMissingPhotoReferences(state,missingIds)
+// Membuat cadangan state skema terkini beserta foto yang dirujuknya.
+async function backupJSON()
+// Membersihkan foto yatim hanya dari namespace state aktif.
+function gcPhotos()
+function revokePhoto(id)
+function resetPhotoUrls()
+// Menghapus foto tertentu dari namespace pemilik aktif tanpa menyentuh akun lain.
+function dropPhotos(ids)
+function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
+⋮----
+function abandonNoteEdit()
+function commitPhotoList(base,next)
+function maxBySlot(slot)
+function draftBySlot(slot)
+function photoEditor(slot,ids)
+function photoView(ids)
+// Memuat Blob foto hanya dari namespace pemilik state yang sedang aktif.
+function hydratePhotos(root)
+function refreshPhotoBox(slot)
+function compressPhoto(file)
+⋮----
+const encode=(source,width,height)=>
+⋮----
+const fromDataUrl=()=>
+⋮----
+const fallback=()=>
+⋮----
+const cleanup=()=>
+image.onload=()=>
+image.onerror=()=>
+⋮----
+function trackAdded(id)
+// Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
+async function onPhotoFile(input)
+function detachPhoto(slot,id)
+</file>
+
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
+⋮----
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id => !allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+</file>
+
 <file path="js/tampilan/dialog.js">
 function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
 ⋮----
@@ -565,10 +661,25 @@ function flushHistoryBackCallbacks()
 function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
 // Menutup dialog utama dan menjalankan callback opsional setelah popstate penutupan selesai.
 ⋮----
-// Menampilkan kartu tutorial sekali saja, mencatat kuncinya, dan menjalankan tindakan lanjutan setelah ditutup.
+// Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.
+function tutLabel(k,fb)
+// Sumber tunggal 24 deck (35 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
+⋮----
+// Membuka deck tutorial terpusat berdasarkan id dan jumlah slide resmi; opts diteruskan ke maybeShowTutorial.
+function openTutorialDeck(id,opts={})
+⋮----
+s.cta={label:tx('tut_shop_cta'),onClick:()=>
+⋮----
+// Menampilkan kartu tutorial (tunggal atau multi-slide) di atas dialog bila perlu; opts: { slides:[{t,b,cta?}], force, manual, allowFs, allowOverDlg }.
 function maybeShowTutorial(key,onAfterClose,opts={})
 ⋮----
 const finish=()=>
+const draw=()=>
+⋮----
+const btnPrev=c.querySelector('[data-tut-prev]');if(btnPrev)btnPrev.onclick=()=>
+const btnNext=c.querySelector('[data-tut-next]');if(btnNext)btnNext.onclick=()=>
+const btnSkip=c.querySelector('[data-tut-skip]');if(btnSkip)btnSkip.onclick=()=>
+const btnCta=c.querySelector('[data-tut-cta]');if(btnCta)btnCta.onclick=()=>
 ⋮----
 c.oncancel=e=>
 ⋮----
@@ -717,136 +828,6 @@ pullCalendarEvents(...args)
 syncCalendarIfReady(...args)
 </file>
 
-<file path="js/data/penyimpanan.js">
-// @tugas: State global, penyimpanan, dan pengelolaan foto lokal
-const mg=raw=>
-var corrupt=false; // true bila data tersimpan tidak terbaca (diamankan, lalu aplikasi mulai dari data baru)
-⋮----
-function isDbClosingError(error)
-function markAppOutdated()
-⋮----
-// rev naik tiap save(); jadi kunci cache jd() dan tahun terlama di Perjalanan
-let saveQ=Promise.resolve(); // antrean tulis IndexedDB agar simpanan yang lebih lama tidak menimpa yang lebih baru
-function queueWrite(write)
-function updateStorageAlert()
-function clearStorageFailure(type)
-function reportStorageFailure(error,key='save_recovery',retry=true,type='state')
-// Menyimpan snapshot aktif secara antrean dan mempartisi salinan akun menurut ownerUid.
-function save(forceRetry=false,options={})
-⋮----
-rev++;try{tEntry().closingBalance=S.coins}catch(e){} // salinan aktif tetap di memori (S); byte-nya ditulis ke IndexedDB, bukan localStorage
-⋮----
-// Mengulang penyimpanan snapshot state aktif tanpa menyembunyikan peringatan sebelum IndexedDB berhasil menulis.
-function retrySave()
-⋮----
-let stT=0; // simpan tertunda (debounce 300 ms) untuk pengetikan beruntun; flushSave() menuntaskannya saat aplikasi disembunyikan
-function saveSoon()
-function flushSave()
-let S=fix(DEF()), tab='home', nd={text:'',tags:[]}, setTab='pref', filter='all', open=new Set(), draft=null, jTab='daily', mo=new Date().getMonth(), yr=new Date().getFullYear(), ask=[], curQ=null, shTab='etalase', bioOpen=false, pcq='', cbDay=0, lbd=null, aturS=new Set(), fs=null, fsStack=[]; // fs = layar penuh yang sedang terbuka; fsStack = riwayat layar penuh bertingkat untuk tombol Back
-let noteEdit=null; // draf foto saat dialog ubah catatan terbuka
-⋮----
-function readLegacyRaw(){ // sekali, hanya bila store state masih kosong: baca localStorage lama (labos.v1 / rasagame.v1)
-⋮----
-function itemPhotoIds(item)
-function allPhotoIds(s)
-// Menghitung ukuran state dan foto pada namespace tamu atau akun aktif.
-async function updateDataSize()
-function blobBase64(blob)
-⋮----
-reader.onload=()=>
-reader.onerror=()=>
-⋮----
-function base64Blob(data,type)
-async function copyBackupText(text)
-async function copyBackupJSON(json)
-function removeMissingPhotoReferences(state,missingIds)
-// Membuat cadangan state skema terkini beserta foto yang dirujuknya.
-async function backupJSON()
-// Membersihkan foto yatim hanya dari namespace state aktif.
-function gcPhotos()
-function revokePhoto(id)
-function resetPhotoUrls()
-// Menghapus foto tertentu dari namespace pemilik aktif tanpa menyentuh akun lain.
-function dropPhotos(ids)
-function releaseDraftPhotos(closing){ // foto yang diunggah di form lalu dibatalkan tidak dibiarkan tertinggal di store photos
-⋮----
-function abandonNoteEdit()
-function commitPhotoList(base,next)
-function maxBySlot(slot)
-function draftBySlot(slot)
-function photoEditor(slot,ids)
-function photoView(ids)
-// Memuat Blob foto hanya dari namespace pemilik state yang sedang aktif.
-function hydratePhotos(root)
-function refreshPhotoBox(slot)
-function compressPhoto(file)
-⋮----
-const encode=(source,width,height)=>
-⋮----
-const fromDataUrl=()=>
-⋮----
-const fallback=()=>
-⋮----
-const cleanup=()=>
-image.onload=()=>
-image.onerror=()=>
-⋮----
-function trackAdded(id)
-// Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
-async function onPhotoFile(input)
-function detachPhoto(slot,id)
-</file>
-
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
-⋮----
-// Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id => !allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
-</file>
-
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
-</file>
-
-<file path="js/tampilan/tampil-shop.js">
-// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
-// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
-function vShop()
-⋮----
-/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
-const mRange=(y,m)=>
-const mName=m=>
-⋮----
-function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
-⋮----
-const rBox=q=>
-// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
-function noteBadges(x)
-// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
-function noteFilterBar()
-// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
-function story()
-⋮----
-const moodLbl=n=>
-⋮----
-// Merender log Perjalanan dengan tujuh sub-tab; state lama 'catatan' diarahkan ke Daily.
-function vJourney()
-⋮----
-/* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
-</file>
-
 <file path="js/data/import/cadangan.js">
 // @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
 // Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
@@ -898,6 +879,78 @@ const remapRefId=id=>
 const mLog=(cur,inc)=>
 </file>
 
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F0EA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTLB — Brotowali The Last Boss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="Relic">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Saldo Coin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+</div></header>
+<div class="wrap"><div id="storage-alert" hidden></div></div>
+<main class="wrap" id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<dialog id="dlg"></dialog>
+<dialog id="cdlg"></dialog>
+<dialog id="busyDlg" aria-live="polite"></dialog>
+<div id="pomo-ov" class="pomo-ov" hidden></div>
+<div id="lang-ov" class="lang-ov" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
+
+<script src="./js/inti/db.js"></script>
+<script src="./capacitor.js"></script>
+<script src="./js/inti/capacitor-plugins.js"></script>
+<script src="./js/pet/pet.js"></script>
+<script src="./js/ekonomi/economy.js"></script>
+<script src="./js/inti/konfig.js"></script>
+<script src="./js/bahasa/lang.js"></script>
+<script src="./js/ikon/ikon.js"></script>
+<script src="./js/data/skema.js"></script>
+<script src="./js/data/migrasi.js"></script>
+<script src="./js/data/penyimpanan.js"></script>
+<script src="./js/inti/weekly-ws.js"></script>
+<script src="./js/inti/akun.js"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/inti/supabase-config.js"></script>
+<script src="./js/inti/supabase-adapter.js"></script>
+<script src="./js/inti/kalender-sync.js"></script>
+<script src="./js/inti/notifikasi.js"></script>
+<script src="./js/logika/mesin.js"></script>
+<script src="./js/tampilan/tampil-inti.js"></script>
+<script src="./js/tampilan/tampil-quest.js"></script>
+<script src="./js/tampilan/tampil-relik.js"></script>
+<script src="./js/tampilan/tampil-shop.js"></script>
+<script src="./js/tampilan/tampil-profil.js"></script>
+<script src="./js/tampilan/tampil-setelan.js"></script>
+<script src="./js/tampilan/dialog.js"></script>
+<script src="./js/data/import/cadangan.js"></script>
+<script src="./js/logika/aksi.js"></script>
+<script src="./js/inti/boot.js"></script>
+<script>
+if ('serviceWorker' in navigator &&
+    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+}
+</script>
+</body>
+</html>
+</file>
+
 <file path="js/inti/akun.js">
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 ⋮----
@@ -910,6 +963,12 @@ async connectCalendar()
 async setCalendarSyncEnabled()
 async disconnect()
 ⋮----
+// Membaca metadata sinkronisasi akun (timestamp cloud & lokal terakhir yang tersinkron) dengan aman.
+function readSyncMeta(uid)
+// Menulis metadata sinkronisasi akun agar konflik versi bisa dideteksi sebelum unggah.
+function writeSyncMeta(uid,meta)
+// Menghapus metadata sinkronisasi akun yang tidak lagi aktif di perangkat.
+function clearSyncMeta(uid)
 // Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
 function configureAccountProvider(provider)
 const accountClone=value=>
@@ -925,6 +984,8 @@ function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...
 function mergeAccountStates(cloudState,guestState)
 ⋮----
 const mergeList=(key,fn)=>
+⋮----
+const itemKey=item=>
 ⋮----
 // Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
 async function flushAccountState()
@@ -957,7 +1018,7 @@ async function invokeCalendarFunction(payload)
 // Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
 function scheduleAccountSync()
 // Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
-function syncAccountNow({background=false}={})
+function syncAccountNow({background=false,_conflictRetried=false}={})
 ⋮----
 // Jalankan sinkronisasi kalender jika premium & aktif sebelum mengunggah state akun.
 ⋮----
@@ -974,6 +1035,45 @@ getActiveAccount:()=>
 ⋮----
 // Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
 function isCalendarPremium()
+</file>
+
+<file path="js/tampilan/tampil-shop.js">
+// @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
+// Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
+function vShop()
+⋮----
+/* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
+const mRange=(y,m)=>
+const mName=m=>
+⋮----
+function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
+⋮----
+const isQDone=q=>
+⋮----
+const rBox=q=>
+// Merender lencana suasana hati dan quest induk terkait pada kartu catatan.
+function noteBadges(x)
+// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
+function noteFilterBar()
+function storyFilename()
+function storyTitle()
+function formatMonsterLines(list,maxChars=0)
+// Membangun teks rangkuman Babak Hidup (prompt AI & Markdown) untuk satu chapter berdasarkan ID.
+function chapterStory(chapterId)
+⋮----
+const moodLbl=n=>
+⋮----
+// Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
+function story()
+// Helper untuk mengelompokkan nama item hadiah dengan format Nama (xN)
+function formatGroupedRewards(names)
+⋮----
+function storyMarkdown()
+⋮----
+// Merender log Perjalanan dengan tujuh sub-tab; state lama 'catatan' diarahkan ke Daily.
+function vJourney()
+⋮----
+/* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
 </file>
 
 <file path="js/inti/supabase-adapter.js">
@@ -1040,7 +1140,7 @@ async function connectCalendar()
 async function setCalendarSyncEnabled(uid,enabled)
 ⋮----
 // Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-async function syncState(uid,snapshot,profile)
+async function syncState(uid,snapshot,profile,options={})
 ⋮----
 // Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
 async function disconnect()
@@ -1064,6 +1164,55 @@ async function upsertWebPushReminder(uid,rem)
 async function deleteWebPushReminder(uid,itemId)
 ⋮----
 const flushPendingSync=()=>
+</file>
+
+<file path="js/tampilan/tampil-inti.js">
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
+// Mengecek apakah state memiliki data pengguna selain nilai bawaan
+const hasData=(st=S)=>
+⋮----
+function isLangChosen()
+function markLangChosen()
+const bkAge=()=>
+function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+⋮----
+// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
+function render(opts)
+⋮----
+return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
+⋮----
+const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
+function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
+// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
+function fmtMMSS(sec)
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m)
+// Menentukan sapaan kembali alami: kemarin kurang produktif (<=20%) atau absen >=3 hari dari data lokal.
+function isWelcomeBack()
+⋮----
+const ds=new Set(), dateOf=ts=>
+const add=s=>
+⋮----
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
+function vHome()
+⋮----
+const isMonsterDone=m=>
+const isBossDone=q=>
+⋮----
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock()
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock()
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus()
+// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
+function selesaikanDanTampilkan(id,minutesOverride)
+// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
+function tickPomoOverlay()
+// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
+function syncPomoSession()
+⋮----
+/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
 </file>
 
 <file path="js/tampilan/tampil-setelan.js">
@@ -1099,193 +1248,6 @@ $('#rf').onsubmit=e=>
 /* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
 </file>
 
-<file path="index.html">
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F6F0EA">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>BTLB — Brotowali The Last Boss</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-<link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="RELIC">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Jumlah koin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
-</div></header>
-<div class="wrap"><div id="storage-alert" hidden></div></div>
-<main class="wrap" id="app"></main>
-<nav id="nav" aria-label="Menu utama"></nav>
-<dialog id="dlg"></dialog>
-<dialog id="cdlg"></dialog>
-<dialog id="busyDlg" aria-live="polite"></dialog>
-<div id="pomo-ov" class="pomo-ov" hidden></div>
-<div id="lang-ov" class="lang-ov" hidden></div>
-<div id="toast" role="status"></div>
-<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
-
-<script src="js/inti/db.js"></script>
-<script src="capacitor.js"></script>
-<script src="js/inti/capacitor-plugins.js"></script>
-<script src="js/pet/pet.js"></script>
-<script src="js/ekonomi/economy.js"></script>
-<script src="js/inti/konfig.js"></script>
-<script src="js/bahasa/lang.js"></script>
-<script src="js/ikon/ikon.js"></script>
-<script src="js/data/skema.js"></script>
-<script src="js/data/migrasi.js"></script>
-<script src="js/data/penyimpanan.js"></script>
-<script src="js/inti/weekly-ws.js"></script>
-<script src="js/inti/akun.js"></script>
-<script src="js/vendor/supabase.min.js"></script>
-<script src="js/inti/supabase-config.js"></script>
-<script src="js/inti/supabase-adapter.js"></script>
-<script src="js/inti/kalender-sync.js"></script>
-<script src="js/inti/notifikasi.js"></script>
-<script src="js/logika/mesin.js"></script>
-<script src="js/tampilan/tampil-inti.js"></script>
-<script src="js/tampilan/tampil-quest.js"></script>
-<script src="js/tampilan/tampil-relik.js"></script>
-<script src="js/tampilan/tampil-shop.js"></script>
-<script src="js/tampilan/tampil-profil.js"></script>
-<script src="js/tampilan/tampil-setelan.js"></script>
-<script src="js/tampilan/dialog.js"></script>
-<script src="js/data/import/cadangan.js"></script>
-<script src="js/logika/aksi.js"></script>
-<script src="js/inti/boot.js"></script>
-<script>
-if ('serviceWorker' in navigator &&
-    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
-}
-</script>
-</body>
-</html>
-</file>
-
-<file path="js/tampilan/tampil-inti.js">
-// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
-// Mengecek apakah state memiliki data pengguna selain nilai bawaan
-const hasData=(st=S)=>
-⋮----
-function isLangChosen()
-function markLangChosen()
-const bkAge=()=>
-function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
-⋮----
-// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
-function render(opts)
-⋮----
-return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
-⋮----
-if(tab==='perjalanan'){const g=$('.jg'),o=$('.jc.on');if(g&&o)g.scrollLeft=Math.max(0,o.offsetLeft-(g.clientWidth-o.offsetWidth)/2)} // strip tab ikut tergeser ke tab aktif
-⋮----
-const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
-function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
-function fmtMMSS(sec)
-// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
-function vMonsterActionRow(m)
-// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
-function vHome()
-⋮----
-const isMonsterDone=m=>
-⋮----
-// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
-async function acquireWakeLock()
-// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
-function releaseWakeLock()
-// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
-function tutupLayarFokus()
-// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
-function selesaikanDanTampilkan(id,minutesOverride)
-// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
-function tickPomoOverlay()
-// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
-function syncPomoSession()
-⋮----
-/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
-</file>
-
-<file path="js/tampilan/tampil-quest.js">
-// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
-function lbRead()
-function fsClear()
-function fsShow(o)
-function fsPop()
-⋮----
-const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
-function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
-// Memilih tutorial konteks untuk tipe Quest yang sedang dibuka atau dipilih di form.
-function maybeShowQuestTutorial(type)
-// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
-function fsRead()
-function vFsLabos()
-// Menentukan apakah status quest di form dihitung otomatis dari progres item atau turunannya
-const fsAuto=()=>
-// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
-function openQ(q,pre,occDate)
-// Membuka form layar penuh untuk membuat atau mengubah Event Kalender
-function openEv(ev,preDate,occDate)
-// Merender form layar penuh Event Kalender (judul, tanggal, jam/seharian, pengingat, perulangan, catatan)
-function vFsEvent()
-// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
-function vFsQuest()
-⋮----
-const opt=(o,cur)=>
-⋮----
-// Merender bagian opsional Jadwal, Tenggat & Pengulangan pada form Quest/Monster.
-function vFsQuestSchedule(T,d)
-⋮----
-// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
-function fsSubmit(e)
-function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
-⋮----
-// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
-const currentNavId=()=>
-// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
-function openMonsterStartModal(q)
-// Menyaring Monster berulang agar daftar Quest hanya menampilkan instans hari ini.
-function isQuestListItemVisible(item)
-⋮----
-// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
-function vQList()
-⋮----
-const cards=L=>
-⋮----
-// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
-function vQuestDetail(q)
-⋮----
-// Merender pratinjau terkunci Kalender Premium dengan info harga/diskon Win Streak user.
-function vCalendarLocked()
-// Merender sub-tab Kalender bulanan untuk user Premium lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
-function vCalendar()
-⋮----
-const renderItem=it=>
-⋮----
-// Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
-function vQuest()
-⋮----
-// Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
-function hitungInfoMonsterWadah(daftarMonster)
-⋮----
-// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
-function vCard(q,ecoInfo)
-⋮----
-// Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
-function vBody(q)
-⋮----
-const row=(it,k)=>
-</file>
-
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -1309,6 +1271,12 @@ const prio=q=>
 ⋮----
 // Menutup chapter aktif saat LABOS tercapai atau diganti dan merekam ID Bos, Mini Bos mandiri, serta Relik aktif
 function tutupChapter(statusBaru,data)
+// Mencatat riwayat perubahan Relik (tambah/ubah/hapus) ke S.relikHistory maksimal 200 entri terbaru.
+function recordRelikHistory(aksi,relik,prevNama)
+// Memperbarui metadata chapter arsip (title, why, futureScene, reflection) tanpa mengubah status, stempel waktu, ID, atau snapshot.
+function updateArchivedChapter(id,data)
+// Menghapus chapter arsip dari S.chapters dan melepas tautan quest yang merujuknya tanpa menghapus quest atau relik.
+function deleteArchivedChapter(id)
 ⋮----
 // Memperbarui objek yearlyStats target untuk satu kejadian berdasarkan jenis dan timestamp.
 function rekamEntriTahunan(targetMap,jenis,payload,ts=Date.now())
@@ -1505,7 +1473,7 @@ function dailyReset()
 ⋮----
 // Rekam hanya hari terakhir yang dibuka; hari vakum tetap "tanpa data".
 ⋮----
-S.lastDaily=today();homeDailyDay='today';save();return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
+S.lastDaily=today();homeDailyDay='today';save(false,{skipCloudSync:true,preserveTimestamp:true});return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
 // Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
 function delQuest(id)
@@ -1536,6 +1504,78 @@ const bad=v=>
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
 </file>
 
+<file path="js/tampilan/tampil-quest.js">
+// @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
+function lbRead()
+function fsClear()
+function fsShow(o)
+function fsPop()
+⋮----
+const sy=fs?fs.sy||0:0;releaseDraftPhotos(closing);fs=null;render();scrollTo(0,sy);askNext()} // tutup seluruh tumpukan layar penuh; posisi gulir beranda/menu dikembalikan
+function fsClose(){if(!fs)return;if(fsDepth>0){fsDepth--;hback()}else if(wantF>0)wantF--;fsPop()} // mundur satu tingkat di tumpukan layar penuh dan sinkron dengan riwayat browser
+// Memilih tutorial konteks hanya untuk form proyek (hierarchy); Daily dipicu setelah tersimpan.
+function maybeShowQuestTutorial(type)
+// Mengambil isi form aktif ke draf sementara sebelum layar digambar ulang
+function fsRead()
+function vFsLabos()
+// Membuka layar penuh form pembuatan atau pengubahan quest untuk semua tipe
+function openQ(q,pre,occDate)
+// Membuka form layar penuh untuk membuat atau mengubah Event Kalender
+function openEv(ev,preDate,occDate)
+// Merender form layar penuh Event Kalender (judul, tanggal, jam/seharian, pengingat, perulangan, catatan)
+function vFsEvent()
+// Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
+function vFsQuest()
+⋮----
+const opt=(o,cur)=>
+⋮----
+// Merender bagian opsional Jadwal, Tenggat & Pengulangan pada form Quest/Monster.
+function vFsQuestSchedule(T,d)
+⋮----
+// Memvalidasi dan menyimpan perubahan form layar penuh serta membuat anak bertingkat sesuai tipe wadah
+function fsSubmit(e)
+function lbCele(title){ // perayaan hangat: percikan lembut naik perlahan (statis bila gerak dikurangi)
+⋮----
+// Mengembalikan ID quest induk teratas yang sedang dibuka pada navigasi bertingkat
+const currentNavId=()=>
+// Merender modal pemilihan durasi menit dan tingkat kesulitan sebelum memulai sesi fokus Monster
+function openMonsterStartModal(q)
+⋮----
+if(typeof openTutorialDeck==='function'&&openTutorialDeck('monster',{onAfterClose:()=>
+⋮----
+// Menyaring Monster berulang agar daftar Quest hanya menampilkan instans hari ini.
+function isQuestListItemVisible(item)
+⋮----
+// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
+function vQList()
+⋮----
+const cards=L=>
+⋮----
+// Merender layar penuh detail quest induk (Bos, Mini Bos, Elite) beserta daftar anak langsung dan tombol tambah
+function vQuestDetail(q)
+⋮----
+// Merender pratinjau terkunci Kalender Premium dengan info harga/diskon Win Streak user.
+function vCalendarLocked()
+// Merender sub-tab Kalender bulanan untuk user Premium lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
+function vCalendar()
+⋮----
+const renderItem=it=>
+⋮----
+// Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
+function vQuest()
+⋮----
+// Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
+function hitungInfoMonsterWadah(daftarMonster)
+⋮----
+// Merender kartu quest ringkas untuk tingkat atas maupun anak langsung tanpa akordeon bersarang (kecuali Daily)
+function vCard(q,ecoInfo)
+⋮----
+// Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian
+function vBody(q)
+⋮----
+const row=(it,k)=>
+</file>
+
 <file path="js/data/skema.js">
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
@@ -1543,7 +1583,9 @@ const today=()=>
 ⋮----
 // Membaca aturan default aplikasi dari Economy.RULES tanpa menulis ulang nilai ekonominya.
 function defaultRules()
-const DEF=()=>
+// Mengembalikan item Shop bawaan sesuai bahasa aktif.
+function defaultShopItems(lang)
+const DEF=(lang)=>
 ⋮----
 rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
 ⋮----
@@ -1590,6 +1632,8 @@ P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x=
 const t=n=>
 ⋮----
 const idList=a=>
+⋮----
+const titleList=a=>
 ⋮----
 const lbx=x=>
 ⋮----
@@ -1661,6 +1705,8 @@ function openRelikGateOrList()
 ⋮----
 case 'home':leave();if(typeof navStack!=='undefined')navStack.length=0;tab='home';render();break; // tombol menu Beranda
 ⋮----
+$('#echf').onsubmit=ev=>
+⋮----
 const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
 ⋮----
 if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
@@ -1673,9 +1719,6 @@ i.onchange=async()=>
 function syncThemeColor(el,finalize)
 ⋮----
 /* ===== 14. JALANKAN ===== */
-⋮----
-// Menampilkan tutorial pada kontrol bertanda data-tut melalui fokus, sentuhan, atau perubahan pilihan.
-function maybeShowElementTutorial(e)
 ⋮----
 if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
 </file>
