@@ -69,7 +69,6 @@ r_mt::Catatan singkat::Quick note
 r_msg::{0} “{1}” selesai. {2}::{0} “{1}” is done. {2}
 r_qb::Apa yang kamu rasakan atau pelajari selama mengerjakannya?::What did you feel or learn while working on it?
 r_qm::Ada yang ingin kamu catat dari ini? Boleh dilewati.::Anything you want to note from this? Feel free to skip.
-s_note::Tukar Coin dengan waktu istirahat atau hiburan pilihanmu.::Trade Coin for breaks or downtime of your choice.
 s_price::{0} Coin::{0} Coin
 buy::Beli::Buy
 s_empty::Etalase masih kosong. Tambah pilihan istirahat atau hiburanmu lewat tab Manage Shop.::The showcase is empty. Add your breaks or downtime options in Manage Shop.
@@ -112,8 +111,6 @@ corrupt::Data tersimpan tidak terbaca, jadi disimpan dulu di tempat aman. Aplika
 j_nocoin::Belum ada pergerakan Coin bulan ini.::No Coin movement this month.
 j_noshop::Belum ada hadiah yang ditebus bulan ini.::No rewards redeemed this month.
 g_head::Panduan Monthly Chronicle::Monthly Chronicle Guide
-g_srct::Sumber data otomatis::Automatic data sources
-g_src::Merangkum data bulan terpilih secara lokal dari Profile, Quest, Journal, dan Shop.::Summarizes the selected month locally from Profile, Quests, Journal, and Shop.
 g_how::Cara menggunakan::How to use
 g_s1::<b>Langkah 1:</b> Pilih Bulan & Tahun yang ingin diceritakan di bagian atas.::<b>Step 1:</b> Pick the Month & Year you want to tell about at the top.
 g_s2::<b>Langkah 2:</b> Tekan tombol <b>Salin Teks untuk AI</b> di bawah untuk menyalin seluruh perintah (prompt) beserta rangkuman datamu.::<b>Step 2:</b> Press the <b>Copy Text for AI</b> button below to copy the whole prompt together with your data summary.
@@ -222,30 +219,26 @@ set_pref::Preferensi::Preferences
 set_th::Tampilan::Appearance
 set_data::Data::Data
 set_acc::Akun::Account
+set_help::Bantuan::Help
 set_contact::Kontak::Contact
+pf_pet_head::Pet::Pet
+th_color_head::Tema & Warna::Theme & Colors
 ct_fb_t::Kirim Saran / Masukan::Send Feedback / Suggestions
 ct_fb_d::Punya ide fitur, laporan bug, atau sekadar cerita soal pengalamanmu? Kirimkan langsung ke pembuat BTLB—setiap pesan dibaca.::Have a feature idea, bug report, or just want to share your experience? Send it directly to the maker of BTLB—every message is read.
 ct_fb_btn::Kirim Saran via Email::Send Feedback via Email
 ct_soc_t::Media Sosial & Komunitas::Social Media & Community
-ct_soc_d::Ikuti pembaruan resmi BTLB melalui kanal di bawah ini.::Follow official BTLB updates through the channels below.
 ct_soc_ig::Instagram::Instagram
 ct_soc_x::X (Twitter)::X (Twitter)
 ct_soc_tt::TikTok::TikTok
 ct_soc_em::Email::Email
-pf_head::Bahasa & Preferensi::Language & Preferences
 pf_lang::Bahasa::Language
-pf_langs::Pilih bahasa yang mau dipakai di aplikasi.::Choose the language used in the app.
 pf_petm::Mode Kehidupan Pet::Pet Life Mode
 pf_pm_full::Hidup (Penuh)::Lively (Full)
 pf_pm_micro::Tenang (Mikro Saja)::Calm (Micro Only)
 pf_pm_static::Diam (Statis)::Still (Static)
-pf_petmd::Atur seberapa aktif animasi gerak pet.::Set how actively the companion pet moves.
 pf_petv::Warna Pet::Pet Color
-pf_petvd::Pilih warna bulu pet pendampingmu.::Choose your companion pet's fur color.
 pf_petb::Warna Sabuk Pet::Pet Belt Color
-pf_petbd::Pilih warna sabuk pet pendampingmu.::Choose your companion pet's belt color.
 th_font::Jenis Huruf::Font Style
-th_fontd::Pilih jenis huruf yang paling nyaman dibaca.::Choose a font style that feels comfortable to read.
 th_f_default::Default::Default
 th_f_nunito::Nunito::Nunito
 th_f_quicksand::Quicksand::Quicksand
@@ -264,7 +257,6 @@ pf_pb_green::Hijau::Green
 pf_pb_gold::Emas::Gold
 pf_pb_purple::Ungu::Purple
 tut_reset_lbl::Tutorial::Tutorials
-tut_reset_desc::Atur ulang 6 tutorial otomatis supaya bisa tampil lagi dari awal.::Reset the 6 automatic tutorials so they can appear again.
 tut_reset_btn::Ulangi Tutorial::Replay Tutorials
 tut_reset_done::Tutorial otomatis diatur ulang.::Automatic tutorials reset.
 gm_t::Manage Shop::Manage Shop
@@ -281,7 +273,6 @@ gm_conf::Setelah disimpan, aturan terkunci {0} hari. Lanjutkan?::Once saved, the
 gm_saved::Aturan disimpan::Rules saved
 gm_locked::Aturan masih terkunci::Rules are still locked
 d_t::Cadangan data::Data backup
-d_n::Mode Tamu menyimpan data di perangkat ini; akun Google ikut menyinkronkannya ke cloud. Ekspor file .json tetap disarankan sebagai cadangan mandiri.::Guest Mode saves data on this device; Google accounts also sync to the cloud. Exporting a .json file is still recommended as a standalone backup.
 d_exp::Ekspor data::Export data
 d_bk_serial_fail::Data cadangan tidak dapat disiapkan. Periksa data dan penyimpanan foto, lalu coba lagi.::Backup data could not be prepared. Check your data and photo storage, then try again.
 d_exp_device_fail::Gagal menyimpan atau membagikan file cadangan. Coba lagi atau gunakan Salin JSON.::Could not save or share the backup file. Try again or use Copy JSON.
@@ -334,7 +325,6 @@ th_ac::Warna aksen::Accent color
 th_acn::Dipakai untuk tombol utama, label Boss, dan pengeluaran Coin.::Used for main buttons, Boss labels, and Coin spending.
 th_own::Pilih warna sendiri::Pick your own color
 th_hex::Kode warna Hex::Hex color code
-th_note::Pilih preset cepat atau tentukan warna sendiri.::Pick a quick preset or set your own colors.
 th_reset::Kembalikan warna awal::Reset colors
 bg0::Krem::Cream
 bg1::Putih tulang::Ivory
@@ -396,8 +386,7 @@ lb_link::Langkah menuju LABOS::A step toward LABOS
 lb_cur::LABOS saat ini::Current LABOS
 lb_since::Sejak {0}::Since {0}
 lb_open::Buka Sanctuary::Open Sanctuary
-lb_arc::Chapter Archive::Chapter Archive
-lb_arc0::Belum ada Chapter di arsip. Bab pertamamu masih berjalan.::No archived Chapters yet. Your first chapter is still unfolding.
+lb_arc0::Satu LABOS menandai satu Chapter. LABOS yang selesai atau diganti disimpan di sini lengkap dengan refleksinya, bukan dihapus.::One LABOS marks one Chapter. Completed or replaced LABOS entries are kept here with their reflections, not deleted.
 lb_st_c::Tercapai::Achieved
 lb_st_a::Diganti::Replaced
 rt_q_labos::Ada satu hal yang ingin kamu wujudkan?::Is there one thing you want to bring to life?
@@ -489,7 +478,6 @@ r_paid::Bonus +{0} Coin masuk.::Bonus +{0} Coin credited.
 r_div::Bonus Boss +{0} Coin masuk.::Boss bonus +{0} Coin credited.
 gm_kurs::Kurs (Coin per menit istirahat, 2–5)::Rate (Coin per minute of rest, 2–5)
 gm_min::Durasi hadiah (menit, maks 480)::Reward duration (minutes, max 480)
-gm_formula::Harga dasar = menit × kurs × 1,25 untuk durasi 60 menit ke atas. Harga dihitung otomatis.::Base price = minutes × rate × 1.25 for durations of 60 minutes or more. Prices are calculated automatically.
 gm_cur::Kurs aktif {0}:1::Active rate {0}:1
 gm_pend::Perubahan terjadwal, berlaku {0}.::Scheduled change, effective {0}.
 gm_minerr::Durasi hadiah harus bilangan bulat 1–480 menit.::Reward duration must be a whole number from 1 to 480 minutes.
@@ -564,7 +552,6 @@ m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
 m_paused_rem::Sisa {0}::Left {0}
 m_pick_title::Mulai Focus::Start Focus
-m_pick_sub::Pilih Mulai Focus untuk hitung mundur (durasi bebas), atau Langsung Mulai untuk stopwatch.::Pick Start Focus for a countdown (no time limit), or Start Without a Timer for a stopwatch.
 m_pick_min::Durasi Focus::Focus duration
 m_pick_custom::Atau masukkan durasi kustom (menit)::Or enter a custom duration (minutes)
 m_pick_dif::Tingkat kesulitan::Difficulty
@@ -641,7 +628,6 @@ acc_calendar_cancelled::Koneksi Google Calendar dibatalkan.::Google Calendar con
 acc_calendar_connect_failed::Gagal menghubungkan Google Calendar.::Failed to connect Google Calendar.
 acc_calendar_disconnected_toast::Koneksi Google Calendar diputus.::Google Calendar disconnected.
 acc_push_title::Notifikasi Push Latar Belakang::Background Push Notifications
-acc_push_desc::Terima pengingat jadwal & tenggat meskipun aplikasi sedang ditutup.::Receive schedule & deadline reminders even when the app is closed.
 acc_push_enable::Aktifkan Notifikasi Push::Enable Push Notifications
 acc_push_test::Tes Notifikasi::Test Notification
 acc_push_enabled::Notifikasi Push latar belakang aktif.::Background Push notifications enabled.
@@ -821,8 +807,6 @@ notes_1_t::Journal::Journal
 notes_1_b::Ruang pribadi untuk ide, catatan harian, atau cerita apa pun. Label suasana hati bersifat opsional dan bebas penilaian.::A private space for ideas, daily notes, or any story. Mood tags are optional and judgment-free.
 story_1_t::Monthly Chronicle::Monthly Chronicle
 story_1_b::Perjalanan sebulanmu dirangkum otomatis jadi satu naskah siap salin. Tempel ke AI favoritmu untuk membacanya sebagai kisah perjalananmu sendiri.::Your month's journey compiles into one ready-to-copy prompt. Paste it into your favorite AI to read it as your own story.
-chapters_1_t::Arsip Chapter::Chapter Archive
-chapters_1_b::Satu LABOS menandai satu Chapter. LABOS yang selesai atau diganti disimpan di sini lengkap dengan refleksinya, bukan dihapus.::One LABOS marks one Chapter. Completed or replaced LABOS entries are kept here with their reflections, not deleted.
 profil_1_t::Profile::Your Profile
 profil_1_b::Catat keahlian, kepribadian, hobi, dan hal yang sedang dipelajari. Data ini juga ikut membentuk Monthly Chronicle-mu.::Record skills, personality, hobbies, and what you're learning. This also shapes your Monthly Chronicle.
 calendar_1_t::Apa Itu Event?::What's an Event?
@@ -840,7 +824,6 @@ backup_2_b::Timpa: ganti semua data sekarang dengan isi file. Gabungkan: data se
 push_notif_1_t::Pengingat di Luar Aplikasi::Reminders Outside the App
 push_notif_1_b::Jika diaktifkan, pengingat Event, jadwal Monster, dan tenggat Quest tetap masuk meski aplikasi ditutup (khusus Premium).::When enabled, Event, Monster, and Quest deadline reminders arrive even with the app closed (Premium).
 qg_head::Panduan Singkat::Quick Guide
-qg_desc::Buka ulang penjelasan fitur mana pun kapan saja.::Reopen any feature guide anytime.
 qg_g1::Dasar::Basics
 qg_g2::Hadiah & Saldo::Rewards & Balance
 qg_g3::Arsip & Lainnya::Archive & More
@@ -862,7 +845,6 @@ qg_relik::Relic::Relic
 qg_perjalanan::Journey::Journey
 qg_notes::Journal & Mood::Journal & Mood
 qg_story::Monthly Chronicle::Monthly Chronicle
-qg_chapters::Chapter Archive::Chapter Archive
 qg_profil::Profile::Profile
 qg_calendar::Kalender & Event::Calendar & Events
 qg_ws_discount::Rekor WS & Diskon::Weekly WS & Discount
@@ -872,7 +854,6 @@ n_saved_heavy::Terima kasih sudah menuliskannya. Tidak perlu melakukan apa-apa l
 welcome_back::Senang kamu kembali. Mau mulai dari yang paling ringan?::Good to have you back. Want to start with something light?
 pet_calm_note::Aku di sini kalau kamu butuh.::I'm right here whenever you need me.
 pet_flow_note::Ritme yang bagus hari ini.::Good rhythm today.
-daily_adjust_note::Menyesuaikan target Daily Quest dengan kondisimu sekarang itu wajar—tujuannya menjaga ritme jangka panjang.::Adjusting Daily Quests to fit your current condition is completely fine—it's how you keep a sustainable pace.
 n_support_note::Kalau bebannya terasa terlalu berat untuk ditanggung sendiri, tidak apa-apa bercerita ke orang yang kamu percaya atau tenaga profesional.::If things ever feel too heavy to carry alone, it's okay to talk to someone you trust or a professional.
 rem_notif_body::{0} — sudah waktunya.::{0} — it's time.
 rem_ch_name::Pengingat BTLB::BTLB Reminders
