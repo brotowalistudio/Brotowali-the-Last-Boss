@@ -93,8 +93,8 @@ function formatMonsterLines(list,maxChars=0){
 // Menghitung ringkasan arsip chapter (Boss, Mini Boss, Relic) dengan snapshot dan fallback per-bidang.
 function chapterArchiveSummary(ch,ctx){
   const c=ctx||{};
-  const validBosIds=c.validBosIds||new Set((S.quests||[]).filter(q=>q.type==='bos'&&q.status==='selesai').map(q=>q.id));
-  const validMiniIds=c.validMiniIds||new Set((S.quests||[]).filter(q=>q.type==='mini'&&q.status==='selesai').map(q=>q.id));
+  const validBosIds=c.validBosIds||new Set((S.quests||[]).filter(q=>q.type==='bos'&&(q.status==='selesai'||q.done===true)).map(q=>q.id));
+  const validMiniIds=c.validMiniIds||new Set((S.quests||[]).filter(q=>q.type==='mini'&&(q.status==='selesai'||q.done===true)).map(q=>q.id));
   const validRelikIds=c.validRelikIds||new Set((S.relik||[]).map(r=>r.id));
   const questMap=c.questMap||new Map((S.quests||[]).map(q=>[q.id,q]));
   const relikMap=c.relikMap||new Map((S.relik||[]).map(r=>[r.id,r]));
@@ -378,8 +378,8 @@ function vJourney(){
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
     const ctx={
-      validBosIds:new Set((S.quests||[]).filter(q=>q.type==='bos'&&q.status==='selesai').map(q=>q.id)),
-      validMiniIds:new Set((S.quests||[]).filter(q=>q.type==='mini'&&q.status==='selesai').map(q=>q.id)),
+      validBosIds:new Set((S.quests||[]).filter(q=>q.type==='bos'&&(q.status==='selesai'||q.done===true)).map(q=>q.id)),
+      validMiniIds:new Set((S.quests||[]).filter(q=>q.type==='mini'&&(q.status==='selesai'||q.done===true)).map(q=>q.id)),
       validRelikIds:new Set((S.relik||[]).map(r=>r.id)),
       questMap:new Map((S.quests||[]).map(q=>[q.id,q])),
       relikMap:new Map((S.relik||[]).map(r=>[r.id,r]))
