@@ -1662,8 +1662,8 @@
     const backgroundSyncError=AccountManager.getSyncError();
     eq('Auto-sync jaringan gagal disimpan tanpa merender atau menandai sesi kedaluwarsa',{
       caught:backgroundSyncCaught,
-      storedNetwork:backgroundSyncError.includes('Tidak dapat terhubung ke server'),
-      markedExpired:backgroundSyncError.includes('Login Ulang')||backgroundSyncError.includes('login ulang'),
+      storedNetwork:backgroundSyncError.includes('Belum bisa terhubung ke internet'),
+      markedExpired:backgroundSyncError.includes('masuk ulang')||backgroundSyncError.includes('login ulang')||backgroundSyncError.includes('Login Ulang'),
       renderCalls:backgroundRenderCalls
     },{caught:true,storedNetwork:true,markedExpired:false,renderCalls:0});
     AccountManager.configureProvider({
@@ -1678,7 +1678,7 @@
     try{await AccountManager.syncNow()}catch(_){refreshFailureCaught=true}
     eq('Sesi sync yang tidak dapat diperbarui meminta login ulang', {
       refreshFailureCaught,
-      asksRelogin:AccountManager.getSyncError().includes('login ulang')
+      asksRelogin:AccountManager.getSyncError().includes('masuk ulang')
     }, {
       refreshFailureCaught:true,
       asksRelogin:true
@@ -1758,6 +1758,118 @@
       syncCalls:1,
       disconnectCalls:1
     });
+
+    const syncMetaKeys=['btlb.syncMeta.flush-clean-user','btlb.syncMeta.conflict-merge','btlb.syncMeta.switch-same'];
+    const syncMetaBackup=syncMetaKeys.map(key=>({key,value:localStorage.getItem(key)}));
+    const syncTestStateBackup=JSON.parse(JSON.stringify(S));
+    try{
+      let flushSyncCalls=0;
+      AccountManager.configureProvider({
+        async connect(){return null},
+        async loadState(){return null},
+        async syncState(){flushSyncCalls++;return{saved:true,updatedAt:new Date().toISOString()}},
+        async getPremiumQuote(){return null},
+        async startPremiumCheckout(){return{checkoutUrl:null,unavailable:true}},
+        async connectCalendar(){return null},
+        async setCalendarSyncEnabled(){return null},
+        async disconnect(){}
+      });
+      S=fix({...DEF(),lang:'id',ownerUid:'flush-clean-user',account:{uid:'flush-clean-user'},coins:42});
+      save(false,{skipCloudSync:true});
+      await AccountManager.syncNow();
+      const flushCallsAfterSync=flushSyncCalls,flushLocalAt=S.localUpdatedAt;
+      const flushResult=await AccountManager.flushPendingSync();
+      eq('Flush tab tanpa perubahan lokal tidak memanggil syncState atau menaikkan timestamp lokal',{
+        result:flushResult,
+        syncCalls:flushSyncCalls,
+        localAt:S.localUpdatedAt
+      },{result:null,syncCalls:flushCallsAfterSync,localAt:flushLocalAt});
+
+      let conflictSyncCalls=0,conflictPushedSnapshot=null;
+      const conflictCloudState=fix({...DEF(),ownerUid:'conflict-merge',account:{uid:'conflict-merge'},lastDaily:'2026-06-09',
+        notes:[{id:'cloud-note',t:1,tags:[],text:'Cloud'}],
+        quests:[{id:'daily-conflict',title:'Daily konflik',type:'daily',status:'belum',items:[{id:'cloud-item',text:'Kemarin',done:true,paid:true,pri:true,sb:true}]}]
+      });
+      const conflictCloudUpdatedAt=new Date(Date.now()+5000).toISOString();
+      AccountManager.configureProvider({
+        async connect(){return null},
+        async loadState(){return{profile:{},state:conflictCloudState,stateUpdatedAt:conflictCloudUpdatedAt}},
+        async syncState(uid,snapshot){
+          conflictSyncCalls++;
+          if(conflictSyncCalls===1){
+            const error=new Error('State versi cloud berubah');
+            Object.assign(error,{code:'SYNC_CONFLICT',remoteUpdatedAt:conflictCloudUpdatedAt});
+            throw error;
+          }
+          conflictPushedSnapshot=snapshot;
+          return{saved:true,updatedAt:new Date().toISOString()};
+        },
+        async getPremiumQuote(){return null},
+        async startPremiumCheckout(){return{checkoutUrl:null,unavailable:true}},
+        async connectCalendar(){return null},
+        async setCalendarSyncEnabled(){return null},
+        async disconnect(){}
+      });
+      const conflictLocalAt=Date.now();
+      localStorage.setItem('btlb.syncMeta.conflict-merge',JSON.stringify({cloudUpdatedAt:null,syncedLocalAt:0}));
+      S=fix({...DEF(),lang:'id',ownerUid:'conflict-merge',account:{uid:'conflict-merge'},localUpdatedAt:conflictLocalAt,lastDaily:'2026-06-10',
+        notes:[{id:'local-only-note',t:conflictLocalAt,tags:['senang'],text:'Hanya lokal'}],
+        quests:[{id:'daily-conflict',title:'Daily konflik',type:'daily',status:'belum',items:[]}]
+      });
+      await AccountManager.syncNow();
+      const conflictDaily=conflictPushedSnapshot?.quests?.find(q=>q.id==='daily-conflict');
+      const conflictItems=Array.isArray(conflictDaily?.items)?conflictDaily.items:[];
+      eq('SYNC_CONFLICT menggabungkan catatan lokal unik dan tidak menghidupkan lagi centang Daily kemarin',{
+        notes:(conflictPushedSnapshot?.notes||[]).map(n=>n.id).sort().join(','),
+        dailyItems:conflictItems.length,
+        anyDone:conflictItems.some(item=>item.done===true),
+        syncCalls:conflictSyncCalls
+      },{notes:'cloud-note,local-only-note',dailyItems:1,anyDone:false,syncCalls:2});
+
+      let switchSyncCalls=0;
+      const switchTestProvider={
+        async connect(){return null},
+        async loadState(){return null},
+        async syncState(){switchSyncCalls++;return{saved:true,updatedAt:new Date().toISOString()}},
+        async getPremiumQuote(){return null},
+        async startPremiumCheckout(){return{checkoutUrl:null,unavailable:true}},
+        async connectCalendar(){return null},
+        async setCalendarSyncEnabled(){return null},
+        async disconnect(){}
+      };
+      AccountManager.configureProvider(switchTestProvider);
+      const switchCloudState=fix({...DEF(),ownerUid:'switch-same',account:{uid:'switch-same'},notes:[{id:'cloud-switch-note',t:1,tags:[],text:'Cloud'}],quests:[]});
+      const switchCloudIso=new Date(Date.now()+60000).toISOString();
+      const switchLocalAt=Date.now();
+      localStorage.setItem('btlb.syncMeta.switch-same',JSON.stringify({cloudUpdatedAt:null,syncedLocalAt:switchLocalAt-1000}));
+      S=fix({...DEF(),lang:'id',ownerUid:'switch-same',account:{uid:'switch-same'},localUpdatedAt:switchLocalAt,
+        notes:[{id:'local-unsynced-note',t:switchLocalAt,tags:[],text:'Lokal belum sinkron'}],quests:[]});
+      const savedMergeResetUI=resetUI;resetUI=()=>{};let mergeSwitchResult;try{mergeSwitchResult=await AccountManager.switchAccount({uid:'switch-same',email:'switch@example.com'},{cloudState:switchCloudState,cloudUpdatedAt:switchCloudIso});}finally{resetUI=savedMergeResetUI}
+      eq('switchAccount uid sama menggabungkan catatan lokal yang belum tersinkron saat cloud lebih baru',{
+        merged:mergeSwitchResult.mergedWithLocal,
+        notes:(S.notes||[]).map(n=>n.id).sort().join(',')
+      },{merged:true,notes:'cloud-switch-note,local-unsynced-note'});
+      await AccountManager.syncNow();
+
+      const cleanCloudState=fix({...DEF(),ownerUid:'switch-same',account:{uid:'switch-same'},notes:[],quests:[]});
+      const cleanCloudIso=new Date(Date.now()+120000).toISOString();
+      const cleanLocalAt=Date.now();
+      localStorage.setItem('btlb.syncMeta.switch-same',JSON.stringify({cloudUpdatedAt:null,syncedLocalAt:cleanLocalAt}));
+      S=fix({...DEF(),lang:'id',ownerUid:'switch-same',account:{uid:'switch-same'},localUpdatedAt:cleanLocalAt,
+        notes:[{id:'stale-deleted-note',t:cleanLocalAt,tags:[],text:'Sudah dihapus di cloud'}],quests:[]});
+      const savedAdoptResetUI=resetUI;resetUI=()=>{};let adoptSwitchResult;try{adoptSwitchResult=await AccountManager.switchAccount({uid:'switch-same',email:'switch@example.com'},{cloudState:cleanCloudState,cloudUpdatedAt:cleanCloudIso});}finally{resetUI=savedAdoptResetUI}
+      eq('switchAccount uid sama mengadopsi penghapusan cloud ketika lokal bersih',{
+        merged:adoptSwitchResult.mergedWithLocal,
+        hasStale:(S.notes||[]).some(n=>n.id==='stale-deleted-note')
+      },{merged:false,hasStale:false});
+    }finally{
+      S=syncTestStateBackup;
+      AccountManager.configureProvider(syncTestProvider);
+      syncMetaBackup.forEach(entry=>{
+        if(entry.value===null)localStorage.removeItem(entry.key);
+        else localStorage.setItem(entry.key,entry.value);
+      });
+    }
     AccountManager.configureProvider(syncTestProvider);
     const syncFrame=document.createElement('iframe');
     const syncFrameLoaded=new Promise(resolve=>syncFrame.addEventListener('load',resolve,{once:true}));
@@ -1773,7 +1885,7 @@
           async refreshSession(){calls.refresh++;await new Promise(resolve=>setTimeout(resolve,20));if(refreshMode==='network')return{data:{session:null},error:Object.assign(new Error('Gateway timeout'),{status:503,code:'gateway_timeout'})};session={expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'new-refresh-token',user:{id:'sync-test-user'}};return{data:{session},error:null}},
           onAuthStateChange(){}
         },
-        from(table){return{upsert(row){if(!sessionHydrated)calls.earlyWrites++;calls.upserts.push({table,row});return Promise.resolve({data:null,error:null,status:204,statusText:'No Content'})}}}
+        from(table){return{select(){return{eq(){return{maybeSingle(){if(!sessionHydrated)calls.earlyWrites++;return Promise.resolve({data:null,error:null,status:200,statusText:'OK'})}}}}},upsert(row){if(!sessionHydrated)calls.earlyWrites++;calls.upserts.push({table,row});return Promise.resolve({data:null,error:null,status:204,statusText:'No Content'})}}}
       };
       Object.defineProperty(navigator,'locks',{configurable:true,value:{request(name,options,callback){calls.lockRequests++;const run=lockTail.then(callback);lockTail=run.catch(()=>{});return run}}});
       window.__syncCalls=calls;
