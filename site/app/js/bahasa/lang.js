@@ -445,7 +445,7 @@ tt_mandiri::Tanpa tautan::Unlinked
 tt_labos::LABOS::LABOS
 tt_relik::Relic::Relic
 hdr_relik::RELIC::RELIC
-ch_sum::{0} Boss · {1} Mini Boss · {2} Relic::{0} Bosses · {1} Mini Bosses · {2} Relics
+ch_sum::{0} Boss selesai · {1} Mini Boss selesai · {2} Relic::{0} Bosses completed · {1} Mini Bosses completed · {2} Relics
 hz_daily::Daily Quest::Daily Quest
 hz_yest_btn::Kemarin::Yesterday
 hz_today_btn::Hari ini::Today

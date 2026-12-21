@@ -98,8 +98,8 @@ function tutupChapter(statusBaru,data){
   ch.status=st;
   if(st==='completed'){ch.completedAt=now;ch.archivedAt=0}
   else{ch.archivedAt=now;ch.completedAt=0}
-  const bosQuests=S.quests.filter(q=>q.type==='bos'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id);
-  const miniQuests=S.quests.filter(q=>q.type==='mini'&&!q.parentId&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id);
+  const bosQuests=S.quests.filter(q=>q.type==='bos'&&q.status==='selesai'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id);
+  const miniQuests=S.quests.filter(q=>q.type==='mini'&&!q.parentId&&q.status==='selesai'&&q.tautan?.jenis==='labos'&&q.tautan.id===ch.id);
   const reliks=S.relik||[];
   ch.bosIds=bosQuests.map(q=>q.id);
   ch.miniBosIds=miniQuests.map(q=>q.id);

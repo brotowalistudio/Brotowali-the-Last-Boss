@@ -91,6 +91,27 @@ function formatMonsterLines(list,maxChars=0){
   }
   return{lines,cut};
 }
+// Menghitung ringkasan arsip chapter (Boss, Mini Boss, Relic) dengan snapshot dan fallback per-bidang.
+function chapterArchiveSummary(ch,ctx){
+  const c=ctx||{};
+  const validBosIds=c.validBosIds||new Set((S.quests||[]).filter(q=>q.type==='bos'&&q.status==='selesai').map(q=>q.id));
+  const validMiniIds=c.validMiniIds||new Set((S.quests||[]).filter(q=>q.type==='mini'&&q.status==='selesai').map(q=>q.id));
+  const validRelikIds=c.validRelikIds||new Set((S.relik||[]).map(r=>r.id));
+  const questMap=c.questMap||new Map((S.quests||[]).map(q=>[q.id,q]));
+  const relikMap=c.relikMap||new Map((S.relik||[]).map(r=>[r.id,r]));
+  const snap=ch?.snapshot&&typeof ch.snapshot==='object'?ch.snapshot:null;
+  const fromSnap=k=>Array.isArray(snap?.[k])?snap[k].map(v=>String(v??'').trim()).filter(Boolean):[];
+  const resolve=(snapKey,ids,valid,map,namaKey)=>{
+    const s=fromSnap(snapKey);
+    if(s.length)return s;
+    return(Array.isArray(ids)?ids:[]).filter(id=>valid.has(id)).map(id=>String(map.get(id)?.[namaKey]||'').trim()).filter(Boolean);
+  };
+  const bosNames=resolve('bosTitles',ch?.bosIds,validBosIds,questMap,'title');
+  const miniNames=resolve('miniBosTitles',ch?.miniBosIds,validMiniIds,questMap,'title');
+  const relikNames=resolve('relikNames',ch?.relikIds,validRelikIds,relikMap,'nama');
+  const showSum=!!snap||Array.isArray(ch?.bosIds)||Array.isArray(ch?.miniBosIds)||Array.isArray(ch?.relikIds);
+  return{bosNames,miniNames,relikNames,showSum};
+}
 // Membangun teks rangkuman Babak Hidup (prompt AI & Markdown) untuk satu chapter berdasarkan ID.
 function chapterStory(chapterId){
   const ch=(S.chapters||[]).find(c=>c&&c.id===chapterId);
@@ -101,16 +122,7 @@ function chapterStory(chapterId){
   const stLabel=tx(isComp?'lb_st_c':'lb_st_a');
   const reflLabel=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
 
-  const validBosIds=new Set((S.quests||[]).filter(q=>q.type==='bos').map(q=>q.id));
-  const validMiniIds=new Set((S.quests||[]).filter(q=>q.type==='mini').map(q=>q.id));
-  const validRelikIds=new Set((S.relik||[]).map(r=>r.id));
-  const questMap=new Map((S.quests||[]).map(q=>[q.id,q]));
-  const relikMap=new Map((S.relik||[]).map(r=>[r.id,r]));
-
-  const hasSnap=ch.snapshot&&typeof ch.snapshot==='object';
-  const bosNames=hasSnap?(ch.snapshot.bosTitles||[]):(ch.bosIds||[]).filter(id=>validBosIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
-  const miniNames=hasSnap?(ch.snapshot.miniBosTitles||[]):(ch.miniBosIds||[]).filter(id=>validMiniIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
-  const relikNames=hasSnap?(ch.snapshot.relikNames||[]):(ch.relikIds||[]).filter(id=>validRelikIds.has(id)).map(id=>relikMap.get(id)?.nama).filter(Boolean);
+  const {bosNames,miniNames,relikNames}=chapterArchiveSummary(ch);
 
   const rh=(S.relikHistory||[]).filter(x=>x&&x.ts>=start&&x.ts<=end);
   const rhLines=rh.map(x=>{
@@ -366,25 +378,26 @@ function vJourney(){
     body=j.bl.length?`<div class="c">${j.bl.length>80?`<p class="note" style="margin-top:0">${tx('j_more',80,j.bl.length)}</p>`:''}`+j.bl.slice(0,80).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')+'</div>':`<p class="empty">${tx('j_noshop')}</p>`;
   }else if(jTab==='labos'){
     const L=chapterAktif(), A=(S.chapters||[]).filter(c=>c.status!=='aktif').sort((a,b)=>(b.completedAt||b.archivedAt||b.startedAt)-(a.completedAt||a.archivedAt||a.startedAt));
-    const validBosIds=new Set((S.quests||[]).filter(q=>q.type==='bos').map(q=>q.id)), validMiniIds=new Set((S.quests||[]).filter(q=>q.type==='mini').map(q=>q.id)), validRelikIds=new Set((S.relik||[]).map(r=>r.id));
-    const questMap=new Map((S.quests||[]).map(q=>[q.id,q])), relikMap=new Map((S.relik||[]).map(r=>[r.id,r]));
+    const ctx={
+      validBosIds:new Set((S.quests||[]).filter(q=>q.type==='bos'&&q.status==='selesai').map(q=>q.id)),
+      validMiniIds:new Set((S.quests||[]).filter(q=>q.type==='mini'&&q.status==='selesai').map(q=>q.id)),
+      validRelikIds:new Set((S.relik||[]).map(r=>r.id)),
+      questMap:new Map((S.quests||[]).map(q=>[q.id,q])),
+      relikMap:new Map((S.relik||[]).map(r=>[r.id,r]))
+    };
     body=(L?`<div class="c"><small>${tx('lb_cur')}</small><b style="display:block;font-size:1.05rem;margin-top:2px">✦ ${esc(L.title)}</b><small>${tx('lb_since',fmt(L.startedAt))}</small>`
       +(L.why?`<p class="note" style="color:var(--ink)">${esc(L.why)}</p>`:'')+(L.futureScene?`<p class="note">“${esc(L.futureScene)}”</p>`:'')
       +photoView(L.photoIds)
       +`<div class="acts"><button type="button" class="b s" data-a="edlabos">${tx('lb_edit_btn')}</button></div></div>`:'')
     +`<h3 class="sub">${tx('lb_arc')} <button type="button" class="b s" data-a="tutq" data-k="chapters" aria-label="?">?</button></h3>`
     +(A.length?A.map(a=>{
-      const hasSnap=a.snapshot&&typeof a.snapshot==='object';
-      const bosNames=hasSnap?(a.snapshot.bosTitles||[]):(a.bosIds||[]).filter(id=>validBosIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
-      const miniNames=hasSnap?(a.snapshot.miniBosTitles||[]):(a.miniBosIds||[]).filter(id=>validMiniIds.has(id)).map(id=>questMap.get(id)?.title).filter(Boolean);
-      const relikNames=hasSnap?(a.snapshot.relikNames||[]):(a.relikIds||[]).filter(id=>validRelikIds.has(id)).map(id=>relikMap.get(id)?.nama).filter(Boolean);
-      const showSum=hasSnap||Array.isArray(a.bosIds)||Array.isArray(a.miniBosIds)||Array.isArray(a.relikIds);
+      const {bosNames,miniNames,relikNames,showSum}=chapterArchiveSummary(a,ctx);
       const epilog=[bosNames.length?`${tx('ch_ep_bos')}: ${bosNames.map(esc).join(', ')}`:'',miniNames.length?`${tx('ch_ep_mini')}: ${miniNames.map(esc).join(', ')}`:'',relikNames.length?`${tx('ch_ep_relik')}: ${relikNames.map(esc).join(', ')}`:''].filter(Boolean).join(' · ');
       const isComp=a.status==='completed';
       const reflLbl=tx(isComp?'ch_refl_lbl':'ch_reason_lbl');
       return `<div class="c"><span class="t ${isComp?'selesai':''}">${tx(isComp?'lb_st_c':'lb_st_a')}</span><b style="display:block;margin-top:4px">${esc(a.title)}</b><small>${fmt(a.startedAt)} — ${fmt(a.completedAt||a.archivedAt||a.startedAt)}</small>`
       +(a.why?`<p class="note" style="color:var(--ink)">${esc(a.why)}</p>`:'')+(a.futureScene?`<p class="note">“${esc(a.futureScene)}”</p>`:'')
-      +(showSum?`<p class="note">${tx('ch_sum',hasSnap?(a.snapshot.bosTitles||[]).length:bosNames.length,hasSnap?(a.snapshot.miniBosTitles||[]).length:miniNames.length,hasSnap?(a.snapshot.relikNames||[]).length:relikNames.length)}</p>`:'')
+      +(showSum?`<p class="note">${tx('ch_sum',bosNames.length,miniNames.length,relikNames.length)}</p>`:'')
       +(epilog?`<p class="note">${epilog}</p>`:'')
       +(a.reflection?`<p class="note" style="color:var(--ink)"><b>${reflLbl}:</b> ${esc(a.reflection)}</p>`:'')
       +photoView(a.photoIds)
