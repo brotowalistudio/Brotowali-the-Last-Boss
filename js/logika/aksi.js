@@ -412,7 +412,13 @@ document.addEventListener('click',e=>{
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
-    case 'jt':jTab=d.k;cbDay=0;jMenuOpen=false;render();break;
+    case 'jtm':{
+      const chk='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      $('#dlg').innerHTML=`<h2>${tx('tab_perjalanan')}</h2><div class="sheet-list" role="tablist">${JOURNEY_TABS.map(([k,t,ic])=>`<button type="button" class="sheet-opt${jTab===k?' on':''}" data-a="jt" data-k="${k}" role="tab" aria-selected="${jTab===k}"><span class="sheet-opt-l">${ico(ic)}<span>${tx(t)}</span></span>${jTab===k?chk:''}</button>`).join('')}</div>`;
+      showD();
+      break;
+    }
+    case 'jt':jTab=d.k;cbDay=0;jMenuOpen=false;if($('#dlg')?.open)closeD();render();break;
     case 'jtgl':jMenuOpen=!jMenuOpen;render();break;
     case 'cb':cbDay=+d.i;render();break;
     case 'to_notes':fsShow({k:'notes',photoAdded:[]});break;

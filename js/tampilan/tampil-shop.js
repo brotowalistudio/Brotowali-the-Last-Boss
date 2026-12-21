@@ -337,6 +337,8 @@ function storyMarkdown(){
   if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
   return lines.join('\n');
 }
+// Daftar 7 sub-tab Perjalanan agar vJourney() dan bottom sheet mobile tetap sinkron
+const JOURNEY_TABS=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
 let jMenuOpen=false;
 // Merender log Perjalanan dengan tujuh sub-tab; state lama 'catatan' diarahkan ke Daily.
 function vJourney(){
@@ -346,12 +348,10 @@ function vJourney(){
     .filter(y=>y&&!yrs.includes(y)).forEach(y=>yrs.push(y));
   yrs.sort((a,b)=>b-a);
   const mNames=tx('mn').split(',');
-  const sel=`<div class="bar2"><select id="mo" aria-label="${tx('month')}">${mNames.map((n,i)=>`<option value="${i}" ${i===mo?'selected':''}>${n}</option>`).join('')}</select>
+  const sel=`<div class="j-ym"><select id="mo" aria-label="${tx('month')}">${mNames.map((n,i)=>`<option value="${i}" ${i===mo?'selected':''}>${n}</option>`).join('')}</select>
     <select id="yr" aria-label="${tx('year')}">${yrs.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${y}</option>`).join('')}</select></div>`;
-  const tabs=[['daily','jt_daily','calendar'],['bos','jt_bos','trophy'],['mini','jt_mini','award'],['koin','jt_koin','coins'],['shop','jt_shop','bag'],['cerita','jt_cerita','sparkles'],['labos','jt_labos','flame']];
-  const curTab=tabs.find(([k])=>k===jTab)||tabs[0];
-  const chev='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  const bar=`<aside class="j-menu"><button type="button" class="j-toggle" data-a="jtgl" aria-expanded="${jMenuOpen}" aria-controls="j-tablist">${ico(curTab[2])}<span>${tx(curTab[1])}</span>${chev}</button><div class="jg${jMenuOpen?' open':''}" id="j-tablist" role="tablist">${tabs.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}" aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div></aside>`;
+  const curTab=JOURNEY_TABS.find(([k])=>k===jTab)||JOURNEY_TABS[0];
+  const bar=`<aside class="j-menu"><button type="button" class="b picker-btn j-toggle" data-a="jtm" aria-haspopup="dialog"><span class="picker-btn-l">${ico(curTab[2])}<span>${tx(curTab[1])}</span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="jg" id="j-tablist" role="tablist">${JOURNEY_TABS.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}" aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div></aside>`;
   let body='';
   if(jTab==='daily'){
     const selD=cbDay&&j.days[cbDay-1]||j.days.find(x=>x.i===new Date().getDate()&&mo===new Date().getMonth()&&yr===cur)||[...j.days].reverse().find(x=>x.r)||j.days[0];
@@ -399,13 +399,13 @@ function vJourney(){
       +(epilog?`<p class="note">${epilog}</p>`:'')
       +(a.reflection?`<p class="note" style="color:var(--ink)"><b>${reflLbl}:</b> ${esc(a.reflection)}</p>`:'')
       +photoView(a.photoIds)
-      +`<div class="acts"><button type="button" class="b s" data-a="chstory" data-i="${esc(a.id)}">${tx('ch_story_btn')}</button><button type="button" class="b s" data-a="edch" data-i="${esc(a.id)}">${tx('edit')}</button><button type="button" class="b s" data-a="delch" data-i="${esc(a.id)}">${tx('del')}</button></div></div>`;
+      +`<div class="acts j-arch-acts"><button type="button" class="b s" data-a="chstory" data-i="${esc(a.id)}">${tx('ch_story_btn')}</button><button type="button" class="b s" data-a="edch" data-i="${esc(a.id)}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" data-a="delch" data-i="${esc(a.id)}">${tx('del')}</button></div></div>`;
     }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')} <button type="button" class="b s" data-a="tutq" data-k="story" aria-label="?">?</button></b>
       <h3 class="sub">${tx('g_how')}</h3><ol class="gd"><li>${tx('g_s1')}</li><li>${tx('g_s2')}</li><li>${tx('g_s3')}</li></ol>
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>
-      <div class="acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
+      <div class="acts j-story-acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
   }
   return sel+`<div class="j-split">${bar}<section class="j-pane" role="tabpanel">${body}</section></div>`;
 }
