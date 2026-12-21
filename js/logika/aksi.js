@@ -497,7 +497,13 @@ document.addEventListener('click',e=>{
     case 'edr':openPfRows(d.g);break;
     case 'pfra':{const r=d.g==='hobbies'?{name:'',icon:''}:d.g==='personality'?{label:'',value:'',icon:''}:{topic:'',status:'sedang',icon:''};fs.rows.push(r);render();$('#app [data-pr]:last-of-type')?.focus();break}
     case 'pfrd':fs.rows.splice(+d.n,1);render();break;
-    case 'st':if(d.k==='gm'){if(typeof _tutSuppressUntil!=='undefined')_tutSuppressUntil=Date.now()+600;tab='shop';shTab='atur';render();break}draft=null;setTab=d.k;render();if(d.k==='data'&&typeof openTutorialDeck==='function')openTutorialDeck('backup');break;
+    case 'stm':{
+      const chk='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      $('#dlg').innerHTML=`<h2>${tx('tab_pengaturan')}</h2><div class="sheet-list" role="tablist">${SET_TABS.map(([k,t])=>`<button type="button" role="tab" class="sheet-opt${setTab===k?' on':''}" data-a="st" data-k="${k}" aria-selected="${setTab===k}"><span class="sheet-opt-l"><span>${tx(t)}</span>${k==='data'&&bkDue()?'<i class="bkd" aria-hidden="true"></i>':''}</span>${setTab===k?chk:''}</button>`).join('')}</div>`;
+      showD();
+      break;
+    }
+    case 'st':if(d.k==='gm'){if(typeof _tutSuppressUntil!=='undefined')_tutSuppressUntil=Date.now()+600;tab='shop';shTab='atur';if($('#dlg')?.open)closeD();render();break}draft=null;setTab=d.k;if($('#dlg')?.open)closeD();render();if(d.k==='data'&&typeof openTutorialDeck==='function')openTutorialDeck('backup');break;
     case 'tut-reset':if(S?.prefs){const autoKeys=typeof AUTO_TUTORIAL_DECKS!=='undefined'?AUTO_TUTORIAL_DECKS:['home','hierarchy','monster','daily','shop','backup'];S.prefs.tutSeen=(Array.isArray(S.prefs.tutSeen)?S.prefs.tutSeen:[]).filter(k=>!autoKeys.includes(k));save();toast(tx('tut_reset_done'))}break;
     case 'account-login':(async()=>{
       try{
