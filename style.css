@@ -1,5 +1,5 @@
 /* ===== 1. TEMA: warna awal dan font (latar dan aksen juga bisa diganti dari Pengaturan > Tampilan) ===== */
-:root{--bg:#F6F0EA;--card:#FFFCF8;--line:#E9DFD5;--field:#fff;--ink:#3B312C;--mut:#7F7068;--pri:#3F7A5C;--onpri:#fff;--honey:#E4A93C;--sage:#5E8C6E;--font:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif}
+:root{--bg:#F6F0EA;--card:#FFFCF8;--line:#E9DFD5;--field:#fff;--ink:#3B312C;--mut:#6B5D55;--pri:#3F7A5C;--onpri:#fff;--honey:#E4A93C;--sage:#5E8C6E;--font:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
 body[data-font="nunito"]{--font:Nunito,ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
@@ -648,18 +648,23 @@ dialog::backdrop {
 }
 /* ===== v0.2.3: Fondasi Design System Modern & Soft ===== */
 :root{
+  --font-body: "Nunito", ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Lora", Georgia, "Times New Roman", serif;
   --r-sm:10px;--r-md:14px;--r-lg:18px;--r-xl:24px;--r-pill:999px;
+  --surface-sunk:#EFE7DE;
+  --pri-hover:#36684E;
   --pri-ink:#2C5B42;
   --card-2:#ffffff;
-  --line-soft:rgba(0,0,0,.055);
+  --line-soft:rgba(59,49,44,.07);
+  --backdrop:rgba(47,38,34,.28);
   --pri-soft:rgba(63,122,92,.11);
   --glass:rgba(246,240,234,.78);
   --nav-bg:rgba(255,255,255,.9);
   --ring:rgba(63,122,92,.22);
-  --shadow-sm:0 1px 2px rgba(59,49,44,.04),0 2px 6px rgba(59,49,44,.04);
-  --shadow-md:0 8px 24px -10px rgba(59,49,44,.12),0 2px 6px rgba(59,49,44,.05);
-  --shadow-lg:0 18px 44px -14px rgba(59,49,44,.18),0 4px 12px rgba(59,49,44,.06);
-  --shadow-pri:0 8px 20px -6px rgba(63,122,92,.35);
+  --shadow-sm:0 1px 2px rgba(59,49,44,.03),0 3px 8px -2px rgba(59,49,44,.04);
+  --shadow-md:0 8px 24px -12px rgba(59,49,44,.10),0 2px 6px rgba(59,49,44,.04);
+  --shadow-lg:0 16px 40px -16px rgba(59,49,44,.14),0 4px 12px rgba(59,49,44,.05);
+  --shadow-pri:0 6px 16px -6px rgba(63,122,92,.28);
   --ev-bg:#E3EFF7;--ev-ink:#1F557D;
   --dl-bg:#F8ECD9;--dl-ink:#8E5210;
   --ov-bg:#FDE2E1;--ov-ink:#9B221E;
@@ -760,3 +765,25 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
     scroll-behavior: auto !important;
   }
 }
+
+.b-danger-ghost{background:transparent;border:1px solid transparent;color:var(--ov-ink);min-height:44px;padding:0 12px;border-radius:var(--r-pill);font-weight:600}
+.b-danger-ghost:hover:not(:disabled){background:var(--ov-bg)}
+.b-danger-outline{background:transparent;border:1px solid var(--ov-bg);color:var(--ov-ink);min-height:44px;padding:0 16px;border-radius:var(--r-pill);font-weight:600}
+.b-danger-outline:hover:not(:disabled){background:var(--ov-bg)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;background:var(--surface-sunk);border-radius:var(--r-pill);width:100%}
+.seg .b{border:0;background:transparent;color:var(--mut);min-height:40px;padding:0 10px;border-radius:var(--r-pill);box-shadow:none;font-size:.875rem;font-weight:600}
+.seg .b.on{background:var(--card-2);color:var(--ink);font-weight:700;box-shadow:var(--shadow-sm)}
+.picker-btn{width:100%;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-md);box-shadow:var(--shadow-sm);color:var(--ink);font-size:.9rem;font-weight:600;text-align:left}
+.picker-btn-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.picker-btn-l svg{width:18px;height:18px;color:var(--pri);flex:none}
+.picker-chev{width:16px;height:16px;color:var(--mut);flex:none}
+.sheet-list{display:flex;flex-direction:column;gap:4px;margin:10px 0 0;max-height:60vh;overflow-y:auto}
+.sheet-opt{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:0;border-radius:var(--r-md);background:transparent;color:var(--ink);font:inherit;font-size:.95rem;font-weight:500;text-align:left;cursor:pointer}
+.sheet-opt-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.sheet-opt-l svg{width:18px;height:18px;color:var(--mut);flex:none}
+.sheet-opt.on{background:var(--pri-soft);color:var(--pri-ink);font-weight:700}
+.sheet-opt.on svg{color:var(--pri)}
+.sheet-check{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;flex:none}
+.sheet-opt.on .sheet-check,.sheet-opt[aria-checked="true"] .sheet-check{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.kv-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;font-size:.9rem;font-variant-numeric:tabular-nums}
+.quote-txt{font-family:var(--font-display);font-style:italic;font-size:.94rem;line-height:1.55}

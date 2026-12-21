@@ -120,14 +120,17 @@ function applyTheme(){
   document.body.dataset.themePack=S.theme.pack||'default';
   r.colorScheme=dark?'dark':'light';
   s('--bg',bg);s('--pri',pri);
+  s('--surface-sunk',dark?mix(bg,'#ffffff',.055):mix(bg,'#000000',.038));
+  s('--pri-hover',mix(pri,dark?'#ffffff':'#000000',.10));
   s('--pri-ink',dark?mix(pri,'#ffffff',.48):mix(pri,'#000000',.16));
   s('--card',dark?mix(bg,'#ffffff',.075):mix(bg,'#ffffff',.78));
   s('--card-2',dark?mix(bg,'#ffffff',.12):'#ffffff');
   s('--line',dark?mix(bg,'#ffffff',.13):mix(bg,'#000000',.09));
-  s('--line-soft',dark?mix(bg,'#ffffff',.085):mix(bg,'#000000',.055));
+  s('--line-soft',dark?'rgba(255,255,255,.08)':'rgba(59,49,44,.07)');
+  s('--backdrop',dark?'rgba(0,0,0,.55)':'rgba(47,38,34,.28)');
   s('--field',dark?mix(bg,'#ffffff',.09):'#ffffff');
   s('--ink',dark?'#F2ECE6':'#2F2622');
-  s('--mut',dark?'#A99F97':'#786A62');
+  s('--mut',dark?'#B5ABA3':'#6B5D55');
   s('--onpri',lum(pri)>.21?'#241F1C':'#ffffff');
   s('--sage',mix(pri,dark?'#ffffff':'#2d5a42',dark?.22:.12));
   s('--t-bg',dark?mix(bg,'#ffffff',.14):mix(bg,'#000000',.08));
@@ -158,10 +161,10 @@ function applyTheme(){
   s('--glass',`rgba(${rgb(bg).join(',')},${dark?.8:.78})`);
   s('--nav-bg',`rgba(${rgb(dark?mix(bg,'#ffffff',.09):'#ffffff').join(',')},${dark?.88:.9})`);
   s('--ring',`rgba(${rgb(pri).join(',')},${dark?.32:.22})`);
-  s('--shadow-sm',dark?'0 1px 2px rgba(0,0,0,.35)':'0 1px 2px rgba(59,49,44,.04),0 2px 6px rgba(59,49,44,.04)');
-  s('--shadow-md',dark?'0 8px 24px -8px rgba(0,0,0,.55)':'0 8px 24px -10px rgba(59,49,44,.12),0 2px 6px rgba(59,49,44,.05)');
-  s('--shadow-lg',dark?'0 18px 44px -12px rgba(0,0,0,.65)':'0 18px 44px -14px rgba(59,49,44,.18),0 4px 12px rgba(59,49,44,.06)');
-  s('--shadow-pri',`0 8px 20px -6px rgba(${rgb(pri).join(',')},${dark?.45:.35})`);
+  s('--shadow-sm',dark?'0 1px 2px rgba(0,0,0,.32)':'0 1px 2px rgba(59,49,44,.03),0 3px 8px -2px rgba(59,49,44,.04)');
+  s('--shadow-md',dark?'0 8px 24px -8px rgba(0,0,0,.50)':'0 8px 24px -12px rgba(59,49,44,.10),0 2px 6px rgba(59,49,44,.04)');
+  s('--shadow-lg',dark?'0 18px 44px -12px rgba(0,0,0,.62)':'0 16px 40px -16px rgba(59,49,44,.14),0 4px 12px rgba(59,49,44,.05)');
+  s('--shadow-pri',`0 6px 16px -6px rgba(${rgb(pri).join(',')},${dark?'.42':'.28'})`);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',bg);
 }
 
