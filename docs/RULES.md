@@ -122,7 +122,7 @@ Sumber tunggal aturan pengembangan, arsitektur, deployment Cloudflare, prosedur 
 - `v0.2.2`:
   - **Batch A (`4ef5bdb`, tag `0.2.2-ui-font-dan-penjelasan`):** pilihan font (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand`), teks penjelasan UI, efek tekan tombol (`:active` `scale(0.96)`), transisi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), `prefers-reduced-motion`.
   - **Batch B (`c0194b4`, tag `0.2.2-batch-b`):** catatan baru murni (`linkedQuestId: ''`, tanpa auto-link), pembersihan ID di `bosIds`/`miniBosIds` saat quest dihapus (`delQuest`), pembaruan Cerita Bulanku (diganti "Hadiah dibeli", tombol Unduh `.md` & Bagikan/Kirim), dan penghapusan UI status quest (dropdown/label/filter diganti bar progres; logika inti & kompatibilitas data lama tetap utuh).
-  - **Item tertunda:** (1) Perbaikan hitungan bos & tambah menu Edit/Hapus pada kartu **Arsip Babak Hidup (LABOS)**; (2) Transisi perpindahan antar layar/tab utama; (3) Penyeragaman awalan `./` di `site/app/index.html` — selesai di v0.2.3; (4) Regenerasi `repomix-output.xml` tanpa `js/vendor/**` — `repomix.config.json` sudah mengecualikan `js/vendor/**`, tetapi file `repomix-output.xml` belum diregenerasi.
+  - **Item tertunda:** (1) Perbaikan hitungan bos & tambah menu Edit/Hapus pada kartu **Arsip Babak Hidup (LABOS)**; (2) Transisi perpindahan antar layar/tab utama; (3) Penyeragaman awalan `./` di `site/app/index.html` — selesai di v0.2.3; (4) Regenerasi `repomix-output.xml` tanpa `js/vendor/**` — selesai di v0.2.3 (file sudah diregenerasi: 28 file, 20.395 token).
 - `v0.2.3`: Revisi UI dan bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub` + catatan dukungan), pesan durasi Focus (`pomo_done_min`), pesan Pet (`pet_flow_note`/`pet_calm_note`), error tenang, serta penyeragaman path relatif `./`.
 
 ---
@@ -133,20 +133,25 @@ Wajib dipatuhi setiap kali memodifikasi website publik (`site/`) maupun versi we
 
 1. **Struktur Direktori Publik (`./site`) & Sinkronisasi `www/`**
    - Aset website publik ada di `site/` (`index.html`, `style.css`, `terms.html`, `privacy.html`, `refund.html`), versi web aplikasi BTLB ada di subpath `site/app/`.
-   - Karena `www/` ada di `.gitignore` dan `package.json` tidak memiliki skrip sync, lakukan salin bertahap **hanya file web yang valid** (`index.html`, `style.css`, `sw.js`, `manifest.json`, folder `js/`, dan folder `assets/`) dari root → `www/` → `site/app/`.
+   - Karena `www/` ada di `.gitignore` dan `package.json` tidak memiliki skrip sync, lakukan salin bertahap **hanya file web yang valid** (`index.html`, `style.css`, `sw.js`, `manifest.json`, `gcal-callback.html`, folder `js/`, dan folder `assets/`) dari root → `www/` → `site/app/`.
    - **Larangan keras:** Jangan pernah menyalin file konfigurasi/proyek ke dalam `site/app/` (`package.json`, `package-lock.json`, `capacitor.config.json`, `repomix.config.json`, `repomix-output.xml`, `tests.html`, `.gitignore`) dan pastikan tidak ada folder duplikat bersarang (misal `site/app/js/js/`).
    ```cmd
+   if exist www rmdir /s /q www
+   mkdir www
    copy /Y index.html www\index.html
    copy /Y style.css www\style.css
    copy /Y sw.js www\sw.js
    copy /Y manifest.json www\manifest.json
+   copy /Y gcal-callback.html www\gcal-callback.html
    robocopy js www\js /E /NFL /NDL /NJH /NJS /NC /NS /NP
-   robocopy assets www\assets /E /NFL /NDL /NJH /NJS /NC /NS /NP
+   robocopy assets www\assets /E /XF .gitkeep /NFL /NDL /NJH /NJS /NC /NS /NP
 
+   if not exist site\app mkdir site\app
    copy /Y www\index.html site\app\index.html
    copy /Y www\style.css site\app\style.css
    copy /Y www\sw.js site\app\sw.js
    copy /Y www\manifest.json site\app\manifest.json
+   copy /Y www\gcal-callback.html site\app\gcal-callback.html
    robocopy www\js site\app\js /E /XD "C:\BTLB-App\www\js\js" /NFL /NDL /NJH /NJS /NC /NS /NP
    robocopy www\assets site\app\assets /E /NFL /NDL /NJH /NJS /NC /NS /NP
    if exist "site\app\js\js" rmdir /s /q "site\app\js\js"
@@ -171,7 +176,7 @@ Wajib dipatuhi setiap kali memodifikasi website publik (`site/`) maupun versi we
 
 ## 6. Prosedur Update Versi & Build APK Android
 
-0. **Build otomatis:** Jalankan `.\build-apk.ps1` dari root (menyalin `index.html`, `style.css`, `sw.js`, `js/` ke `www/`, menjalankan `npx cap sync android`, lalu `.\gradlew.bat assembleDebug`).
+0. **Build otomatis:** Jalankan `.\build-apk.ps1` dari root (membersihkan `www/` terlebih dahulu, menyalin `index.html`, `style.css`, `sw.js`, `manifest.json`, `gcal-callback.html`, `js/`, dan `assets/` tanpa `.gitkeep` ke `www/`, menjalankan `npx.cmd cap sync android`, lalu `.\gradlew.bat assembleDebug`).
 1. **Naikkan versi sebelum build:**
    - Di `android/app/build.gradle`: naikkan `versionCode` (`+1`) dan ubah `versionName` (misal `"0.2.2"`).
    - Samakan versi di `js/inti/konfig.js` (`APP_VERSION`), `sw.js` (`CACHE_NAME`), `package.json`, dan tampilan UI.
