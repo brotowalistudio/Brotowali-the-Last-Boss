@@ -319,6 +319,13 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'flt':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;render()}break;
+    case 'qfltm':{
+      const chk='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      $('#dlg').innerHTML=`<h2>${tx('f_label')}</h2><div class="sheet-list" role="radiogroup">${['all','bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="sheet-opt${filter===k?' on':''}" data-a="qfltset" data-k="${k}" role="radio" aria-checked="${filter===k}"><span>${tx('f_'+k)}</span>${filter===k?chk:''}</button>`).join('')}</div>`;
+      showD();
+      break;
+    }
+    case 'qfltset':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;closeD();render()}break;
     case 'qnav':if(q&&(q.type==='bos'||q.type==='mini'||q.type==='elite')){if(typeof navStack!=='undefined'&&navStack[navStack.length-1]!==q.id)navStack.push(q.id);Pet.markFocus();scrollTo(0,0);render()}break;
     case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
     case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;

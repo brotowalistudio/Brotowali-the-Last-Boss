@@ -482,7 +482,7 @@ function vQList(){
   const doneSection=fini.length?(()=>{
     doneAuto=fini.length<=10;
     const op=doneOpen===null?doneAuto:doneOpen;
-    return `<h3 class="sub" style="margin-top:22px"><button type="button" class="hd" data-a="dtgl" aria-expanded="${op}">${op?'▾':'▸'} ${tx('q_done',fini.length)}</button></h3>`
+    return `<h3 class="sub" style="margin-top:22px"><button type="button" class="hd" data-a="dtgl" aria-expanded="${op}"><svg class="hd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>${tx('q_done',fini.length)}</button></h3>`
       +(op?cards(fini.slice(0,doneLim))+(fini.length>doneLim?`<button type="button" class="b s" data-a="dmore" style="width:100%;margin:6px 0 0">${tx('show_more',fini.length-doneLim)}</button>`:''):'')
   })():'';
   return cards(pend.slice(0,questLim))+more+doneSection}
@@ -501,11 +501,10 @@ function vQuestDetail(q){
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
   const pend=kids.filter(k=>k.status!=='selesai'&&k.done!==true);
   const fini=kids.filter(k=>k.status==='selesai'||k.done===true);
+  const childKey=q.type==='bos'?'nav_add_mini':q.type==='mini'?'nav_add_elite':'nav_add_monster';
   return `<div class="qdet">
     <div class="fsb">
-      <button type="button" class="b" data-a="qback">${tx('fs_back')}</button>
       <h2>${esc(q.title)}</h2>
-      <button type="button" class="b s p" data-a="addchild" data-q="${q.id}" aria-label="${esc(tx('nav_add_child'))}">${tx('nav_add_child')}</button>
     </div>
     <section class="c">
       <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -518,13 +517,17 @@ function vQuestDetail(q){
       ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
       ${q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:''}
       ${bnsHtml}
-      <div class="bar2">
-        <button type="button" class="b s push" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
-        <button type="button" class="b s" data-a="delq" data-q="${q.id}">${tx('del')}</button>
+      <div class="bar2" style="margin-top:12px;gap:8px">
+        <button type="button" class="b s b-danger-ghost" style="margin-right:auto" data-a="delq" data-q="${q.id}">${tx('del')}</button>
+        <button type="button" class="b s" style="background:transparent;border:1px solid var(--line-soft);min-height:40px;padding:0 14px" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
       </div>
     </section>
     <h3 class="sub">${tx(q.type==='bos'?'q_minis':'q_sublist')}</h3>
-    ${kids.length?pend.map(k=>vCard(k,ecoMap)).join('')+fini.map(k=>vCard(k,ecoMap)).join(''):`<p class="note">${tx(q.type==='bos'?'q_nokids':'q_nochildren')}</p>`}
+    ${kids.length?pend.map(k=>vCard(k,ecoMap)).join('')+fini.map(k=>vCard(k,ecoMap)).join(''):`<p class="empty">${tx(q.type==='bos'?'q_nokids':'q_nochildren')}</p>`}
+    <div class="fsa qdet-fsa">
+      <button type="button" class="b" data-a="qback" style="min-height:48px;padding:0 18px;border-radius:var(--r-pill)">${tx('fs_back')}</button>
+      <button type="button" class="b p" data-a="addchild" data-q="${q.id}" style="min-height:48px;width:100%;border-radius:var(--r-pill);font-weight:700">+ ${tx(childKey)}</button>
+    </div>
   </div>`;
 }
 
@@ -612,9 +615,9 @@ function vCalendar(){
 }
 // Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
 function vQuest(){
-  const sub=`<div class="bar2" style="margin-bottom:10px">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
+  const sub=`<div class="seg" style="max-width:320px;margin-bottom:14px" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
   if(qTab==='calendar')return sub+vCalendar();
-  return sub+`<div class="fgrid">${['all','bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s ${filter===k?'on':''}" data-a="flt" data-k="${k}" aria-pressed="${filter===k}">${tx('f_'+k)}</button>`).join('')}</div>
+  return sub+`<button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${tx('f_label')}: <b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="srch" style="margin-top:10px"><input type="text" id="qs" maxlength="60" value="${esc(qSearch)}" placeholder="${esc(tx('q_search'))}" aria-label="${esc(tx('q_search'))}" autocomplete="off"><button type="button" class="x" id="qsx" data-a="qsx" aria-label="${esc(tx('q_clear'))}" ${qSearch?'':'hidden'}>✕</button></div>
   <div id="ql">${vQList()}</div>`}
 
@@ -644,20 +647,30 @@ function vCard(q,ecoInfo){
     const targetMinutes=Number(q.menit!==undefined?q.menit:q.minutes)||15;
     const mnt=done&&Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0?q.menitSelesai:targetMinutes;
     const info=done?((ecoInfo&&ecoInfo.get(q.id))||hitungInfoMonsterWadah([q]).get(q.id)||{pengali:1,koin:15}):null;
-    const actBtn=done
-      ?`<small class="tg">${mnt}${tx('d_min')} · +${info.koin}</small>`
+    const metaTxt=done
+      ?`${mnt}${tx('d_min')} · +${info.koin}`
       :(paused
-        ?`<small class="tg">${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}</small><button type="button" class="b s p" data-a="mresume" data-q="${q.id}">${tx('m_resume')}</button>`
-        :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}">${tx('m_start')}</button>`);
+        ?`${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}`
+        :`${targetMinutes}${tx('d_min')}`);
+    const actBtn=done
+      ?`<span class="t selesai">${ST.selesai}</span>`
+      :(paused
+        ?`<button type="button" class="b s p" data-a="mresume" data-q="${q.id}" style="min-height:40px;padding:0 16px">${tx('m_resume')}</button>`
+        :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}" style="min-height:40px;padding:0 16px">${tx('m_start')}</button>`);
     return `<article class="c mcard">
-      <div class="row mcard-row">
-        <span class="t monster">${TP.monster}</span>
+      <div class="mcard-top">
+        <span class="t monster" style="flex:none;margin-top:2px">${TP.monster}</span>
         <span class="mcard-title${done?' dn':''}">${esc(q.title)}</span>
-        ${actBtn}
-        <button type="button" class="b s mcard-sec" data-a="edq" data-q="${q.id}">${tx('edit')}</button>
-        <button type="button" class="b s mcard-sec" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}">✕</button>
+        <div class="mcard-util">
+          <button type="button" class="b s mcard-ic" data-a="edq" data-q="${q.id}" aria-label="${esc(tx('edit'))}" title="${esc(tx('edit'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+          <button type="button" class="b s mcard-ic" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}" title="${esc(tx('del'))}">✕</button>
+        </div>
       </div>
-      ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
+      ${q.note?`<p class="note" style="margin:6px 0 0;font-size:.875rem">${esc(q.note)}</p>`:''}
+      <div class="mcard-bot">
+        <div class="mcard-meta">${metaTxt}</div>
+        ${actBtn}
+      </div>
     </article>`;
   }
   if(q.type==='daily'){
