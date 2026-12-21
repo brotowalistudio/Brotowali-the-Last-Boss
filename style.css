@@ -244,10 +244,13 @@ body[data-pet-mode="static"] .pet-sprite .expr-sleep path{animation:none!importa
 .chip button{all:unset;position:relative;cursor:pointer;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;color:var(--mut);font-size:.8rem}
 .chip button::after{content:'';position:absolute;inset:-11px}
 .chip button:focus-visible{outline:2px solid var(--pri)}
-.mood-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
-.mood-chip{min-height:36px;padding:6px 12px;border-radius:99px;touch-action:manipulation}
+.mood-fold{margin:8px 0 0}
+.mood-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+@media(min-width:600px){.mood-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mood-chip{min-height:40px;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:var(--r-pill);font-size:.84rem;touch-action:manipulation}
 .mood-chip.on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
-.note-tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
+.n-support{background:var(--surface-sunk);border-radius:var(--r-md);padding:10px 12px;margin:10px 0 0;color:var(--ink);font-size:.875rem}
+.note-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .nq-badge{background:var(--chip-bg,#E4EAE2);color:var(--pri);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:58vh;overflow:auto;margin:10px 0 4px;padding:2px}
 body.fsv .ig{max-height:none;overflow:visible}
@@ -778,7 +781,12 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
 .sc.ok{border-color:var(--pri)}
 .sc .b{min-height:44px}
 #nl .c{padding:14px 16px;border-radius:var(--r-md);border:1px solid var(--line-soft);box-shadow:var(--shadow-sm)}
-#nl .b,.mood-chip,#acc-premium-card .b{min-height:44px}
+#nl .c.note-card{padding:16px;border-radius:var(--r-lg);margin:10px 0}
+#nl .c.note-card>small{display:block;font-size:.75rem;color:var(--mut);margin-bottom:6px}
+#nl .nt,.note-card .nt{margin:0;font-size:.95rem;line-height:1.6}
+#nl .note-card .phview{margin:10px 0 0}
+#nl .note-card .acts{margin-top:12px;gap:8px}
+#nl .b,#acc-premium-card .b{min-height:44px}
 .mood-chips{gap:8px}
 .stats{gap:8px}
 .pc{padding:14px 16px;border-radius:var(--r-md)}

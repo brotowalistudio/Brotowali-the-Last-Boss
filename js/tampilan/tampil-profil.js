@@ -2,29 +2,30 @@
 // Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
 function vNotesList(){
   const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>{
-    const matchTag=nTagF==='all'||(nTagF==='unlabeled'?(!Array.isArray(x.tags)||x.tags.length===0):(Array.isArray(x.tags)&&x.tags.includes(nTagF)));
+    const matchTag=nTagFs.size===0||[...nTagFs].some(k=>k==='unlabeled'?(!Array.isArray(x.tags)||x.tags.length===0):(Array.isArray(x.tags)&&x.tags.includes(k)));
     return matchTag&&(!term||x.text.toLowerCase().includes(term));
   });
-  if(!list.length)return '<p class="empty">'+tx(term||nTagF!=='all'?'n_nores':'n_empty')+'</p>';
-  return list.slice(0,nLim).map(x=>`<div class="c"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
-    <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
+  if(!list.length)return '<p class="empty">'+tx(term||nTagFs.size>0?'n_nores':'n_empty')+'</p>';
+  return list.slice(0,nLim).map(x=>`<div class="c note-card"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
+    <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
     +(list.length>nLim?`<button type="button" class="b s" data-a="nmore" style="width:100%;margin:4px 0 8px">${tx('show_more',list.length-nLim)}</button>`:'');
 }
 // Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
 function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));
-  const moodPicker=`<div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div>`;
-  const html=`<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
+  const moodPicker=`<details class="info-fold mood-fold"${selTags.length?' open':''}><summary>${tx('n_mood_lbl')}${selTags.length?` (${selTags.length})`:''}</summary><div class="info-fold-body"><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div></div></details>`;
+  const html=`<div class="fsb"><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
     <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${photoEditor('note-new',nd.photoIds)}
-    <label>${tx('n_mood_lbl')}</label>${moodPicker}
-    ${hasHeavyMood?`<p class="note">${tx('n_support_note')}</p>`:''}
+    ${moodPicker}
+    ${hasHeavyMood?`<p class="note n-support">${tx('n_support_note')}</p>`:''}
     <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
     ${noteFilterBar()}
     <div class="srch" style="margin-top:8px"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>
-    <div id="nl">${vNotesList()}</div>`;
+    <div id="nl">${vNotesList()}</div>
+    <div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
   return html;
 }
 
