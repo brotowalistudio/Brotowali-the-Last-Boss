@@ -518,8 +518,12 @@ dialog.phlb img{display:block;max-width:min(920px,92vw);max-height:86vh;max-heig
   .sw{width:44px;height:44px}
 }
 /* ===== FASE 6: slot Relik, kartu Koin Menunggu, dan kartu Saran Kurs (netral, responsif) ===== */
-.relik-slot{transition:border-color .2s}
-.relik-slot.empty{background:transparent;border:1.5px dashed var(--line)}
+.relik-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.relik-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}}
+.relik-slot{display:flex;flex-direction:column;margin:0;height:100%;transition:border-color .2s}
+.relik-slot .acts{margin-top:auto}
+.relik-slot.empty{width:100%;min-height:132px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:transparent;border:1.5px dashed var(--line);border-radius:var(--r-lg);box-shadow:none;cursor:pointer;font:inherit;text-align:center}
+.relik-slot.empty:hover,.relik-slot.empty:focus-visible{border-color:var(--pri);background:var(--pri-soft)}
 .c-waiting{border-left:3px solid var(--sage);background:var(--card)}
 .c-advice{border-left:3px solid var(--pri);background:var(--card)}
 .c-advice .acts{flex-wrap:wrap;justify-content:flex-end}
