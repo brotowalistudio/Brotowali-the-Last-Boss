@@ -281,14 +281,14 @@ function vMonsterActionRow(m){
   const done=typeof m.done==='boolean'?m.done:m.status==='selesai';
   if(done){
     const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(Number(m.menit!==undefined?m.menit:m.minutes)||15);
-    return `<div class="mrow"><span class="mrow-t dn">${esc(m.title)}</span><small class="tg">${mnt}${tx('d_min')}</small></div>`;
+    return `<div class="mrow"><span class="mrow-t dn">${esc(m.title)}</span><div class="mrow-act"><small class="tg">${mnt}${tx('d_min')}</small></div></div>`;
   }
   const paused=m.statusSesi==='paused';
   const rem=paused?`<small class="tg">${tx(m.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(m.sisaDetik||0))}</small>`:'';
   const btn=paused
     ?`<button type="button" class="b s p" data-a="mresume" data-q="${m.id}">${tx('m_resume')}</button>`
     :`<button type="button" class="b s p" data-a="mstart" data-q="${m.id}">${tx('m_start')}</button>`;
-  return `<div class="mrow"><span class="mrow-t">${esc(m.title)}</span>${rem}${btn}</div>`;
+  return `<div class="mrow"><span class="mrow-t">${esc(m.title)}</span><div class="mrow-act">${rem}${btn}</div></div>`;
 }
 // Menentukan sapaan kembali alami: kemarin kurang produktif (<=20%) atau absen >=3 hari dari data lokal.
 function isWelcomeBack(){
@@ -319,14 +319,11 @@ function isWelcomeBack(){
 // Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
 function vHome(){
   const old=bkDue()&&!bkHide;
-  const bk=old?`<div class="c" role="status"><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
+  const bk=old?`<div class="c" role="status"><div class="zt"><span class="t dl">${tx('bk_badge')}</span></div><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
   const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
-  const zr=`<div class="hright"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hnote-top"><span class="hch">${ico('pen')}<b>${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg">${S.notes.length}</span>`:''}</span>`
-    +`</span><span class="hnote-bot">`
-    +(lastN?`<span class="hcf">${fmt(lastN.t)}</span>`:`<span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)
-    +`</span></button></div>`;
+  const zr=`<div class="hright"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}${lastN&&lastN.text?`<span class="hnote-snip">${esc(lastN.text.replace(/\s+/g,' ').trim())}</span>`:''}<span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri)">+ ${tx('j_write')}</b>`}</span></button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
   const yestSnap=getYestSnap();
@@ -336,7 +333,7 @@ function vHome(){
   const pr=isYest?yestPrioIds(yestSnap):prio();
   const sn=isYest?`<p class="note">${esc(tx('hz_yest_note',yestSnap.date))}</p>`:stNote();
   const yBtn=yestSnap&&all.length?`<button type="button" class="b s${isYest?' on':''}" data-a="dyest" aria-pressed="${isYest}">${tx(isYest?'hz_today_btn':'hz_yest_btn')}</button>`:'';
-  const z2=`<section class="c"><div class="zt"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3><span class="row" style="gap:6px">${all.length?`<small>${dn}/${all.length}</small>`:''}${yBtn}</span></div>${sn}`
+  const z2=`<section class="c"><div class="zt-top"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3>${all.length?`<small class="qcard-pct">${dn}/${all.length}</small>`:''}</div>${sn||yBtn?`<div class="zt-meta">${sn||''}${yBtn||''}</div>`:''}`
     +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
   const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
