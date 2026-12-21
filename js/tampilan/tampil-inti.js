@@ -176,7 +176,7 @@ function vHome(){
     +(lastN?`<span class="hcb">${esc(lastN.text)}</span>`:`<span class="hcb" style="color:var(--mut)">${tx('n_ph')}</span>`)
     +`</span><span class="hnote-bot">`
     +(lastN?`<span class="hcf">${fmt(lastN.t)}</span>`:`<span class="hcf"><b style="color:var(--pri)">+ ${tx('j_write')}</b></span>`)
-    +`</span></button><button type="button" class="b p home-madd-btn" data-a="newm" aria-label="${esc(tx('home_add_m'))}">+</button></div>`;
+    +`</span></button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
   const yestSnap=getYestSnap();
@@ -217,7 +217,8 @@ function vHome(){
   }
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
   const homeTip=`<div class="row" style="justify-content:flex-start;align-items:center;gap:4px;margin-bottom:4px"><p class="note" style="margin:0">${tx(greetKey)}</p><button type="button" class="b s" data-a="tutq" data-k="home" aria-label="?">?</button></div>`;
-  return '<div class="home">'+bk+homeTip+z1+(isPrem?z4+z2+z3:z2+z3+z4)+'</div>'}
+  const homeFab=`<button type="button" class="b p home-fab" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span>${tx('f_monster')}</button>`; // Tombol melayang tambah Monster cepat, hanya di Beranda
+  return '<div class="home">'+bk+homeTip+z1+(isPrem?z4+z2+z3:z2+z3+z4)+homeFab+'</div>'}
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
