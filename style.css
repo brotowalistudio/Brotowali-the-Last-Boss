@@ -744,8 +744,14 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
 @media(max-width:360px){
   .mood-chips,.sws,#nl .acts,#acc-premium-card .bar2{flex-wrap:wrap;min-width:0}
 }
+@keyframes tabEnter{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.tab-enter{animation:tabEnter .18s cubic-bezier(.22,.61,.36,1)}
 @media (prefers-reduced-motion: reduce) {
   .pomo-ring-fg{transition:none}
+  .tab-enter{animation:none}
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
