@@ -17,6 +17,35 @@ let accountProviderConfigured=false;
 let pendingAccountConflict=null;
 const accountLoginTasks=new Map();
 let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false,accountSyncError='';
+let accountSyncDirty=false;
+// Membaca metadata sinkronisasi akun (timestamp cloud & lokal terakhir yang tersinkron) dengan aman.
+function readSyncMeta(uid){
+  try{
+    if(!uid)return{cloudUpdatedAt:null,syncedLocalAt:null};
+    const raw=localStorage.getItem('btlb.syncMeta.'+uid);
+    const parsed=raw?JSON.parse(raw):null;
+    const synced=parsed&&parsed.syncedLocalAt;
+    return{
+      cloudUpdatedAt:parsed&&typeof parsed.cloudUpdatedAt==='string'?parsed.cloudUpdatedAt:null,
+      syncedLocalAt:typeof synced==='number'&&Number.isFinite(synced)?synced:null
+    };
+  }catch(e){return{cloudUpdatedAt:null,syncedLocalAt:null}}
+}
+// Menulis metadata sinkronisasi akun agar konflik versi bisa dideteksi sebelum unggah.
+function writeSyncMeta(uid,meta){
+  try{
+    if(!uid)return;
+    const synced=meta&&meta.syncedLocalAt;
+    localStorage.setItem('btlb.syncMeta.'+uid,JSON.stringify({
+      cloudUpdatedAt:meta&&typeof meta.cloudUpdatedAt==='string'?meta.cloudUpdatedAt:null,
+      syncedLocalAt:typeof synced==='number'&&Number.isFinite(synced)?synced:null
+    }));
+  }catch(e){}
+}
+// Menghapus metadata sinkronisasi akun yang tidak lagi aktif di perangkat.
+function clearSyncMeta(uid){
+  try{if(uid)localStorage.removeItem('btlb.syncMeta.'+uid)}catch(e){}
+}
 // Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
 function configureAccountProvider(provider){
   const methods=['connect','loadState','syncState','getPremiumQuote','startPremiumCheckout','connectCalendar','setCalendarSyncEnabled','disconnect'];
@@ -79,8 +108,26 @@ function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...
 // Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
 function mergeAccountStates(cloudState,guestState){
   const cloud=fix(cloudState),guest=fix(guestState),result={...guest,...cloud};
+  const diffDailyDay=Boolean(cloud.lastDaily&&guest.lastDaily&&cloud.lastDaily!==guest.lastDaily);
+  const newerState=diffDailyDay?(cloud.lastDaily>guest.lastDaily?cloud:guest):cloud;
   const mergeList=(key,fn)=>{result[key]=mergeAccountEntities(cloud[key],guest[key],fn)};
   mergeList('quests',(remote,local)=>{
+    if(diffDailyDay&&(remote.type==='daily'||local.type==='daily')){
+      const newerSide=newerState===cloud?remote:local;
+      const olderSide=newerState===cloud?local:remote;
+      const itemKey=item=>item&&item.id?String(item.id):JSON.stringify(item);
+      const items=new Map();
+      (Array.isArray(newerSide.items)?newerSide.items:[]).forEach(item=>{
+        if(item)items.set(itemKey(item),{...item,done:!!item.done,paid:!!item.paid,pri:!!item.pri,sb:!!item.sb,...(item.got!==undefined?{got:item.got}:{})});
+      });
+      (Array.isArray(olderSide.items)?olderSide.items:[]).forEach(item=>{
+        if(!item||items.has(itemKey(item)))return;
+        const base={...item};delete base.got;
+        items.set(itemKey(item),{...base,done:false,paid:false,pri:false,sb:false});
+      });
+      const status=typeof newerSide.status==='string'?newerSide.status:'belum';
+      return{...olderSide,...newerSide,items:[...items.values()],status,doneAt:Math.max(Number(remote.doneAt)||0,Number(local.doneAt)||0)};
+    }
     const items=mergeAccountEntities(remote.items,local.items,(r,l)=>({...l,...r,done:!!(r.done||l.done),paid:!!(r.paid||l.paid)}));
     const status=remote.status==='selesai'||local.status==='selesai'?'selesai':remote.status==='berjalan'||local.status==='berjalan'?'berjalan':'belum';
     return{...local,...remote,items,status,doneAt:Math.max(Number(remote.doneAt)||0,Number(local.doneAt)||0)};
@@ -129,6 +176,10 @@ function mergeAccountStates(cloudState,guestState){
   });
   result.profile.name=cloud.profile.name||guest.profile.name;
   result.profile.bio=cloud.profile.bio||guest.profile.bio;
+  if(diffDailyDay){
+    result.lastDaily=newerState.lastDaily;
+    result.dailyYesterday=newerState.dailyYesterday;
+  }
   return fix(result)}
 // Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
 async function flushAccountState(){
@@ -146,18 +197,31 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
   const known=remote||cached;
   const localUpdatedAt=Number(previous.localUpdatedAt)||0;
   const cloudTimestamp=typeof cloudUpdatedAt==='number'?cloudUpdatedAt:Date.parse(cloudUpdatedAt||'');
-  const keepLocal=previous.ownerUid===uid&&previous.account?.uid===uid&&localUpdatedAt>0&&
+  const sameAccount=previous.ownerUid===uid&&previous.account?.uid===uid;
+  const meta=readSyncMeta(uid);
+  const keepLocal=sameAccount&&localUpdatedAt>0&&
     (!Number.isFinite(cloudTimestamp)||localUpdatedAt>cloudTimestamp);
   const hasGuest=previous.ownerUid==null&&hasAccountData(previous);
   const knownHasData=known&&hasAccountData(known);
   if(!keepLocal&&knownHasData&&hasGuest&&!['merge','replace'].includes(strategy)){
     return{needsResolution:true,user:{...user,uid},guestState:previous,cloudState:known};
   }
-  let next;
+  let next,mergedWithLocal=false;
   if(keepLocal){
     next=previous;
   }else if(known){
-    next=strategy==='merge'||(hasGuest&&!knownHasData)?mergeAccountStates(known,previous):known;
+    let hasUnsyncedLocal=false;
+    if(sameAccount){
+      if(Number.isFinite(meta.syncedLocalAt))hasUnsyncedLocal=localUpdatedAt>meta.syncedLocalAt;
+      else if(localUpdatedAt>0&&hasAccountData(previous)&&Number.isFinite(cloudTimestamp)&&localUpdatedAt!==cloudTimestamp)hasUnsyncedLocal=true;
+    }
+    if(hasUnsyncedLocal){
+      next=mergeAccountStates(known,previous);
+      mergedWithLocal=true;
+    }else{
+      next=strategy==='merge'||(hasGuest&&!knownHasData)?mergeAccountStates(known,previous):known;
+      mergedWithLocal=strategy==='merge'||(hasGuest&&!knownHasData);
+    }
   }else{
     next=hasGuest?previous:DEF();
   }
@@ -177,10 +241,25 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
   evaluateAccountWeeklyWs();
   if(typeof resetUI==='function')resetUI();
   if(typeof applyTheme==='function')applyTheme();
-  save();
+  if(keepLocal){
+    writeSyncMeta(uid,{cloudUpdatedAt:typeof cloudUpdatedAt==='string'?cloudUpdatedAt:null,syncedLocalAt:meta.syncedLocalAt});
+    save();
+    accountSyncDirty=true;
+  }else if(known&&!mergedWithLocal&&sameAccount){
+    S.localUpdatedAt=Number.isFinite(cloudTimestamp)?cloudTimestamp:S.localUpdatedAt;
+    save(false,{skipCloudSync:true,preserveTimestamp:true});
+    writeSyncMeta(uid,{cloudUpdatedAt:typeof cloudUpdatedAt==='string'?cloudUpdatedAt:(Number.isFinite(cloudTimestamp)?new Date(cloudTimestamp).toISOString():null),syncedLocalAt:Number(S.localUpdatedAt)||0});
+    accountSyncDirty=false;
+  }else{
+    save();
+    if(mergedWithLocal){
+      writeSyncMeta(uid,{cloudUpdatedAt:typeof cloudUpdatedAt==='string'?cloudUpdatedAt:null,syncedLocalAt:meta.syncedLocalAt});
+      accountSyncDirty=true;
+    }
+  }
   await flushAccountState();
   if(typeof render==='function')render();
-  return{needsResolution:false,state:S,keptLocal:keepLocal}}
+  return{needsResolution:false,state:S,keptLocal:keepLocal,mergedWithLocal}}
 // Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
 function hydrateCloudAccount(loaded,user){
   const wrapped=loaded&&typeof loaded==='object'&&Object.prototype.hasOwnProperty.call(loaded,'state');
@@ -257,7 +336,7 @@ async function completeAccountLogin(user){
     const cloudState=hydrateCloudAccount(loaded,user);
     const result=await switchAccount(user,{cloudState,cloudUpdatedAt:loaded?.stateUpdatedAt||null});
     if(result.needsResolution)pendingAccountConflict=result;
-    if(result.keptLocal)await syncAccountNow({background:true});
+    if(result.keptLocal||result.mergedWithLocal)await syncAccountNow({background:true});
     return result;
   })();
   accountLoginTasks.set(uid,task);
@@ -350,6 +429,7 @@ async function invokeCalendarFunction(payload){
 function scheduleAccountSync(){
   if(accountSyncPreparing)return;
   if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid||!accountProviderConfigured)return;
+  accountSyncDirty=true;
   if(accountSyncTask){accountSyncRequested=true;return}
   clearTimeout(accountSyncTimer);
   accountSyncTimer=setTimeout(()=>{
@@ -357,7 +437,7 @@ function scheduleAccountSync(){
     syncAccountNow({background:true}).catch(error=>console.warn('BTLB automatic account sync failed',error));
   },800)}
 // Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
-function syncAccountNow({background=false}={}){
+function syncAccountNow({background=false,_conflictRetried=false}={}){
   if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid){
     const error=new Error('Sinkronisasi memerlukan akun pemilik state yang cocok.');
     rememberAccountSyncError(error,{renderStatus:!background});
@@ -372,11 +452,13 @@ function syncAccountNow({background=false}={}){
   if(accountSyncTask)return accountSyncTask;
   accountSyncPreparing=true;
   accountSyncTask=(async()=>{
+    let uploadedLocalAt=0;
     try{
       await flushAccountState();
-      evaluateAccountWeeklyWs();
-      save();
-      await flushAccountState();
+      if(evaluateAccountWeeklyWs()){
+        save(false,{skipCloudSync:true});
+        await flushAccountState();
+      }
       accountSyncPreparing=false;
 
       // Jalankan sinkronisasi kalender jika premium & aktif sebelum mengunggah state akun.
@@ -393,9 +475,13 @@ function syncAccountNow({background=false}={}){
         }
       }
 
-      const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile));
+      uploadedLocalAt=Number(S.localUpdatedAt)||0;
+      const meta=readSyncMeta(S.ownerUid);
+      const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile),{expectedCloudUpdatedAt:meta.cloudUpdatedAt||null});
       accountSyncError='';
       S.account.lastSyncAt=Date.now();
+      writeSyncMeta(S.ownerUid,{cloudUpdatedAt:result?.updatedAt||meta.cloudUpdatedAt||null,syncedLocalAt:uploadedLocalAt});
+      if((Number(S.localUpdatedAt)||0)===uploadedLocalAt)accountSyncDirty=false;
       await queueWrite(()=>BTLBDB.persistState(accountClone(S))).catch(error=>{
         reportStorageFailure(error);
         throw error;
@@ -403,6 +489,40 @@ function syncAccountNow({background=false}={}){
       if(typeof render==='function')render({background:true});
       return result;
     }catch(error){
+      if(error?.code==='SYNC_CONFLICT'&&!_conflictRetried&&S.ownerUid&&S.ownerUid===S.account?.uid){
+        const activeUid=S.ownerUid,activeEmail=S.account?.email||null,activeDisplayName=S.account?.displayName||null;
+        let shouldRetry=false;
+        try{
+          const loaded=await accountProvider.loadState(activeUid);
+          const cloudState=hydrateCloudAccount(loaded,{uid:activeUid,email:activeEmail,displayName:activeDisplayName});
+          if(cloudState){
+            const metaAtConflict=readSyncMeta(activeUid);
+            const hasLocalChanges=uploadedLocalAt>(metaAtConflict.syncedLocalAt||0)||accountSyncDirty;
+            if(hasLocalChanges){
+              S=mergeAccountStates(cloudState,accountClone(S));
+              S=fix({...S,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(S.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName}});
+              writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:metaAtConflict.syncedLocalAt});
+              save(false,{skipCloudSync:true});
+              await flushAccountState();
+              shouldRetry=true;
+            }else{
+              S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName}});
+              const cloudTs=Date.parse(loaded?.stateUpdatedAt||error.remoteUpdatedAt||'');
+              if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
+              writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0});
+              save(false,{skipCloudSync:true,preserveTimestamp:true});
+              await flushAccountState();
+              accountSyncDirty=false;
+              accountSyncError='';
+              if(typeof render==='function')render({background:true});
+              return{saved:false,adoptedCloud:true};
+            }
+          }
+        }catch(reconcileError){
+          console.warn('BTLB conflict reconciliation failed; keeping local state',reconcileError?.message||'');
+        }
+        if(shouldRetry){accountSyncTask=null;accountSyncPreparing=false;return await syncAccountNow({background,_conflictRetried:true});}
+      }
       rememberAccountSyncError(error,{renderStatus:!background});
       throw error;
     }finally{
@@ -419,6 +539,7 @@ function syncAccountNow({background=false}={}){
 function flushPendingAccountSync(){
   if(!accountProviderConfigured||!S.ownerUid||S.ownerUid!==S.account?.uid)return Promise.resolve(null);
   if(typeof flushSave==='function')flushSave();
+  if(!accountSyncDirty&&!accountSyncTimer&&!accountSyncTask)return Promise.resolve(null);
   return syncAccountNow({background:true})}
 // Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
 async function logoutAccount(){
@@ -443,7 +564,10 @@ async function logoutAccount(){
       if(!sessionMissing)console.warn('BTLB cloud sign-out failed; continuing local logout',error);
     }
   }
+  const logoutUid=S.ownerUid;
   S=fix({...S,ownerUid:null,account:DEF().account});
+  accountSyncDirty=false;
+  clearSyncMeta(logoutUid);
   accountSyncError='';
   pendingAccountConflict=null;
   if(typeof resetUI==='function')resetUI();
