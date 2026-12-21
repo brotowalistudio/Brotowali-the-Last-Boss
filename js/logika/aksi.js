@@ -65,7 +65,7 @@ document.addEventListener('click',e=>{
     case 'coininfo':if(typeof openTutorialDeck==='function')openTutorialDeck('coin',{force:true});break;
     case 'tutq':if(typeof openTutorialDeck==='function'&&d.k)openTutorialDeck(d.k,{force:true,allowFs:true,allowOverDlg:d.over==='1',noGate:d.nogate==='1'});break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
-    case 'newd':openQ(null,{type:'daily'});break;
+    case 'newd':openQ(null,{type:'daily',lockType:true});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
     case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
@@ -194,7 +194,7 @@ document.addEventListener('click',e=>{
     case 'qrecdow':if(fs?.k==='quest'){fsRead();const n=Number(d.d);if(Number.isInteger(n)&&n>=0&&n<=6){if(fs.d.recDays.includes(n))fs.d.recDays=fs.d.recDays.filter(x=>x!==n);else fs.d.recDays=[...fs.d.recDays,n].sort((a,b)=>a-b)}render()}break;
     case 'qrecstop':if(fs?.k==='quest'&&d.s){stopRecurrence(d.s);fs.d.recFreq='none';fs.d.recDays=[];fs.d.recDom='';fs.d.recUntil='';fs.d.seriesId='';save();toast(tx('qs_rec_stopped'));render()}break;
     case 'newb':openQ(null,{type:'bos'});break;
-    case 'newm':openQ(null,{type:'monster'});break;
+    case 'newm':openQ(null,{type:'monster',lockType:true});break;
     case 'bkx':bkHide=true;render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':

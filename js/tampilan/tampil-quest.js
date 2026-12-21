@@ -75,7 +75,7 @@ function openQ(q,pre,occDate){
   const chAktif=chapterAktif();
   const initTautan=b.tautan&&b.tautan.jenis&&b.tautan.id?`${b.tautan.jenis}:${b.tautan.id}`:(b.linkedToLabos&&chAktif?`labos:${chAktif.id}`:'');
   const rec=b.recurrence&&typeof b.recurrence==='object'?b.recurrence:{};
-  fsShow({k:'quest',q:q||null,isNew,fromParent,occDate:occDate||b.scheduledDate||'',photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
+  fsShow({k:'quest',q:q||null,isNew,fromParent,lockType:Boolean(pre?.lockType),occDate:occDate||b.scheduledDate||'',photoAdded:[],photoBase:[...(q?.photoIds||[])],d:{
     title:b.title||'',note:b.note||'',type:b.type,parent:b.parentId||'',tautan:initTautan,
     minutes:initMin,difficulty:initDif,steps:'',photoIds:[...(b.photoIds||[])],
     deadline:b.deadline||'',scheduledDate:b.scheduledDate||'',scheduledTime:b.scheduledTime||'',
@@ -127,7 +127,7 @@ function vFsEvent(){
 }
 // Merender form layar penuh quest dengan tipe kontekstual, tautan emosional quest mandiri, dan daftar anak per tingkat
 function vFsQuest(){
-  const{q,d,isNew,fromParent}=fs, T=d.type;
+  const{q,d,isNew,fromParent,lockType}=fs, T=d.type;
   const stepKeys=T==='bos'?['fs_steps_bos','fs_stepsp_bos','fs_stepsn_bos']
     :T==='mini'?['fs_steps_mini','fs_stepsp_mini','fs_stepsn_mini']
     :T==='elite'?['fs_steps_elite','fs_stepsp_elite','fs_stepsn_elite']
@@ -139,7 +139,7 @@ function vFsQuest(){
   if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
   (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
-  ${(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
+  ${(lockType&&isNew)?'':(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
   <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
