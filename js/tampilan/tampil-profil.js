@@ -72,25 +72,26 @@ function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
 function openPcat(g){pcq='';fsShow({k:'pcat',g})}
 function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
   const g=fs.g, [tk,ic]=PF_G[g], isCS=g==='characteristics'||g==='skills';
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button>${ico(ic)}<h2>${tx(tk)}</h2><button type="button" class="b s p fn" data-a="${isCS?'addp':'edr'}" data-g="${g}">${tx(isCS?'p_add':'edit')}</button></div>
+  return `<div class="fsb">${ico(ic)}<h2>${tx(tk)}</h2><button type="button" class="b s p fn" data-a="${isCS?'addp':'edr'}" data-g="${g}">${tx(isCS?'p_add':'edit')}</button></div>
     <div class="srch" style="margin-top:10px"><input type="text" id="pcs" maxlength="40" value="${esc(pcq)}" placeholder="${esc(tx('p_search'))}" aria-label="${esc(tx('p_search'))}" autocomplete="off"><button type="button" class="x" id="pcsx" data-a="pcsx" aria-label="${esc(tx('q_clear'))}" ${pcq?'':'hidden'}>✕</button></div>
-    <div class="pls" id="pcl">${pcatList(g,pcq)}</div>`}
+    <div class="pls" id="pcl">${pcatList(g,pcq)}</div>
+    <div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`}
 function openPview(g,id){fsShow({k:'pview',g,id})}
 function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
-  const{g,id}=fs, r=S.profile[g].find(x=>x.id===id);if(!r)return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
+  const{g,id}=fs, r=S.profile[g].find(x=>x.id===id);if(!r)return `<div class="fsb"></div><div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
   const isS=g==='skills';
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(isS?'p_skn':'p_char')}</h2></div>
+  return `<div class="fsb"><h2>${tx(isS?'p_skn':'p_char')}</h2></div>
     <div class="vw">${ico(r.icon)}<h2>${esc(isS?r.name:r.title)}</h2>`
     +(isS?`<span class="t selesai">${tx('lv_'+LV.indexOf(r.level))}</span><p class="nt">${esc(r.desc||tx('p_nodesc'))}</p>`
     :`<h3 class="sub">${tx('p_traits')}</h3>`+(r.traits.length?`<ul class="tl">${r.traits.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:`<p class="note">${tx('p_notr')}</p>`))
-    +`</div><div class="fsa"><button type="button" class="b" data-a="delp" data-g="${g}" data-i="${id}">${tx('del')}</button><button type="button" class="b p" data-a="edpi" data-g="${g}" data-i="${id}">${tx('edit')}</button></div>`}
+    +`</div><div class="fsa fsa-pview"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><button type="button" class="b b-danger-ghost" style="margin-left:auto" data-a="delp" data-g="${g}" data-i="${id}">${tx('del')}</button><button type="button" class="b p" data-a="edpi" data-g="${g}" data-i="${id}">${tx('edit')}</button></div>`}
 function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
   const isS=g==='skills', r=id&&S.profile[g].find(x=>x.id===id);
   fsShow({k:'pedit',g,id:r?r.id:null,icon:r?r.icon:PF_G[g][2],title:r?(isS?r.name:r.title):'',level:r&&isS?r.level:'Pemula',desc:r&&isS?r.desc:'',traits:r&&!isS?[...r.traits]:[],traitDraft:''})}
 function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
   const{g,id,icon,title,level,desc,traits,traitDraft}=fs, isS=g==='skills';
   const hd=tx(id?(isS?'p_editsk':'p_editc'):(isS?'p_newsk':'p_newc'));
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${hd}</h2></div>
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${hd}</h2></div>
     <label>${tx('p_icon')}</label>
     <button type="button" class="ipick" data-a="picki" data-m="pe">${ico(icon)}<span><b>${esc(icl(icon))}</b><small>${tx('p_ic_chg')}</small></span></button>
     <label for="pt">${tx(isS?'p_skname':'p_ntitle')}</label><input type="text" id="pt" name="ti" maxlength="40" value="${esc(title)}" placeholder="${isS?'':esc(tx('p_ph_t'))}">`
@@ -98,24 +99,25 @@ function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penu
       <label for="pds">${tx('p_desc')}</label><textarea id="pds" name="ds" rows="3" maxlength="300">${esc(desc)}</textarea>`
     :`<label for="tn">${tx('p_traits')}</label><div class="chips">${traits.map((t,i)=>`<span class="chip">${esc(t)}<button type="button" data-a="rmtr" data-n="${i}" aria-label="${tx('del')}">✕</button></span>`).join('')}</div>
       <div class="row"><input type="text" id="tn" maxlength="60" value="${esc(traitDraft||'')}" placeholder="${esc(tx('p_trait_ph'))}"><button type="button" class="b s" data-a="addtr">${tx('add')}</button></div>`)
-    +`<div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+    +`<div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
   const g=fs.g, cur=m==='pe'?fs.icon:(fs.rows[n]?.icon||DI[g]), grp=g==='skills'?'skl':(IGK[g]||'kog');
   fsShow({k:'picon',m,n:n??0,grp,cur})}
 function vFsPicon(){
   const{grp,cur}=fs, tile=k=>`<button type="button" class="ic${cur===k?' sel':''}" data-a="seti" data-ic="${k}" aria-pressed="${cur===k}">${ico(k)}<span>${esc(icl(k))}</span></button>`;
   const body=grp==='pers'?PERS_GRP.map(([tk,L])=>`<h3 class="sub">${tx(tk)}</h3>${L.map(tile).join('')}`).join(''):IG[grp].map(tile).join('');
-  return `<div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx('p_icon')}</h2></div><div class="ig">${body}</div>`}
+  return `<div class="fsb"><h2>${tx('p_icon')}</h2></div><div class="ig">${body}</div><div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`}
 function openPfRows(g){fsShow({k:'pfrows',g,rows:S.profile[g].map(x=>({...x}))})}
 function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
   const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>`<button type="button" class="ib" data-a="picki" data-m="rw" data-n="${n}" aria-label="${esc(tx('p_ic_chg'))}">${ico(ic||di)}</button>`;
+  const delBtn=n=>`<button type="button" class="b s b-danger-ghost pfr-del" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button>`;
   const rows=fs.rows.map((r,n)=>g==='hobbies'
-    ?`<div class="row">${b(n,r.icon)}<input type="text" maxlength="60" value="${esc(r.name)}" placeholder="${esc(tx('ph_hob'))}" aria-label="${esc(tx('ph_hob'))}" data-pr="name" data-n="${n}"><button type="button" class="b s" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button></div>`
-    :g==='personality'?`<div class="row">${b(n,r.icon)}<input type="text" maxlength="60" value="${esc(r.label)}" placeholder="${esc(tx('ph_type'))}" aria-label="${esc(tx('ph_type'))}" data-pr="label" data-n="${n}"><input type="text" maxlength="60" value="${esc(r.value)}" placeholder="${esc(tx('ph_res'))}" aria-label="${esc(tx('ph_res'))}" data-pr="value" data-n="${n}"><button type="button" class="b s" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button></div>`
-    :`<div class="row">${b(n,r.icon)}<input type="text" maxlength="60" value="${esc(r.topic)}" placeholder="${esc(tx('ph_top'))}" aria-label="${esc(tx('ph_top'))}" data-pr="topic" data-n="${n}"><select data-pr="status" data-n="${n}" aria-label="${esc(tx('p_status'))}"><option value="sedang" ${r.status==='sedang'?'selected':''}>${tx('ls_sedang')}</option><option value="selesai" ${r.status==='selesai'?'selected':''}>${tx('ls_selesai')}</option></select><button type="button" class="b s" data-a="pfrd" data-n="${n}" aria-label="${tx('del')}">✕</button></div>`).join('');
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button><h2>${tx(PF_G[g][0])}</h2></div>
+    ?`<div class="pfr-card"><div class="pfr-head">${b(n,r.icon)}${delBtn(n)}</div><div class="pfr-fields"><input type="text" maxlength="60" value="${esc(r.name)}" placeholder="${esc(tx('ph_hob'))}" aria-label="${esc(tx('ph_hob'))}" data-pr="name" data-n="${n}"></div></div>`
+    :g==='personality'?`<div class="pfr-card"><div class="pfr-head">${b(n,r.icon)}${delBtn(n)}</div><div class="pfr-fields pfr-pers"><input type="text" maxlength="60" value="${esc(r.label)}" placeholder="${esc(tx('ph_type'))}" aria-label="${esc(tx('ph_type'))}" data-pr="label" data-n="${n}"><input type="text" maxlength="60" value="${esc(r.value)}" placeholder="${esc(tx('ph_res'))}" aria-label="${esc(tx('ph_res'))}" data-pr="value" data-n="${n}"></div></div>`
+    :`<div class="pfr-card"><div class="pfr-head">${b(n,r.icon)}${delBtn(n)}</div><div class="pfr-fields"><input type="text" maxlength="60" value="${esc(r.topic)}" placeholder="${esc(tx('ph_top'))}" aria-label="${esc(tx('ph_top'))}" data-pr="topic" data-n="${n}"><select data-pr="status" data-n="${n}" aria-label="${esc(tx('p_status'))}"><option value="sedang" ${r.status==='sedang'?'selected':''}>${tx('ls_sedang')}</option><option value="selesai" ${r.status==='selesai'?'selected':''}>${tx('ls_selesai')}</option></select></div></div>`).join('');
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx(PF_G[g][0])}</h2></div>
     <div style="margin-top:10px">${rows}</div>
     <button type="button" class="b s" data-a="pfra" ${d} style="margin-top:8px">+ ${tx(g==='hobbies'?'p_a_hob':g==='learning'?'p_a_lrn':'p_a_pers')}</button>
-    <div class="fsa"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
+    <div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
 
 /* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
