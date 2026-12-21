@@ -117,6 +117,7 @@ const lum=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.p
 // Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
 function applyTheme(){
   const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>r.setProperty(k,v);
+  document.body.dataset.themePack=S.theme.pack||'default';
   r.colorScheme=dark?'dark':'light';
   s('--bg',bg);s('--pri',pri);
   s('--card',dark?mix(bg,'#ffffff',.07):mix(bg,'#ffffff',.72));

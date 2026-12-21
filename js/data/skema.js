@@ -85,7 +85,7 @@ const DEF=(lang)=>{
     labos:null,
     labosArchive:[],
     profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[]},
-    theme:{bg:'#F6F0EA',pri:'#3F7A5C'},
+    theme:{bg:'#F6F0EA',pri:'#3F7A5C',pack:'default'},
     prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,font:'default',langChosen:false,seenTips:[],tutSeen:[]},
     pet:{proudUntil:0,focusUntil:0},
     rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
@@ -631,7 +631,7 @@ function fix(raw){
   o.rules.changedAt=num(o.rules.changedAt)&&o.rules.changedAt>0?Math.min(o.rules.changedAt,Date.now()):0; // tidak boleh di masa depan
   const hx=h=>typeof h==='string'&&/^#[0-9a-f]{6}$/i.test(h), dt=base.theme; // warna tema tidak valid kembali ke bawaan
   if(!isO(o.theme))o.theme={};
-  o.theme={bg:hx(o.theme.bg)?o.theme.bg:dt.bg,pri:hx(o.theme.pri)?o.theme.pri:dt.pri};
+  o.theme={bg:hx(o.theme.bg)?o.theme.bg:dt.bg,pri:hx(o.theme.pri)?o.theme.pri:dt.pri,pack:typeof o.theme.pack==='string'&&/^[a-z0-9_-]{1,40}$/i.test(o.theme.pack)?o.theme.pack:dt.pack};
   if(!isO(o.prefs))o.prefs={};
   const pmValid=['full','micro','static','off'].includes(o.prefs.petMode);
   if('petAnim' in o.prefs){ // migrasi preferensi lama petAnim ke petMode
