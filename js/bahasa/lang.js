@@ -580,6 +580,7 @@ pomo_finish_now::Langsung Selesai::Finish Now
 pomo_finish_short::Durasi Focus belum mencapai 1 menit, jadi belum ada Coin yang masuk. Tetap selesaikan Monster ini?::Active Focus time is under 1 minute, so no Coin will be earned yet. Finish this Monster anyway?
 m_paused_elapsed::Waktu aktif {0}::Active time {0}
 pomo_done::Sesi Focus selesai — +{0} Coin masuk.::Focus session done — +{0} Coin earned.
+pomo_done_min::{1} menit Focus selesai — +{0} Coin masuk.::{1} min of Focus done — +{0} Coin earned.
 pomo_done_title::Satu Monster tumbang.::Monster cleared.
 pomo_ok::Selesai::Done
 nav_add_child::+ Tambah::+ Add
