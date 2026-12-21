@@ -10,6 +10,33 @@
     return (h&0x7fffffff)||1;
   }
 
+  // Mengambil terjemahan aman: tx(key,...args) bila tersedia dan bukan key mentah, selain itu fallback.
+  function notifTx(key,fallback,...args){
+    if(typeof tx==='function'){
+      try{
+        const v=tx(key,...args);
+        if(typeof v==='string'&&v!==key)return v;
+      }catch(_){}
+    }
+    return fallback;
+  }
+
+  // Memformat tanggal YYYY-MM-DD (opsional jam HH:mm) menjadi label ringkas seperti "20 Des · 09:00".
+  function formatReminderWhen(dateStr,timeStr){
+    const raw=String(dateStr||'').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;
+    const[y,m,d]=raw.split('-').map(Number);
+    const dt=new Date(y,m-1,d);
+    if(!Number.isFinite(dt.getTime())||dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return raw;
+    let label=raw;
+    try{
+      const locale=typeof loc==='function'?loc():'id-ID';
+      label=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short'}).format(dt);
+    }catch(_){}
+    const t=typeof timeStr==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(timeStr)?timeStr:'';
+    return t?`${label} · ${t}`:label;
+  }
+
   // Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
   async function ensureReminderChannel(){
     if(channelReady)return true;
@@ -18,8 +45,8 @@
     try{
       await ln.createChannel({
         id:'btlb-reminders',
-        name:'Pengingat BTLB',
-        description:'Pengingat Event, Monster, dan Tenggat Quest',
+        name:notifTx('rem_ch_name','BTLB Reminders'),
+        description:notifTx('rem_ch_desc','Event, Monster, and Quest deadline reminders'),
         importance:4,
         visibility:1,
         sound:'default',
@@ -52,16 +79,20 @@
         const baseMs=parseLocalDateTimeMs(item.scheduledDate,item.scheduledTime||'09:00');
         if(!Number.isFinite(baseMs))return null;
         const offset=Math.max(0,Number(item.reminderMinutes)||0)*60000;
+        const when=formatReminderWhen(item.scheduledDate,item.scheduledTime||'');
         return{
           targetAtMs:baseMs,
           fireAtMs:baseMs-offset,
           title:String(item.title||'Monster'),
-          body:item.scheduledTime?`${item.scheduledDate} · ${item.scheduledTime}`:item.scheduledDate
+          when,
+          body:notifTx('rem_notif_body',`${when} — it's time.`,when)
         };
       }
       if(item.deadline){
         const dl=String(item.deadline).trim();
-        const baseMs=dl.length>10
+        const hasTime=dl.length>10;
+        const when=formatReminderWhen(hasTime?dl.slice(0,10):dl,hasTime?dl.slice(11,16):'');
+        const baseMs=hasTime
           ?parseLocalDateTimeMs(dl.slice(0,10),dl.slice(11,16))
           :parseLocalDateTimeMs(dl,'09:00');
         if(!Number.isFinite(baseMs))return null;
@@ -70,7 +101,8 @@
           targetAtMs:baseMs,
           fireAtMs:baseMs-remMin*60000,
           title:String(item.title||'Quest'),
-          body:dl
+          when,
+          body:notifTx('rem_notif_body',`${when} — it's time.`,when)
         };
       }
       return null;
@@ -81,11 +113,13 @@
       const baseMs=parseLocalDateTimeMs(item.date,timeStr);
       if(!Number.isFinite(baseMs))return null;
       const offset=Math.max(0,Number(item.reminderMinutes)||0)*60000;
+      const when=formatReminderWhen(item.date,item.allDay?'':timeStr);
       return{
         targetAtMs:baseMs,
         fireAtMs:baseMs-offset,
         title:String(item.title||'Event'),
-        body:item.allDay?item.date:`${item.date} · ${timeStr}`
+        when,
+        body:notifTx('rem_notif_body',`${when} — it's time.`,when)
       };
     }
     return null;
@@ -292,7 +326,7 @@
       if(nowMs<info.fireAtMs)return;
       item.notifiedAt=nowMs;
       triggered++;
-      const msg=typeof tx==='function'?tx('rem_fire',info.title,info.body):`${info.title} (${info.body})`;
+      const msg=typeof tx==='function'?tx('rem_fire',info.title,info.when||info.body):`${info.title} (${info.when||info.body})`;
       if(typeof toast==='function')toast(msg);
       showWebNotification(info.title,info.body,'btlb-rem-'+item.id);
     };
