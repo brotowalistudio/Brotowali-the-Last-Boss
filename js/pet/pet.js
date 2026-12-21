@@ -921,12 +921,31 @@
       part = {};
     }
   
+    // Menentukan apakah pengguna sedang dalam flow hari ini (>=1 Monster tuntas atau >=1 langkah Daily selesai).
+    function isPetInFlow(){
+      if (typeof S === 'undefined' || !S) return false;
+      const tgl = typeof today === 'function' ? today() : '';
+      const sameLocalDay = ts => {
+        const d = new Date(Number(ts)), n = new Date();
+        return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+      };
+      const monsterDone = (tgl && S.economy?.actDay === tgl)
+        || (S.quests || []).some(q => q && q.type === 'monster' && ((tgl && q.paidDay === tgl) || ((q.done || q.status === 'selesai') && q.doneAt > 0 && sameLocalDay(q.doneAt))));
+      const dailyDone = (S.quests || []).some(q => q && q.type === 'daily' && Array.isArray(q.items) && q.items.some(i => i && i.done));
+      return Boolean(monsterDone || dailyDone);
+    }
+
     function poke(){
       const now = Date.now();
       lastInput = now;
       if (pokeStart && now < pokeStart + POKE_MS) return;
       pokeStart = now;
       walk = null;
+      if (typeof toast === 'function' && typeof tx === 'function') {
+        const key = isPetInFlow() ? 'pet_flow_note' : 'pet_calm_note';
+        const msg = tx(key);
+        if (msg && msg !== key) toast(msg);
+      }
       if (running) {
         draw(now);
         if (mode() === 'static') scheduleStaticRefresh(now);
