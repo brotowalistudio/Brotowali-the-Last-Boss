@@ -941,11 +941,6 @@
       if (pokeStart && now < pokeStart + POKE_MS) return;
       pokeStart = now;
       walk = null;
-      if (typeof toast === 'function' && typeof tx === 'function') {
-        const key = isPetInFlow() ? 'pet_flow_note' : 'pet_calm_note';
-        const msg = tx(key);
-        if (msg && msg !== key) toast(msg);
-      }
       if (running) {
         draw(now);
         if (mode() === 'static') scheduleStaticRefresh(now);
