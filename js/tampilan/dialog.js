@@ -34,7 +34,7 @@ const TUTORIAL_DECKS=Object.freeze({
   home:2,hierarchy:3,quest:1,coin:1,monster:2,daily:2,link:1,
   shop:3,shop_manage:2,shop_infl:1,kurs_advice:1,bonus_wait:1,lock_edit:1,
   labos:1,relik:1,perjalanan:1,notes:1,story:1,profil:1,
-  calendar:3,ws_discount:1,backup:2,push_notif:1
+  calendar:3,backup:2
 });
 const AUTO_TUTORIAL_DECKS=Object.freeze(['home','hierarchy','monster','daily','shop','backup']);
 let _tutSuppressUntil=0;
