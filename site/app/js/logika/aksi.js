@@ -83,6 +83,52 @@ document.addEventListener('click',e=>{
     case 'calprev':if(typeof calView!=='undefined'&&calView==='day'){const[y,m,dd]=calSel.split('-').map(Number);const dt=new Date(y,m-1,dd-1);calYr=dt.getFullYear();calMo=dt.getMonth();calSel=calYr+'-'+pad(calMo+1)+'-'+pad(dt.getDate())}else{calMo--;if(calMo<0){calMo=11;calYr--}}render();break;
     case 'calnext':if(typeof calView!=='undefined'&&calView==='day'){const[y,m,dd]=calSel.split('-').map(Number);const dt=new Date(y,m-1,dd+1);calYr=dt.getFullYear();calMo=dt.getMonth();calSel=calYr+'-'+pad(calMo+1)+'-'+pad(dt.getDate())}else{calMo++;if(calMo>11){calMo=0;calYr++}}render();break;
     case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
+    // Membuka dialog info singkat perbedaan Monster (Task) dan Event (Acara) di Kalender
+    case 'calinfo':{
+      showD(`<div class="cal-info-box">
+        <h3>${esc(tx('cal_info_t'))}</h3>
+        <div class="cal-info-row"><span class="t monster">${tx('cal_mon_badge')}</span><p>${esc(tx('cal_info_task_d'))}</p></div>
+        <div class="cal-info-row"><span class="t ev">${tx('cal_ev_badge')}</span><p>${esc(tx('cal_info_ev_d'))}</p></div>
+        <p class="note">${esc(tx('cal_info_tip'))}</p>
+        <button type="button" class="b p" style="width:100%" onclick="closeD()">${esc(tx('tut_ok'))}</button>
+      </div>`);
+      break;
+    }
+    // Membuka popup aksi item agenda kalender dengan hirarki tombol utama dan aksi sekunder tenang
+    case 'calitem':{
+      const kind=d.k||'monster', id=d.i||'', dt=d.d||calSel;
+      const raw=kind==='event'?(Array.isArray(S.events)?S.events.find(e=>e.id===id):null):Q(id);
+      if(!raw)break;
+      const isNative=typeof Capacitor!=='undefined'&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform();
+      const done=!!(raw.done||raw.status==='selesai');
+      const overdue=dt<today()&&!done;
+      const badge=kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
+      const timeStr=raw.time?`${esc(raw.time)}${raw.endTime?'–'+esc(raw.endTime):''}`:'';
+      const icsBtn=!isNative?`<button type="button" class="b" onclick="closeD()" data-a="calics" data-k="${esc(kind)}" data-i="${esc(id)}" data-d="${esc(dt)}">${tx('cal_export_ics')}</button>`:'';
+      const shiftHtml=overdue?`<button type="button" class="b s" onclick="closeD()" data-a="qshift" data-k="${kind==='event'?'event':'quest'}" data-i="${esc(id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" onclick="closeD()" data-a="qshift" data-k="${kind==='event'?'event':'quest'}" data-i="${esc(id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button>`:'';
+      let mainBtns='', secBtns='';
+      if(kind==='monster'){
+        if(!done){
+          const isPaused=raw.statusSesi==='paused';
+          mainBtns+=`<button type="button" class="b p" onclick="closeD()" data-a="${isPaused?'mresume':'mstart'}" data-q="${esc(id)}">${tx(isPaused?'m_resume':'m_start')}</button>`;
+        }
+        mainBtns+=`<button type="button" class="b" onclick="closeD()" data-a="edq" data-q="${esc(id)}" data-date="${esc(dt)}">${tx('edit')}</button>${icsBtn}`;
+        if(!done)secBtns+=`<button type="button" class="b s" onclick="closeD()" data-a="montoev" data-q="${esc(id)}" data-date="${esc(dt)}">${tx('cal_mon_to_ev')}</button>`;
+        secBtns+=shiftHtml+`<button type="button" class="b s cal-act-del" onclick="closeD()" data-a="caldel" data-k="monster" data-i="${esc(id)}" data-d="${esc(dt)}">${tx('del')}</button>`;
+      }else if(kind==='event'){
+        mainBtns+=`<button type="button" class="b p" onclick="closeD()" data-a="edev" data-i="${esc(id)}" data-date="${esc(dt)}">${tx('edit')}</button>${icsBtn}`;
+        secBtns+=`<button type="button" class="b s" onclick="closeD()" data-a="evtomon" data-i="${esc(id)}" data-date="${esc(dt)}">${tx('cal_ev_to_mon')}</button>${shiftHtml}<button type="button" class="b s cal-act-del" onclick="closeD()" data-a="caldel" data-k="event" data-i="${esc(id)}" data-d="${esc(dt)}">${tx('del')}</button>`;
+      }else{
+        mainBtns+=`<button type="button" class="b p" onclick="closeD()" data-a="edq" data-q="${esc(id)}" data-date="${esc(dt)}">${tx('edit')}</button>${icsBtn}`;
+        if(shiftHtml)secBtns+=shiftHtml;
+      }
+      showD(`<div class="cal-act-sheet">
+        <div class="cal-act-head">${badge}<div><b>${esc(raw.title)}</b><small>${esc(dt)}${timeStr?' · '+timeStr:''}</small></div></div>
+        <div class="cal-act-list">${mainBtns}</div>
+        ${secBtns?`<div class="cal-act-sec">${secBtns}</div>`:''}
+      </div>`);
+      break;
+    }
     case 'calsel':if(d.d){calSel=d.d;const[y,m]=d.d.split('-').map(Number);if(y&&m){calYr=y;calMo=m-1}render()}break;
     case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;
     case 'newev':openEv(null,calSel);break;

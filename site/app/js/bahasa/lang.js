@@ -895,6 +895,10 @@ cal_in_h::Dalam {0} j::In {0}h
 cal_late_dur::Lewat {0}::{0} overdue
 cal_fs_open::Layar penuh::Full screen
 cal_fs_exit::Perkecil::Exit full screen
+cal_info_t::Tentang Kalender::About Calendar
+cal_info_task_d::Monster = Task: tugas yang bisa langsung dikerjakan dengan timer fokus dan menghasilkan koin.::Monster = Task: a task you can start right away with a focus timer and earn coins.
+cal_info_ev_d::Event = Acara: jadwal atau kegiatan pengingat di kalender, tanpa koin.::Event = Event: a regular reminder or activity on the calendar, with no coins.
+cal_info_tip::Tip: ketuk item agenda mana saja untuk membuka pilihan aksi.::Tip: tap any agenda item to open its action menu.
 m_clash_title::Agenda hampir mulai::Event starting soon
 m_clash_body::{0} mulai dalam {1} mnt. Sesi {2} mnt akan melewati jam tersebut.::{0} starts in {1} min. This {2}-min session will overlap.
 m_clash_go::Tetap mulai::Start anyway

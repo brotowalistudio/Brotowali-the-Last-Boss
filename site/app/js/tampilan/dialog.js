@@ -20,7 +20,7 @@ function afterHistoryBack(fn){if(typeof fn!=='function')return;if(skip>0)history
 // Mengosongkan callback navigasi setelah semua langkah riwayat tertunda selesai.
 function flushHistoryBackCallbacks(){if(skip!==0||!historyBackCallbacks.length)return;const callbacks=historyBackCallbacks;historyBackCallbacks=[];callbacks.forEach(fn=>fn())}
 // Membuka dialog utama dengan entri riwayat Back — efek: tampilkan #dlg
-function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}}
+function showD(html){const d=$('#dlg');if(typeof html==='string')d.innerHTML=html;if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}}
 // Menutup dialog utama dan menjalankan callback opsional setelah popstate penutupan selesai.
 function closeD(onAfterClose){const d=$('#dlg');if(d.open)d.close();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--;if(typeof pendingBackgroundRender!=='undefined'&&pendingBackgroundRender&&typeof isModalOrInputActive==='function'&&!isModalOrInputActive())render();if(typeof onAfterClose==='function')afterHistoryBack(onAfterClose)}
 $('#dlg').addEventListener('close',()=>{abandonNoteEdit();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--});
