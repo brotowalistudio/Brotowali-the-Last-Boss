@@ -591,8 +591,8 @@ function vCalendar(){
       tlHtml+=`<div class="cal-slot"><span class="cal-slot-h">${pad(hr)}:00</span><div class="cal-slot-items">${slotBody}</div></div>`;
     }
     if(calSel===todayStr&&!nowInserted)tlHtml+=nowLine;
-    body=`<section class="c">
-      ${head}
+    body=`<section class="c cal-fs-day">
+      ${calExpanded?'':head}
       <div class="bar2" style="margin:10px 0 8px">
         <button type="button" class="b s p" data-a="newev">${tx('cal_add_ev')}</button>
         <button type="button" class="b s" data-a="schedm">${tx('cal_add_mon')}</button>
@@ -633,12 +633,12 @@ function vCalendar(){
       </button>`;
     }).join('');
     const allAgenda=[...overdueTop,...agenda];
-    body=`<section class="c">
-      ${head}
+    body=`<section class="c cal-fs-cal">
+      ${calExpanded?'':head}
       <div class="cal-wd">${wdNames.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
       <div class="cal-grid">${grid}</div>
     </section>
-    <section class="c">
+    <section class="c cal-fs-agenda">
       <div class="zt"><h3>${esc(tx('cal_agenda',calSel))}</h3></div>
       <div class="bar2" style="margin-bottom:8px">
         <button type="button" class="b s p" data-a="newev">${tx('cal_add_ev')}</button>
@@ -648,7 +648,8 @@ function vCalendar(){
     </section>`;
   }
   if(calExpanded){
-    return `<div class="cal-fs-wrap"><div class="fsb">${body}</div><div class="fsa"><button type="button" class="b" data-a="calfs">${tx('cal_fs_exit')}</button></div></div>`;
+    // Struktur layar penuh kalender: bar atas sticky + konten responsif tanpa .fsb/.fsa duplikat
+    return `<div class="cal-fs-wrap"><div class="cal-fs-top">${head}</div><div class="cal-fs-body">${body}</div></div>`;
   }
   return body;
 }
