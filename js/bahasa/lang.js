@@ -165,9 +165,16 @@ ph_del::Hapus foto::Remove photo
 ph_open::Lihat foto::View photo
 ph_close::Tutup foto::Close photo
 ph_fail::Foto tidak bisa diproses. Coba gambar lain.::Could not process the photo. Try another image.
+ph_missing::Foto tidak ada di perangkat ini::Photo not on this device
+ph_missing_aria::Foto lokal tidak tersedia di perangkat ini::Local photo is not available on this device
 p_name::Nama karakter::Character name
 p_bio::Tentang aku::About me
 p_editp::Edit Profile::Edit Profile
+p_av_lbl::Foto profil::Profile picture
+p_av_google::Google::Google
+p_av_pet::Pet::Pet
+p_av_init::Inisial::Initials
+p_av_google_hint::Masuk dengan akun Google untuk memakai foto Google. Jika offline atau tidak tersedia, avatar otomatis jatuh ke Pet atau Inisial.::Sign in with Google to use your Google photo. If offline or unavailable, it falls back to Pet or Initials.
 p_noname::Belum ada nama::No name yet
 p_nobio::Belum ada deskripsi.::No description yet.
 p_coins::Total Coin::Total Coin
