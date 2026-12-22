@@ -85,13 +85,12 @@ document.addEventListener('click',e=>{
     case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
     // Membuka dialog info singkat perbedaan Monster (Task) dan Event (Acara) di Kalender
     case 'calinfo':{
-      const t=(k,fb)=>{const v=tx(k);return v&&v!==k?v:fb};
       showD(`<div class="cal-info-box">
-        <h3>${esc(t('cal_info_t','Tentang Kalender'))}</h3>
-        <div class="cal-info-row"><span class="t monster">${tx('cal_mon_badge')}</span><p>${esc(t('cal_info_task_d','Monster masuk ke Task: tugas fokus yang bisa dimulai dengan timer.'))}</p></div>
-        <div class="cal-info-row"><span class="t ev">${tx('cal_ev_badge')}</span><p>${esc(t('cal_info_ev_d','Event masuk ke Acara: jadwal kegiatan atau agenda pada tanggal tertentu.'))}</p></div>
-        <p class="note">${esc(t('cal_info_tip','Tip: Ketuk item agenda mana saja untuk membuka menu aksi.'))}</p>
-        <button type="button" class="b p" style="width:100%" onclick="closeD()">${esc(t('ok','Oke'))}</button>
+        <h3>${esc(tx('cal_info_t'))}</h3>
+        <div class="cal-info-row"><span class="t monster">${tx('cal_mon_badge')}</span><p>${esc(tx('cal_info_task_d'))}</p></div>
+        <div class="cal-info-row"><span class="t ev">${tx('cal_ev_badge')}</span><p>${esc(tx('cal_info_ev_d'))}</p></div>
+        <p class="note">${esc(tx('cal_info_tip'))}</p>
+        <button type="button" class="b p" style="width:100%" onclick="closeD()">${esc(tx('ok'))}</button>
       </div>`);
       break;
     }
