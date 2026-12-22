@@ -608,21 +608,21 @@ acc_conflict_title::Pilih data akun::Choose account data
 acc_conflict_message::Akun ini sudah memiliki data di cloud. Kamu bisa menggabungkan data perangkat ini (saldo Coin tidak digandakan) atau langsung memakai data dari cloud.::This account already has cloud data. You can merge this device's data (Coin won't be duplicated) or load your cloud data directly.
 acc_merge::Gabungkan data tamu::Merge guest data
 acc_replace::Gunakan data akun::Use account data
-acc_premium_title::BTLB Lifetime Premium — Sekali bayar, selamanya (~Rp50 rb / $3 USD)::BTLB Lifetime Premium — Pay once, yours forever ($3.00 USD)
-acc_premium_active::Lifetime Premium Aktif::Lifetime Premium Active
-acc_buy_premium::Beli Lifetime Premium (\${0} USD)::Buy Lifetime Premium (\${0} USD)
+acc_premium_title::Google Calendar Sync 2 Arah — Sekali bayar, selamanya (~Rp50 rb / $3 USD)::2-Way Google Calendar Sync — Pay once, yours forever ($3.00 USD)
+acc_premium_active::Google Calendar Sync Aktif::Google Calendar Sync Active
+acc_buy_premium::Buka Google Calendar Sync (\${0} USD)::Unlock Google Calendar Sync (\${0} USD)
 acc_check_premium::Periksa Status Pembayaran::Check Payment Status
 acc_checkout_preparing::Halaman pembayaran global sedang disiapkan. Silakan coba lagi nanti.::Global checkout page is being prepared. Please try again later.
 acc_checkout_verifying::Memverifikasi pembayaran...::Verifying payment...
-acc_premium_unlocked::Lifetime Premium aktif! Semua fitur Premium terbuka.::Lifetime Premium is active! All Premium features are unlocked.
+acc_premium_unlocked::Google Calendar Sync aktif! Semua fitur inti lainnya tetap gratis.::Google Calendar Sync is active! All other core features remain free.
 acc_premium_pending::Pembayaran belum terdeteksi. Coba periksa lagi setelah pembayaran selesai.::Payment not detected yet. Check again after completing payment.
-acc_premium_login_req::Masuk dengan Google terlebih dahulu untuk membeli Lifetime Premium.::Sign in with Google first to buy Lifetime Premium.
+acc_premium_login_req::Masuk dengan Google terlebih dahulu untuk membuka Google Calendar Sync (fitur inti lainnya tetap gratis).::Sign in with Google first to unlock Google Calendar Sync (all other core features remain free).
 acc_base_price::Harga dasar: \${0} USD::Base price: \${0} USD
 acc_ws_record::Rekor mingguan (WS): {0}::Best weekly record (WS): {0}
 acc_discount::Diskon aktif: {0}%::Active discount: {0}%
-acc_price::Harga Lifetime: \${0} USD::Lifetime price: \${0} USD
+acc_price::Harga sekali bayar: \${0} USD::One-time price: \${0} USD
 acc_calendar::Sinkronisasi & Pengingat Otomatis Google Calendar::Google Calendar Sync & Automatic Reminders
-acc_calendar_locked::Hubungkan akun Google terlebih dahulu untuk memakai Google Calendar.::Sign in with Google first to use Google Calendar.
+acc_calendar_locked::Fitur sinkronisasi Google Calendar terkunci. Buka akses sekali bayar di kartu di atas untuk menghubungkan Google Calendar.::Google Calendar sync is locked. Unlock one-time access in the card above to connect Google Calendar.
 acc_calendar_ready::Siap dihubungkan ke Google Calendar.::Ready to connect to Google Calendar.
 acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
 acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar

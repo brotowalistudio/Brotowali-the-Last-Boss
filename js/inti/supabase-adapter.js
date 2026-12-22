@@ -401,7 +401,7 @@
         const callbackRes=typeof CalendarProvider.processPendingCallback==='function'
           ?await CalendarProvider.processPendingCallback()
           :null;
-        if(!callbackRes&&S.ownerUid&&typeof CalendarProvider.refreshStatus==='function'){
+        if(!callbackRes&&S.account?.isPremium&&typeof CalendarProvider.refreshStatus==='function'){
           await CalendarProvider.refreshStatus().catch(()=>{});
         }
       }

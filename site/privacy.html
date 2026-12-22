@@ -47,11 +47,12 @@
         If you choose to sign in with Google, authentication is handled via <strong>Google Sign-In</strong> and <strong>Supabase</strong>. We store your account identifier (UID), email address, display name, avatar preference (<code>google</code> / <code>pet</code> / <code>initial</code>), Google profile photo URL (when available from Google Sign-In), and encrypted/authenticated cloud state snapshots solely to provide cross-device sync and backup — with no photo file upload bucket.
       </p>
 
-      <h2>4. Google Calendar API Permissions</h2>
+      <h2>4. Google Calendar API Permissions &amp; Payments (Polar)</h2>
       <p>
-        For signed-in users who explicitly connect Google Calendar, BTLB requests access to the Google Calendar Events scope solely to perform 2-way synchronization between your BTLB scheduled tasks/events and your personal Google Calendar.
+        For signed-in users who purchase the one-time <strong>2-Way Google Calendar Sync</strong> add-on ($3.00 USD via <strong>Polar</strong>, with up to 50% weekly Win Streak discount down to $1.50 USD) and explicitly connect Google Calendar, BTLB requests access to the Google Calendar Events scope solely to perform 2-way synchronization between your BTLB scheduled tasks/events and your personal Google Calendar.
       </p>
       <ul>
+        <li>Payment processing for 2-Way Google Calendar Sync is handled by <strong>Polar</strong> as Merchant of Record. We store only payment status (<code>is_premium</code>), order reference, and purchase timestamp—never your card details.</li>
         <li>We only read, create, update, or remove calendar entries needed to keep your own schedule in sync.</li>
         <li>We do <strong>not</strong> use Google Calendar data for advertising, profiling, or AI training.</li>
         <li>You may disconnect Google Calendar at any time in Settings, which clears the stored access token and stops synchronization.</li>

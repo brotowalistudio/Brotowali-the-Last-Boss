@@ -9,10 +9,12 @@ const unavailableCalendarProvider={
 let calendarProvider=unavailableCalendarProvider;
 let calendarCallbackPromise=null;
 
-// Menolak akses Google Calendar jika pengguna belum login akun Google.
+// Menolak akses Google Calendar sebelum akun Premium aktif.
 function requirePremiumCalendar(){
-  const ok=typeof S!=='undefined'&&Boolean(S.ownerUid);
-  if(!ok)throw new Error('Masuk dengan akun Google terlebih dahulu untuk memakai Google Calendar.');
+  const ok=typeof isCalendarPremium==='function'
+    ?isCalendarPremium()
+    :(typeof S!=='undefined'&&S.account?.isPremium===true);
+  if(!ok)throw new Error('Google Calendar memerlukan akun Premium.');
 }
 
 // Menggeser tanggal YYYY-MM-DD sebanyak N hari kalender.

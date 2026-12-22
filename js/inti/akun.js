@@ -392,7 +392,8 @@ async function checkPremiumStatus(){
 }
 // Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
 async function setCalendarSyncEnabled(enabled){
-  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Masuk dengan akun Google terlebih dahulu untuk menghubungkan Google Calendar.');
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Google Calendar memerlukan akun aktif.');
+  if(S.account.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
   await accountProvider.setCalendarSyncEnabled(S.ownerUid,enabled===true);
   S.account.gcalConnected=enabled===true;
   S.account.calendarSyncEnabled=enabled===true;
@@ -400,7 +401,7 @@ async function setCalendarSyncEnabled(enabled){
 }
 // Memulai OAuth server-side Google Calendar melalui CalendarProvider atau provider akun.
 async function connectCalendar(){
-  if(!S.ownerUid)throw new Error('Masuk dengan akun Google terlebih dahulu untuk menghubungkan Google Calendar.');
+  if(S.account?.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
   if(typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.connect==='function'){
     return CalendarProvider.connect();
   }
@@ -604,7 +605,7 @@ const AccountManager={configureProvider:configureAccountProvider,loginGoogle:log
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,
   hasData:hasAccountData,mergeStates:mergeAccountStates};
-// Mengembalikan true jika akun aktif sedang login (kompatibilitas pemanggil lama).
+// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
 function isCalendarPremium(){
-  return Boolean(typeof AccountManager!=='undefined'&&AccountManager.getActiveAccount()?.uid);
+  return typeof AccountManager!=='undefined'&&AccountManager.getActiveAccount()?.isPremium===true;
 }

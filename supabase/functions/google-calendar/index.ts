@@ -161,6 +161,22 @@ async function fetchGoogleUserEmail(accessToken: string): Promise<string | null>
   }
 }
 
+async function isUserPremium(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<boolean> {
+  const { data: profile, error } = await admin
+    .from("profiles")
+    .select("is_premium")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) {
+    console.warn("profiles is_premium lookup error:", error);
+    return false;
+  }
+  return profile?.is_premium === true;
+}
+
 Deno.serve(async (req: Request) => {
   const rawOrigin = req.headers.get("origin");
   const normalizedOrigin = rawOrigin ? normalizeOrigin(rawOrigin) : null;
@@ -236,6 +252,14 @@ Deno.serve(async (req: Request) => {
   try {
     // 1. STATUS
     if (action === "status") {
+      if (!(await isUserPremium(admin, userId))) {
+        return jsonResponse(
+          { connected: false, reconnect_required: false, premium_required: true },
+          200,
+          corsHeaders,
+        );
+      }
+
       const { data: row, error } = await admin
         .from("google_calendar_connections")
         .select("google_email, calendar_id, scope, connected_at, updated_at, last_error")
@@ -267,6 +291,10 @@ Deno.serve(async (req: Request) => {
 
     // 2. START OAUTH
     if (action === "start") {
+      if (!(await isUserPremium(admin, userId))) {
+        return jsonResponse({ error: "premium_required" }, 403, corsHeaders);
+      }
+
       const redirectUri = typeof payload.redirect_uri === "string"
         ? payload.redirect_uri.trim()
         : "";
@@ -313,6 +341,10 @@ Deno.serve(async (req: Request) => {
 
     // 3. EXCHANGE CODE
     if (action === "exchange") {
+      if (!(await isUserPremium(admin, userId))) {
+        return jsonResponse({ error: "premium_required" }, 403, corsHeaders);
+      }
+
       const code = typeof payload.code === "string" ? payload.code.trim() : "";
       const state = typeof payload.state === "string" ? payload.state.trim() : "";
       if (!code || !state) {
@@ -435,6 +467,10 @@ Deno.serve(async (req: Request) => {
 
     // 4. PROXY GOOGLE CALENDAR API
     if (action === "proxy") {
+      if (!(await isUserPremium(admin, userId))) {
+        return jsonResponse({ error: "premium_required" }, 403, corsHeaders);
+      }
+
       const method = (typeof payload.method === "string" ? payload.method : "GET").toUpperCase();
       if (!ALLOWED_PROXY_METHODS.has(method)) {
         return jsonResponse({ error: "method_not_allowed" }, 400, corsHeaders);
