@@ -340,7 +340,7 @@ document.addEventListener('click',e=>{
       }
       if(fs)fsClear();leave();
       if(typeof navStack!=='undefined')navStack.length=0;
-      tab='quest';qTab='cal';render();
+      tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();
       break;
     }
     case 'mgo':{
@@ -381,6 +381,9 @@ document.addEventListener('click',e=>{
     case 'mresume':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'){lanjutkanMonster(q.id);fokusMonsterId=q.id;save();render()}break;
     case 'mpause':if(q&&q.type==='monster'){jedaMonster(q.id);save();render()}break;
     case 'mlater':if(q&&q.type==='monster'){lanjutNantiMonster(q.id);save();render()}break;
+    case 'mstresume':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){q.pausedAt=Date.now();save();render()}break;
+    case 'mstfinish':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){const minutes=Math.floor(durasiAktifMonster(q)/60);selesaikanDanTampilkan(q.id,minutes)}break;
+    case 'mstdiscard':closeD();if(q&&q.type==='monster'){discardMonsterSession(q.id);save();render()}break;
     case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
     case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;
     case 'qmore':questLim+=PAGE;render();break;

@@ -372,6 +372,7 @@ function fix(raw){
       if(statusSesi==='running'&&modeSesi==='countdown'&&waktuSelesai<=0)statusSesi='idle';
       if(statusSesi==='running'&&modeSesi==='countup'&&waktuMulai<=0)statusSesi='paused';
       if(statusSesi!=='running'){waktuSelesai=0;waktuMulai=0}
+      const pausedAt=statusSesi==='paused'&&num(q.pausedAt)&&q.pausedAt>0?Math.round(q.pausedAt):0;
       const menitSelesai=num(q.menitSelesai)&&q.menitSelesai>=0?Math.min(MAXN,Math.floor(q.menitSelesai)):undefined;
       const koinSelesai=num(q.koinSelesai)&&q.koinSelesai>=0?cap(Math.round(q.koinSelesai)):undefined;
       const scheduledDate=dk(q.scheduledDate)?q.scheduledDate:'';
@@ -384,7 +385,7 @@ function fix(raw){
       const seriesId=recurrence.seriesId||rawSeriesId||(gcalRecurringEventId?'gcal-'+gcalRecurringEventId:'');
       if(seriesId&&!recurrence.seriesId)recurrence.seriesId=seriesId;
       const excludedDates=normExcludedDates(q.excludedDates);
-      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,seriesId,gcalRecurringEventId,excludedDates};
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,pausedAt,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,seriesId,gcalRecurringEventId,excludedDates};
     }
 
     const canBonus=type==='mini'||type==='bos';

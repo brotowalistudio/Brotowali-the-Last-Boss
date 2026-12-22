@@ -734,6 +734,7 @@ function mulaiMonster(id,menit,kesulitan,mode='countdown'){
   q.sisaDetik=modeSesi==='countup'?0:Math.max(0,Math.round(durasi*60));
   q.waktuMulai=modeSesi==='countup'?Date.now():0;
   q.waktuSelesai=modeSesi==='countdown'?Date.now()+durasi*60000:0;
+  q.pausedAt=0;
   q.statusSesi='running';
   return q;
 }
@@ -751,6 +752,7 @@ function jedaMonster(id){
       q.sisaDetik=Math.max(0,sisaMs/1000);
     }
     q.waktuSelesai=0;
+    q.pausedAt=Date.now();
     q.statusSesi='paused';
   }
   return q;
@@ -769,6 +771,7 @@ function lanjutkanMonster(id){
       q.waktuMulai=0;
       q.waktuSelesai=Date.now()+sisa*1000;
     }
+    q.pausedAt=0;
     q.statusSesi='running';
   }
   return q;
@@ -789,6 +792,7 @@ function selesaikanMonster(id,minutesOverride){
   q.sisaDetik=0;
   q.waktuMulai=0;
   q.waktuSelesai=0;
+  q.pausedAt=0;
   q.statusSesi='idle';
   q.done=true;
   q.isLocked=true;
@@ -805,6 +809,44 @@ function selesaikanMonster(id,minutesOverride){
   fokusMonsterId=null;
   if(typeof tutupLayarFokus==='function')tutupLayarFokus();
   return q;
+}
+// Mencari Monster aktif yang terjeda pada hari lokal berbeda dari today().
+function findStalePausedMonster(nowMs=Date.now()){
+  const todayKey=today();
+  for(const q of S.quests){
+    if(!q||q.type!=='monster'||q.done||q.status==='selesai'||q.statusSesi!=='paused')continue;
+    const pa=Number(q.pausedAt);
+    if(!(pa>0))continue;
+    const dt=new Date(pa);
+    const pausedKey=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    if(pausedKey!==todayKey)return q;
+  }
+  return null;
+}
+// Mereset state sesi fokus Monster tanpa mengubah koin, statistik, atau evaluasi WS mingguan.
+function discardMonsterSession(id){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster')return null;
+  q.statusSesi='idle';
+  q.sisaDetik=0;
+  q.waktuMulai=0;
+  q.waktuSelesai=0;
+  q.pausedAt=0;
+  return q;
+}
+// Menampilkan dialog resolusi bila ada sesi Monster yang terjeda sejak hari berbeda.
+function maybePromptStalePause(){
+  if($('#dlg')?.open)return false;
+  if(document.querySelector('#pomo-ov.on,#pomo-ov.show')||$('#pomo-ov')?.classList?.contains('open'))return false;
+  const ov=$('#pomo-ov');
+  if(ov&&ov.style&&ov.style.display&&ov.style.display!=='none')return false;
+  const q=findStalePausedMonster();
+  if(!q)return false;
+  const dlg=$('#dlg');
+  if(!dlg||typeof showD!=='function')return false;
+  dlg.innerHTML=`<h2>${tx('m_stale_title')}</h2><p class="note">${esc(q.title)}</p><div class="acts"><button type="button" class="b p" data-a="mstresume" data-q="${esc(q.id)}">${tx('m_stale_resume')}</button><button type="button" class="b" data-a="mstfinish" data-q="${esc(q.id)}">${tx('m_stale_finish')}</button><button type="button" class="b b-danger-ghost" data-a="mstdiscard" data-q="${esc(q.id)}">${tx('m_stale_discard')}</button></div>`;
+  showD();
+  return true;
 }
 // Mengevaluasi dan mencairkan dividen Bos lewat Economy.cekBonus dan Economy.dividenBos
 function payBosDiv(p){
