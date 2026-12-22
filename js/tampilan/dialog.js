@@ -29,7 +29,7 @@ window.addEventListener('popstate',()=>{
 const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'];
 // Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.
 function tutLabel(k,fb){const v=typeof tx==='function'?tx(k):'';return v&&v!==k?v:fb}
-// Sumber tunggal 23 deck (34 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
+// Sumber tunggal 21 deck (32 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
 const TUTORIAL_DECKS=Object.freeze({
   home:2,hierarchy:3,quest:1,coin:1,monster:2,daily:2,link:1,
   shop:3,shop_manage:2,shop_infl:1,kurs_advice:1,bonus_wait:1,lock_edit:1,
