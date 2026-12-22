@@ -67,11 +67,11 @@ document.addEventListener('click',e=>{
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily',lockType:true});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
-    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;if(qTab!=='calendar'&&typeof calExpanded!=='undefined'){calExpanded=false;document.body.classList.remove('cal-fs')}render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
+    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;if(qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else if(typeof calExpanded!=='undefined'){calExpanded=false;document.body.classList.remove('cal-fs')}}render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
     case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
     case 'calmode':if(typeof calView!=='undefined'){calView=d.v==='day'?'day':'month';render()}break;
-    case 'calfs':if(typeof calExpanded!=='undefined'){calExpanded=!calExpanded;if(calExpanded&&typeof history!=='undefined'&&typeof history.pushState==='function'){try{history.pushState({btlbCalFs:true},'')}catch(_){}}document.body.classList.toggle('cal-fs',calExpanded);render()}break;
+    case 'calfs':if(typeof calExpanded!=='undefined'){if(calExpanded){if(typeof exitCalFs==='function')exitCalFs();else{calExpanded=false;document.body.classList.remove('cal-fs')}}else{if(typeof enterCalFs==='function')enterCalFs();else{calExpanded=true;document.body.classList.add('cal-fs')}}render()}break;
     case 'calics':{
       const raw=d.k==='event'?(Array.isArray(S.events)?S.events.find(e=>e.id===d.i):null):Q(d.i);
       if(raw&&typeof downloadIcs==='function'){

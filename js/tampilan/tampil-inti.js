@@ -57,6 +57,7 @@ function render(opts){
   if(bootFailed){
     Pet.stop();
     document.body.classList.remove('fsv');
+  if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
     $('#coins').textContent='—';
     $('#gear').disabled=true;
     $('#app').innerHTML=`<section class="c" role="alert"><h2>${tx('db_title')}</h2><p class="note">${tx('db_failed')}</p>${storageFailureDetail?`<p class="note" style="font-family:monospace;font-size:.85em">${esc(storageFailureDetail)}</p>`:''}<button type="button" class="b p" data-a="retrydb" ${booting?'disabled':''}>${tx('db_retry')}</button></section>`;
@@ -88,7 +89,7 @@ function render(opts){
   $('#coins').textContent=S.coins;$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='LABOS — Last Boss';
   const rb=$('#relik-btn');if(rb){rb.textContent=tx('hdr_relik');rb.title=tx('hdr_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
-  if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
+  if(fs){Pet.stop();fsRead();document.body.classList.remove('cal-fs');document.body.classList.add('fsv');
     const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,reliks:vFsReliks,quest:vFsQuest,event:vFsEvent,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
     $('#app').innerHTML=(FV[fs.k]||vFsQuest)();
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
@@ -97,6 +98,7 @@ function render(opts){
     animateScreen('fs:'+fs.k);
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
+  if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
   const V={home:vHome,quest:vQuest,shop:vShop,perjalanan:vJourney,profil:vProfile,pengaturan:vSettings};
   if(!V[tab])tab='home';
   const navId=tab==='quest'&&typeof currentNavId==='function'?currentNavId():null;
@@ -106,6 +108,7 @@ function render(opts){
     $('#app').innerHTML=vQuestDetail(navQ);
   }else{
     document.body.classList.remove('fsv');
+  if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
     if(typeof navStack!=='undefined'&&navStack.length)navStack.length=0;
     $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
   }
