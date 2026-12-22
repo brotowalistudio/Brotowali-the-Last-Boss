@@ -1102,7 +1102,7 @@ function stopRecurrence(seriesId){
   affectedParents.forEach(pid=>{const p=Q(pid);if(p)upd(p)});
   return removed;
 }
-// Menghitung harga dan diskon Win Streak Lifetime Premium user untuk tampilan pratinjau terkunci.
+// Menghitung harga dan diskon Win Streak Google Calendar Sync user untuk tampilan pratinjau terkunci.
 function premiumQuoteInfo(){
   const ws=Math.min(Math.max(Math.floor(Number(S.account?.bestWeeklyWs)||0),0),5);
   const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{basePrice:3,price:3,discountPct:0};

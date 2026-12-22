@@ -588,7 +588,7 @@ document.addEventListener('click',e=>{
       try{
         const res=await AccountManager.startPremiumCheckout();
         if(!res||!res.opened)toast(tx('acc_checkout_preparing'));
-      }catch(error){console.error('BTLB Lifetime Premium checkout failed',error);toast(tx('acc_checkout_preparing'))}
+      }catch(error){console.error('BTLB Google Calendar Sync checkout failed',error);toast(tx('acc_checkout_preparing'))}
     })();break;
     case 'check-premium':(async()=>{
       if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
