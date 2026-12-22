@@ -177,66 +177,6 @@
     try{new Notification(String(title||'BTLB'),{body:opts.body,icon:opts.icon,tag:opts.tag});return true}catch(_){return false}
   }
 
-  // Mengonversi VAPID public key Base64URL menjadi Uint8Array untuk PushManager.subscribe.
-  function urlBase64ToUint8Array(base64String){
-    if(typeof base64String!=='string')return new Uint8Array(0);
-    const cleaned=base64String.trim();
-    if(!cleaned||!/^[A-Za-z0-9\-_]+$/.test(cleaned))return new Uint8Array(0);
-    try{
-      const padding='='.repeat((4-(cleaned.length%4))%4);
-      const base64=(cleaned+padding).replace(/-/g,'+').replace(/_/g,'/');
-      const raw=atob(base64);
-      const out=new Uint8Array(raw.length);
-      for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
-      return out;
-    }catch(_){return new Uint8Array(0)}
-  }
-
-  // Mengonversi ArrayBuffer key langganan Push menjadi string Base64URL.
-  function arrayBufferToBase64Url(buf){
-    if(!buf)return '';
-    const bytes=new Uint8Array(buf);
-    let bin='';
-    for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  }
-
-  // Meminta izin notifikasi web, mendaftarkan langganan PushManager, dan menyimpannya ke Supabase.
-  async function ensureWebPushSubscription(){
-    const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
-    if(isNative)return{ok:false,reason:'native'};
-    if(typeof Notification==='undefined'||typeof navigator==='undefined'||!navigator.serviceWorker||typeof PushManager==='undefined'){
-      return{ok:false,reason:'unsupported'};
-    }
-    let perm=Notification.permission;
-    if(perm!=='granted'&&typeof Notification.requestPermission==='function'){
-      try{perm=await Notification.requestPermission()}catch(_){perm='denied'}
-    }
-    if(perm!=='granted')return{ok:false,reason:'denied'};
-    const vapidKey=typeof WEB_PUSH_VAPID_PUBLIC_KEY==='string'?WEB_PUSH_VAPID_PUBLIC_KEY.trim():'';
-    if(!vapidKey||vapidKey.startsWith('REPLACE_')){
-      return{ok:false,reason:'missing_vapid'};
-    }
-    const appKey=urlBase64ToUint8Array(vapidKey);
-    if(!appKey.length)return{ok:false,reason:'invalid_vapid'};
-    const reg=await navigator.serviceWorker.ready;
-    if(!reg||!reg.pushManager)return{ok:false,reason:'unsupported'};
-    let sub=await reg.pushManager.getSubscription();
-    if(!sub){
-      sub=await reg.pushManager.subscribe({
-        userVisibleOnly:true,
-        applicationServerKey:appKey
-      });
-    }
-    const p256dh=arrayBufferToBase64Url(sub.getKey?.('p256dh'));
-    const auth=arrayBufferToBase64Url(sub.getKey?.('auth'));
-    const uid=typeof S!=='undefined'?S?.account?.uid:null;
-    if(uid&&typeof BTLBWebPushSync!=='undefined'&&typeof BTLBWebPushSync.saveSubscription==='function'){
-      await BTLBWebPushSync.saveSubscription(uid,{endpoint:sub.endpoint,p256dh,auth});
-    }
-    return{ok:true,subscription:sub};
-  }
-
   // Mengirimkan notifikasi uji coba langsung di perangkat untuk memverifikasi izin dan tampilan banner.
   async function sendTestNotification(){
     const isNative=typeof window!=='undefined'&&window.Capacitor?.isNativePlatform?.();
@@ -285,16 +225,6 @@
         });
       }catch(_){}
     }
-    const uid=typeof S!=='undefined'?S?.account?.uid:null;
-    if(uid&&typeof BTLBWebPushSync!=='undefined'&&typeof BTLBWebPushSync.upsertReminder==='function'){
-      BTLBWebPushSync.upsertReminder(uid,{
-        item_id:String(item.id),
-        title:info.title,
-        body:info.body,
-        fire_at:new Date(info.fireAtMs).toISOString(),
-        sent:false
-      }).catch(err=>console.warn('BTLB web push reminder sync failed',err));
-    }
     return true;
   }
 
@@ -306,11 +236,6 @@
       try{
         await ln.cancel({notifications:[{id:notifNumericId(id)}]});
       }catch(_){}
-    }
-    const uid=typeof S!=='undefined'?S?.account?.uid:null;
-    if(uid&&typeof isCalendarPremium==='function'&&isCalendarPremium()&&
-      typeof BTLBWebPushSync!=='undefined'&&typeof BTLBWebPushSync.deleteReminder==='function'){
-      BTLBWebPushSync.deleteReminder(uid,String(id)).catch(err=>console.warn('BTLB web push reminder delete failed',err));
     }
     return true;
   }
@@ -377,7 +302,5 @@
   global.cancelItemReminder=cancelItemReminder;
   global.checkDueReminders=checkDueReminders;
   global.showWebNotification=showWebNotification;
-  global.urlBase64ToUint8Array=urlBase64ToUint8Array;
-  global.ensureWebPushSubscription=ensureWebPushSubscription;
   global.sendTestNotification=sendTestNotification;
 })(window);
