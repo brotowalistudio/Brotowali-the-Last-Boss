@@ -665,7 +665,7 @@ cal_lock_t::Kalender Premium::Premium Calendar
 cal_lock_d::Buka Kalender bulanan, Event, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
 cal_lock_ws::Harga khusus untukmu: \${0} USD (apresiasi diskon WS {1}%).::Your price: \${0} USD ({1}% WS appreciation discount).
 cal_go_shop::Buka Shop::Open Shop
-cal_go_prem::Buka Lifetime Premium::Unlock Lifetime Premium
+cal_go_prem::Buka Google Calendar Sync::Unlock Google Calendar Sync
 cal_prem_badge::Premium::Premium
 ev_new::Event Baru::New Event
 ev_edit::Ubah Event::Edit Event
@@ -823,7 +823,7 @@ calendar_2_b::Lihat semua Event, jadwal Monster, dan tenggat Quest dalam satu ka
 calendar_3_t::Saling Ubah::Convert Both Ways
 calendar_3_b::Event bisa diubah jadi Monster supaya menghasilkan Coin, dan Monster terjadwal juga bisa diubah balik jadi Event.::Events can convert into Coin-earning Monsters, and scheduled Monsters can convert back into Events.
 ws_discount_1_t::Rekor Mingguan & Diskon::Weekly Streak & Discount
-ws_discount_1_b::Rekor mingguan (WS) tercatat saat ada minimal 5 Daily Quest dalam sepekan (Senin–Minggu) yang tuntas semua. Sebagai apresiasi konsistensimu, tiap rekor memotong harga Lifetime 10% (maks. 50%).::A Weekly Streak (WS) records when a week (Mon–Sun) has at least 5 Daily Quests all completed. As a thank-you for your consistency, each record takes 10% off Lifetime Premium (max 50%).
+ws_discount_1_b::Rekor mingguan (WS) tercatat saat ada minimal 5 Daily Quest dalam sepekan (Senin–Minggu) yang tuntas semua. Sebagai apresiasi konsistensimu, tiap rekor memotong harga Google Calendar Sync 10% (maks. 50%).::A Weekly Streak (WS) records when a week (Mon–Sun) has at least 5 Daily Quests all completed. As a thank-you for your consistency, each record takes 10% off Google Calendar Sync (max 50%).
 backup_1_t::Buat Apa Rajin Ekspor?::Why Export Backups?
 backup_1_b::Mode Tamu menyimpan data di perangkat; akun Google ikut menyinkronkannya ke cloud. Ekspor file .json tetap disarankan sebagai cadangan mandiri.::Guest Mode saves on this device; Google accounts also sync to the cloud. Exporting a .json file stays smart as a standalone backup.
 backup_2_t::Bedanya Timpa dan Gabungkan::Overwrite vs. Merge
@@ -878,4 +878,40 @@ n_flt_title::Filter Suasana Hati::Filter by Mood
 n_flt_reset::Reset::Reset
 n_flt_apply::Terapkan::Apply
 th_default_bdg::Bawaan::Default
+rpg_hint_daily::Rutinitas tiap hari::Daily routine
+rpg_hint_monster::1 sesi fokus singkat::1 short focus session
+rpg_hint_elite::Kumpulan beberapa sesi fokus::Group of focus sessions
+rpg_hint_mini::Target kecil::Small goal
+rpg_hint_boss::Target besar::Big goal
+home_next_agenda::Jadwal Terdekat::Upcoming
+home_open_cal::Buka Kalender::Open Calendar
+cal_view_month::Bulan::Month
+cal_view_day::1 Hari::1 Day
+cal_allday::Sepanjang Hari / Tanpa Jam::All Day / Untimed
+cal_now_lbl::Sekarang::Now
+cal_in_min::Dalam {0} mnt::In {0} min
+cal_in_hm::Dalam {0} j {1} mnt::In {0}h {1}m
+cal_in_h::Dalam {0} j::In {0}h
+cal_late_dur::Lewat {0}::{0} overdue
+cal_fs_open::Layar penuh::Full screen
+cal_fs_exit::Perkecil::Exit full screen
+m_clash_title::Agenda hampir mulai::Event starting soon
+m_clash_body::{0} mulai dalam {1} mnt. Sesi {2} mnt akan melewati jam tersebut.::{0} starts in {1} min. This {2}-min session will overlap.
+m_clash_go::Tetap mulai::Start anyway
+m_clash_trim::Potong ke {0} mnt::Trim to {0} min
+m_stale_title::Sesi kemarin masih dijeda::Paused session from earlier
+m_stale_resume::Lanjutkan hari ini::Resume today
+m_stale_finish::Selesaikan sekarang::Finish now
+m_stale_discard::Batalkan sesi::Discard session
+ph_local_missing::Foto ini tersimpan di perangkat tempat kamu menambahkannya.::This photo is stored on the device where you added it.
+ph_err_too_big::Ukuran foto terlalu besar. Pilih gambar lain.::Photo file is too large. Choose another image.
+sync_info_title::Data Sinkron vs Lokal::Synced vs Local Data
+sync_info_body::Teks, progres, koin, Skin & pembelian, serta foto profil sinkron otomatis. Foto Relik & Catatan hanya tersimpan di perangkat ini.::Text, progress, coins, Skins & purchases, and profile photo sync automatically. Relic & Note photos stay on this device only.
+web_notif_note::Di Web, pengingat hanya berbunyi selama tab terbuka. Unduh .ics untuk alarm kalender perangkat.::On Web, reminders only fire while this tab is open. Export .ics for device calendar alerts.
+cal_export_ics::Tambahkan ke Kalender (.ics)::Add to Calendar (.ics)
+apk_battery_hint::Matikan penghemat baterai agresif untuk BTLB agar alarm tetap tepat waktu.::Disable aggressive battery optimization for BTLB so alarms fire on time.
+bk_large_warn::Ukuran cadangan sekitar {0} MB karena menyertakan foto lokal. Lanjutkan unduh?::Backup size is about {0} MB including local photos. Continue?
+skin_sync_badge::Tersinkron ke akun::Synced to account
+gcal_optional_lbl::Google Calendar 2-Arah (Opsional)::2-Way Google Calendar (Optional)
+shop_relaxed_note::Opsional — pakai kapan perlu sebagai hadiah pribadi.::Optional — use anytime as personal rewards.
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

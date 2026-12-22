@@ -46,153 +46,6 @@ function animateScreen(key){
   }
   app.classList.remove('tab-enter');void app.offsetWidth;app.classList.add('tab-enter');
 }
-const HOME_FAB_POS_KEY='btlb.homeFab.pos', HOME_FAB_GAP=12, HOME_FAB_NAV_GAP=8, HOME_FAB_DRAG_PX=7;
-let homeFabDrag=null, homeFabSuppressClick=false, homeFabSuppressTimer=0, homeFabInsetsCache=null, homeFabGlobalBound=false;
-// Mengambil/membuat elemen tunggal tombol "+ Monster" di luar #app agar tidak ikut transform tab.
-function homeFabEl(){
-  let el=document.getElementById('home-fab');
-  if(el)return el;
-  el=document.createElement('button');
-  el.type='button';el.id='home-fab';el.className='b p home-fab';el.dataset.a='newm';el.hidden=true;
-  document.body.appendChild(el);
-  return el;
-}
-// Membaca posisi FAB tersimpan; data belum ada atau tidak valid mengembalikan null.
-function readHomeFabPos(){
-  try{
-    const raw=localStorage.getItem(HOME_FAB_POS_KEY);
-    if(!raw)return null;
-    const p=JSON.parse(raw);
-    if(!p||typeof p!=='object')return null;
-    const x=Number(p.x), y=Number(p.y);
-    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0)return null;
-    return {x,y};
-  }catch(_){return null}
-}
-// Menyimpan posisi terakhir FAB ke localStorage.
-function writeHomeFabPos(x,y){
-  try{localStorage.setItem(HOME_FAB_POS_KEY,JSON.stringify({x:Math.round(x),y:Math.round(y)}))}catch(_){}
-}
-// Mengukur inset aman layar (safe-area) untuk batas geser FAB.
-function homeFabInsets(){
-  if(homeFabInsetsCache)return homeFabInsetsCache;
-  const p=document.createElement('div');
-  p.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
-  document.body.appendChild(p);
-  const cs=getComputedStyle(p), n=v=>parseFloat(v)||0;
-  homeFabInsetsCache={top:n(cs.paddingTop),right:n(cs.paddingRight),bottom:n(cs.paddingBottom),left:n(cs.paddingLeft)};
-  p.remove();
-  return homeFabInsetsCache;
-}
-// Membatasi posisi FAB agar tetap dalam viewport dan tidak menumpuk #nav.
-function clampHomeFab(el,x,y){
-  const r=el.getBoundingClientRect(), w=r.width||el.offsetWidth, h=r.height||el.offsetHeight;
-  const vw=document.documentElement.clientWidth||window.innerWidth, vh=document.documentElement.clientHeight||window.innerHeight;
-  const ins=homeFabInsets();
-  let minX=HOME_FAB_GAP+ins.left, maxX=vw-w-HOME_FAB_GAP-ins.right;
-  let minY=HOME_FAB_GAP+ins.top, maxY=vh-h-HOME_FAB_GAP-ins.bottom;
-  if(maxX<minX)minX=maxX=Math.max(0,(vw-w)/2);
-  if(maxY<minY)minY=maxY=Math.max(0,(vh-h)/2);
-  x=Math.min(Math.max(x,minX),maxX);
-  y=Math.min(Math.max(y,minY),maxY);
-  const nav=$('#nav'), nr=nav&&nav.getClientRects().length?nav.getBoundingClientRect():null;
-  if(nr&&nr.width>0&&nr.height>0){
-    const nx1=nr.left-HOME_FAB_NAV_GAP, nx2=nr.right+HOME_FAB_NAV_GAP, nTop=nr.top-HOME_FAB_NAV_GAP;
-    if(x<nx2&&x+w>nx1&&y+h>nTop&&y<nr.bottom+HOME_FAB_NAV_GAP){
-      const above=nTop-h;
-      if(above>=minY)y=above;
-      else{
-        const below=nr.bottom+HOME_FAB_NAV_GAP;
-        if(below<=maxY)y=below;
-      }
-    }
-  }
-  return {x:Math.round(x),y:Math.round(y)};
-}
-// Menerapkan posisi FAB dalam px (left/top) dan opsional menyimpannya.
-function placeHomeFab(el,x,y,persist){
-  const p=clampHomeFab(el,x,y);
-  el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.right='auto';el.style.bottom='auto';
-  if(persist)writeHomeFabPos(p.x,p.y);
-  return p;
-}
-// Mengembalikan FAB ke posisi default CSS (kanan bawah).
-function resetHomeFabPos(el){el.style.left=el.style.top=el.style.right=el.style.bottom=''}
-// Memulihkan posisi FAB dari localStorage atau fallback ke default CSS.
-function restoreHomeFabPos(el){
-  const p=readHomeFabPos();
-  if(p)placeHomeFab(el,p.x,p.y,false);else resetHomeFabPos(el);
-}
-// Membatasi ulang posisi FAB yang sedang memakai left/top saat viewport berubah.
-function reclampHomeFab(){
-  const el=document.getElementById('home-fab');
-  if(!el||el.hidden||!el.style.left||!el.style.top)return;
-  const x=parseFloat(el.style.left), y=parseFloat(el.style.top);
-  if(!Number.isFinite(x)||!Number.isFinite(y)){resetHomeFabPos(el);return}
-  placeHomeFab(el,x,y,true);
-}
-// Memasang Pointer Events drag/geser FAB beserta penjaga klik setelah drag dan re-clamp resize.
-function bindHomeFabDrag(el){
-  if(el.dataset.fabBound==='1')return;
-  el.dataset.fabBound='1';
-  if(!homeFabGlobalBound){
-    homeFabGlobalBound=true;
-    document.addEventListener('click',e=>{
-      if(!homeFabSuppressClick)return;
-      homeFabSuppressClick=false;clearTimeout(homeFabSuppressTimer);
-      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-    },true);
-    window.addEventListener('resize',()=>{homeFabInsetsCache=null;reclampHomeFab()});
-    window.addEventListener('orientationchange',()=>{homeFabInsetsCache=null;setTimeout(reclampHomeFab,120)});
-  }
-  el.addEventListener('pointerdown',e=>{
-    if((e.pointerType==='mouse'&&e.button!==0)||homeFabDrag)return;
-    const r=el.getBoundingClientRect();
-    homeFabDrag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:r.left,oy:r.top,moved:false};
-    homeFabSuppressClick=false;clearTimeout(homeFabSuppressTimer);
-    try{el.setPointerCapture(e.pointerId)}catch(_){}
-  });
-  el.addEventListener('pointermove',e=>{
-    const d=homeFabDrag;if(!d||e.pointerId!==d.id)return;
-    const dx=e.clientX-d.x, dy=e.clientY-d.y;
-    if(!d.moved){
-      if(Math.hypot(dx,dy)<HOME_FAB_DRAG_PX)return;
-      d.moved=true;el.classList.add('dragging');
-    }
-    e.preventDefault();
-    placeHomeFab(el,d.ox+dx,d.oy+dy,false);
-  });
-  const finish=e=>{
-    const d=homeFabDrag;if(!d||e.pointerId!==d.id)return;
-    homeFabDrag=null;el.classList.remove('dragging');
-    try{if(el.hasPointerCapture&&el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId)}catch(_){}
-    if(!d.moved)return;
-    const x=parseFloat(el.style.left), y=parseFloat(el.style.top);
-    if(Number.isFinite(x)&&Number.isFinite(y))writeHomeFabPos(x,y);
-    homeFabSuppressClick=true;
-    clearTimeout(homeFabSuppressTimer);
-    homeFabSuppressTimer=setTimeout(()=>{homeFabSuppressClick=false},400);
-  };
-  el.addEventListener('pointerup',finish);
-  el.addEventListener('pointercancel',finish);
-  el.addEventListener('lostpointercapture',e=>{if(homeFabDrag&&homeFabDrag.id===e.pointerId)finish(e)});
-}
-// Menampilkan/menyembunyikan FAB (hanya Beranda), memperbarui teks bahasa, dan memulihkan posisinya.
-function syncHomeFab(show){
-  const el=homeFabEl(), lang=(typeof S!=='undefined'&&S&&S.lang)||'';
-  if(el.dataset.lang!==lang){
-    el.dataset.lang=lang;
-    el.setAttribute('aria-label',tx('home_add_m'));
-    el.innerHTML=`<span aria-hidden="true">+</span>${tx('f_monster')}`;
-  }
-  bindHomeFabDrag(el);
-  if(!show){el.hidden=true;return}
-  const wasHidden=el.hidden;
-  el.hidden=false;
-  if(homeFabDrag)return;
-  if(wasHidden||!el.style.left)restoreHomeFabPos(el);
-  else reclampHomeFab();
-}
 // Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
 function render(opts){
   if(opts&&opts.background&&typeof isModalOrInputActive==='function'&&isModalOrInputActive()){
@@ -204,11 +57,11 @@ function render(opts){
   if(bootFailed){
     Pet.stop();
     document.body.classList.remove('fsv');
+  if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
     $('#coins').textContent='—';
     $('#gear').disabled=true;
     $('#app').innerHTML=`<section class="c" role="alert"><h2>${tx('db_title')}</h2><p class="note">${tx('db_failed')}</p>${storageFailureDetail?`<p class="note" style="font-family:monospace;font-size:.85em">${esc(storageFailureDetail)}</p>`:''}<button type="button" class="b p" data-a="retrydb" ${booting?'disabled':''}>${tx('db_retry')}</button></section>`;
     $('#nav').innerHTML='';
-    const hf=$('#home-fab');if(hf)hf.hidden=true;
     updateStorageAlert();
     lastScreenKey='';
     $('#app')?.classList?.remove('tab-enter');
@@ -236,16 +89,16 @@ function render(opts){
   $('#coins').textContent=S.coins;$('.coin').setAttribute('aria-label',tx('coin_a'));$('.ttlb').title='LABOS — Last Boss';
   const rb=$('#relik-btn');if(rb){rb.textContent=tx('hdr_relik');rb.title=tx('hdr_relik');}
   $('#phlb .phlbx')?.setAttribute('aria-label',tx('ph_close'));
-  if(fs){Pet.stop();fsRead();document.body.classList.add('fsv');
+  if(fs){Pet.stop();fsRead();document.body.classList.remove('cal-fs');document.body.classList.add('fsv');
     const FV={notes:vFsNotes,ritual:vFsRitual,labos:vFsLabos,relik:vFsRelik,reliks:vFsReliks,quest:vFsQuest,event:vFsEvent,prof:vFsProf,pcat:vFsPcat,pview:vFsPview,pedit:vFsPedit,picon:vFsPicon,pfrows:vFsPfrows};
     $('#app').innerHTML=(FV[fs.k]||vFsQuest)();
     const f=$('#fsf');if(f)f.onsubmit=fsSubmit;
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
     hydratePhotos();
-    const hf=$('#home-fab');if(hf)hf.hidden=true;
     animateScreen('fs:'+fs.k);
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
+  if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
   const V={home:vHome,quest:vQuest,shop:vShop,perjalanan:vJourney,profil:vProfile,pengaturan:vSettings};
   if(!V[tab])tab='home';
   const navId=tab==='quest'&&typeof currentNavId==='function'?currentNavId():null;
@@ -255,6 +108,7 @@ function render(opts){
     $('#app').innerHTML=vQuestDetail(navQ);
   }else{
     document.body.classList.remove('fsv');
+  if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
     if(typeof navStack!=='undefined'&&navStack.length)navStack.length=0;
     $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
   }
@@ -262,7 +116,6 @@ function render(opts){
   const pb=$('.pet-btn');if(pb)pb.setAttribute('aria-label',tx('pet_a'));
   if(tab==='home'&&$('#pet'))Pet.start();else Pet.stop();
   $('#nav').innerHTML=NAV.map(([k,ic])=>`<button type="button" class="nv${tab===k?' on':''}" data-a="${k==='home'?'home':'tab'}" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ico(ic)}<span>${tx('tab_'+k)}</span></button>`).join('');
-  syncHomeFab(tab==='home');
   const g=$('#gear');g.innerHTML=ico('gear');g.classList.toggle('on',tab==='pengaturan');bkDot();
   if(tab==='profil')fitBio();if(tab==='pengaturan')updateDataSize();hydratePhotos();syncPomoSession();
   if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof openTutorialDeck==='function'){
@@ -323,7 +176,7 @@ function vHome(){
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
   const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
-  const zr=`<div class="hright"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}${lastN&&lastN.text?`<span class="hnote-snip">${esc(lastN.text.replace(/\s+/g,' ').trim())}</span>`:''}<span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri)">+ ${tx('j_write')}</b>`}</span></button></div>`;
+  const zr=`<div class="hright hright-col"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}${lastN&&lastN.text?`<span class="hnote-snip">${esc(lastN.text.replace(/\s+/g,' ').trim())}</span>`:''}<span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri)">+ ${tx('j_write')}</b>`}</span></button><button id="home-add-monster" type="button" class="b p home-add-m" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span> ${tx('f_monster')}</button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
   const yestSnap=getYestSnap();
@@ -352,10 +205,28 @@ function vHome(){
   const rows=items.map(it=>{
     const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
-    return `<div class="cal-item"><div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b>${esc(it.title)}</b></span><small class="note" style="margin:0">${esc(it.date)}${it.time?' · '+esc(it.time)+(it.endTime?'–'+esc(it.endTime):''):''}</small></div></div>`;
+    return `<button type="button" class="cal-item home-agenda-row" data-a="opencal" data-date="${esc(it.date)}" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:36px;align-items:center;width:100%;text-align:left"><span class="cal-item-badges" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge}${ov}<b>${esc(it.title)}</b></span><small class="note home-agenda-time" data-agenda-date="${esc(it.date)}" data-agenda-time="${esc(it.time||'')}" data-agenda-done="${it.done?'1':'0'}" style="margin:0;font-variant-numeric:tabular-nums">${esc(agendaRelLabel(it))}</small></button>`;
   }).join('');
-  const z4=`<section class="c"><div class="zt"><h3>${tx('hz_agenda')}</h3><button type="button" class="b s" data-a="tocal">${tx('hz_agenda_open')}</button></div>${items.length?rows:`<p class="note">${tx('hz_agenda_empty')}</p>`}</section>`;
+  const z4=`<section id="home-next-agenda" class="c nest home-agenda"><div class="zt"><h3>${tx('home_next_agenda')}</h3><button type="button" class="b s ghost" data-a="opencal" style="min-height:44px">${tx('home_open_cal')} ›</button></div>${items.length?rows:`<p class="note" style="margin:0;min-height:40px;display:flex;align-items:center">${tx('hz_agenda_empty')}</p>`}</section>`;
+  syncAgendaTimer();
   return '<div class="home">'+bk+z1+z4+z2+z3+'</div>'}
+
+let agendaTimerId=0;
+// Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
+function refreshAgendaBadges(){
+  const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  if(!onAgenda){if(agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}return}
+  document.querySelectorAll('.home-agenda-time').forEach(el=>{
+    el.textContent=agendaRelLabel({date:el.dataset.agendaDate||'',time:el.dataset.agendaTime||'',done:el.dataset.agendaDone==='1'});
+  });
+}
+// Menjaga interval refresh 30 detik hanya aktif saat Beranda atau Kalender terlihat.
+function syncAgendaTimer(){
+  const shouldRun=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  if(shouldRun&&!agendaTimerId)agendaTimerId=setInterval(refreshAgendaBadges,30000);
+  else if(!shouldRun&&agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}
+}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',syncAgendaTimer);
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup

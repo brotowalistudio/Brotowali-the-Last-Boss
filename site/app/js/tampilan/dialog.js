@@ -1,5 +1,10 @@
 // @tugas: Manajemen dialog modal, riwayat tombol Back, dan kartu tutorial terpusat.
 let dlgD=0, cdlgD=0, skip=0, wantF=0, fsDepth=0, qSearch='', nSearch='', doneOpen=null, doneAuto=true, questLim=PAGE, doneLim=PAGE, nLim=PAGE, qSearchTimer=0, nSearchTimer=0, bkHide=false, cbFn=null, historyBackCallbacks=[];
+let calFsD=0;
+// Membuka mode layar penuh kalender dengan entri riwayat Back — efek: calExpanded=true & body.cal-fs
+function enterCalFs(){if(typeof calExpanded==='undefined'||calExpanded)return;calExpanded=true;if(skip>0)wantF++;else if(hp({calFs:1}))calFsD++;document.body.classList.add('cal-fs')}
+// Menutup mode layar penuh kalender dan menyinkronkan langkah mundur riwayat Back.
+function exitCalFs(){const wasOpen=typeof calExpanded!=='undefined'&&calExpanded;if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs');if(!wasOpen)return;if(calFsD>0){calFsD--;hback()}else if(wantF>0)wantF--}
 // Membuka dialog konfirmasi dengan entri riwayat Back — efek: tampilkan #cdlg
 function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}}
 function askConfirm(msg,fn,yesLbl){const d=$('#cdlg');d.classList.remove('tut');cbFn=fn;d.innerHTML=`<p class="cm">${esc(msg)}</p><div class="acts"><button type="button" class="b" data-a="no">${tx('cancel')}</button><button type="button" class="b p" data-a="yes">${esc(yesLbl||tx('yes'))}</button></div>`;showC()}
@@ -21,10 +26,11 @@ function closeD(onAfterClose){const d=$('#dlg');if(d.open)d.close();if(dlgD>0){d
 $('#dlg').addEventListener('close',()=>{abandonNoteEdit();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--});
 $('#phlb').addEventListener('click',e=>{if(e.target.id==='phlb')e.currentTarget.close()});
 window.addEventListener('popstate',()=>{
-  if(skip>0){skip--;if(wantF>0){wantF--;if($('#cdlg').open){if(hp({cdlg:1}))cdlgD++}else if($('#dlg').open){if(hp({dlg:1}))dlgD++}else if(fsDepth>0){if(hp({fs:fsDepth}))fsDepth++}}if(skip===0)flushHistoryBackCallbacks();return}
+  if(skip>0){skip--;if(wantF>0){wantF--;if($('#cdlg').open){if(hp({cdlg:1}))cdlgD++}else if($('#dlg').open){if(hp({dlg:1}))dlgD++}else if(fsDepth>0){if(hp({fs:fsDepth}))fsDepth++}else if(typeof calExpanded!=='undefined'&&calExpanded){if(hp({calFs:1}))calFsD++}}if(skip===0)flushHistoryBackCallbacks();return}
   if(cdlgD>0||$('#cdlg').open){cdlgD=0;closeC(0);return}
   if(dlgD>0){dlgD=0;const d=$('#dlg');if(d.open)d.close();return}
-  if(fs&&fsDepth>0){fsDepth--;fsPop()}});
+  if(fs&&fsDepth>0){fsDepth--;fsPop()}
+  else if(calFsD>0||(typeof calExpanded!=='undefined'&&calExpanded)){calFsD=0;if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs');render();return}});
 
 const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'];
 // Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.

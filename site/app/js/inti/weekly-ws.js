@@ -1,4 +1,4 @@
-// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Lifetime Premium
+// @tugas: Evaluasi WS mingguan berdasarkan rekaman Daily dan menghitung diskon Google Calendar Sync
 const WeeklyWS=(()=>{
   const BASE_PRICE=3, MAX_DISCOUNT=50, MIN_DAILIES=5;
   const dayDate=value=>{
@@ -59,7 +59,7 @@ const WeeklyWS=(()=>{
       weeklyWsEvaluatedThrough:through||account?.weeklyWsEvaluatedThrough||'',
       changed
     }}
-  // Menghitung diskon Lifetime Premium USD dengan batas maksimal lima puluh persen.
+  // Menghitung diskon Google Calendar Sync USD dengan batas maksimal lima puluh persen.
   function lifetimePrice(bestWeeklyWs){
     const effectiveWs=Math.min(Math.max(Math.floor(Number(bestWeeklyWs)||0),0),5);
     const discount=Math.min(effectiveWs*10,MAX_DISCOUNT);

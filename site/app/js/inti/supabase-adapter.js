@@ -12,7 +12,7 @@
 
   // Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
   function normalizePremiumQuote(value){
-    if(!value||typeof value!== 'object')throw new Error('Quote Lifetime Premium tidak valid.');
+    if(!value||typeof value!== 'object')throw new Error('Quote Google Calendar Sync tidak valid.');
     const quote=Array.isArray(value)?value[0]:value;
     const rawUrl=quote.checkout_url??quote.checkoutUrl??quote.url;
     const checkoutUrl=typeof rawUrl==='string'&&/^https?:\/\/.+/i.test(rawUrl.trim())?rawUrl.trim():null;
@@ -234,7 +234,7 @@
     };
   }
 
-  // Mengambil quote Lifetime Premium resmi dari RPC Supabase.
+  // Mengambil quote Google Calendar Sync resmi dari RPC Supabase.
   async function getPremiumQuote(uid){
     const activeClient=createClient();
     if(!activeClient)throw new Error('Supabase belum tersedia.');

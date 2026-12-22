@@ -67,11 +67,21 @@ document.addEventListener('click',e=>{
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily',lockType:true});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
-    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
+    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;if(qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else if(typeof calExpanded!=='undefined'){calExpanded=false;document.body.classList.remove('cal-fs')}}render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
     case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
-    case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
-    case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
+    case 'calmode':if(typeof calView!=='undefined'){calView=d.v==='day'?'day':'month';render()}break;
+    case 'calfs':if(typeof calExpanded!=='undefined'){if(calExpanded){if(typeof exitCalFs==='function')exitCalFs();else{calExpanded=false;document.body.classList.remove('cal-fs')}}else{if(typeof enterCalFs==='function')enterCalFs();else{calExpanded=true;document.body.classList.add('cal-fs')}}render()}break;
+    case 'calics':{
+      const raw=d.k==='event'?(Array.isArray(S.events)?S.events.find(e=>e.id===d.i):null):Q(d.i);
+      if(raw&&typeof downloadIcs==='function'){
+        const payload=d.k==='deadline'?{...raw,date:d.d||calSel||raw.deadline}:raw;
+        downloadIcs(payload);
+      }
+      break;
+    }
+    case 'calprev':if(typeof calView!=='undefined'&&calView==='day'){const[y,m,dd]=calSel.split('-').map(Number);const dt=new Date(y,m-1,dd-1);calYr=dt.getFullYear();calMo=dt.getMonth();calSel=calYr+'-'+pad(calMo+1)+'-'+pad(dt.getDate())}else{calMo--;if(calMo<0){calMo=11;calYr--}}render();break;
+    case 'calnext':if(typeof calView!=='undefined'&&calView==='day'){const[y,m,dd]=calSel.split('-').map(Number);const dt=new Date(y,m-1,dd+1);calYr=dt.getFullYear();calMo=dt.getMonth();calSel=calYr+'-'+pad(calMo+1)+'-'+pad(dt.getDate())}else{calMo++;if(calMo>11){calMo=0;calYr++}}render();break;
     case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
     case 'calsel':if(d.d){calSel=d.d;const[y,m]=d.d.split('-').map(Number);if(y&&m){calYr=y;calMo=m-1}render()}break;
     case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;
@@ -332,8 +342,47 @@ document.addEventListener('click',e=>{
     case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
     case 'mpmin':{pickMin=Number(d.m)||25;const custom=$('#mpmin-custom');if(custom)custom.value='';document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
-    case 'mgo':{if(!Number.isSafeInteger(pickMin)||pickMin<1){$('#mpmin-custom')?.reportValidity();break}closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
-    case 'mfree':{closeD();if(mulaiMonster(d.q,null,pickDif,'countup')){fokusMonsterId=d.q;save();render()}break}
+    case 'opencal':{
+      if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)){
+        const[y,m]=d.date.split('-').map(Number);
+        calSel=d.date;calYr=y;calMo=m-1;
+        if(typeof calView!=='undefined')calView='day';
+      }
+      if(fs)fsClear();leave();
+      if(typeof navStack!=='undefined')navStack.length=0;
+      tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();
+      break;
+    }
+    case 'mgo':{
+      if(!Number.isSafeInteger(pickMin)||pickMin<1){$('#mpmin-custom')?.reportValidity();break}
+      const res=checkMonsterEventClash(pickMin);
+      if(res&&res.clash){
+        closeD();
+        const trimBtn=res.availMin>=5?`<button type="button" class="b p" data-a="mclashtrim" data-q="${esc(d.q)}" data-m="${res.availMin}" data-d="${esc(pickDif)}">${tx('m_clash_trim',res.availMin)}</button>`:'';
+        $('#dlg').innerHTML=`<h2>${tx('m_clash_title')}</h2><p class="note">${tx('m_clash_body',esc(res.title),res.availMin,res.durationMin)}</p><div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b" data-a="mclashgo" data-q="${esc(d.q)}" data-m="${pickMin}" data-d="${esc(pickDif)}">${tx('m_clash_go')}</button>${trimBtn}</div>`;
+        showD();
+        break;
+      }
+      closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}
+      break;
+    }
+    case 'mfree':{
+      const res=checkMonsterEventClash(0);
+      closeD();
+      if(mulaiMonster(d.q,null,pickDif,'countup')){
+        fokusMonsterId=d.q;save();render();
+        if(res&&res.warn)toast(`${res.title} · ${tx('cal_in_min',res.availMin)}`);
+      }
+      break;
+    }
+    case 'mclashgo':
+    case 'mclashtrim':{
+      const m=Number(d.m), dif=['easy','medium','hard'].includes(d.d)?d.d:'easy';
+      if(!Number.isSafeInteger(m)||m<1)break;
+      closeD();
+      if(mulaiMonster(d.q,m,dif)){fokusMonsterId=d.q;save();render()}
+      break;
+    }
     case 'mfinish':{
       if(!q||q.type!=='monster'||!['running','paused'].includes(q.statusSesi))break;
       const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>selesaikanDanTampilkan(q.id,minutes);
@@ -342,6 +391,9 @@ document.addEventListener('click',e=>{
     case 'mresume':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'){lanjutkanMonster(q.id);fokusMonsterId=q.id;save();render()}break;
     case 'mpause':if(q&&q.type==='monster'){jedaMonster(q.id);save();render()}break;
     case 'mlater':if(q&&q.type==='monster'){lanjutNantiMonster(q.id);save();render()}break;
+    case 'mstresume':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){q.pausedAt=Date.now();save();render()}break;
+    case 'mstfinish':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){const minutes=Math.floor(durasiAktifMonster(q)/60);selesaikanDanTampilkan(q.id,minutes)}break;
+    case 'mstdiscard':closeD();if(q&&q.type==='monster'){discardMonsterSession(q.id);save();render()}break;
     case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
     case 'nsx':clearTimeout(nSearchTimer);nSearchTimer=0;nSearch='';nLim=PAGE;render();$('#ns')?.focus();break;
     case 'qmore':questLim+=PAGE;render();break;
@@ -536,7 +588,7 @@ document.addEventListener('click',e=>{
       try{
         const res=await AccountManager.startPremiumCheckout();
         if(!res||!res.opened)toast(tx('acc_checkout_preparing'));
-      }catch(error){console.error('BTLB Lifetime Premium checkout failed',error);toast(tx('acc_checkout_preparing'))}
+      }catch(error){console.error('BTLB Google Calendar Sync checkout failed',error);toast(tx('acc_checkout_preparing'))}
     })();break;
     case 'check-premium':(async()=>{
       if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
@@ -640,29 +692,37 @@ document.addEventListener('click',e=>{
         console.error('BTLB backup serialization failed',error);
         toast(tx('d_bk_serial_fail'));return;
       }
-      try{
-        if(window.Capacitor?.isNativePlatform()){
-         try{
-           const filesystem=getFilesystemPlugin(),share=getSharePlugin();
-           if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
-           await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
-           const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
-           await share.share({title:tx('d_share_title'),files:[uri],dialogTitle:tx('d_share_dlg')});
-         }catch(error){
-           if(error?.name==='AbortError')return;
-           await shareBackupWithWeb(js,fn,error);
-         }
-        }else{
-          const blob=new Blob([js],{type:'application/json'});
-          const a=document.createElement('a');
-          a.href=URL.createObjectURL(blob);a.download=fn;a.click();
-          setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      const runExport=async()=>{
+        try{
+          if(window.Capacitor?.isNativePlatform()){
+           try{
+             const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+             if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+             await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
+             const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
+             await share.share({title:tx('d_share_title'),files:[uri],dialogTitle:tx('d_share_dlg')});
+           }catch(error){
+             if(error?.name==='AbortError')return;
+             await shareBackupWithWeb(js,fn,error);
+           }
+          }else{
+            const blob=new Blob([js],{type:'application/json'});
+            const a=document.createElement('a');
+            a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+            setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+          }
+          S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
+        }catch(error){
+          if(error?.name==='AbortError')return;
+          console.error('BTLB data file export failed',error);
+          toast(tx('d_exp_device_fail'));
         }
-        S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
-      }catch(error){
-        if(error?.name==='AbortError')return;
-        console.error('BTLB data file export failed',error);
-        toast(tx('d_exp_device_fail'));
+      };
+      const bytes=typeof Blob==='function'?new Blob([js]).size:js.length;
+      if(bytes>25*1024*1024){
+        askConfirm(tx('bk_large_warn',(bytes/1048576).toFixed(1)),()=>{runExport();},tx('d_exp'));
+      }else{
+        await runExport();
       }
     })();break;
     case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';

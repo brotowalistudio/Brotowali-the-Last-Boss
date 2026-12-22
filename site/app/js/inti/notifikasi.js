@@ -1,13 +1,21 @@
-// @tugas: Mesin notifikasi multi-lapis (Native Android LocalNotifications, Web Notification API, & pengingat dalam aplikasi) khusus Premium
+// @tugas: Mesin notifikasi lokal/offline (Web Notification API saat tab terbuka, ekspor .ics, & Native Android LocalNotifications)
 (function(global){
   let reminderIntervalId=0, channelReady=false;
 
-  // Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dari ID string untuk plugin LocalNotifications native.
-  function notifNumericId(id){
-    const str=String(id||'');
-    let h=0;
-    for(let i=0;i<str.length;i++)h=((h<<5)-h+str.charCodeAt(i))|0;
+  // Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dengan hash FNV-1a 32-bit.
+  function notifIdFor(key){
+    const str=String(key||'');
+    let h=2166136261>>>0;
+    for(let i=0;i<str.length;i++){
+      h^=str.charCodeAt(i);
+      h=Math.imul(h,16777619)>>>0;
+    }
     return (h&0x7fffffff)||1;
+  }
+
+  // Alias kompatibilitas untuk menghasilkan ID numerik 31-bit deterministik dari ID string.
+  function notifNumericId(id){
+    return notifIdFor(id);
   }
 
   // Mengambil terjemahan aman: tx(key,...args) bila tersedia dan bukan key mentah, selain itu fallback.
@@ -267,6 +275,176 @@
     return triggered;
   }
 
+  // Menyelaraskan alarm native Android dalam rolling window 14 hari (maks 50 alarm terdekat).
+  async function reconcileReminders(nowMs=Date.now()){
+    if(typeof S==='undefined'||!S)return{scheduled:0,cancelled:0};
+    const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
+    if(!ln)return{scheduled:0,cancelled:0};
+    const maxAt=nowMs+14*86400000;
+    const pool=[...(Array.isArray(S.events)?S.events:[]),...(Array.isArray(S.quests)?S.quests:[])];
+    const targets=[];
+    for(const item of pool){
+      if(!item||!item.id)continue;
+      const info=computeReminderTrigger(item);
+      if(!info||!Number.isFinite(info.fireAtMs))continue;
+      if(info.fireAtMs>nowMs&&info.fireAtMs<=maxAt){
+        targets.push({id:notifIdFor(item.id),item,info});
+      }
+    }
+    targets.sort((a,b)=>a.info.fireAtMs-b.info.fireAtMs);
+    const capped=targets.slice(0,50);
+    const targetMap=new Map();
+    for(const t of capped)targetMap.set(t.id,t);
+
+    const pendingMap=new Map();
+    let pendingOk=false;
+    if(typeof ln.getPending==='function'){
+      try{
+        const res=await ln.getPending();
+        const list=Array.isArray(res?.notifications)?res.notifications:[];
+        for(const n of list){
+          const pid=Number(n&&n.id);
+          if(!Number.isFinite(pid))continue;
+          const rawAt=n?.schedule?.at;
+          const atMs=rawAt instanceof Date?rawAt.getTime():(rawAt?new Date(rawAt).getTime():NaN);
+          pendingMap.set(pid,Number.isFinite(atMs)?atMs:NaN);
+        }
+        pendingOk=true;
+      }catch(_){}
+    }
+
+    let cancelled=0;
+    if(pendingOk&&typeof ln.cancel==='function'){
+      const stale=[];
+      for(const pid of pendingMap.keys()){
+        if(!targetMap.has(pid))stale.push({id:pid});
+      }
+      if(stale.length){
+        try{await ln.cancel({notifications:stale});cancelled=stale.length}catch(_){}
+      }
+    }
+
+    const toSchedule=[];
+    for(const t of capped){
+      if(pendingOk&&pendingMap.has(t.id)){
+        const prevAt=pendingMap.get(t.id);
+        if(Number.isFinite(prevAt)&&Math.abs(prevAt-t.info.fireAtMs)<=1000)continue;
+      }
+      toSchedule.push({
+        id:t.id,
+        title:t.info.title,
+        body:t.info.body,
+        channelId:'btlb-reminders',
+        schedule:{at:new Date(t.info.fireAtMs),allowWhileIdle:true}
+      });
+    }
+
+    let scheduled=0;
+    if(toSchedule.length&&typeof ln.schedule==='function'){
+      try{
+        await ensureReminderChannel();
+        await ln.schedule({notifications:toSchedule});
+        scheduled=toSchedule.length;
+      }catch(_){}
+    }
+    return{scheduled,cancelled};
+  }
+
+  // Meng-escape teks sesuai aturan RFC 5545 untuk field .ics.
+  function icsEscape(v){
+    return String(v||'')
+      .replace(/\\/g,'\\\\')
+      .replace(/;/g,'\\;')
+      .replace(/,/g,'\\,')
+      .replace(/\r?\n/g,'\\n');
+  }
+
+  // Memformat angka 2 digit dengan leading zero.
+  function icsPad2(n){return String(n).padStart(2,'0')}
+
+  // Memformat tanggal lokal ke YYYYMMDD.
+  function icsDateStr(d){
+    return `${d.getFullYear()}${icsPad2(d.getMonth()+1)}${icsPad2(d.getDate())}`;
+  }
+
+  // Memformat tanggal/waktu lokal ke YYYYMMDDTHHMMSS.
+  function icsLocalDateTimeStr(d){
+    return `${icsDateStr(d)}T${icsPad2(d.getHours())}${icsPad2(d.getMinutes())}${icsPad2(d.getSeconds())}`;
+  }
+
+  // Memformat timestamp UTC ke YYYYMMDDTHHMMSSZ.
+  function icsUtcStamp(d){
+    return `${d.getUTCFullYear()}${icsPad2(d.getUTCMonth()+1)}${icsPad2(d.getUTCDate())}T${icsPad2(d.getUTCHours())}${icsPad2(d.getUTCMinutes())}${icsPad2(d.getUTCSeconds())}Z`;
+  }
+
+  // Membangun isi file .ics RFC 5545 client-side dari Event, Monster terjadwal, atau Quest bertenggat.
+  function buildIcs(item){
+    if(!item||typeof item!=='object')return'';
+    const uid=`${String(item.id||notifIdFor(item.title||'btlb'))}@btlb.app`;
+    const now=new Date();
+    const rawDate=item.date||item.scheduledDate||(item.deadline?String(item.deadline).slice(0,10):'');
+    let dateStr=rawDate&&/^\d{4}-\d{2}-\d{2}$/.test(rawDate)?rawDate:'';
+    if(!dateStr){
+      dateStr=`${now.getFullYear()}-${icsPad2(now.getMonth()+1)}-${icsPad2(now.getDate())}`;
+    }
+    const rawTime=item.allDay?'':(item.startTime||item.scheduledTime||(item.deadline&&String(item.deadline).length>10?String(item.deadline).slice(11,16):''));
+    const allDay=Boolean(item.allDay)||!rawTime||!/^\d{2}:\d{2}$/.test(rawTime);
+    const [yr,mo,dy]=dateStr.split('-').map(Number);
+
+    let dtStartLine='', dtEndLine='';
+    if(allDay){
+      const s=new Date(yr,mo-1,dy);
+      const e=new Date(yr,mo-1,dy+1);
+      dtStartLine=`DTSTART;VALUE=DATE:${icsDateStr(s)}`;
+      dtEndLine=`DTEND;VALUE=DATE:${icsDateStr(e)}`;
+    }else{
+      const [hh,mm]=rawTime.split(':').map(Number);
+      const s=new Date(yr,mo-1,dy,hh||0,mm||0,0);
+      const durMin=Math.max(1,Number(item.duration||item.estMin||item.minutes)||30);
+      const e=new Date(s.getTime()+durMin*60000);
+      dtStartLine=`DTSTART:${icsLocalDateTimeStr(s)}`;
+      dtEndLine=`DTEND:${icsLocalDateTimeStr(e)}`;
+    }
+
+    const summary=icsEscape(item.title||'BTLB');
+    const desc=icsEscape(item.desc||item.note||item.notes||'');
+    return[
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//BTLB//Productivity//EN',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:${icsEscape(uid)}`,
+      `DTSTAMP:${icsUtcStamp(now)}`,
+      dtStartLine,
+      dtEndLine,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${desc}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+      ''
+    ].join('\r\n');
+  }
+
+  // Mengunduh item sebagai file .ics dan membersihkan object URL setelahnya.
+  function downloadIcs(item){
+    try{
+      const ics=buildIcs(item);
+      if(!ics||typeof Blob==='undefined'||typeof URL==='undefined'||typeof document==='undefined')return false;
+      const safeName=String(item?.title||'btlb-event').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'btlb-event';
+      const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download=`${safeName}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(_){}},1000);
+      return true;
+    }catch(_){return false}
+  }
+
   // Memulai interval pengecekan pengingat tiap 30 detik, saat aplikasi aktif, dan membuat channel Android.
   function initReminderLoop(){
     if(reminderIntervalId)return;
@@ -277,7 +455,7 @@
       }
     };
     reminderIntervalId=setInterval(runCheck,30000);
-    setTimeout(runCheck,1200);
+    setTimeout(()=>{runCheck();reconcileReminders().catch(()=>{})},1200);
     if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
       document.addEventListener('visibilitychange',()=>{
         if(!document.hidden)runCheck();
@@ -294,13 +472,17 @@
 
   initReminderLoop();
 
+  global.notifIdFor=notifIdFor;
   global.notifNumericId=notifNumericId;
   global.ensureReminderChannel=ensureReminderChannel;
   global.computeReminderTrigger=computeReminderTrigger;
   global.requestReminderPermission=requestReminderPermission;
   global.scheduleItemReminder=scheduleItemReminder;
   global.cancelItemReminder=cancelItemReminder;
+  global.reconcileReminders=reconcileReminders;
   global.checkDueReminders=checkDueReminders;
+  global.buildIcs=buildIcs;
+  global.downloadIcs=downloadIcs;
   global.showWebNotification=showWebNotification;
   global.sendTestNotification=sendTestNotification;
 })(window);

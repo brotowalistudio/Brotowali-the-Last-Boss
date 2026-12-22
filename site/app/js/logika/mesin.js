@@ -734,6 +734,7 @@ function mulaiMonster(id,menit,kesulitan,mode='countdown'){
   q.sisaDetik=modeSesi==='countup'?0:Math.max(0,Math.round(durasi*60));
   q.waktuMulai=modeSesi==='countup'?Date.now():0;
   q.waktuSelesai=modeSesi==='countdown'?Date.now()+durasi*60000:0;
+  q.pausedAt=0;
   q.statusSesi='running';
   return q;
 }
@@ -751,6 +752,7 @@ function jedaMonster(id){
       q.sisaDetik=Math.max(0,sisaMs/1000);
     }
     q.waktuSelesai=0;
+    q.pausedAt=Date.now();
     q.statusSesi='paused';
   }
   return q;
@@ -769,6 +771,7 @@ function lanjutkanMonster(id){
       q.waktuMulai=0;
       q.waktuSelesai=Date.now()+sisa*1000;
     }
+    q.pausedAt=0;
     q.statusSesi='running';
   }
   return q;
@@ -789,6 +792,7 @@ function selesaikanMonster(id,minutesOverride){
   q.sisaDetik=0;
   q.waktuMulai=0;
   q.waktuSelesai=0;
+  q.pausedAt=0;
   q.statusSesi='idle';
   q.done=true;
   q.isLocked=true;
@@ -805,6 +809,44 @@ function selesaikanMonster(id,minutesOverride){
   fokusMonsterId=null;
   if(typeof tutupLayarFokus==='function')tutupLayarFokus();
   return q;
+}
+// Mencari Monster aktif yang terjeda pada hari lokal berbeda dari today().
+function findStalePausedMonster(nowMs=Date.now()){
+  const todayKey=today();
+  for(const q of S.quests){
+    if(!q||q.type!=='monster'||q.done||q.status==='selesai'||q.statusSesi!=='paused')continue;
+    const pa=Number(q.pausedAt);
+    if(!(pa>0))continue;
+    const dt=new Date(pa);
+    const pausedKey=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    if(pausedKey!==todayKey)return q;
+  }
+  return null;
+}
+// Mereset state sesi fokus Monster tanpa mengubah koin, statistik, atau evaluasi WS mingguan.
+function discardMonsterSession(id){
+  const q=typeof id==='object'&&id!==null?id:Q(id);
+  if(!q||q.type!=='monster')return null;
+  q.statusSesi='idle';
+  q.sisaDetik=0;
+  q.waktuMulai=0;
+  q.waktuSelesai=0;
+  q.pausedAt=0;
+  return q;
+}
+// Menampilkan dialog resolusi bila ada sesi Monster yang terjeda sejak hari berbeda.
+function maybePromptStalePause(){
+  if($('#dlg')?.open)return false;
+  if(document.querySelector('#pomo-ov.on,#pomo-ov.show')||$('#pomo-ov')?.classList?.contains('open'))return false;
+  const ov=$('#pomo-ov');
+  if(ov&&ov.style&&ov.style.display&&ov.style.display!=='none')return false;
+  const q=findStalePausedMonster();
+  if(!q)return false;
+  const dlg=$('#dlg');
+  if(!dlg||typeof showD!=='function')return false;
+  dlg.innerHTML=`<h2>${tx('m_stale_title')}</h2><p class="note">${esc(q.title)}</p><div class="acts"><button type="button" class="b p" data-a="mstresume" data-q="${esc(q.id)}">${tx('m_stale_resume')}</button><button type="button" class="b" data-a="mstfinish" data-q="${esc(q.id)}">${tx('m_stale_finish')}</button><button type="button" class="b b-danger-ghost" data-a="mstdiscard" data-q="${esc(q.id)}">${tx('m_stale_discard')}</button></div>`;
+  showD();
+  return true;
 }
 // Mengevaluasi dan mencairkan dividen Bos lewat Economy.cekBonus dan Economy.dividenBos
 function payBosDiv(p){
@@ -1060,7 +1102,7 @@ function stopRecurrence(seriesId){
   affectedParents.forEach(pid=>{const p=Q(pid);if(p)upd(p)});
   return removed;
 }
-// Menghitung harga dan diskon Win Streak Lifetime Premium user untuk tampilan pratinjau terkunci.
+// Menghitung harga dan diskon Win Streak Google Calendar Sync user untuk tampilan pratinjau terkunci.
 function premiumQuoteInfo(){
   const ws=Math.min(Math.max(Math.floor(Number(S.account?.bestWeeklyWs)||0),0),5);
   const local=typeof WeeklyWS!=='undefined'&&WeeklyWS.lifetimePrice?WeeklyWS.lifetimePrice(ws):{basePrice:3,price:3,discountPct:0};
@@ -1148,12 +1190,102 @@ function agendaForDate(dateStr){
   items.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
   return items;
 }
+// Mengurutkan item agenda berdasarkan tingkat prioritas waktu (fungsi murni).
+function sortAgendaItems(items,nowMs=Date.now()){
+  const now=new Date(nowMs);
+  const todayStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const toStartMs=it=>{
+    if(!it||!it.date||!/^\d{2}:\d{2}$/.test(it.time||''))return null;
+    const[y,m,d]=it.date.split('-').map(Number);
+    const[hh,mm]=it.time.split(':').map(Number);
+    return new Date(y,m-1,d,hh,mm,0,0).getTime();
+  };
+  const tier=it=>{
+    if(it.done===true)return 6;
+    if(it.obj?.type==='monster'&&['running','paused'].includes(it.obj.statusSesi)&&it.date===todayStr)return 0;
+    const s=toStartMs(it);
+    if(s!==null&&it.date===todayStr){
+      if(s<nowMs||s<=nowMs+30*60000)return 1;
+      return 2;
+    }
+    if(it.overdue&&it.date<todayStr)return 3;
+    if(it.date===todayStr&&!it.time)return 4;
+    return 5;
+  };
+  return (items||[]).slice().sort((a,b)=>{
+    const ta=tier(a), tb=tier(b);
+    if(ta!==tb)return ta-tb;
+    if(ta===0)return ((a.obj?.pausedAt||a.obj?.waktuMulai||0)-(b.obj?.pausedAt||b.obj?.waktuMulai||0));
+    if(ta===1||ta===2)return (toStartMs(a)||0)-(toStartMs(b)||0);
+    if(ta===3)return a.date<b.date?-1:a.date>b.date?1:0;
+    if(ta===4){
+      const oa=a.obj?.order??0, ob=b.obj?.order??0;
+      if(oa!==ob)return oa-ob;
+      return String(a.title||'').localeCompare(String(b.title||''));
+    }
+    if(ta===5){
+      if(a.date!==b.date)return a.date<b.date?-1:1;
+      return (a.time||'99:99').localeCompare(b.time||'99:99');
+    }
+    return (b.obj?.completedAt||0)-(a.obj?.completedAt||0);
+  });
+}
+// Menghasilkan label waktu relatif untuk baris agenda (fungsi murni).
+function agendaRelLabel(it,nowMs=Date.now()){
+  const now=new Date(nowMs);
+  const todayStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  if(it&&it.date===todayStr&&!it.done&&/^\d{2}:\d{2}$/.test(it.time||'')){
+    const nowMin=now.getHours()*60+now.getMinutes();
+    const[sh,sm]=it.time.split(':').map(Number);
+    const deltaMin=(sh*60+sm)-nowMin;
+    if(deltaMin<0){
+      const late=Math.abs(deltaMin), h=Math.floor(late/60), m=late%60;
+      const dur=late<60?(S.lang==='id'?`${m} mnt`:`${m}m`):(S.lang==='id'?`${h}j ${m}mnt`:`${h}h ${m}m`);
+      return tx('cal_late_dur',dur);
+    }
+    if(deltaMin<60)return tx('cal_in_min',deltaMin);
+    if(deltaMin<=720)return deltaMin%60===0?tx('cal_in_h',deltaMin/60):tx('cal_in_hm',Math.floor(deltaMin/60),deltaMin%60);
+    return it.time;
+  }
+  return `${it?.date||''}${it?.time?' · '+it.time:''}`;
+}
+// Memeriksa potensi bentrok durasi Monster dengan Event terdekat dalam 180 menit ke depan (fungsi murni).
+function checkMonsterEventClash(durationMin,nowMs=Date.now()){
+  const now=new Date(nowMs);
+  const fmtDate=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  const todayStr=fmtDate(now);
+  const endWin=new Date(nowMs+180*60000);
+  const tomorrowStr=fmtDate(endWin);
+  const dates=tomorrowStr!==todayStr?[todayStr,tomorrowStr]:[todayStr];
+  let nextEv=null;
+  (S.events||[]).forEach(ev=>{
+    if(!ev||ev.allDay||ev.done===true||!/^\d{2}:\d{2}$/.test(ev.startTime||''))return;
+    const[hh,mm]=ev.startTime.split(':').map(Number);
+    dates.forEach(ds=>{
+      if(!eventMatchesDate(ev,ds))return;
+      const[y,m,d]=ds.split('-').map(Number);
+      const startMs=new Date(y,m-1,d,hh,mm,0,0).getTime();
+      if(startMs>=nowMs&&startMs-nowMs<=180*60000){
+        if(!nextEv||startMs<nextEv.startMs)nextEv={title:ev.title,startMs};
+      }
+    });
+  });
+  if(!nextEv)return null;
+  const availMin=Math.floor((nextEv.startMs-nowMs)/60000);
+  if(durationMin>0&&nowMs+durationMin*60000>nextEv.startMs){
+    return{clash:true,title:nextEv.title,startMs:nextEv.startMs,availMin,durationMin};
+  }
+  if(durationMin===0&&availMin<=30){
+    return{clash:false,warn:true,title:nextEv.title,startMs:nextEv.startMs,availMin,durationMin:0};
+  }
+  return null;
+}
 // Mengembalikan maksimal N agenda/tenggat terdekat mulai hari ini (termasuk item lewat tenggat).
 function upcomingAgenda(limit=3){
-  const todayStr=today(), out=[];
+  const todayStr=today(), out=[], seenMonster=new Set();
   (S.events||[]).forEach(ev=>{
     const nextDate=nextEventOccurrence(ev,todayStr);
-    if(nextDate)out.push({kind:'event',id:ev.id,title:ev.title,date:nextDate,time:ev.allDay?'':(ev.startTime||''),overdue:false,obj:ev});
+    if(nextDate)out.push({kind:'event',id:ev.id,title:ev.title,date:nextDate,time:ev.allDay?'':(ev.startTime||''),endTime:ev.allDay?'':(ev.endTime||''),overdue:false,done:false,obj:ev});
   });
   (S.quests||[]).forEach(q=>{
     if(!q||q.type==='daily'||q.status==='selesai'||q.done===true)return;
@@ -1161,19 +1293,16 @@ function upcomingAgenda(limit=3){
     const dlTime=q.deadline&&q.deadline.length>10?q.deadline.slice(11,16):'';
     if(q.type==='monster'&&q.scheduledDate){
       if(Array.isArray(q.excludedDates)&&q.excludedDates.includes(q.scheduledDate))return;
-      out.push({kind:'monster',id:q.id,title:q.title,date:q.scheduledDate,time:q.scheduledTime||'',overdue:q.scheduledDate<todayStr,obj:q});
+      seenMonster.add(q.id);
+      out.push({kind:'monster',id:q.id,title:q.title,date:q.scheduledDate,time:q.scheduledTime||'',endTime:'',overdue:q.scheduledDate<todayStr,done:false,obj:q});
+    }else if(q.type==='monster'&&['running','paused'].includes(q.statusSesi)&&!seenMonster.has(q.id)){
+      seenMonster.add(q.id);
+      out.push({kind:'monster',id:q.id,title:q.title,date:todayStr,time:q.scheduledTime||'',endTime:'',overdue:false,done:false,obj:q});
     }else if(dlDate){
-      out.push({kind:'deadline',id:q.id,title:q.title,date:dlDate,time:dlTime,overdue:dlDate<todayStr,obj:q});
+      out.push({kind:'deadline',id:q.id,title:q.title,date:dlDate,time:dlTime,endTime:'',overdue:dlDate<todayStr,done:false,obj:q});
     }
   });
-  const rank=d=>d===todayStr?0:(d<todayStr?1:2);
-  out.sort((a,b)=>{
-    const ra=rank(a.date),rb=rank(b.date);
-    if(ra!==rb)return ra-rb;
-    if(a.date!==b.date)return ra===1?(a.date>b.date?-1:1):(a.date<b.date?-1:1);
-    return(a.time||'99:99').localeCompare(b.time||'99:99');
-  });
-  return out.slice(0,limit);
+  return sortAgendaItems(out).slice(0,limit);
 }
 // Mencatat ID event Google Calendar yang sengaja dihapus agar tidak ditarik ulang saat pullCalendarEvents().
 function recordDeletedGcalId(gcalId){
