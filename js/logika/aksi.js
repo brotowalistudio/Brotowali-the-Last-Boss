@@ -692,29 +692,37 @@ document.addEventListener('click',e=>{
         console.error('BTLB backup serialization failed',error);
         toast(tx('d_bk_serial_fail'));return;
       }
-      try{
-        if(window.Capacitor?.isNativePlatform()){
-         try{
-           const filesystem=getFilesystemPlugin(),share=getSharePlugin();
-           if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
-           await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
-           const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
-           await share.share({title:tx('d_share_title'),files:[uri],dialogTitle:tx('d_share_dlg')});
-         }catch(error){
-           if(error?.name==='AbortError')return;
-           await shareBackupWithWeb(js,fn,error);
-         }
-        }else{
-          const blob=new Blob([js],{type:'application/json'});
-          const a=document.createElement('a');
-          a.href=URL.createObjectURL(blob);a.download=fn;a.click();
-          setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      const runExport=async()=>{
+        try{
+          if(window.Capacitor?.isNativePlatform()){
+           try{
+             const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+             if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+             await filesystem.writeFile({path:fn,data:js,directory:'CACHE',encoding:'utf8'});
+             const {uri}=await filesystem.getUri({path:fn,directory:'CACHE'});
+             await share.share({title:tx('d_share_title'),files:[uri],dialogTitle:tx('d_share_dlg')});
+           }catch(error){
+             if(error?.name==='AbortError')return;
+             await shareBackupWithWeb(js,fn,error);
+           }
+          }else{
+            const blob=new Blob([js],{type:'application/json'});
+            const a=document.createElement('a');
+            a.href=URL.createObjectURL(blob);a.download=fn;a.click();
+            setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+          }
+          S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
+        }catch(error){
+          if(error?.name==='AbortError')return;
+          console.error('BTLB data file export failed',error);
+          toast(tx('d_exp_device_fail'));
         }
-        S.lastBackup=Date.now();bkHide=false;save();bkDot();if(tab==='pengaturan')render();
-      }catch(error){
-        if(error?.name==='AbortError')return;
-        console.error('BTLB data file export failed',error);
-        toast(tx('d_exp_device_fail'));
+      };
+      const bytes=typeof Blob==='function'?new Blob([js]).size:js.length;
+      if(bytes>25*1024*1024){
+        askConfirm(tx('bk_large_warn',(bytes/1048576).toFixed(1)),()=>{runExport();},tx('d_exp'));
+      }else{
+        await runExport();
       }
     })();break;
     case 'imp':{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
