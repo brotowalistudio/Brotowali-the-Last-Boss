@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BTLB — Brotowali The Last Boss | Gamified Personal Productivity</title>
   <meta name="description" content="BTLB (Brotowali The Last Boss) is a gamified personal productivity app combining RPG quests, time-boxing, a focus timer, and calendar planning.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,36 +28,77 @@
   </header>
 
   <main class="wrap">
-    <section class="hero">
-      <span class="badge">Gamified Personal Productivity · Web &amp; Android</span>
-      <h1>Turn Daily Tasks and Time-Boxing Into an Offline-First RPG</h1>
-      <p class="lead">
-        <strong>BTLB — Brotowali The Last Boss</strong> helps individuals organize daily habits, project milestones, and focused work sessions using a structured quest system, built-in focus timer, and calendar planning.
-      </p>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="./app/index.html">Open Web App</a>
-        <a class="btn" href="https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases" target="_blank" rel="noopener">Download Android APK</a>
+    <section class="hero" data-reveal>
+      <div class="hero-copy">
+        <span class="badge">Gamified Personal Productivity · Web &amp; Android</span>
+        <h1>Turn Daily Tasks and Time-Boxing Into an Offline-First RPG</h1>
+        <p class="lead">
+          <strong>BTLB — Brotowali The Last Boss</strong> helps individuals organize daily habits, project milestones, and focused work sessions using a structured quest system, built-in focus timer, and calendar planning.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="./app/index.html">Open Web App</a>
+          <a class="btn" href="https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases" target="_blank" rel="noopener">Download Android APK</a>
+        </div>
+      </div>
+      <div class="hero-preview" aria-hidden="true">
+        <div class="hero-preview-header">
+          <span>Active Focus · Boss Quest</span>
+          <span class="badge" style="margin-bottom:0">+20 Coins</span>
+        </div>
+        <div class="hero-preview-card">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px">
+            <span class="hero-preview-title" style="margin:0">Ship Quarterly Roadmap</span>
+            <strong style="font-size:1.35rem;color:var(--pri);font-variant-numeric:tabular-nums">25:00</strong>
+          </div>
+          <div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden">
+            <div style="width:68%;height:100%;border-radius:999px;background:var(--honey)"></div>
+          </div>
+        </div>
+        <div class="hero-preview-card">
+          <p class="hero-preview-title" style="margin-bottom:8px">Daily Checklist</p>
+          <p class="hero-preview-meta" style="margin-bottom:6px;color:var(--ink)">✓ Draft sprint milestones</p>
+          <p class="hero-preview-meta" style="color:var(--mut)">○ Review priority tasks</p>
+        </div>
       </div>
     </section>
 
     <h2 class="section-title">Core Productivity Features</h2>
     <section class="grid">
-      <article class="card">
+      <article class="card" data-reveal data-delay="1">
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="5"></circle>
+            <circle cx="12" cy="12" r="1.5"></circle>
+          </svg>
+        </div>
         <h3>Task &amp; Time-Boxing RPG</h3>
         <p>Break big goals into Bosses, Mini-Bosses, and actionable Monsters. Earn in-app coins for completed work and spend them mindfully on personal rewards.</p>
       </article>
-      <article class="card">
+      <article class="card" data-reveal data-delay="2">
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2.5 2.5"></path>
+            <path d="M9 2h6"></path>
+          </svg>
+        </div>
         <h3>Built-In Focus Timer</h3>
         <p>Run distraction-free Pomodoro and custom focus sessions tied directly to your active tasks, with screen wake-lock and session logging.</p>
       </article>
-      <article class="card">
+      <article class="card" data-reveal data-delay="3">
+        <div class="card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+          </svg>
+        </div>
         <h3>Offline-First &amp; Cloud Sync</h3>
         <p>Works reliably offline using local IndexedDB storage, with optional Google Sign-In and cloud sync via Supabase across devices.</p>
       </article>
     </section>
 
     <h2 class="section-title" id="premium">BTLB Lifetime Premium</h2>
-    <section class="pricing-card">
+    <section class="pricing-card" data-reveal>
       <div>
         <span class="badge">One-Time License · No Subscription</span>
         <div class="price-tag">$3.00 USD <small style="font-size:0.95rem;font-weight:600;color:var(--mut)">base price</small></div>
@@ -74,12 +118,12 @@
     </section>
 
     <h2 class="section-title">Support &amp; Policies</h2>
-    <section class="grid-2">
-      <article class="card">
+    <section class="grid-2" data-reveal>
+      <article class="card" data-reveal data-delay="1">
         <h3>Customer Support</h3>
         <p>Need help with your account, Google Calendar sync, or a Lifetime Premium purchase? Contact us at <a href="mailto:btlb.support@gmail.com">btlb.support@gmail.com</a>.</p>
       </article>
-      <article class="card">
+      <article class="card" data-reveal data-delay="2">
         <h3>Legal &amp; Billing Policies</h3>
         <p>Review our <a href="terms.html">Terms of Service</a>, <a href="privacy.html">Privacy Policy</a>, and <a href="refund.html">Refund Policy</a> before purchasing a license.</p>
       </article>
@@ -97,5 +141,24 @@
       </div>
     </div>
   </footer>
+  <script>
+    (function () {
+      var items = document.querySelectorAll('[data-reveal]');
+      if (!items.length) return;
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+      }
+      var observer = new IntersectionObserver(function (entries, obs) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      items.forEach(function (el) { observer.observe(el); });
+    })();
+  </script>
 </body>
 </html>
