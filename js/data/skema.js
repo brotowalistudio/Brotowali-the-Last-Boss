@@ -81,6 +81,8 @@ const DEF=(lang)=>{
     gcalEvents:[],
     deletedGcalIds:[],
     account:{uid:null,email:null,displayName:null,avatarUrl:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
+    cosmetics:{equipped:{petSkin:'default',petHat:'none',petNeck:'none',petAura:'none',themeId:'default',profileFrame:'none'}},
+    entitlementsCache:{ownedSkins:[],gcalSync:false,syncedAt:0},
     lastBackup:Date.now(),
     labos:null,
     labosArchive:[],
@@ -685,6 +687,26 @@ function fix(raw){
     pinGantiAt:'',
     saranBeruntun:ni(E.saranBeruntun,999),
     migrasiV1Selesai:E.migrasiV1Selesai===true
+  };
+  // Normalisasi slot kosmetik & cache hak akses (ID tersimpan tetap dipertahankan saat offline)
+  const cosDef=base.cosmetics.equipped;
+  const eqRaw=isO(o.cosmetics)&&isO(o.cosmetics.equipped)?o.cosmetics.equipped:{};
+  const normSlot=(v,fb)=>{const t=typeof v==='string'?v.trim().slice(0,64):'';return t||fb};
+  o.cosmetics={
+    equipped:{
+      petSkin:normSlot(eqRaw.petSkin,cosDef.petSkin),
+      petHat:normSlot(eqRaw.petHat,cosDef.petHat),
+      petNeck:normSlot(eqRaw.petNeck,cosDef.petNeck),
+      petAura:normSlot(eqRaw.petAura,cosDef.petAura),
+      themeId:normSlot(eqRaw.themeId,cosDef.themeId),
+      profileFrame:normSlot(eqRaw.profileFrame,cosDef.profileFrame)
+    }
+  };
+  const ec=isO(o.entitlementsCache)?o.entitlementsCache:{};
+  o.entitlementsCache={
+    ownedSkins:[...new Set(arr(ec.ownedSkins).filter(x=>typeof x==='string').map(x=>x.trim().slice(0,64)).filter(Boolean))].slice(0,200),
+    gcalSync:Boolean(ec.gcalSync),
+    syncedAt:num(ec.syncedAt)&&ec.syncedAt>=0?Math.round(ec.syncedAt):0
   };
   return o}
 

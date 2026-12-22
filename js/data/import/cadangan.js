@@ -362,6 +362,7 @@ function applyMerge(f){
   const P=S.profile, FP=f.profile;
   if(!P.name&&FP.name)P.name=FP.name;
   if(!P.bio&&FP.bio)P.bio=FP.bio;
+  if(!['google','pet','initial'].includes(P.avatarMode)&&['google','pet','initial'].includes(FP.avatarMode))P.avatarMode=FP.avatarMode;
   const cIds=new Set(P.characteristics.map(x=>x.id));
   FP.characteristics.forEach(x=>{if(!cIds.has(x.id)){cIds.add(x.id);P.characteristics.push({...x})}});
   const skIds=new Set(P.skills.map(x=>x.id));
@@ -445,6 +446,17 @@ function applyMerge(f){
   if(f.economy?.migrasiV1Selesai)S.economy.migrasiV1Selesai=true;
   S.economy.pinId='';
   S.economy.pinGantiAt='';
+  // Gabungkan kosmetik terpasang (entitlementsCache dari berkas impor diabaikan)
+  const cosDef=DEF().cosmetics.equipped;
+  if(!S.cosmetics||typeof S.cosmetics!=='object')S.cosmetics={equipped:{...cosDef}};
+  if(!S.cosmetics.equipped||typeof S.cosmetics.equipped!=='object')S.cosmetics.equipped={...cosDef};
+  const fEq=f.cosmetics&&typeof f.cosmetics==='object'&&f.cosmetics.equipped&&typeof f.cosmetics.equipped==='object'?f.cosmetics.equipped:{};
+  ['petSkin','petHat','petNeck','petAura','themeId','profileFrame'].forEach(k=>{
+    const cur=typeof S.cosmetics.equipped[k]==='string'?S.cosmetics.equipped[k].trim():'';
+    const isDef=!cur||cur==='default'||cur==='none';
+    const inc=typeof fEq[k]==='string'?fEq[k].trim():'';
+    if(isDef&&inc)S.cosmetics.equipped[k]=inc;
+  });
   S.v=2;
   S=fix(S);
 }
