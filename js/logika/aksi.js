@@ -702,7 +702,7 @@ document.addEventListener('click',e=>{
   }
 });
 
-// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+// Menyinkronkan warna tema dari picker atau kode Hex — input: elemen input dan flag finalize — efek: perbarui tema & simpan
 function syncThemeColor(el,finalize){
   const key=el.dataset.themeColor;
   if(!['bg','pri'].includes(key))return;

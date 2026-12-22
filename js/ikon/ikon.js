@@ -152,7 +152,7 @@ const ICONS={
  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
  newspaper:'<path d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2M7 9h7M7 13h7M7 17h4"/>',
  share:'<circle cx="17.5" cy="6" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="m8.7 10.8 6.6-3.6M8.7 13.2l6.6 3.6"/>',
- /* ikon lama Kepribadian (dipertahankan untuk kompatibilitas data versi sebelumnya) */
+ /* ikon Kepribadian untuk kompatibilitas data */
  zodiac:'<circle cx="12" cy="12" r="9"/><path d="m8 15 3-5 3 3 2-4"/><circle cx="8" cy="15" r="1" fill="currentColor"/><circle cx="11" cy="10" r="1" fill="currentColor"/><circle cx="14" cy="13" r="1" fill="currentColor"/><circle cx="16" cy="9" r="1" fill="currentColor"/>',
  enneagram:'<circle cx="12" cy="12" r="9"/><path d="m12 3 7.8 13.5H4.2zM6 6l9 12.5M18 6 9 18.5"/>',
  mbti:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/>',

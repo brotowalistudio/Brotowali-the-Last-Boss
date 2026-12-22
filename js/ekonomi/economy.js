@@ -264,7 +264,7 @@ const Economy = (() => {
     return { last: hariIni, n: nilaiBaru };
   }
 
-  // Menghitung rasio bonus streak berdasarkan jumlah hari beruntun sebelumnya (5% per hari, maks 25%)
+  // Menghitung rasio bonus streak (5% per hari, maks 25%) — input: jumlah hari beruntun
   function rasioStreak(hariBeruntunSebelumnya) {
     const hari = Math.max(0, Number(hariBeruntunSebelumnya) || 0);
     const { bonusPerDay, maxBonus } = RULES.streak;

@@ -187,7 +187,7 @@ async function flushAccountState(){
   if(typeof saveQ!=='undefined')await saveQ;
   if(typeof saveFailed!=='undefined'&&saveFailed)throw new Error('State aktif belum berhasil disimpan ke perangkat.');
   if(typeof storageReady!=='undefined'&&!storageReady)throw new Error('Penyimpanan lokal belum siap.')}
-// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+// Mengaktifkan akun setelah resolusi konflik — input: user dan opsi state cloud — efek: simpan state ber-owner
 async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={}){
   const uid=typeof user?.uid==='string'?user.uid.trim():'';
   if(!uid)throw new TypeError('Akun harus memiliki UID yang valid.');

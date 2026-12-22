@@ -65,10 +65,11 @@ Jalankan dari root `C:\BTLB-App`:
    - Pola event `data-a` di `js/logika/aksi.js`.
    - `js/vendor/supabase.min.js`.
 9. **File JS Baru:** Wajib didaftarkan ke `index.html` (sesuai urutan dependensi di Bagian 3) **dan** `SHELL_FILES` di `sw.js` (naikkan `CACHE_NAME`).
-10. **Komentar Ringkas untuk `repomix --compress`:**
-    - Baris 1 tiap file `.js` baru: `// @tugas: <ringkasan 1 baris>`.
-    - Tepat di atas deklarasi fungsi tingkat atas baru/diedit: komentar 1 baris (tujuan, input utama, efek samping). Hindari komentar panjang di dalam blok `{ ... }`.
-    - File lama yang belum punya `@tugas:` (`js/inti/db.js`, `js/inti/capacitor-plugins.js`, `js/tampilan/dialog.js`) **jangan** disentuh hanya untuk menambah header di luar cakupan tugas.
+10. **Aturan Standar Komentar (Wajib Dipatuhi):**
+    - Baris 1 tiap file `.js`: `// @tugas: <ringkasan 1 baris peran file>`. (Kecuali file terlarang pada poin 8.)
+    - Tepat di atas setiap fungsi tingkat atas: 1 baris tegas menjelaskan fungsi di bawahnya dengan format: `// <tujuan langsung fungsi> — input: <utama> — efek: <samping>` (tulis `input:` atau `efek:` hanya bila relevan; jangan mengarang).
+    - Di dalam blok `{ ... }`: hapus komentar naratif/basa-basi; pertahankan hanya fakta guard/invarian teknis masa kini dalam 1 baris singkat.
+    - Larangan mutlak di seluruh komentar kode: kata fase/batch/tahap/versi (`Fase`, `Batch`, `Tahap`, `v0.x.x`, dll.), narasi riwayat/perubahan (`sudah diubah`, `diperbaiki`, `sebelumnya`, `tadinya`, `diganti dari`, `baru ditambah`, `versi lama`, `revisi`, `refactor`, dll.), serta kalimat panjang/basa-basi. Semua riwayat perubahan hanya di Git commit log dan Bagian 6 `RULES.md`.
 11. **Standar Selesai:** `node --check <file>` lolos dan uji alur terkait di browser (Console bersih; `capacitor.js 404` di versi web normal). Akhir fase/rilis: pastikan `tests.html` hijau.
 
 ---
@@ -212,7 +213,7 @@ Aturan wajib:
 - Baca hanya rentang baris target (±30 baris bila perlu). Lewati Bagian 5-6 RULES.md; dilarang baca penuh file >200 baris atau memindai www/, site/app/, android/, js/vendor/.
 - Edit minimal in-place HANYA di root; jangan sentuh db.js, pola data-a, atau js/vendor/ kecuali diminta.
 - Tanpa import/export; teks UI via tx() ke LANG.id & LANG.en; angka ekonomi dari Economy.RULES; simpan via save()/saveSoon()/commit().
-- Tambah komentar 1 baris di atas fungsi baru/diubah (jangan ubah header file lama di luar cakupan).
+- Patuhi aturan standar komentar pada Bagian 2 poin 10.
 - Dilarang jalankan repomix/build/deploy/tests.html. Cukup jalankan `node --check <file_diubah>`.
 Laporan akhir maks 6 baris: daftar file, fungsi/baris diubah, hasil node --check, dan catatan risiko (bila ada).
 ```
