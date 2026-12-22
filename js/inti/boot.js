@@ -52,7 +52,9 @@ async function boot() {
     clearStorageFailure('state');
     applyTheme(); dailyReset(); render();
     if (typeof checkDueReminders === 'function') checkDueReminders();
+    if (typeof reconcileReminders === 'function') reconcileReminders();
     if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+    if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
     dropPhotos(stale.filter(id => !allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
     if (corrupt) toast(tx('corrupt'));
   } catch (e) {
@@ -71,9 +73,16 @@ boot().catch(e => {
   render();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && storageReady && typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+  if (!document.hidden && storageReady) {
+    if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+    if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
+  }
 });
 window.addEventListener('resume', () => {
-  if (storageReady && typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+  if (storageReady) {
+    if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+    if (typeof reconcileReminders === 'function') reconcileReminders();
+    if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
+  }
 });
 setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
