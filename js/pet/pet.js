@@ -559,17 +559,17 @@
       return `<svg class="pet pet-sprite" id="pet" data-variant="${variant}" data-belt="${belt}" data-mood="calm" data-expression="idle" viewBox="-30 0 300 220" aria-hidden="true" focusable="false">
         <defs>
           <style>
-            :where(#pet[data-variant="dark"]) {
+            :where(.pet-sprite[data-variant="dark"]) {
               --pet-sticker-outline: #6E7684;
               --pet-sticker-glow: rgba(164, 178, 202, 0.28);
               --pet-shadow: rgba(10, 11, 14, 0.42);
             }
-            :where(#pet[data-variant="light"]) {
+            :where(.pet-sprite[data-variant="light"]) {
               --pet-sticker-outline: #BFB6A6;
               --pet-sticker-glow: rgba(82, 74, 62, 0.16);
               --pet-shadow: rgba(24, 25, 28, 0.16);
             }
-            :where(#pet[data-variant="pink"]) {
+            :where(.pet-sprite[data-variant="pink"]) {
               --pet-sticker-outline: #B86B84;
               --pet-sticker-glow: rgba(160, 74, 108, 0.18);
               --pet-shadow: rgba(92, 42, 60, 0.16);

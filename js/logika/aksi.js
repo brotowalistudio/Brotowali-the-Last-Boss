@@ -482,7 +482,7 @@ document.addEventListener('click',e=>{
       catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
     })();break;
     case 'biog':bioOpen=!bioOpen;render();break;
-    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,photoIds:[...(S.profile.photoIds||[])],photoBase:[...(S.profile.photoIds||[])],photoAdded:[]});break;
+    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,avatarMode:S.profile.avatarMode||'google'});break;
     case 'pcat':openPcat(d.g);break;
     case 'pcsx':pcq='';render();$('#pcs')?.focus();break;
     case 'pv':openPview(d.g,d.i);break;
@@ -531,20 +531,6 @@ document.addEventListener('click',e=>{
         toast(tx('acc_sync_failed'));
         if(typeof render==='function')render({background:true});
       }
-    })();break;
-    case 'buy-premium':(async()=>{
-      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
-      try{
-        const res=await AccountManager.startPremiumCheckout();
-        if(!res||!res.opened)toast(tx('acc_checkout_preparing'));
-      }catch(error){console.error('BTLB Lifetime Premium checkout failed',error);toast(tx('acc_checkout_preparing'))}
-    })();break;
-    case 'check-premium':(async()=>{
-      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
-      try{
-        const res=await AccountManager.checkPremiumStatus();
-        toast(tx(res&&res.isPremium?'acc_premium_unlocked':'acc_premium_pending'));
-      }catch(error){console.error('BTLB check premium status failed',error);toast(tx('acc_sync_failed'))}
     })();break;
     case 'account-logout':askConfirm(tx('acc_logout_confirm'),()=>{
       (async()=>{
