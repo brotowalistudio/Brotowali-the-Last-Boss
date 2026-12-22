@@ -388,10 +388,13 @@
     if(handledSessionToken===token)return;
     handledSessionToken=token;
     try{
+      const rawAvatar=user.user_metadata?.avatar_url||user.user_metadata?.picture||null;
+      const avatarUrl=typeof rawAvatar==='string'&&/^https:\/\//i.test(rawAvatar.trim())?rawAvatar.trim().slice(0,500):null;
       const result=await AccountManager.completeLogin({
         uid:user.id,
         email:typeof user.email==='string'?user.email:null,
-        displayName:typeof user.user_metadata?.full_name==='string'?user.user_metadata.full_name:null
+        displayName:typeof user.user_metadata?.full_name==='string'?user.user_metadata.full_name:null,
+        avatarUrl
       });
       if(result?.needsResolution&&typeof showAccountConflict==='function')showAccountConflict(result);
       if(typeof CalendarProvider!=='undefined'){

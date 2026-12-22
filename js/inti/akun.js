@@ -1,8 +1,9 @@
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 const DEFAULT_ACCOUNT={
-  uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,
+  uid:null,email:null,displayName:null,avatarUrl:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,
   bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''
 };
+const cleanAvatarUrl=v=>typeof v==='string'&&/^https:\/\//i.test(v.trim())?v.trim().slice(0,500):null;
 let accountProvider={
   async connect(){throw new Error('Google OAuth belum dikonfigurasi.')},
   async loadState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
@@ -228,7 +229,8 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
   next=fix({...next,ownerUid:uid,account:{
     ...DEFAULT_ACCOUNT,...(next.account||{}),uid,
     email:typeof user.email==='string'?user.email:null,
-    displayName:typeof user.displayName==='string'?user.displayName:null
+    displayName:typeof user.displayName==='string'?user.displayName:null,
+    avatarUrl:cleanAvatarUrl(user.avatarUrl)||cleanAvatarUrl(next.account?.avatarUrl)||null
   }});
   const moveGuestData=hasGuest&&(strategy==='merge'||strategy!=='replace'&&!knownHasData);
   const photoIds=moveGuestData?[...allPhotoIds(previous)]:[];
@@ -272,6 +274,7 @@ function hydrateCloudAccount(loaded,user){
       uid:user.uid,
       email:typeof user.email==='string'?user.email:null,
       displayName:typeof profile.display_name==='string'?profile.display_name.trim():typeof user.displayName==='string'?user.displayName:null,
+      avatarUrl:cleanAvatarUrl(user.avatarUrl)||null,
       bestWeeklyWs:Number(profile.best_weekly_ws)||0,
       currentWeeklyWs:Number(profile.current_weekly_ws)||0,
       isPremium:profile.is_premium===true,
@@ -293,6 +296,7 @@ function hydrateCloudAccount(loaded,user){
     displayName:typeof profile.display_name==='string'&&profile.display_name.trim()
       ?profile.display_name.trim()
       :typeof user.displayName==='string'?user.displayName:null,
+    avatarUrl:cleanAvatarUrl(user.avatarUrl)||cleanAvatarUrl(account.avatarUrl)||null,
     bestWeeklyWs:Math.max(Number(profile.best_weekly_ws)||0,Number(account.bestWeeklyWs)||0),
     currentWeeklyWs:Number(profile.current_weekly_ws)||Number(account.currentWeeklyWs)||0,
     isPremium:profile.is_premium===true,
@@ -489,23 +493,23 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
       return result;
     }catch(error){
       if(error?.code==='SYNC_CONFLICT'&&!_conflictRetried&&S.ownerUid&&S.ownerUid===S.account?.uid){
-        const activeUid=S.ownerUid,activeEmail=S.account?.email||null,activeDisplayName=S.account?.displayName||null;
+        const activeUid=S.ownerUid,activeEmail=S.account?.email||null,activeDisplayName=S.account?.displayName||null,activeAvatarUrl=cleanAvatarUrl(S.account?.avatarUrl)||null;
         let shouldRetry=false;
         try{
           const loaded=await accountProvider.loadState(activeUid);
-          const cloudState=hydrateCloudAccount(loaded,{uid:activeUid,email:activeEmail,displayName:activeDisplayName});
+          const cloudState=hydrateCloudAccount(loaded,{uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl});
           if(cloudState){
             const metaAtConflict=readSyncMeta(activeUid);
             const hasLocalChanges=uploadedLocalAt>(metaAtConflict.syncedLocalAt||0)||accountSyncDirty;
             if(hasLocalChanges){
               S=mergeAccountStates(cloudState,accountClone(S));
-              S=fix({...S,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(S.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName}});
+              S=fix({...S,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(S.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:metaAtConflict.syncedLocalAt});
               save(false,{skipCloudSync:true});
               await flushAccountState();
               shouldRetry=true;
             }else{
-              S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName}});
+              S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
               const cloudTs=Date.parse(loaded?.stateUpdatedAt||error.remoteUpdatedAt||'');
               if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0});
