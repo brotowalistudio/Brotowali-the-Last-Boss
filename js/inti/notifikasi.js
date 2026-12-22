@@ -109,11 +109,14 @@
     }
     if(item.date){
       if(item.reminderMinutes===null||item.reminderMinutes===undefined||item.reminderMinutes==='')return null;
+      const isRec=Boolean(item.recurrence&&item.recurrence.freq&&item.recurrence.freq!=='none');
+      const targetDate=(isRec&&typeof nextEventOccurrence==='function')?nextEventOccurrence(item,today()):item.date;
+      if(!targetDate)return null;
       const timeStr=item.allDay?'09:00':(item.startTime||'09:00');
-      const baseMs=parseLocalDateTimeMs(item.date,timeStr);
+      const baseMs=parseLocalDateTimeMs(targetDate,timeStr);
       if(!Number.isFinite(baseMs))return null;
       const offset=Math.max(0,Number(item.reminderMinutes)||0)*60000;
-      const when=formatReminderWhen(item.date,item.allDay?'':timeStr);
+      const when=formatReminderWhen(targetDate,item.allDay?'':timeStr);
       return{
         targetAtMs:baseMs,
         fireAtMs:baseMs-offset,
@@ -322,8 +325,14 @@
     const process=item=>{
       const info=computeReminderTrigger(item);
       if(!info)return;
-      if(Number(item.notifiedAt)>0)return;
+      const isRecEvent=!item.type&&Boolean(item.recurrence&&item.recurrence.freq&&item.recurrence.freq!=='none');
+      const alreadyNotified=isRecEvent?(Number(item.notifiedAt)>=info.fireAtMs):(Number(item.notifiedAt)>0);
+      if(alreadyNotified)return;
       if(nowMs<info.fireAtMs)return;
+      if(nowMs-info.fireAtMs>12*60*60*1000){
+        item.notifiedAt=nowMs;
+        return;
+      }
       item.notifiedAt=nowMs;
       triggered++;
       const msg=typeof tx==='function'?tx('rem_fire',info.title,info.when||info.body):`${info.title} (${info.when||info.body})`;

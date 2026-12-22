@@ -1167,7 +1167,13 @@ function upcomingAgenda(limit=3){
       out.push({kind:'deadline',id:q.id,title:q.title,date:dlDate,time:dlTime,overdue:dlDate<todayStr,obj:q});
     }
   });
-  out.sort((a,b)=>a.date!==b.date?(a.date<b.date?-1:1):(a.time||'99:99').localeCompare(b.time||'99:99'));
+  const rank=d=>d===todayStr?0:(d<todayStr?1:2);
+  out.sort((a,b)=>{
+    const ra=rank(a.date),rb=rank(b.date);
+    if(ra!==rb)return ra-rb;
+    if(a.date!==b.date)return ra===1?(a.date>b.date?-1:1):(a.date<b.date?-1:1);
+    return(a.time||'99:99').localeCompare(b.time||'99:99');
+  });
   return out.slice(0,limit);
 }
 // Mencatat ID event Google Calendar yang sengaja dihapus agar tidak ditarik ulang saat pullCalendarEvents().
@@ -1475,6 +1481,11 @@ function applyEventEditSingleDate(eventId,occDate,newData){
     return ev;
   }
   ev.excludedDates=[...new Set([...(Array.isArray(ev.excludedDates)?ev.excludedDates:[]),exDate])].sort();
+  if(ev.date===exDate||typeof nextEventOccurrence==='function'){
+    const nextOcc=typeof nextEventOccurrence==='function'?nextEventOccurrence(ev,today()):null;
+    if(nextOcc){if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);}
+    else{if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);}
+  }
   const single={
     id:uid(),
     title:String(newData.title||ev.title).slice(0,120),
@@ -1563,6 +1574,7 @@ function applyMonsterEditSingleDate(questId,occDate,newData){
     syncRecurringMonsters();
     const others=S.quests.filter(x=>x.id!==q.id&&x.type==='monster'&&x.recurrence?.seriesId===sid&&x.status!=='selesai'&&!x.done);
     if(others.length)delQuest(q.id);
+    else if(typeof cancelItemReminder==='function')cancelItemReminder(q.id);
   }
   S.quests.unshift(single);
   save();
@@ -1602,6 +1614,9 @@ function deleteEventSingleDate(eventId,occDate){
   if(isBtlbRec){
     if(!occDate)return false;
     ev.excludedDates=[...new Set([...(Array.isArray(ev.excludedDates)?ev.excludedDates:[]),occDate])].sort();
+    const nextOcc=typeof nextEventOccurrence==='function'?nextEventOccurrence(ev,today()):null;
+    if(nextOcc){if(typeof scheduleItemReminder==='function')scheduleItemReminder(ev);}
+    else{if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);}
   }else{
     if(ev.gcalEventId)recordDeletedGcalId(ev.gcalEventId);
     if(typeof cancelItemReminder==='function')cancelItemReminder(ev.id);
@@ -1740,7 +1755,32 @@ function dailyReset(){
   S.dailyYesterday={date:yDate,items:yItems};
   // Rekam hanya hari terakhir yang dibuka; hari vakum tetap "tanpa data".
   dq.forEach(q=>{q.items.forEach(i=>{i.done=false;i.paid=false;i.pri=false;i.sb=false;delete i.got});q.status='belum'});
-  S.lastDaily=today();homeDailyDay='today';save(false,{skipCloudSync:true,preserveTimestamp:true});return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
+  // Jeda otomatis Monster running yang melewati pergantian hari tanpa memicu render().
+  const todayStr=today(), nowMs=Date.now();
+  (S.quests||[]).forEach(q=>{
+    if(!q||q.type!=='monster'||q.statusSesi!=='running')return;
+    const endAt=Number(q.waktuSelesai)||0;
+    if(endAt>0){
+      if(endAt<=nowMs){
+        q.sisaDetik=Math.max(0,(endAt-nowMs)/1000);
+        q.waktuSelesai=0;
+        q.statusSesi='paused';
+      }
+    }else if(q.modeSesi==='countup'&&fokusMonsterId!==q.id){
+      const started=Number(q.waktuMulai)||0;
+      if(started>0){
+        const dt=new Date(started);
+        const startDay=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+        if(startDay<todayStr){
+          q.sisaDetik=Math.min(MAXN,Math.max(0,(Number(q.sisaDetik)||0)+Math.max(0,(nowMs-started)/1000)));
+          q.waktuMulai=0;
+          q.waktuSelesai=0;
+          q.statusSesi='paused';
+        }
+      }
+    }
+  });
+  S.lastDaily=todayStr;homeDailyDay='today';save(false,{skipCloudSync:true,preserveTimestamp:true});return true} // rekaman hari ini baru dibuat saat Daily disentuh (syncTodayLog), bukan di sini
 const lockedUntil=()=>ECO().gmLockUntil, locked=()=>Date.now()<lockedUntil(); // kunci kebijakan GM 14 hari
 // Menghapus quest, melepas anak langsung menjadi mandiri tanpa mengubah status bayarnya, dan memperbarui seluruh leluhur hingga akar
 function delQuest(id) {
