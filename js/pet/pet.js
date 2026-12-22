@@ -202,6 +202,7 @@
           </g>
         </g>
 
+        <g id="pet-aura" data-slot="aura"></g>
         <!-- 3. #pet-body: Siluet tubuh chibi bulat simetris menghadap depan -->
         <g id="pet-body">
           <path
@@ -595,6 +596,8 @@
           ${blok2EarsHood}
           ${blok3FaceExpr}
           ${blok4BeltKnot}
+          <g id="pet-acc-neck" data-slot="neck"></g>
+          <g id="pet-acc-hat" data-slot="hat"></g>
         </g>
       </svg>`;
     }
