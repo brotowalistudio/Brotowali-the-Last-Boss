@@ -540,16 +540,12 @@ function vCalendar(){
     const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
     const rel=(calSel===todayStr&&!it.done&&it.time&&typeof agendaRelLabel==='function')?`<small class="cal-item-rel" data-agenda-date="${esc(it.date)}" data-agenda-time="${esc(it.time)}" data-agenda-done="${it.done?1:0}">${esc(agendaRelLabel(it))}</small>`:'';
-    const icsBtn=!isNative?`<button type="button" class="b s" data-a="calics" data-k="${esc(it.kind)}" data-i="${esc(it.id)}" data-d="${esc(it.date)}">${tx('cal_export_ics')}</button>`:'';
-    const act=it.kind==='event'
-      ?`<div class="cal-item-acts"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${icsBtn}<button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></div>`
-      :`<div class="cal-item-acts">${it.kind==='monster'&&!it.done?`<button type="button" class="b s" data-a="montoev" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_mon_to_ev')}</button>`:''}<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${icsBtn}${it.kind==='monster'?`<button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</div>`;
-    const shiftBtns=it.overdue?`<div class="cal-item-shift"><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button></div>`:'';
-    return `<div class="cal-item">
-      <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span><span class="cal-item-meta">${it.time?`<small class="cal-item-time">${esc(it.time)}${it.endTime?'–'+esc(it.endTime):''}</small>`:''}${rel}</span></div>
-      ${act}
-      ${shiftBtns}
-    </div>`;
+    // Baris agenda 1-baris ringkas yang dapat diketuk untuk membuka popup aksi
+    return `<button type="button" class="cal-item cal-item-btn" data-a="calitem" data-k="${esc(it.kind)}" data-i="${esc(it.id)}" data-d="${esc(it.date)}">
+      <span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span>
+      <span class="cal-item-meta">${it.time?`<small class="cal-item-time">${esc(it.time)}${it.endTime?'–'+esc(it.endTime):''}</small>`:''}${rel}</span>
+      <span class="cal-item-chev" aria-hidden="true">›</span>
+    </button>`;
   };
   const fsIcon=calExpanded
     ?`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
@@ -560,6 +556,7 @@ function vCalendar(){
       <h3>${headTitle}</h3>
       <button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button>
       <button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button>
+      <button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button>
       <button type="button" class="b s cal-fs-btn" data-a="calfs" style="min-width:44px;min-height:44px" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button>
     </div>
     <div class="seg cal-mode-seg" role="tablist">
