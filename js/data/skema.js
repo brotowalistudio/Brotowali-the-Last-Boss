@@ -208,10 +208,10 @@ function fix(raw){
     bestWeeklyWs:Math.max(wsCurrent,Math.min(MAXN,Math.floor(Number(account.bestWeeklyWs)||0))),
     currentWeeklyWs:wsCurrent,
     lastSyncAt:o.ownerUid&&typeof account.lastSyncAt==='number'&&Number.isFinite(account.lastSyncAt)&&account.lastSyncAt>0?Math.round(account.lastSyncAt):null,
-    gcalConnected:!!o.ownerUid&&account.isPremium===true&&account.gcalConnected===true,
-    gcalReconnectRequired:!!o.ownerUid&&account.isPremium===true&&account.gcalReconnectRequired===true,
+    gcalConnected:!!o.ownerUid&&account.gcalConnected===true,
+    gcalReconnectRequired:!!o.ownerUid&&account.gcalReconnectRequired===true,
     gcalEmail:o.ownerUid&&typeof account.gcalEmail==='string'&&account.gcalEmail.trim()?account.gcalEmail.trim().slice(0,120):null,
-    calendarSyncEnabled:!!o.ownerUid&&account.isPremium===true&&account.calendarSyncEnabled===true,
+    calendarSyncEnabled:!!o.ownerUid&&account.calendarSyncEnabled===true,
     weeklyWsEvaluatedThrough:typeof account.weeklyWsEvaluatedThrough==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(account.weeklyWsEvaluatedThrough)?account.weeklyWsEvaluatedThrough:''
   };
   const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
