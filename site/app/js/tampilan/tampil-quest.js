@@ -28,7 +28,7 @@ function fsRead(){
   const f=$('#fsf');if(!f)return;
   if(fs.k==='labos'){if($('#lbt'))lbd=lbRead();return}
   if(fs.k==='relik'){const v=new FormData(f);fs.nama=String(v.get('nama')??fs.nama);fs.alasan=String(v.get('alasan')??fs.alasan);return}
-  if(fs.k==='prof'){const v=new FormData(f);fs.name=String(v.get('n')??fs.name);fs.bio=String(v.get('b')??fs.bio);return}
+  if(fs.k==='prof'){const v=new FormData(f);fs.name=String(v.get('n')??fs.name);fs.bio=String(v.get('b')??fs.bio);const am=String(v.get('avatarMode')??fs.avatarMode??'google');fs.avatarMode=['google','pet','initial'].includes(am)?am:'google';return}
   if(fs.k==='pedit'){const v=new FormData(f);fs.title=String(v.get('ti')??fs.title);if(fs.g==='skills'){fs.level=String(v.get('lv')??fs.level);fs.desc=String(v.get('ds')??fs.desc)}else{const tn=$('#tn');if(tn)fs.traitDraft=tn.value}return}
   if(fs.k==='event'){const v=new FormData(f),d=fs.d;
     d.title=String(v.get('title')??d.title);d.date=String(v.get('date')??d.date);d.endDate=String(v.get('endDate')??d.endDate);
@@ -104,11 +104,11 @@ function vFsEvent(){
   const remOpts=[['','rem_none'],['0','rem_0'],['10','rem_10'],['30','rem_30'],['60','rem_60']];
   const wdNames=tx('cal_wd').split(',');
   const recOpts=[['none','qs_rec_none'],['weekly','qs_rec_weekly'],['monthly','qs_rec_monthly']];
-  const recBlock=(typeof isCalendarPremium==='function'&&isCalendarPremium())?`<label>${tx('qs_rec')}</label><small class="note">${tx('cal_rec_hint')}</small>
+  const recBlock=`<label>${tx('qs_rec')}</label><small class="note">${tx('cal_rec_hint')}</small>
   <div class="bar2">${recOpts.map(([k,lbl])=>`<button type="button" class="b s${d.recFreq===k?' on':''}" data-a="evrecf" data-k="${k}" aria-pressed="${d.recFreq===k}">${tx(lbl)}</button>`).join('')}</div>
   ${d.recFreq==='weekly'?`<label>${tx('qs_rec_days')}</label><div class="cal-dow">${wdNames.map((nm,idx)=>{const on=(d.recDays||[]).includes(idx);return`<button type="button" class="b s${on?' on':''}" data-a="evrecdow" data-d="${idx}" aria-pressed="${on}">${esc(nm)}</button>`}).join('')}</div>`:''}
   ${d.recFreq==='monthly'?`<label for="ev_dom">${tx('qs_rec_dom')}</label><input type="number" id="ev_dom" name="recDom" min="1" max="31" value="${esc(d.recDom||'')}">`:''}
-  ${d.recFreq!=='none'?`<label for="ev_until">${tx('qs_rec_until')}</label><input type="date" id="ev_until" name="recUntil" value="${esc(d.recUntil||'')}">`:''}`:'';
+  ${d.recFreq!=='none'?`<label for="ev_until">${tx('qs_rec_until')}</label><input type="date" id="ev_until" name="recUntil" value="${esc(d.recUntil||'')}">`:''}`;
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx(isNew?'ev_new':'ev_edit')}</h2></div>
   <label for="ev_t">${tx('ev_title')}</label><input type="text" id="ev_t" name="title" maxlength="120" value="${esc(d.title)}" required>
   <div class="qs-grid2">
@@ -150,11 +150,6 @@ function vFsQuest(){
   <div class="fsa fsa-acts${isNew&&T==='monster'?' fsa-3':''}"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
 // Merender bagian opsional Jadwal, Tenggat & Pengulangan pada form Quest/Monster.
 function vFsQuestSchedule(T,d){
-  if(typeof isCalendarPremium!=='function'||!isCalendarPremium()){
-    return `<div class="qs-box"><h4><span>${tx('qs_sec')}</span><span class="t prem">${tx('cal_prem_badge')}</span></h4>
-      <p class="note" style="margin-top:0">${tx('qs_lock_msg')}</p>
-      <button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></div>`;
-  }
   const dlDate=(d.deadline||'').slice(0,10);
   const remOpts=[['','rem_none'],['0','rem_0'],['10','rem_10'],['30','rem_30'],['60','rem_60']];
   const wdNames=tx('cal_wd').split(',');
@@ -216,7 +211,7 @@ function fsSubmit(e){
     }
     save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){
-    const nextPh=commitPhotoList(fs.photoBase,cleanPhotoIds(fs.photoIds,1));S.profile.photoIds=nextPh;
+    S.profile.avatarMode=['google','pet','initial'].includes(fs.avatarMode)?fs.avatarMode:(S.profile.avatarMode||'google');
     S.profile.name=fs.name.trim();S.profile.bio=fs.bio.trim();bioOpen=false;save();fsClose();return}
   if(fs.k==='pedit'){
     const tn=$('#tn');
@@ -287,7 +282,7 @@ function fsSubmit(e){
     save();
     if(rem!==null&&typeof requestReminderPermission==='function'){
       requestReminderPermission().then(perm=>{
-        if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+        if(perm!=='granted')toast(tx('rem_denied'));
         if(typeof scheduleItemReminder==='function')scheduleItemReminder(payload);
       });
     }else if(typeof scheduleItemReminder==='function'){
@@ -351,21 +346,19 @@ function fsSubmit(e){
     if(t.type!=='mini')t.aturanLama=false;
   }
   if(nextPh.length)t.photoIds=nextPh;else delete t.photoIds;
-  if(typeof isCalendarPremium==='function'&&isCalendarPremium()){
-    if(t.type!=='daily')t.deadline=(f.deadline||'').trim();
-    if(t.type==='monster'){
-      t.scheduledDate=(f.scheduledDate||'').trim();
-      t.scheduledTime=(f.scheduledTime||'').trim();
-      t.reminderMinutes=f.reminderMinutes!==''&&Number.isInteger(Number(f.reminderMinutes))?Number(f.reminderMinutes):null;
-      const freq=['weekly','monthly'].includes(f.recFreq)?f.recFreq:'none';
-      t.recurrence={
-        freq,
-        daysOfWeek:freq==='weekly'?[...(f.recDays||[])]:[],
-        dayOfMonth:freq==='monthly'?(Number(f.recDom)||Number((t.scheduledDate||today()).slice(8,10))||1):null,
-        until:(f.recUntil||'').trim(),
-        seriesId:freq!=='none'?(f.seriesId||t.id):''
-      };
-    }
+  if(t.type!=='daily')t.deadline=(f.deadline||'').trim();
+  if(t.type==='monster'){
+    t.scheduledDate=(f.scheduledDate||'').trim();
+    t.scheduledTime=(f.scheduledTime||'').trim();
+    t.reminderMinutes=f.reminderMinutes!==''&&Number.isInteger(Number(f.reminderMinutes))?Number(f.reminderMinutes):null;
+    const freq=['weekly','monthly'].includes(f.recFreq)?f.recFreq:'none';
+    t.recurrence={
+      freq,
+      daysOfWeek:freq==='weekly'?[...(f.recDays||[])]:[],
+      dayOfMonth:freq==='monthly'?(Number(f.recDom)||Number((t.scheduledDate||today()).slice(8,10))||1):null,
+      until:(f.recUntil||'').trim(),
+      seriesId:freq!=='none'?(f.seriesId||t.id):''
+    };
   }
   normQuest(t);
   const rawSteps=(f.steps||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30);
@@ -402,7 +395,7 @@ function fsSubmit(e){
     const hasRem=(t.type==='monster'&&t.scheduledDate&&t.reminderMinutes!=null)||Boolean(t.deadline);
     if(hasRem&&typeof requestReminderPermission==='function'){
       requestReminderPermission().then(perm=>{
-        if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+        if(perm!=='granted')toast(tx('rem_denied'));
         if(typeof scheduleItemReminder==='function')scheduleItemReminder(t);
       });
     }else if(typeof scheduleItemReminder==='function'){
@@ -532,22 +525,8 @@ function vQuestDetail(q){
   </div>`;
 }
 
-// Merender pratinjau terkunci Kalender Premium dengan info harga/diskon Win Streak user.
-function vCalendarLocked(){
-  const q=premiumQuoteInfo(),connected=!!S.ownerUid;
-  const actions=connected
-    ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
-    :`<button type="button" class="b p" data-a="toprem">${tx('cal_go_prem')}</button>`;
-  return `<section class="c cal-lock">
-    <div class="cal-item-badges" style="margin-bottom:6px"><span class="t prem">${tx('cal_prem_badge')}</span><b>${tx('cal_lock_t')}</b> <button type="button" class="b s" data-a="tutq" data-k="ws_discount" aria-label="?">?</button></div>
-    <p class="note" style="margin-top:0">${tx('cal_lock_d')}</p>
-    <p class="note">${tx('acc_base_price',q.basePrice)} · ${tx('acc_discount',q.discountPct)} · <b>${tx('acc_price',q.price)}</b></p>
-    ${actions}
-  </section>`;
-}
-// Merender sub-tab Kalender bulanan untuk user Premium lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
+// Merender sub-tab Kalender bulanan untuk semua pengguna lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
 function vCalendar(){
-  if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return vCalendarLocked();
   const todayStr=today();
   const mNames=tx('mn').split(','), wdNames=tx('cal_wd').split(',');
   const firstDow=new Date(calYr,calMo,1).getDay();

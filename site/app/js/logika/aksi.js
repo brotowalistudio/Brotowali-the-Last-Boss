@@ -69,7 +69,6 @@ document.addEventListener('click',e=>{
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
     case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
-    case 'toprem':{if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;setTab='akun';tab='pengaturan';render();const el=$('#acc-premium-card');if(el){el.scrollIntoView?.({behavior:'smooth',block:'center'});el.classList?.add('acc-hl');setTimeout(()=>el.classList?.remove('acc-hl'),1800)}break}
     case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
     case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
     case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
@@ -482,7 +481,7 @@ document.addEventListener('click',e=>{
       catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
     })();break;
     case 'biog':bioOpen=!bioOpen;render();break;
-    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,photoIds:[...(S.profile.photoIds||[])],photoBase:[...(S.profile.photoIds||[])],photoAdded:[]});break;
+    case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,avatarMode:S.profile.avatarMode||'google'});break;
     case 'pcat':openPcat(d.g);break;
     case 'pcsx':pcq='';render();$('#pcs')?.focus();break;
     case 'pv':openPview(d.g,d.i);break;
@@ -532,20 +531,6 @@ document.addEventListener('click',e=>{
         if(typeof render==='function')render({background:true});
       }
     })();break;
-    case 'buy-premium':(async()=>{
-      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
-      try{
-        const res=await AccountManager.startPremiumCheckout();
-        if(!res||!res.opened)toast(tx('acc_checkout_preparing'));
-      }catch(error){console.error('BTLB Lifetime Premium checkout failed',error);toast(tx('acc_checkout_preparing'))}
-    })();break;
-    case 'check-premium':(async()=>{
-      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
-      try{
-        const res=await AccountManager.checkPremiumStatus();
-        toast(tx(res&&res.isPremium?'acc_premium_unlocked':'acc_premium_pending'));
-      }catch(error){console.error('BTLB check premium status failed',error);toast(tx('acc_sync_failed'))}
-    })();break;
     case 'account-logout':askConfirm(tx('acc_logout_confirm'),()=>{
       (async()=>{
         try{await AccountManager.logout();toast(tx('acc_logout_done'))}
@@ -553,28 +538,25 @@ document.addEventListener('click',e=>{
       })();
     },tx('acc_logout'));break;
     case 'gcal-connect':(async()=>{
-      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
+      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
       try{await AccountManager.connectCalendar()}
       catch(error){console.error('BTLB Google Calendar connection failed',error);toast(error?.message||tx('acc_calendar_connect_failed'))}
     })();break;
     case 'gcal-disconnect':(async()=>{
-      if(!S.account?.isPremium)return;
+      if(!S.ownerUid)return;
       try{await AccountManager.disconnectCalendar();toast(tx('acc_calendar_disconnected_toast'))}
       catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(error?.message||tx('acc_login_error'))}
     })();break;
     case 'push-enable':(async()=>{
-      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
-      if(typeof ensureWebPushSubscription!=='function'){toast(tx('acc_push_unsupported'));return}
+      if(typeof requestReminderPermission!=='function'){toast(tx('acc_push_unsupported'));return}
       try{
-        const res=await ensureWebPushSubscription();
-        if(res?.ok)toast(tx('acc_push_enabled'));
-        else if(res?.reason==='missing_vapid')toast(tx('acc_push_missing_vapid'));
-        else if(res?.reason==='denied')toast(tx('rem_denied'));
+        const perm=await requestReminderPermission();
+        if(perm==='granted')toast(tx('acc_push_enabled'));
+        else if(perm==='denied')toast(tx('rem_denied'));
         else toast(tx('acc_push_unsupported'));
-      }catch(error){console.error('BTLB web push subscribe failed',error);toast(tx('acc_push_failed'))}
+      }catch(error){console.error('BTLB reminder permission failed',error);toast(tx('acc_push_failed'))}
     })();break;
     case 'push-test':(async()=>{
-      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
       if(typeof sendTestNotification!=='function'){toast(tx('acc_push_unsupported'));return}
       try{
         const ok=await sendTestNotification();
@@ -702,7 +684,7 @@ document.addEventListener('click',e=>{
   }
 });
 
-// Menyinkronkan warna tema dari picker atau kode Hex, lalu menyimpan sesuai tahap event.
+// Menyinkronkan warna tema dari picker atau kode Hex — input: elemen input dan flag finalize — efek: perbarui tema & simpan
 function syncThemeColor(el,finalize){
   const key=el.dataset.themeColor;
   if(!['bg','pri'].includes(key))return;
@@ -725,7 +707,7 @@ document.addEventListener('change',e=>{
   if(d.a==='evallday'&&fs?.k==='event'){fsRead();fs.d.allDay=el.checked;render();return}
   if((el.id==='ev_rem'||el.id==='fx_rem')&&el.value!==''&&typeof requestReminderPermission==='function'){
     requestReminderPermission().then(perm=>{
-      if(perm!=='granted'&&typeof isCalendarPremium==='function'&&isCalendarPremium())toast(tx('rem_denied'));
+      if(perm!=='granted')toast(tx('rem_denied'));
     });
   }
   if(d.a==='chk'){const q=Q(d.q);if(!q||q.type!=='daily')return;

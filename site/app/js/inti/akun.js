@@ -1,8 +1,9 @@
 // @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
 const DEFAULT_ACCOUNT={
-  uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,
+  uid:null,email:null,displayName:null,avatarUrl:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,
   bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''
 };
+const cleanAvatarUrl=v=>typeof v==='string'&&/^https:\/\//i.test(v.trim())?v.trim().slice(0,500):null;
 let accountProvider={
   async connect(){throw new Error('Google OAuth belum dikonfigurasi.')},
   async loadState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
@@ -187,7 +188,7 @@ async function flushAccountState(){
   if(typeof saveQ!=='undefined')await saveQ;
   if(typeof saveFailed!=='undefined'&&saveFailed)throw new Error('State aktif belum berhasil disimpan ke perangkat.');
   if(typeof storageReady!=='undefined'&&!storageReady)throw new Error('Penyimpanan lokal belum siap.')}
-// Mengaktifkan akun setelah konflik diselesaikan, menyimpan state ber-owner, dan mencegah state sebelumnya tampil.
+// Mengaktifkan akun setelah resolusi konflik — input: user dan opsi state cloud — efek: simpan state ber-owner
 async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={}){
   const uid=typeof user?.uid==='string'?user.uid.trim():'';
   if(!uid)throw new TypeError('Akun harus memiliki UID yang valid.');
@@ -228,7 +229,8 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
   next=fix({...next,ownerUid:uid,account:{
     ...DEFAULT_ACCOUNT,...(next.account||{}),uid,
     email:typeof user.email==='string'?user.email:null,
-    displayName:typeof user.displayName==='string'?user.displayName:null
+    displayName:typeof user.displayName==='string'?user.displayName:null,
+    avatarUrl:cleanAvatarUrl(user.avatarUrl)||cleanAvatarUrl(next.account?.avatarUrl)||null
   }});
   const moveGuestData=hasGuest&&(strategy==='merge'||strategy!=='replace'&&!knownHasData);
   const photoIds=moveGuestData?[...allPhotoIds(previous)]:[];
@@ -272,6 +274,7 @@ function hydrateCloudAccount(loaded,user){
       uid:user.uid,
       email:typeof user.email==='string'?user.email:null,
       displayName:typeof profile.display_name==='string'?profile.display_name.trim():typeof user.displayName==='string'?user.displayName:null,
+      avatarUrl:cleanAvatarUrl(user.avatarUrl)||null,
       bestWeeklyWs:Number(profile.best_weekly_ws)||0,
       currentWeeklyWs:Number(profile.current_weekly_ws)||0,
       isPremium:profile.is_premium===true,
@@ -293,6 +296,7 @@ function hydrateCloudAccount(loaded,user){
     displayName:typeof profile.display_name==='string'&&profile.display_name.trim()
       ?profile.display_name.trim()
       :typeof user.displayName==='string'?user.displayName:null,
+    avatarUrl:cleanAvatarUrl(user.avatarUrl)||cleanAvatarUrl(account.avatarUrl)||null,
     bestWeeklyWs:Math.max(Number(profile.best_weekly_ws)||0,Number(account.bestWeeklyWs)||0),
     currentWeeklyWs:Number(profile.current_weekly_ws)||Number(account.currentWeeklyWs)||0,
     isPremium:profile.is_premium===true,
@@ -388,8 +392,7 @@ async function checkPremiumStatus(){
 }
 // Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
 async function setCalendarSyncEnabled(enabled){
-  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Google Calendar memerlukan akun aktif.');
-  if(S.account.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
+  if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Masuk dengan akun Google terlebih dahulu untuk menghubungkan Google Calendar.');
   await accountProvider.setCalendarSyncEnabled(S.ownerUid,enabled===true);
   S.account.gcalConnected=enabled===true;
   S.account.calendarSyncEnabled=enabled===true;
@@ -397,7 +400,7 @@ async function setCalendarSyncEnabled(enabled){
 }
 // Memulai OAuth server-side Google Calendar melalui CalendarProvider atau provider akun.
 async function connectCalendar(){
-  if(S.account?.isPremium!==true)throw new Error('Google Calendar memerlukan akun Premium.');
+  if(!S.ownerUid)throw new Error('Masuk dengan akun Google terlebih dahulu untuk menghubungkan Google Calendar.');
   if(typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.connect==='function'){
     return CalendarProvider.connect();
   }
@@ -490,23 +493,23 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
       return result;
     }catch(error){
       if(error?.code==='SYNC_CONFLICT'&&!_conflictRetried&&S.ownerUid&&S.ownerUid===S.account?.uid){
-        const activeUid=S.ownerUid,activeEmail=S.account?.email||null,activeDisplayName=S.account?.displayName||null;
+        const activeUid=S.ownerUid,activeEmail=S.account?.email||null,activeDisplayName=S.account?.displayName||null,activeAvatarUrl=cleanAvatarUrl(S.account?.avatarUrl)||null;
         let shouldRetry=false;
         try{
           const loaded=await accountProvider.loadState(activeUid);
-          const cloudState=hydrateCloudAccount(loaded,{uid:activeUid,email:activeEmail,displayName:activeDisplayName});
+          const cloudState=hydrateCloudAccount(loaded,{uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl});
           if(cloudState){
             const metaAtConflict=readSyncMeta(activeUid);
             const hasLocalChanges=uploadedLocalAt>(metaAtConflict.syncedLocalAt||0)||accountSyncDirty;
             if(hasLocalChanges){
               S=mergeAccountStates(cloudState,accountClone(S));
-              S=fix({...S,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(S.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName}});
+              S=fix({...S,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(S.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:metaAtConflict.syncedLocalAt});
               save(false,{skipCloudSync:true});
               await flushAccountState();
               shouldRetry=true;
             }else{
-              S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName}});
+              S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
               const cloudTs=Date.parse(loaded?.stateUpdatedAt||error.remoteUpdatedAt||'');
               if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0});
@@ -601,7 +604,7 @@ const AccountManager={configureProvider:configureAccountProvider,loginGoogle:log
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,
   hasData:hasAccountData,mergeStates:mergeAccountStates};
-// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
+// Mengembalikan true jika akun aktif sedang login (kompatibilitas pemanggil lama).
 function isCalendarPremium(){
-  return typeof AccountManager!=='undefined'&&AccountManager.getActiveAccount()?.isPremium===true;
+  return Boolean(typeof AccountManager!=='undefined'&&AccountManager.getActiveAccount()?.uid);
 }

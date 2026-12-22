@@ -110,8 +110,8 @@
       return next;
     }
   
-    function markup(){
-      if (rawMode() === 'off') return '';
+    function markup(opts){
+      if (!opts?.staticAvatar && rawMode() === 'off') return '';
       const variant = normVariant(typeof S !== 'undefined' && S.prefs && S.prefs.petVariant);
       const belt = normBelt(typeof S !== 'undefined' && S.prefs && S.prefs.petBelt);
 
@@ -559,17 +559,17 @@
       return `<svg class="pet pet-sprite" id="pet" data-variant="${variant}" data-belt="${belt}" data-mood="calm" data-expression="idle" viewBox="-30 0 300 220" aria-hidden="true" focusable="false">
         <defs>
           <style>
-            :where(#pet[data-variant="dark"]) {
+            :where(.pet-sprite[data-variant="dark"]) {
               --pet-sticker-outline: #6E7684;
               --pet-sticker-glow: rgba(164, 178, 202, 0.28);
               --pet-shadow: rgba(10, 11, 14, 0.42);
             }
-            :where(#pet[data-variant="light"]) {
+            :where(.pet-sprite[data-variant="light"]) {
               --pet-sticker-outline: #BFB6A6;
               --pet-sticker-glow: rgba(82, 74, 62, 0.16);
               --pet-shadow: rgba(24, 25, 28, 0.16);
             }
-            :where(#pet[data-variant="pink"]) {
+            :where(.pet-sprite[data-variant="pink"]) {
               --pet-sticker-outline: #B86B84;
               --pet-sticker-glow: rgba(160, 74, 108, 0.18);
               --pet-shadow: rgba(92, 42, 60, 0.16);
@@ -599,6 +599,19 @@
       </svg>`;
     }
   
+    // Merender snapshot statis maskot untuk avatar profil tanpa bentrok ID DOM.
+    function avatarMarkup(){
+      const raw = markup({staticAvatar:true});
+      if (!raw) return '';
+      return raw
+        .replace(/(<svg\b[^>]*?)\s+id="pet"/, '$1')
+        .replace(/\bis-walking\b\s*/g, '')
+        .replace(/data-expression="[^"]*"/, 'data-expression="idle"')
+        .replace(/id="pet-/g, 'id="pfa-pet-')
+        .replace(/url\(#pet-/g, 'url(#pfa-pet-')
+        .replace(/href="#pet-/g, 'href="#pfa-pet-');
+    }
+
     function bind(){
       const svg = document.querySelector('#pomo-ov:not([hidden]) .pet-sprite')
         || document.querySelector('#pet');
@@ -1026,6 +1039,7 @@
   
     return {
       markup,
+      avatarMarkup,
       start,
       stop,
       poke,

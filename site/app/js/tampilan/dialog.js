@@ -1,5 +1,7 @@
+// @tugas: Manajemen dialog modal, riwayat tombol Back, dan kartu tutorial terpusat.
 let dlgD=0, cdlgD=0, skip=0, wantF=0, fsDepth=0, qSearch='', nSearch='', doneOpen=null, doneAuto=true, questLim=PAGE, doneLim=PAGE, nLim=PAGE, qSearchTimer=0, nSearchTimer=0, bkHide=false, cbFn=null, historyBackCallbacks=[];
-function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}} // tambah riwayat agar tombol Back menutup dialog konfirmasi dulu
+// Membuka dialog konfirmasi dengan entri riwayat Back — efek: tampilkan #cdlg
+function showC(){const d=$('#cdlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({cdlg:1}))cdlgD++}}
 function askConfirm(msg,fn,yesLbl){const d=$('#cdlg');d.classList.remove('tut');cbFn=fn;d.innerHTML=`<p class="cm">${esc(msg)}</p><div class="acts"><button type="button" class="b" data-a="no">${tx('cancel')}</button><button type="button" class="b p" data-a="yes">${esc(yesLbl||tx('yes'))}</button></div>`;showC()}
 // Menutup dialog konfirmasi dan menjalankan aksi setelah riwayat browser tersinkron.
 function closeC(run){const c=$('#cdlg'),f=cbFn;cbFn=null;c.classList.remove('tut');c.oncancel=null;if(c.open)c.close();if(cdlgD>0){cdlgD--;hback()}else if(wantF>0)wantF--;if(run&&f)afterHistoryBack(f)}
@@ -12,7 +14,8 @@ function hback(){skip++;try{history.back()}catch(e){skip=Math.max(0,skip-1);flus
 function afterHistoryBack(fn){if(typeof fn!=='function')return;if(skip>0)historyBackCallbacks.push(fn);else fn()}
 // Mengosongkan callback navigasi setelah semua langkah riwayat tertunda selesai.
 function flushHistoryBackCallbacks(){if(skip!==0||!historyBackCallbacks.length)return;const callbacks=historyBackCallbacks;historyBackCallbacks=[];callbacks.forEach(fn=>fn())}
-function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}} // tambah riwayat agar tombol Back menutup dialog dulu
+// Membuka dialog utama dengan entri riwayat Back — efek: tampilkan #dlg
+function showD(){const d=$('#dlg');if(!d.open){d.showModal();if(skip>0)wantF++;else if(hp({dlg:1}))dlgD++}}
 // Menutup dialog utama dan menjalankan callback opsional setelah popstate penutupan selesai.
 function closeD(onAfterClose){const d=$('#dlg');if(d.open)d.close();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--;if(typeof pendingBackgroundRender!=='undefined'&&pendingBackgroundRender&&typeof isModalOrInputActive==='function'&&!isModalOrInputActive())render();if(typeof onAfterClose==='function')afterHistoryBack(onAfterClose)}
 $('#dlg').addEventListener('close',()=>{abandonNoteEdit();if(dlgD>0){dlgD--;hback()}else if(wantF>0)wantF--});
@@ -26,12 +29,12 @@ window.addEventListener('popstate',()=>{
 const TUTORIAL_TIPS=['home','quest','shop','perjalanan','profil','pengaturan','labos','relik','coin','gm'];
 // Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.
 function tutLabel(k,fb){const v=typeof tx==='function'?tx(k):'';return v&&v!==k?v:fb}
-// Sumber tunggal 23 deck (34 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
+// Sumber tunggal 21 deck (32 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
 const TUTORIAL_DECKS=Object.freeze({
   home:2,hierarchy:3,quest:1,coin:1,monster:2,daily:2,link:1,
   shop:3,shop_manage:2,shop_infl:1,kurs_advice:1,bonus_wait:1,lock_edit:1,
   labos:1,relik:1,perjalanan:1,notes:1,story:1,profil:1,
-  calendar:3,ws_discount:1,backup:2,push_notif:1
+  calendar:3,backup:2
 });
 const AUTO_TUTORIAL_DECKS=Object.freeze(['home','hierarchy','monster','daily','shop','backup']);
 let _tutSuppressUntil=0;
@@ -92,5 +95,5 @@ function maybeShowTutorial(key,onAfterClose,opts={}){
   showC();
   return true;
 }
-// Panggilan lama dipertahankan sebagai alias agar kode lama tetap kompatibel.
+// Alias kompatibilitas untuk memanggil maybeShowTutorial — input: tipId
 function triggerTip(tipId){return maybeShowTutorial(tipId==='gear'?'pengaturan':tipId)}

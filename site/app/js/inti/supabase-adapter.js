@@ -388,17 +388,20 @@
     if(handledSessionToken===token)return;
     handledSessionToken=token;
     try{
+      const rawAvatar=user.user_metadata?.avatar_url||user.user_metadata?.picture||null;
+      const avatarUrl=typeof rawAvatar==='string'&&/^https:\/\//i.test(rawAvatar.trim())?rawAvatar.trim().slice(0,500):null;
       const result=await AccountManager.completeLogin({
         uid:user.id,
         email:typeof user.email==='string'?user.email:null,
-        displayName:typeof user.user_metadata?.full_name==='string'?user.user_metadata.full_name:null
+        displayName:typeof user.user_metadata?.full_name==='string'?user.user_metadata.full_name:null,
+        avatarUrl
       });
       if(result?.needsResolution&&typeof showAccountConflict==='function')showAccountConflict(result);
       if(typeof CalendarProvider!=='undefined'){
         const callbackRes=typeof CalendarProvider.processPendingCallback==='function'
           ?await CalendarProvider.processPendingCallback()
           :null;
-        if(!callbackRes&&S.account?.isPremium&&typeof CalendarProvider.refreshStatus==='function'){
+        if(!callbackRes&&S.ownerUid&&typeof CalendarProvider.refreshStatus==='function'){
           await CalendarProvider.refreshStatus().catch(()=>{});
         }
       }
@@ -456,55 +459,6 @@
     bootComplete=true;
     recoverSession();
   }
-
-  // Menyimpan langganan Web Push pengguna ke tabel Supabase web_push_subscriptions.
-  async function saveWebPushSubscription(uid,sub){
-    const activeClient=createClient();
-    if(!activeClient||!uid||!sub?.endpoint)return false;
-    const {error}=await activeClient.from('web_push_subscriptions').upsert({
-      user_id:uid,
-      endpoint:sub.endpoint,
-      p256dh:sub.p256dh,
-      auth:sub.auth,
-      updated_at:new Date().toISOString()
-    },{onConflict:'endpoint'});
-    if(error)throw error;
-    return true;
-  }
-
-  // Menyinkronkan jadwal pengingat Web Push ke tabel Supabase web_push_reminders.
-  async function upsertWebPushReminder(uid,rem){
-    const activeClient=createClient();
-    if(!activeClient||!uid||!rem?.item_id)return false;
-    const {error}=await activeClient.from('web_push_reminders').upsert({
-      user_id:uid,
-      item_id:String(rem.item_id),
-      title:String(rem.title||'BTLB'),
-      body:String(rem.body||''),
-      fire_at:rem.fire_at,
-      sent:false
-    },{onConflict:'user_id,item_id'});
-    if(error)throw error;
-    return true;
-  }
-
-  // Menghapus jadwal pengingat Web Push dari Supabase saat dibatalkan atau item selesai.
-  async function deleteWebPushReminder(uid,itemId){
-    const activeClient=createClient();
-    if(!activeClient||!uid||!itemId)return false;
-    const {error}=await activeClient.from('web_push_reminders')
-      .delete()
-      .eq('user_id',uid)
-      .eq('item_id',String(itemId));
-    if(error)throw error;
-    return true;
-  }
-
-  window.BTLBWebPushSync={
-    saveSubscription:saveWebPushSubscription,
-    upsertReminder:upsertWebPushReminder,
-    deleteReminder:deleteWebPushReminder
-  };
 
   const activeClient=createClient();
   if(activeClient){

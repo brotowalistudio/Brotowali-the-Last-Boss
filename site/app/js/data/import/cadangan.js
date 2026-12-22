@@ -294,7 +294,7 @@ function applyMerge(f){
     addedQuests.push(nq);
   });
 
-  // Tahap kedua: selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas yang valid
+  // 2. Selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas valid
   addedQuests.forEach(nq=>{
     if(nq.parentId){
       const mappedParent=questIdMap.get(nq.parentId)||nq.parentId;
@@ -313,7 +313,7 @@ function applyMerge(f){
     }
   });
 
-  // Tahap ketiga: petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
+  // 3. Petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
   addedChapters.forEach(nch=>{
     if(Array.isArray(nch.bosIds))nch.bosIds=nch.bosIds.map(id=>questIdMap.get(id)||id).filter(id=>qById.has(id));
     if(Array.isArray(nch.miniBosIds))nch.miniBosIds=nch.miniBosIds.map(id=>questIdMap.get(id)||id).filter(id=>qById.has(id));

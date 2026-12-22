@@ -80,11 +80,11 @@ const DEF=(lang)=>{
     localUpdatedAt:null,
     gcalEvents:[],
     deletedGcalIds:[],
-    account:{uid:null,email:null,displayName:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
+    account:{uid:null,email:null,displayName:null,avatarUrl:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
     lastBackup:Date.now(),
     labos:null,
     labosArchive:[],
-    profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[],photoIds:[]},
+    profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[],photoIds:[],avatarMode:'google'},
     theme:{bg:'#F6F0EA',pri:'#3F7A5C',pack:'default'},
     prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,font:'default',langChosen:false,seenTips:[],tutSeen:[]},
     pet:{proudUntil:0,focusUntil:0},
@@ -194,6 +194,7 @@ function fix(raw){
     uid:o.ownerUid,
     email:o.ownerUid&&typeof account.email==='string'?account.email.slice(0,254):null,
     displayName:o.ownerUid&&typeof account.displayName==='string'?account.displayName.slice(0,100):null,
+    avatarUrl:o.ownerUid&&typeof account.avatarUrl==='string'&&/^https:\/\//i.test(account.avatarUrl.trim())?account.avatarUrl.trim().slice(0,500):null,
     isPremium:!!o.ownerUid&&account.isPremium===true,
     premiumType:o.ownerUid&&typeof account.premiumType==='string'?account.premiumType.slice(0,40):null,
     premiumPurchasedAt:o.ownerUid&&typeof account.premiumPurchasedAt==='string'&&account.premiumPurchasedAt.trim()?account.premiumPurchasedAt.slice(0,64):null,
@@ -208,10 +209,10 @@ function fix(raw){
     bestWeeklyWs:Math.max(wsCurrent,Math.min(MAXN,Math.floor(Number(account.bestWeeklyWs)||0))),
     currentWeeklyWs:wsCurrent,
     lastSyncAt:o.ownerUid&&typeof account.lastSyncAt==='number'&&Number.isFinite(account.lastSyncAt)&&account.lastSyncAt>0?Math.round(account.lastSyncAt):null,
-    gcalConnected:!!o.ownerUid&&account.isPremium===true&&account.gcalConnected===true,
-    gcalReconnectRequired:!!o.ownerUid&&account.isPremium===true&&account.gcalReconnectRequired===true,
+    gcalConnected:!!o.ownerUid&&account.gcalConnected===true,
+    gcalReconnectRequired:!!o.ownerUid&&account.gcalReconnectRequired===true,
     gcalEmail:o.ownerUid&&typeof account.gcalEmail==='string'&&account.gcalEmail.trim()?account.gcalEmail.trim().slice(0,120):null,
-    calendarSyncEnabled:!!o.ownerUid&&account.isPremium===true&&account.calendarSyncEnabled===true,
+    calendarSyncEnabled:!!o.ownerUid&&account.calendarSyncEnabled===true,
     weeklyWsEvaluatedThrough:typeof account.weeklyWsEvaluatedThrough==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(account.weeklyWsEvaluatedThrough)?account.weeklyWsEvaluatedThrough:''
   };
   const P=o.profile, s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], num=v=>typeof v==='number'&&Number.isFinite(v), idc=v=>s(v).replace(/[^\w.-]/g,'_').slice(0,60), // id hanya huruf/angka/_/-/. agar aman dipakai di atribut HTML (berkas impor tidak tepercaya)
@@ -223,6 +224,7 @@ function fix(raw){
   P.personality=arr(P.personality).filter(isO).map(x=>({label:sl(x.label,60),value:sl(x.value,60),icon:hasI(x.icon)?x.icon:''})).filter(x=>x.label.trim()||x.value.trim());
   P.hobbies=arr(P.hobbies).filter(x=>typeof x==='string'||isO(x)).map(x=>typeof x==='string'?{name:x.slice(0,60),icon:''}:{name:sl(x.name,60),icon:hasI(x.icon)?x.icon:''}).filter(x=>x.name.trim()); // hobi lama (teks saja) dimigrasi jadi {name, icon}
   P.photoIds=cleanPhotoIds(P.photoIds,1);
+  P.avatarMode=['google','pet','initial'].includes(P.avatarMode)?P.avatarMode:'google';
   P.learning=arr(P.learning).filter(isO).map(x=>({topic:sl(x.topic,60),status:x.status==='selesai'?'selesai':'sedang',icon:hasI(x.icon)?x.icon:''})).filter(x=>x.topic.trim());
   P.characteristics=arr(P.characteristics).filter(isO).map(x=>({id:dd(Sc,x.id),icon:hasI(x.icon)?x.icon:'brain',title:sl(x.title,40),traits:arr(x.traits).filter(t=>typeof t==='string').map(t=>t.slice(0,60)).filter(t=>t.trim())})).filter(x=>x.title.trim());
   P.skills=arr(P.skills).filter(isO).map(x=>({id:dd(Sk,x.id),icon:hasI(x.icon)?x.icon:'award',name:sl(x.name,40),level:LV.includes(x.level)?x.level:'Pemula',desc:sl(x.desc,300)})).filter(x=>x.name.trim());

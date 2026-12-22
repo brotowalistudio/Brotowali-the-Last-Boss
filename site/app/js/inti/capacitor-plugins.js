@@ -1,7 +1,9 @@
+// @tugas: Resolver plugin native Capacitor (Filesystem, Share, LocalNotifications) dengan cache aman.
 (function(global){
   let cachedCapacitor=null;
   const cachedPlugins={};
 
+  // Mengambil instance plugin Capacitor ter-cache — input: nama plugin — efek: mengisi cache
   function getPlugin(name){
     const capacitor=global.Capacitor;
     if(!capacitor)return null;

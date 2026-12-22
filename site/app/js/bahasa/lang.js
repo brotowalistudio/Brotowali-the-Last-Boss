@@ -165,9 +165,16 @@ ph_del::Hapus foto::Remove photo
 ph_open::Lihat foto::View photo
 ph_close::Tutup foto::Close photo
 ph_fail::Foto tidak bisa diproses. Coba gambar lain.::Could not process the photo. Try another image.
+ph_missing::Foto tidak ada di perangkat ini::Photo not on this device
+ph_missing_aria::Foto lokal tidak tersedia di perangkat ini::Local photo is not available on this device
 p_name::Nama karakter::Character name
 p_bio::Tentang aku::About me
 p_editp::Edit Profile::Edit Profile
+p_av_lbl::Foto profil::Profile picture
+p_av_google::Google::Google
+p_av_pet::Pet::Pet
+p_av_init::Inisial::Initials
+p_av_google_hint::Masuk dengan akun Google untuk memakai foto Google. Jika offline atau tidak tersedia, avatar otomatis jatuh ke Pet atau Inisial.::Sign in with Google to use your Google photo. If offline or unavailable, it falls back to Pet or Initials.
 p_noname::Belum ada nama::No name yet
 p_nobio::Belum ada deskripsi.::No description yet.
 p_coins::Total Coin::Total Coin
@@ -615,7 +622,7 @@ acc_ws_record::Rekor mingguan (WS): {0}::Best weekly record (WS): {0}
 acc_discount::Diskon aktif: {0}%::Active discount: {0}%
 acc_price::Harga Lifetime: \${0} USD::Lifetime price: \${0} USD
 acc_calendar::Sinkronisasi & Pengingat Otomatis Google Calendar::Google Calendar Sync & Automatic Reminders
-acc_calendar_locked::Terkunci untuk akun gratis. Siap diaktifkan untuk akun Premium.::Locked for free accounts. Ready to enable for Premium accounts.
+acc_calendar_locked::Hubungkan akun Google terlebih dahulu untuk memakai Google Calendar.::Sign in with Google first to use Google Calendar.
 acc_calendar_ready::Siap dihubungkan ke Google Calendar.::Ready to connect to Google Calendar.
 acc_calendar_connect::Hubungkan Google Calendar::Connect Google Calendar
 acc_calendar_disconnect::Putuskan Google Calendar::Disconnect Google Calendar
@@ -627,14 +634,14 @@ acc_calendar_connected_toast::Google Calendar berhasil dihubungkan.::Google Cale
 acc_calendar_cancelled::Koneksi Google Calendar dibatalkan.::Google Calendar connection was cancelled.
 acc_calendar_connect_failed::Gagal menghubungkan Google Calendar.::Failed to connect Google Calendar.
 acc_calendar_disconnected_toast::Koneksi Google Calendar diputus.::Google Calendar disconnected.
-acc_push_title::Notifikasi Push Latar Belakang::Background Push Notifications
-acc_push_enable::Aktifkan Notifikasi Push::Enable Push Notifications
+acc_push_title::Pengingat Lokal Perangkat::Local Device Reminders
+acc_push_enable::Izinkan Notifikasi::Allow Notifications
 acc_push_test::Tes Notifikasi::Test Notification
-acc_push_enabled::Notifikasi Push latar belakang aktif.::Background Push notifications enabled.
+acc_push_enabled::Notifikasi lokal aktif di perangkat ini.::Local notifications are enabled on this device.
 acc_push_missing_vapid::Pengingat latar belakang belum aktif di server saat ini. Pengingat saat aplikasi terbuka tetap berjalan.::Background reminders aren't active on the server yet. In-app reminders still work normally.
-acc_push_unsupported::Perangkat atau browser ini belum mendukung Web Push.::This device or browser does not support Web Push.
-acc_push_failed::Notifikasi latar belakang belum bisa diaktifkan. Coba cek izin notifikasi di perangkatmu.::Couldn't enable background notifications. Check your device's notification permissions.
-acc_push_test_body::Halo dari BTLB. Pengingatmu sudah siap menemani di perangkat ini.::Hello from BTLB. Your reminders are ready on this device.
+acc_push_unsupported::Notifikasi belum aktif atau tidak didukung di perangkat/browser ini.::Notifications aren't active or aren't supported on this device/browser.
+acc_push_failed::Notifikasi belum bisa diaktifkan. Coba cek izin notifikasi di perangkatmu.::Couldn't enable notifications. Check your device's notification permissions.
+acc_push_test_body::Halo dari BTLB. Pengingat lokalmu sudah siap di perangkat ini.::Hello from BTLB. Your local reminders are ready on this device.
 acc_push_test_ok::Notifikasi uji coba dikirim.::Test notification sent.
 acc_last_sync::Sinkron terakhir: {0}::Last sync: {0}
 qt_list::Daftar::List

@@ -1,5 +1,5 @@
-﻿// @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-v0.2.3-pwa-3';
+// @tugas: Cache offline untuk shell aplikasi BTLB
+const CACHE_NAME = 'btlb-v0.2.3-pwa-4';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -85,28 +85,6 @@ self.addEventListener('fetch', event => {
       throw error;
     }
   })());
-});
-
-self.addEventListener('push', event => {
-  let payload = {};
-  if (event.data) {
-    try { payload = event.data.json(); }
-    catch (_) { payload = { body: event.data.text() }; }
-  }
-  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'BTLB';
-  const body = typeof payload.body === 'string' ? payload.body : '';
-  const tag = typeof payload.tag === 'string' && payload.tag ? payload.tag : 'btlb-reminder';
-  const url = typeof payload.url === 'string' && payload.url ? payload.url : './';
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: './assets/icon-192.png',
-      badge: './assets/icon-192.png',
-      tag,
-      renotify: true,
-      data: { url }
-    })
-  );
 });
 
 self.addEventListener('notificationclick', event => {

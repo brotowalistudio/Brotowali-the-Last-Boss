@@ -176,7 +176,7 @@ function removeMissingPhotoReferences(state,missingIds){
 async function backupJSON(){
   const rawCopy=JSON.parse(JSON.stringify(S));
   rawCopy.ownerUid=null;
-  rawCopy.account={...(rawCopy.account||{}),uid:null,email:null,displayName:null,isPremium:false,premiumType:null,lastSyncAt:null,gcalConnected:false};
+  rawCopy.account={...(rawCopy.account||{}),uid:null,email:null,displayName:null,avatarUrl:null,isPremium:false,premiumType:null,lastSyncAt:null,gcalConnected:false};
   const state=rawCopy.v===SCHEMA_VERSION?fix(rawCopy):migrasiState(rawCopy);
   const photos={},missingPhotoIds=new Set();
   for(const id of allPhotoIds(state)){
@@ -229,8 +229,8 @@ function abandonNoteEdit(){
   const keep=new Set((S.notes.find(n=>n.id===edit.id)?.photoIds)||[]);
   dropPhotos((edit.added||[]).filter(id=>!keep.has(id)))}
 function commitPhotoList(base,next){const drop=new Set([...(base||[]),...(fs?.photoAdded||[])]);next.forEach(id=>drop.delete(id));dropPhotos([...drop]);if(fs?.photoAdded)fs.photoAdded=fs.photoAdded.filter(id=>next.includes(id));return next}
-function maxBySlot(slot){if(slot==='labos')return 3;if(slot==='relik'||slot==='note-new'||slot==='note-edit'||slot==='profile')return 1;if(slot==='quest')return fs?.d?.type==='bos'?2:fs?.d?.type==='mini'?1:0;return 0}
-function draftBySlot(slot){if(slot==='labos'||slot==='relik'||slot==='profile')return fs;if(slot==='quest')return fs?.d;if(slot==='note-new')return nd;if(slot==='note-edit')return noteEdit;return null}
+function maxBySlot(slot){if(slot==='labos')return 3;if(slot==='relik'||slot==='note-new'||slot==='note-edit')return 1;if(slot==='quest')return fs?.d?.type==='bos'?2:fs?.d?.type==='mini'?1:0;return 0}
+function draftBySlot(slot){if(slot==='labos'||slot==='relik')return fs;if(slot==='quest')return fs?.d;if(slot==='note-new')return nd;if(slot==='note-edit')return noteEdit;return null}
 function photoEditor(slot,ids){
   const max=maxBySlot(slot);if(!max)return '';
   const list=ids||[], n=list.length, full=n>=max;
@@ -251,7 +251,21 @@ function hydratePhotos(root){
       if(generation!==photoGeneration||photoLoads.get(id)!==load)return;
       const targets=[...document.querySelectorAll('img[data-phsrc]')].filter(el=>el.dataset.phsrc===id);
       if(!targets.length)return;
-      if(!(blob instanceof Blob)){targets.forEach(el=>el.closest('.ph,.pht')?.remove());return}
+      if(!(blob instanceof Blob)){
+        targets.forEach(el=>{
+          const ph=el.closest('.ph');
+          if(ph){
+            ph.classList.add('ph-missing');
+            ph.disabled=true;
+            ph.setAttribute('aria-label',tx('ph_missing_aria'));
+            ph.innerHTML=`<span class="ph-miss-lbl">${esc(tx('ph_missing'))}</span>`;
+          }else{
+            el.removeAttribute('src');
+            el.alt=tx('ph_missing');
+          }
+        });
+        return;
+      }
       const url=URL.createObjectURL(blob);photoUrls.set(id,url);
       targets.forEach(el=>el.src=url);
     }).catch(error=>console.error('BTLB photo load failed',id,error));

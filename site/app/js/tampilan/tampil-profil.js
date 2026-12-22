@@ -43,7 +43,13 @@ function vProfile(){
     const summary=cnt>0?`<div class="pcs-line">${L.slice(0,3).map(fn).map(([,t])=>esc(t)).join(' · ')}${cnt>3?` (+${cnt-3})`:''}</div>`:'';
     return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${cnt}</span><span class="pc-arr" aria-hidden="true">›</span></div>${summary}</button>`};
   const init=(P.name||'').trim()?P.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'';
-  const avatarHtml=P.photoIds?.length?`<img data-ph="${esc(P.photoIds[0])}" alt="">`:init?`<span class="pf-init">${esc(init)}</span>`:`<span class="pf-ico">${ico('sparkles')}</span>`;
+  const mode=['google','pet','initial'].includes(P.avatarMode)?P.avatarMode:'google';
+  const gUrl=(S.ownerUid&&typeof S.account?.avatarUrl==='string'&&/^https:\/\//i.test(S.account.avatarUrl))?S.account.avatarUrl:'';
+  const petSvg=(typeof Pet!=='undefined'&&typeof Pet.avatarMarkup==='function')?Pet.avatarMarkup():'';
+  const initHtml=init?`<span class="pf-init">${esc(init)}</span>`:`<span class="pf-ico">${ico('sparkles')}</span>`;
+  const avatarHtml=(mode==='google'&&gUrl)
+    ?`<img class="pf-gimg" src="${esc(gUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false"><span class="pf-fb" hidden>${petSvg||initHtml}</span>`
+    :mode==='initial'?initHtml:(petSvg||initHtml);
   return `<div class="c"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
     <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p></div></div>
     <div class="bar2" style="margin-top:12px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
@@ -52,8 +58,14 @@ function vProfile(){
     <div class="ps">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
 }
 function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
+  const curAv=['google','pet','initial'].includes(fs.avatarMode)?fs.avatarMode:(['google','pet','initial'].includes(S.profile.avatarMode)?S.profile.avatarMode:'google');
+  const hasG=!!(S.ownerUid&&S.account?.avatarUrl);
   return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx('p_editp')}</h2></div>
-    <div class="pf-photo-ed">${photoEditor('profile',fs.photoIds||[])}</div>
+    <fieldset class="pf-av-pick"><legend>${tx('p_av_lbl')}</legend>
+      <label class="pf-av-opt"><input type="radio" name="avatarMode" value="google"${curAv==='google'?' checked':''}><span>${tx('p_av_google')}</span></label>
+      <label class="pf-av-opt"><input type="radio" name="avatarMode" value="pet"${curAv==='pet'?' checked':''}><span>${tx('p_av_pet')}</span></label>
+      <label class="pf-av-opt"><input type="radio" name="avatarMode" value="initial"${curAv==='initial'?' checked':''}><span>${tx('p_av_init')}</span></label>
+    </fieldset>${hasG?'':`<p class="note">${tx('p_av_google_hint')}</p>`}
     <label for="pn">${tx('p_name')}</label><input type="text" id="pn" name="n" maxlength="40" value="${esc(fs.name)}">
     <label for="pb">${tx('p_bio')}</label><textarea id="pb" name="b" rows="4" maxlength="2000">${esc(fs.bio)}</textarea>
     <div class="fsa fsa-acts"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`}
