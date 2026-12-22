@@ -90,7 +90,7 @@ document.addEventListener('click',e=>{
         <div class="cal-info-row"><span class="t monster">${tx('cal_mon_badge')}</span><p>${esc(tx('cal_info_task_d'))}</p></div>
         <div class="cal-info-row"><span class="t ev">${tx('cal_ev_badge')}</span><p>${esc(tx('cal_info_ev_d'))}</p></div>
         <p class="note">${esc(tx('cal_info_tip'))}</p>
-        <button type="button" class="b p" style="width:100%" onclick="closeD()">${esc(tx('ok'))}</button>
+        <button type="button" class="b p" style="width:100%" onclick="closeD()">${esc(tx('tut_ok'))}</button>
       </div>`);
       break;
     }
