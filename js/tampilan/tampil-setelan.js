@@ -85,7 +85,10 @@ function vSettings(){
         <div class="set-pills" role="group" aria-label="${esc(tx('pf_petb'))}">${[['default','pf_pb_default'],['cream','pf_pb_cream'],['dark','pf_pb_dark'],['pink','pf_pb_pink'],['blue','pf_pb_blue'],['green','pf_pb_green'],['gold','pf_pb_gold'],['purple','pf_pb_purple']].map(([k,t])=>`<button type="button" class="b s ${pb===k?'on':''}" data-a="petb" data-k="${k}" aria-pressed="${pb===k}"><i class="pet-dot" style="background:${PET_BELT_CLR[k]}" aria-hidden="true"></i>${tx(t)}</button>`).join('')}</div>
       </div></section>`;
   } else if(setTab==='bantuan'){
+    const isNative=typeof Capacitor!=='undefined'&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform();
+    const notifCard=`<div class="c nest set-card">${isNative?`<p class="note" style="margin:0">${tx('apk_battery_hint')}</p>`:`<p class="note" style="margin:0 0 8px">${tx('web_notif_note')}</p><button type="button" class="b s" data-a="opencal" style="min-height:44px">${tx('home_open_cal')} ›</button>`}</div>`;
     body=`<section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('tut_reset_lbl')}</b><button type="button" class="b s" style="min-height:44px;border-radius:var(--r-pill)" data-a="tut-reset">${tx('tut_reset_btn')}</button></section>
+      ${notifCard}
       <section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('qg_head')}</b>
         ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','profil','calendar','backup']]].map(([gk,ids])=>`<details class="info-fold"><summary>${tx(gk)}</summary><div class="info-fold-body"><div class="set-pills">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div></div></details>`).join('')}
       </section>`;
@@ -101,12 +104,13 @@ function vSettings(){
       <div class="sws">${sw(PRIS,pri,'pri')}<span class="theme-custom"><input type="color" id="pric" data-theme-color="pri" value="${pri}" aria-label="${tx('th_own')}"><input type="text" class="theme-hex" id="prihex" data-theme-color="pri" inputmode="text" maxlength="7" placeholder="#RRGGBB" value="${pri}" aria-label="${tx('th_hex')}"></span></div>
       <button type="button" class="b s" style="margin-top:14px;min-height:44px;border-radius:var(--r-pill)" data-a="th0" ${bg===def.bg&&pri===def.pri?'disabled':''}>${tx('th_reset')}</button></section>
       <section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('th_font')}</b>
-      <div class="set-pills" role="group" aria-label="${esc(tx('th_font'))}">${[['default','th_f_default'],['nunito','th_f_nunito'],['quicksand','th_f_quicksand'],['jakarta','th_f_jakarta'],['lora','th_f_lora']].map(([k,t])=>`<button type="button" class="b s ${fn===k?'on':''}" data-a="setfont" data-k="${k}" aria-pressed="${fn===k}">${tx(t)}</button>`).join('')}</div></section>`;
+      <div class="set-pills" role="group" aria-label="${esc(tx('th_font'))}">${[['default','th_f_default'],['nunito','th_f_nunito'],['quicksand','th_f_quicksand'],['jakarta','th_f_jakarta'],['lora','th_f_lora']].map(([k,t])=>`<button type="button" class="b s ${fn===k?'on':''}" data-a="setfont" data-k="${k}" aria-pressed="${fn===k}">${tx(t)}${k==='default'?` <span class="bdg">${tx('th_default_bdg')}</span>`:''}</button>`).join('')}</div></section>`;
   } else {
     const bk=bkDue()?`<div class="c set-bk-rem" role="status">${tx('d_rem',bkAge())}</div>`:'';
     body=`<div class="c set-card"><b style="display:block;margin-bottom:8px">${tx('d_t')} <button type="button" class="b s" data-a="tutq" data-k="backup" aria-label="?">?</button></b>${bk}<small id="data-size" role="status" style="display:block;margin-bottom:10px">${tx('d_sz_loading')}</small>
       <div class="set-data-acts"><button type="button" class="b p" data-a="exp">${tx('d_exp')}</button><button type="button" class="b" data-a="imp">${tx('d_imp')}</button><button type="button" class="b" data-a="cpj">${tx('d_cj')}</button></div>
       <details class="info-fold" style="margin-top:10px"><summary>${tx('d_pj')}</summary><div class="info-fold-body"><textarea id="pj" rows="3" placeholder="${esc(tx('d_pjh'))}"></textarea><div class="acts"><button type="button" class="b s" data-a="pji">${tx('d_pjb')}</button></div></div></details></div>
+      <div class="c nest set-card"><b>${tx('sync_info_title')}</b><p class="note" style="margin:6px 0 0">${tx('sync_info_body')}</p></div>
       <div class="c set-card set-danger-card"><b>${tx('d_z')}</b><p class="note">${tx('d_zn')}</p><button type="button" class="b b-danger-outline" data-a="zero">${tx('d_zb')}</button></div>`;
   }
   return `<div class="set-split">${sub}<section class="set-pane" role="tabpanel">${body}</section></div>`;

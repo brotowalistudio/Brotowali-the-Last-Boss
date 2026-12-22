@@ -29,7 +29,8 @@ function vShop(){
   }
   const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p;return`<div class="sc${ok?' ok':''}"><b class="sc-title">${esc(x.name)}</b><div class="sc-meta" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><button type="button" class="b s p" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'} style="width:100%;min-height:44px;margin-top:auto;border-radius:var(--r-pill)">${tx('buy')}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   const manageLink=`<p class="note" style="margin-top:0"><button type="button" class="b s" data-a="tutq" data-k="shop">${tx('shop_manage_link')}</button></p>`;
-  return `${manageLink}${saranBox}${sub}${infoFold}${grid}`}
+  const relaxedNote=`<p class="note shop-relaxed" style="font-size:0.78rem;color:var(--mut);margin:6px 0 10px">${tx('shop_relaxed_note')}</p>`;
+  return `${manageLink}${saranBox}${sub}${infoFold}${relaxedNote}${grid}`}
 
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
 const mRange=(y,m)=>[new Date(y,m,1).getTime(),new Date(y,m+1,1).getTime()];
