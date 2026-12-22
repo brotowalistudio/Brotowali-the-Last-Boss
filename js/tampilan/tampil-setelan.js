@@ -1,5 +1,5 @@
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
-// Merender kartu akun, sinkronisasi, harga Lifetime Premium Google Calendar, status Google Calendar, dan kontrol notifikasi lokal perangkat.
+// Merender kartu akun, sinkronisasi, harga Google Calendar Sync, status Google Calendar, dan kontrol notifikasi lokal perangkat.
 function vAccountSettings(){
   const account=S.account||DEFAULT_ACCOUNT,connected=!!S.ownerUid,identity=account.displayName||account.email||account.uid||'';
   const q=typeof premiumQuoteInfo==='function'?premiumQuoteInfo():(()=>{
@@ -29,7 +29,10 @@ function vAccountSettings(){
       </div>`;
   const accountCard=`<div class="c set-card"><b>${tx('acc_head')}</b>
       <div class="c nest"><p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
-      <p class="note">${tx('acc_last_sync',lastSync)}</p></div>
+      <p class="note">${tx('acc_last_sync',lastSync)}</p>
+      <div class="kv-row"><span>${S.lang==='en'?'Cloud Sync':'Status Sinkron Cloud'}</span><b>${connected?(S.lang==='en'?'Free · Active':'Gratis · Aktif'):(S.lang==='en'?'Free · Sign in to sync':'Gratis · Login untuk sinkron')}</b></div>
+      <div class="kv-row"><span>${S.lang==='en'?'Skins & Cosmetics':'Koleksi Skin & Kosmetik'}</span><b>${Array.isArray(S.entitlementsCache?.ownedSkins)?S.entitlementsCache.ownedSkins.length:0} ${S.lang==='en'?'owned':'dimiliki'} · ${tx('skin_sync_badge')}</b></div>
+      <div class="kv-row"><span>${tx('gcal_optional_lbl')}</span><b>${(account.isPremium||S.entitlementsCache?.gcalSync)?(S.lang==='en'?'Unlocked':'Aktif'):(S.lang==='en'?'Optional add-on':'Opsional')}</b></div></div>
       ${syncError?`<p class="note" role="alert">${tx(reloginRequired?'acc_sync_relogin':'acc_sync_failed')}</p><details class="info-fold"><summary>${S.lang==='en'?'Technical details':'Detail teknis'}</summary><div class="info-fold-body"><p class="note">${tx('acc_sync_error_label',esc(syncError))}</p></div></details>`:''}
       <div class="bar2">
         <button type="button" class="b p set-acc-login" data-a="account-login" ${connected&&!reloginRequired?'disabled':''}>${tx(reloginRequired?'acc_relogin_google':'acc_google')}</button>
