@@ -545,9 +545,8 @@ function vCalendarLocked(){
     ${actions}
   </section>`;
 }
-// Merender sub-tab Kalender bulanan untuk user Premium lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
+// Merender sub-tab Kalender bulanan untuk semua pengguna lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
 function vCalendar(){
-  if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return vCalendarLocked();
   const todayStr=today();
   const mNames=tx('mn').split(','), wdNames=tx('cal_wd').split(',');
   const firstDow=new Date(calYr,calMo,1).getDay();

@@ -956,9 +956,8 @@ function done(x) {
   }
 }
   const dayShift=(k,n)=>{const[y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}, prevDay=k=>dayShift(k,-1);
-// Menghasilkan instans Monster berulang (mingguan/bulanan) hingga 35 hari ke depan khusus pengguna Premium.
+// Menghasilkan instans Monster berulang (mingguan/bulanan) hingga 35 hari ke depan.
 function syncRecurringMonsters(baseToday){
-  if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return 0;
   const todayStr=typeof baseToday==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(baseToday)?baseToday:today(), maxEndStr=dayShift(todayStr,35);
   const seriesMap=new Map();
   S.quests.forEach(q=>{

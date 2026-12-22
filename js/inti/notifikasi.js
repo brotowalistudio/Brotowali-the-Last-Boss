@@ -130,7 +130,6 @@
 
   // Meminta izin notifikasi native Android (LocalNotifications) atau fallback ke Web Notification API.
   async function requestReminderPermission(){
-    if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return 'denied';
     const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
     if(ln){
       try{
@@ -265,9 +264,8 @@
     return showWebNotification('BTLB',typeof tx==='function'?tx('acc_push_test_body'):'Notifikasi aktif.','btlb-test');
   }
 
-  // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat (hanya Premium).
+  // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat.
   async function scheduleItemReminder(item){
-    if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return false;
     if(!item||!item.id)return false;
     await cancelItemReminder(item.id);
     const info=computeReminderTrigger(item);
@@ -319,7 +317,6 @@
 
   // Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
   function checkDueReminders(nowMs=Date.now()){
-    if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return 0;
     if(typeof S==='undefined'||!S)return 0;
     let triggered=0;
     const process=item=>{
