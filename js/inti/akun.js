@@ -354,7 +354,7 @@ async function completeAccountLogin(user){
 async function loginGoogleAccount(){
   const user=await accountProvider.connect();
   return completeAccountLogin(user)}
-// Mengambil quote resmi server dan memperbarui rincian Lifetime Premium pada akun aktif.
+// Mengambil quote resmi server dan memperbarui rincian Google Calendar Sync pada akun aktif.
 async function getPremiumQuote(){
   if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Quote Premium memerlukan akun aktif.');
   const quote=await accountProvider.getPremiumQuote(S.ownerUid);
@@ -362,7 +362,7 @@ async function getPremiumQuote(){
   save();render();
   return quote;
 }
-// Memulai alur checkout eksternal Lifetime Premium melalui server/Edge Function.
+// Memulai alur checkout eksternal Google Calendar Sync melalui server/Edge Function.
 async function startPremiumCheckout(){
   if(!S.ownerUid||S.ownerUid!==S.account?.uid)throw new Error('Pembelian Premium memerlukan akun aktif.');
   let checkoutUrl=S.account?.premiumQuote?.checkoutUrl||null;

@@ -665,7 +665,7 @@ cal_lock_t::Kalender Premium::Premium Calendar
 cal_lock_d::Buka Kalender bulanan, Event, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
 cal_lock_ws::Harga khusus untukmu: \${0} USD (apresiasi diskon WS {1}%).::Your price: \${0} USD ({1}% WS appreciation discount).
 cal_go_shop::Buka Shop::Open Shop
-cal_go_prem::Buka Lifetime Premium::Unlock Lifetime Premium
+cal_go_prem::Buka Google Calendar Sync::Unlock Google Calendar Sync
 cal_prem_badge::Premium::Premium
 ev_new::Event Baru::New Event
 ev_edit::Ubah Event::Edit Event
@@ -823,7 +823,7 @@ calendar_2_b::Lihat semua Event, jadwal Monster, dan tenggat Quest dalam satu ka
 calendar_3_t::Saling Ubah::Convert Both Ways
 calendar_3_b::Event bisa diubah jadi Monster supaya menghasilkan Coin, dan Monster terjadwal juga bisa diubah balik jadi Event.::Events can convert into Coin-earning Monsters, and scheduled Monsters can convert back into Events.
 ws_discount_1_t::Rekor Mingguan & Diskon::Weekly Streak & Discount
-ws_discount_1_b::Rekor mingguan (WS) tercatat saat ada minimal 5 Daily Quest dalam sepekan (Senin–Minggu) yang tuntas semua. Sebagai apresiasi konsistensimu, tiap rekor memotong harga Lifetime 10% (maks. 50%).::A Weekly Streak (WS) records when a week (Mon–Sun) has at least 5 Daily Quests all completed. As a thank-you for your consistency, each record takes 10% off Lifetime Premium (max 50%).
+ws_discount_1_b::Rekor mingguan (WS) tercatat saat ada minimal 5 Daily Quest dalam sepekan (Senin–Minggu) yang tuntas semua. Sebagai apresiasi konsistensimu, tiap rekor memotong harga Google Calendar Sync 10% (maks. 50%).::A Weekly Streak (WS) records when a week (Mon–Sun) has at least 5 Daily Quests all completed. As a thank-you for your consistency, each record takes 10% off Google Calendar Sync (max 50%).
 backup_1_t::Buat Apa Rajin Ekspor?::Why Export Backups?
 backup_1_b::Mode Tamu menyimpan data di perangkat; akun Google ikut menyinkronkannya ke cloud. Ekspor file .json tetap disarankan sebagai cadangan mandiri.::Guest Mode saves on this device; Google accounts also sync to the cloud. Exporting a .json file stays smart as a standalone backup.
 backup_2_t::Bedanya Timpa dan Gabungkan::Overwrite vs. Merge
