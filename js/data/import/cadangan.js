@@ -411,20 +411,6 @@ function applyMerge(f){
     const cur=isO(S.yearlyStats[yr])?S.yearlyStats[yr]:{activeDays:[],moodCounts:{},completedChapters:[],completedBosses:[],favoriteRewards:[]};
     const activeDays=Array.from(new Set([...(cur.activeDays||[]),...(inc.activeDays||[])])).sort();
     const completedChapters=Array.from(new Set([...(cur.completedChapters||[]),...(inc.completedChapters||[])]));
-  if(!Array.isArray(S.relikHistory))S.relikHistory=[];
-  const rhKeys=new Set(S.relikHistory.map(x=>`${x.ts}|${x.aksi}|${x.relicId}|${x.nama}|${x.prevNama||''}`));
-  (f.relikHistory||[]).forEach(x=>{
-    if(!isO(x))return;
-    const remapped={...x,relicId:relikIdMap.get(x.relicId)||x.relicId};
-    const key=`${remapped.ts}|${remapped.aksi}|${remapped.relicId}|${remapped.nama}|${remapped.prevNama||''}`;
-    if(!rhKeys.has(key)){
-      rhKeys.add(key);
-      S.relikHistory.push(remapped);
-    }
-  });
-  S.relikHistory.sort((a,b)=>a.ts-b.ts);
-  if(S.relikHistory.length>200)S.relikHistory=S.relikHistory.slice(-200);
-
     const completedBosses=Array.from(new Set([...(cur.completedBosses||[]),...(inc.completedBosses||[])]));
     const moodCounts={...(cur.moodCounts||{})};
     for(const m of NOTE_MOODS){
@@ -443,6 +429,19 @@ function applyMerge(f){
     });
     S.yearlyStats[yr]={activeDays,moodCounts,completedChapters,completedBosses,favoriteRewards:[...rewardMap.values()]};
   });
+  if(!Array.isArray(S.relikHistory))S.relikHistory=[];
+  const rhKeys=new Set(S.relikHistory.map(x=>`${x.ts}|${x.aksi}|${x.relicId}|${x.nama}|${x.prevNama||''}`));
+  (f.relikHistory||[]).forEach(x=>{
+    if(!isO(x))return;
+    const remapped={...x,relicId:relikIdMap.get(x.relicId)||x.relicId};
+    const key=`${remapped.ts}|${remapped.aksi}|${remapped.relicId}|${remapped.nama}|${remapped.prevNama||''}`;
+    if(!rhKeys.has(key)){
+      rhKeys.add(key);
+      S.relikHistory.push(remapped);
+    }
+  });
+  S.relikHistory.sort((a,b)=>a.ts-b.ts);
+  if(S.relikHistory.length>200)S.relikHistory=S.relikHistory.slice(-200);
   if(f.economy?.migrasiV1Selesai)S.economy.migrasiV1Selesai=true;
   S.economy.pinId='';
   S.economy.pinGantiAt='';
