@@ -878,4 +878,40 @@ n_flt_title::Filter Suasana Hati::Filter by Mood
 n_flt_reset::Reset::Reset
 n_flt_apply::Terapkan::Apply
 th_default_bdg::Bawaan::Default
+rpg_hint_daily::Rutinitas tiap hari::Daily routine
+rpg_hint_monster::1 sesi fokus singkat::1 short focus session
+rpg_hint_elite::Kumpulan beberapa sesi fokus::Group of focus sessions
+rpg_hint_mini::Target kecil::Small goal
+rpg_hint_boss::Target besar::Big goal
+home_next_agenda::Jadwal Terdekat::Upcoming
+home_open_cal::Buka Kalender::Open Calendar
+cal_view_month::Bulan::Month
+cal_view_day::1 Hari::1 Day
+cal_allday::Sepanjang Hari / Tanpa Jam::All Day / Untimed
+cal_now_lbl::Sekarang::Now
+cal_in_min::Dalam {0} mnt::In {0} min
+cal_in_hm::Dalam {0} j {1} mnt::In {0}h {1}m
+cal_in_h::Dalam {0} j::In {0}h
+cal_late_dur::Lewat {0}::{0} overdue
+cal_fs_open::Layar penuh::Full screen
+cal_fs_exit::Perkecil::Exit full screen
+m_clash_title::Agenda hampir mulai::Event starting soon
+m_clash_body::{0} mulai dalam {1} mnt. Sesi {2} mnt akan melewati jam tersebut.::{0} starts in {1} min. This {2}-min session will overlap.
+m_clash_go::Tetap mulai::Start anyway
+m_clash_trim::Potong ke {0} mnt::Trim to {0} min
+m_stale_title::Sesi kemarin masih dijeda::Paused session from earlier
+m_stale_resume::Lanjutkan hari ini::Resume today
+m_stale_finish::Selesaikan sekarang::Finish now
+m_stale_discard::Batalkan sesi::Discard session
+ph_local_missing::Foto ini tersimpan di perangkat tempat kamu menambahkannya.::This photo is stored on the device where you added it.
+ph_err_too_big::Ukuran foto terlalu besar. Pilih gambar lain.::Photo file is too large. Choose another image.
+sync_info_title::Data Sinkron vs Lokal::Synced vs Local Data
+sync_info_body::Teks, progres, koin, Skin & pembelian, serta foto profil sinkron otomatis. Foto Relik & Catatan hanya tersimpan di perangkat ini.::Text, progress, coins, Skins & purchases, and profile photo sync automatically. Relic & Note photos stay on this device only.
+web_notif_note::Di Web, pengingat hanya berbunyi selama tab terbuka. Unduh .ics untuk alarm kalender perangkat.::On Web, reminders only fire while this tab is open. Export .ics for device calendar alerts.
+cal_export_ics::Tambahkan ke Kalender (.ics)::Add to Calendar (.ics)
+apk_battery_hint::Matikan penghemat baterai agresif untuk BTLB agar alarm tetap tepat waktu.::Disable aggressive battery optimization for BTLB so alarms fire on time.
+bk_large_warn::Ukuran cadangan sekitar {0} MB karena menyertakan foto lokal. Lanjutkan unduh?::Backup size is about {0} MB including local photos. Continue?
+skin_sync_badge::Tersinkron ke akun::Synced to account
+gcal_optional_lbl::Google Calendar 2-Arah (Opsional)::2-Way Google Calendar (Optional)
+shop_relaxed_note::Opsional — pakai kapan perlu sebagai hadiah pribadi.::Optional — use anytime as personal rewards.
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
