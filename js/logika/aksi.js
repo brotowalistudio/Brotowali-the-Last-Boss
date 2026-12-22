@@ -67,11 +67,21 @@ document.addEventListener('click',e=>{
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily',lockType:true});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
-    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
+    case 'qtab':if(['list','calendar'].includes(d.k)){qTab=d.k;if(qTab!=='calendar'&&typeof calExpanded!=='undefined'){calExpanded=false;document.body.classList.remove('cal-fs')}render();if(qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady()}break;
     case 'toshop':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='shop';render();break;
     case 'tocal':if(fs)fsClear();leave();if(typeof navStack!=='undefined')navStack.length=0;tab='quest';qTab='calendar';render();if(typeof syncCalendarIfReady==='function')syncCalendarIfReady();break;
-    case 'calprev':calMo--;if(calMo<0){calMo=11;calYr--}render();break;
-    case 'calnext':calMo++;if(calMo>11){calMo=0;calYr++}render();break;
+    case 'calmode':if(typeof calView!=='undefined'){calView=d.v==='day'?'day':'month';render()}break;
+    case 'calfs':if(typeof calExpanded!=='undefined'){calExpanded=!calExpanded;if(calExpanded&&typeof history!=='undefined'&&typeof history.pushState==='function'){try{history.pushState({btlbCalFs:true},'')}catch(_){}}document.body.classList.toggle('cal-fs',calExpanded);render()}break;
+    case 'calics':{
+      const raw=d.k==='event'?(Array.isArray(S.events)?S.events.find(e=>e.id===d.i):null):Q(d.i);
+      if(raw&&typeof downloadIcs==='function'){
+        const payload=d.k==='deadline'?{...raw,date:d.d||calSel||raw.deadline}:raw;
+        downloadIcs(payload);
+      }
+      break;
+    }
+    case 'calprev':if(typeof calView!=='undefined'&&calView==='day'){const[y,m,dd]=calSel.split('-').map(Number);const dt=new Date(y,m-1,dd-1);calYr=dt.getFullYear();calMo=dt.getMonth();calSel=calYr+'-'+pad(calMo+1)+'-'+pad(dt.getDate())}else{calMo--;if(calMo<0){calMo=11;calYr--}}render();break;
+    case 'calnext':if(typeof calView!=='undefined'&&calView==='day'){const[y,m,dd]=calSel.split('-').map(Number);const dt=new Date(y,m-1,dd+1);calYr=dt.getFullYear();calMo=dt.getMonth();calSel=calYr+'-'+pad(calMo+1)+'-'+pad(dt.getDate())}else{calMo++;if(calMo>11){calMo=0;calYr++}}render();break;
     case 'caltod':{const n=new Date();calYr=n.getFullYear();calMo=n.getMonth();calSel=today();render();break}
     case 'calsel':if(d.d){calSel=d.d;const[y,m]=d.d.split('-').map(Number);if(y&&m){calYr=y;calMo=m-1}render()}break;
     case 'qshift':if(shiftSchedule(d.k,d.i,d.d))render();break;

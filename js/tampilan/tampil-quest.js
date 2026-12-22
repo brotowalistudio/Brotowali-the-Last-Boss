@@ -434,7 +434,7 @@ function openMonsterStartModal(q){
     <label>${tx('m_pick_min')}</label>
     <div class="mpick-opts mpick-mins" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
     <label for="mpmin-custom">${tx('m_pick_custom')}</label>
-    <div style="display:flex;align-items:center;gap:8px"><input id="mpmin-custom" type="number" min="1" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}" style="flex:1;min-height:44px"><span>${tx('d_min')}</span></div>
+    <div style="display:flex;align-items:center;gap:8px"><input id="mpmin-custom" type="number" min="1" max="240" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}" style="flex:1;min-height:44px"><span>${tx('d_min')}</span></div>
     <label>${tx('m_pick_dif')}</label>
     <div class="mpick-opts mpick-difs" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
     <div class="acts"><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button><button type="button" class="b mpick-cancel" data-a="close">${tx('cancel')}</button></div>
@@ -525,78 +525,137 @@ function vQuestDetail(q){
   </div>`;
 }
 
-// Merender sub-tab Kalender bulanan untuk semua pengguna lengkap dengan agenda tanggal terpilih & tombol Geser Jadwal.
+let calView='month', calExpanded=false;
+// Merender sub-tab Kalender bulanan/harian lengkap dengan agenda tanggal terpilih, Smart Timeline, dan tombol Geser Jadwal.
 function vCalendar(){
   const todayStr=today();
+  const isNative=typeof Capacitor!=='undefined'&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform();
+  document.body.classList.toggle('cal-fs',!!calExpanded);
   const mNames=tx('mn').split(','), wdNames=tx('cal_wd').split(',');
-  const firstDow=new Date(calYr,calMo,1).getDay();
-  const daysInMonth=new Date(calYr,calMo+1,0).getDate();
-  const prevDays=new Date(calYr,calMo,0).getDate();
-  const cells=[];
-  for(let i=firstDow-1;i>=0;i--){
-    const d=prevDays-i, dt=new Date(calYr,calMo-1,d);
-    const k=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-    cells.push({k,d,out:true});
-  }
-  for(let d=1;d<=daysInMonth;d++){
-    const k=calYr+'-'+pad(calMo+1)+'-'+pad(d);
-    cells.push({k,d,out:false});
-  }
-  while(cells.length%7!==0){
-    const d=cells.length-(firstDow+daysInMonth)+1, dt=new Date(calYr,calMo+1,d);
-    const k=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-    cells.push({k,d,out:true});
-  }
-  const grid=cells.map(c=>{
-    const items=agendaForDate(c.k);
-    const hasEv=items.some(x=>x.kind==='event'), hasQd=items.some(x=>x.kind!=='event');
-    return `<button type="button" class="cal-cell${c.out?' out':''}${c.k===todayStr?' tod':''}${c.k===calSel?' sel':''}" data-a="calsel" data-d="${c.k}" aria-pressed="${c.k===calSel}">
-      <span>${c.d}</span>
-      <span class="cal-dots">${hasEv?'<i class="cal-dot ev"></i>':''}${hasQd?'<i class="cal-dot qd"></i>':''}</span>
-    </button>`;
-  }).join('');
   const agenda=agendaForDate(calSel);
   const overdueTop=calSel===todayStr?upcomingAgenda(20).filter(x=>x.overdue&&x.date!==todayStr):[];
+  const parseMin=t=>{if(!/^\d{2}:\d{2}$/.test(t||''))return -1;const[hh,mm]=t.split(':').map(Number);return hh*60+mm};
   const renderItem=it=>{
     const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
+    const rel=(calSel===todayStr&&!it.done&&it.time&&typeof agendaRelLabel==='function')?`<small class="cal-item-rel" data-agenda-date="${esc(it.date)}" data-agenda-time="${esc(it.time)}" data-agenda-done="${it.done?1:0}">${esc(agendaRelLabel(it))}</small>`:'';
+    const icsBtn=!isNative?`<button type="button" class="b s" data-a="calics" data-k="${esc(it.kind)}" data-i="${esc(it.id)}" data-d="${esc(it.date)}">${tx('cal_export_ics')}</button>`:'';
     const act=it.kind==='event'
-      ?`<div class="cal-item-acts"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></div>`
-      :`<div class="cal-item-acts">${it.kind==='monster'&&!it.done?`<button type="button" class="b s" data-a="montoev" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_mon_to_ev')}</button>`:''}<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${it.kind==='monster'?`<button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</div>`;
+      ?`<div class="cal-item-acts"><button type="button" class="b s" data-a="evtomon" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_ev_to_mon')}</button><button type="button" class="b s" data-a="edev" data-i="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${icsBtn}<button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="event" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button></div>`
+      :`<div class="cal-item-acts">${it.kind==='monster'&&!it.done?`<button type="button" class="b s" data-a="montoev" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('cal_mon_to_ev')}</button>`:''}<button type="button" class="b s" data-a="edq" data-q="${esc(it.id)}" data-date="${esc(it.date)}">${tx('edit')}</button>${icsBtn}${it.kind==='monster'?`<button type="button" class="b s b-danger-ghost" style="margin-left:auto;min-width:44px;padding:0 8px" data-a="caldel" data-k="monster" data-i="${esc(it.id)}" data-d="${esc(it.date)}" aria-label="${esc(tx('del'))}">✕</button>`:''}</div>`;
     const shiftBtns=it.overdue?`<div class="cal-item-shift"><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="today">${tx('cal_shift_today')}</button><button type="button" class="b s" data-a="qshift" data-k="${it.kind==='event'?'event':'quest'}" data-i="${esc(it.id)}" data-d="tmrw">${tx('cal_shift_tmrw')}</button></div>`:'';
     return `<div class="cal-item">
-      <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span>${it.time?`<small class="cal-item-time">${esc(it.time)}${it.endTime?'–'+esc(it.endTime):''}</small>`:''}</div>
+      <div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b class="${it.done?'dn':''}">${esc(it.title)}</b></span><span class="cal-item-meta">${it.time?`<small class="cal-item-time">${esc(it.time)}${it.endTime?'–'+esc(it.endTime):''}</small>`:''}${rel}</span></div>
       ${act}
       ${shiftBtns}
     </div>`;
   };
-  const allAgenda=[...overdueTop,...agenda];
-  return `<section class="c">
-    <div class="cal-head">
-      <div class="cal-nav">
-        <button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button>
-        <h3>${esc(mNames[calMo])} ${calYr}</h3>
-        <button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button>
-        <button type="button" class="b s" data-a="tutq" data-k="calendar" aria-label="?">?</button>
-      </div>
+  const fsIcon=calExpanded
+    ?`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
+    :`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
+  const headTitle=calView==='day'?esc(calSel):`${esc(mNames[calMo])} ${calYr}`;
+  const head=`<div class="cal-head">
+      <button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button>
+      <h3>${headTitle}</h3>
+      <button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button>
       <button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button>
+      <button type="button" class="b s cal-fs-btn" data-a="calfs" style="min-width:44px;min-height:44px" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button>
     </div>
-    <div class="cal-wd">${wdNames.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
-    <div class="cal-grid">${grid}</div>
-  </section>
-  <section class="c">
-    <div class="zt"><h3>${esc(tx('cal_agenda',calSel))}</h3></div>
-    <div class="bar2" style="margin-bottom:8px">
-      <button type="button" class="b s p" data-a="newev">${tx('cal_add_ev')}</button>
-      <button type="button" class="b s" data-a="schedm">${tx('cal_add_mon')}</button>
-    </div>
-    ${allAgenda.length?allAgenda.map(renderItem).join(''):`<p class="note">${tx('cal_empty')}</p>`}
-  </section>`;
+    <div class="seg cal-mode-seg" role="tablist">
+      <button type="button" class="b s${calView==='month'?' on':''}" data-a="calmode" data-v="month" aria-pressed="${calView==='month'}">${tx('cal_view_month')}</button>
+      <button type="button" class="b s${calView==='day'?' on':''}" data-a="calmode" data-v="day" aria-pressed="${calView==='day'}">${tx('cal_view_day')}</button>
+    </div>`;
+  let body='';
+  if(calView==='day'){
+    const allDay=[...overdueTop,...agenda.filter(it=>!/^\d{2}:\d{2}$/.test(it.time||''))];
+    const timed=agenda.filter(it=>/^\d{2}:\d{2}$/.test(it.time||'')).sort((a,b)=>parseMin(a.time)-parseMin(b.time));
+    const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();
+    const nowLine=`<div class="cal-now-line"><span class="cal-now-dot"></span><span class="cal-now-lbl">${pad(now.getHours())}:${pad(now.getMinutes())} · ${tx('cal_now_lbl')}</span></div>`;
+    const hoursMap=new Map();
+    for(const it of timed){
+      const hr=Math.floor(parseMin(it.time)/60);
+      if(!hoursMap.has(hr))hoursMap.set(hr,[]);
+      hoursMap.get(hr).push(it);
+    }
+    const sortedHours=[...hoursMap.keys()].sort((a,b)=>a-b);
+    let nowInserted=false, tlHtml='';
+    for(const hr of sortedHours){
+      if(calSel===todayStr&&!nowInserted&&nowMin<hr*60){tlHtml+=nowLine;nowInserted=true}
+      const items=hoursMap.get(hr);
+      let slotBody='';
+      for(const it of items){
+        if(calSel===todayStr&&!nowInserted&&nowMin<=parseMin(it.time)){slotBody+=nowLine;nowInserted=true}
+        slotBody+=renderItem(it);
+      }
+      tlHtml+=`<div class="cal-slot"><span class="cal-slot-h">${pad(hr)}:00</span><div class="cal-slot-items">${slotBody}</div></div>`;
+    }
+    if(calSel===todayStr&&!nowInserted)tlHtml+=nowLine;
+    body=`<section class="c">
+      ${head}
+      <div class="bar2" style="margin:10px 0 8px">
+        <button type="button" class="b s p" data-a="newev">${tx('cal_add_ev')}</button>
+        <button type="button" class="b s" data-a="schedm">${tx('cal_add_mon')}</button>
+      </div>
+      <div id="cal-allday" class="cal-allday">
+        <div class="cal-zone-h">${tx('cal_allday')}</div>
+        ${allDay.length?allDay.map(renderItem).join(''):`<p class="note">${tx('cal_empty')}</p>`}
+      </div>
+      <div id="cal-timeline" class="cal-timeline">
+        ${tlHtml||(allDay.length?'':`<p class="note">${tx('cal_empty')}</p>`)}
+      </div>
+    </section>`;
+  }else{
+    const firstDow=new Date(calYr,calMo,1).getDay();
+    const daysInMonth=new Date(calYr,calMo+1,0).getDate();
+    const prevDays=new Date(calYr,calMo,0).getDate();
+    const cells=[];
+    for(let i=firstDow-1;i>=0;i--){
+      const d=prevDays-i, dt=new Date(calYr,calMo-1,d);
+      const k=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+      cells.push({k,d,out:true});
+    }
+    for(let d=1;d<=daysInMonth;d++){
+      const k=calYr+'-'+pad(calMo+1)+'-'+pad(d);
+      cells.push({k,d,out:false});
+    }
+    while(cells.length%7!==0){
+      const d=cells.length-(firstDow+daysInMonth)+1, dt=new Date(calYr,calMo+1,d);
+      const k=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+      cells.push({k,d,out:true});
+    }
+    const grid=cells.map(c=>{
+      const items=agendaForDate(c.k);
+      const hasEv=items.some(x=>x.kind==='event'), hasQd=items.some(x=>x.kind!=='event');
+      return `<button type="button" class="cal-cell${c.out?' out':''}${c.k===todayStr?' tod':''}${c.k===calSel?' sel':''}" data-a="calsel" data-d="${c.k}" aria-pressed="${c.k===calSel}">
+        <span>${c.d}</span>
+        <span class="cal-dots">${hasEv?'<i class="cal-dot ev"></i>':''}${hasQd?'<i class="cal-dot qd"></i>':''}</span>
+      </button>`;
+    }).join('');
+    const allAgenda=[...overdueTop,...agenda];
+    body=`<section class="c">
+      ${head}
+      <div class="cal-wd">${wdNames.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
+      <div class="cal-grid">${grid}</div>
+    </section>
+    <section class="c">
+      <div class="zt"><h3>${esc(tx('cal_agenda',calSel))}</h3></div>
+      <div class="bar2" style="margin-bottom:8px">
+        <button type="button" class="b s p" data-a="newev">${tx('cal_add_ev')}</button>
+        <button type="button" class="b s" data-a="schedm">${tx('cal_add_mon')}</button>
+      </div>
+      ${allAgenda.length?allAgenda.map(renderItem).join(''):`<p class="note">${tx('cal_empty')}</p>`}
+    </section>`;
+  }
+  if(calExpanded){
+    return `<div class="cal-fs-wrap"><div class="fsb">${body}</div><div class="fsa"><button type="button" class="b" data-a="calfs">${tx('cal_fs_exit')}</button></div></div>`;
+  }
+  return body;
 }
 // Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
 function vQuest(){
   const sub=`<div class="seg" style="max-width:320px;margin-bottom:14px" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
-  if(qTab==='calendar')return sub+vCalendar();
+  if(qTab==='calendar')return (calExpanded?'':sub)+vCalendar();
+  if(calExpanded){calExpanded=false;document.body.classList.remove('cal-fs')}
   return sub+`<button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${tx('f_label')}: <b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="srch" style="margin-top:10px"><input type="text" id="qs" maxlength="60" value="${esc(qSearch)}" placeholder="${esc(tx('q_search'))}" aria-label="${esc(tx('q_search'))}" autocomplete="off"><button type="button" class="x" id="qsx" data-a="qsx" aria-label="${esc(tx('q_clear'))}" ${qSearch?'':'hidden'}>✕</button></div>
   <div id="ql">${vQList()}</div>`}
