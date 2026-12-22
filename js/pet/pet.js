@@ -110,8 +110,8 @@
       return next;
     }
   
-    function markup(){
-      if (rawMode() === 'off') return '';
+    function markup(opts){
+      if (!opts?.staticAvatar && rawMode() === 'off') return '';
       const variant = normVariant(typeof S !== 'undefined' && S.prefs && S.prefs.petVariant);
       const belt = normBelt(typeof S !== 'undefined' && S.prefs && S.prefs.petBelt);
 
@@ -599,6 +599,19 @@
       </svg>`;
     }
   
+    // Merender snapshot statis maskot untuk avatar profil tanpa bentrok ID DOM.
+    function avatarMarkup(){
+      const raw = markup({staticAvatar:true});
+      if (!raw) return '';
+      return raw
+        .replace(/(<svg\b[^>]*?)\s+id="pet"/, '$1')
+        .replace(/\bis-walking\b\s*/g, '')
+        .replace(/data-expression="[^"]*"/, 'data-expression="idle"')
+        .replace(/id="pet-/g, 'id="pfa-pet-')
+        .replace(/url\(#pet-/g, 'url(#pfa-pet-')
+        .replace(/href="#pet-/g, 'href="#pfa-pet-');
+    }
+
     function bind(){
       const svg = document.querySelector('#pomo-ov:not([hidden]) .pet-sprite')
         || document.querySelector('#pet');
@@ -1026,6 +1039,7 @@
   
     return {
       markup,
+      avatarMarkup,
       start,
       stop,
       poke,

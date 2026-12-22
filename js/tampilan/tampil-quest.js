@@ -28,7 +28,7 @@ function fsRead(){
   const f=$('#fsf');if(!f)return;
   if(fs.k==='labos'){if($('#lbt'))lbd=lbRead();return}
   if(fs.k==='relik'){const v=new FormData(f);fs.nama=String(v.get('nama')??fs.nama);fs.alasan=String(v.get('alasan')??fs.alasan);return}
-  if(fs.k==='prof'){const v=new FormData(f);fs.name=String(v.get('n')??fs.name);fs.bio=String(v.get('b')??fs.bio);return}
+  if(fs.k==='prof'){const v=new FormData(f);fs.name=String(v.get('n')??fs.name);fs.bio=String(v.get('b')??fs.bio);const am=String(v.get('avatarMode')??fs.avatarMode??'google');fs.avatarMode=['google','pet','initial'].includes(am)?am:'google';return}
   if(fs.k==='pedit'){const v=new FormData(f);fs.title=String(v.get('ti')??fs.title);if(fs.g==='skills'){fs.level=String(v.get('lv')??fs.level);fs.desc=String(v.get('ds')??fs.desc)}else{const tn=$('#tn');if(tn)fs.traitDraft=tn.value}return}
   if(fs.k==='event'){const v=new FormData(f),d=fs.d;
     d.title=String(v.get('title')??d.title);d.date=String(v.get('date')??d.date);d.endDate=String(v.get('endDate')??d.endDate);
@@ -216,7 +216,7 @@ function fsSubmit(e){
     }
     save();fsClose();toast(tx('rl_saved'));return}
   if(fs.k==='prof'){
-    const nextPh=commitPhotoList(fs.photoBase,cleanPhotoIds(fs.photoIds,1));S.profile.photoIds=nextPh;
+    S.profile.avatarMode=['google','pet','initial'].includes(fs.avatarMode)?fs.avatarMode:(S.profile.avatarMode||'google');
     S.profile.name=fs.name.trim();S.profile.bio=fs.bio.trim();bioOpen=false;save();fsClose();return}
   if(fs.k==='pedit'){
     const tn=$('#tn');
