@@ -1,34 +1,23 @@
 // @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
-// Merender kartu akun, sinkronisasi, harga Lifetime Premium, dan status kesiapan Google Calendar.
+// Merender kartu akun, sinkronisasi, status Google Calendar, dan kontrol notifikasi lokal perangkat.
 function vAccountSettings(){
   const account=S.account||DEFAULT_ACCOUNT,connected=!!S.ownerUid,identity=account.displayName||account.email||account.uid||'';
-  const q=typeof premiumQuoteInfo==='function'?premiumQuoteInfo():(()=>{
-    const lp=WeeklyWS.lifetimePrice(account.bestWeeklyWs);
-    return{basePrice:lp.basePrice.toFixed(2),discountPct:lp.discountPct,price:lp.price.toFixed(2),bestWeeklyWs:account.bestWeeklyWs||0};
-  })();
   const lastSync=account.lastSyncAt
     ?new Date(account.lastSyncAt).toLocaleString(loc(),{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
   const syncError=typeof AccountManager.getSyncError==='function'?AccountManager.getSyncError():'';
   const reloginRequired=connected&&/(?:AUTH_SESSION_MISSING|HTTP\s+(?:401|403)\b)/i.test(syncError);
-  const calendar=account.isPremium
+  const calendar=connected
     ?account.gcalReconnectRequired
       ?`<div class="bar2"><button type="button" class="b s p" data-a="gcal-connect">${tx('acc_calendar_reconnect_btn')}</button><button type="button" class="b s b-danger-ghost" data-a="gcal-disconnect">${tx('acc_calendar_disconnect')}</button></div><p class="note" role="alert">${tx('acc_calendar_reconnect')}</p>`
       :account.gcalConnected
         ?`<button type="button" class="b s b-danger-ghost" data-a="gcal-disconnect">${tx('acc_calendar_disconnect')}</button><p class="note" style="color:var(--pri);font-weight:700">${account.gcalEmail?tx('acc_calendar_connected_email',esc(account.gcalEmail)):tx('acc_calendar_connected')}</p>`
         :`<button type="button" class="b s" data-a="gcal-connect">${tx('acc_calendar_connect')}</button><p class="note">${tx('acc_calendar_ready')}</p>`
-    :`<p class="note">${tx('acc_calendar_locked')}</p>`;
-  const premiumActions=account.isPremium
-    ?`<p class="note" style="color:var(--pri);font-weight:700">${tx('acc_premium_active')}</p>`
-    :connected
-      ?`<div class="bar2"><button type="button" class="b p" data-a="buy-premium">${tx('acc_buy_premium',q.price)}</button><button type="button" class="b" data-a="check-premium">${tx('acc_check_premium')}</button></div>`
-      :`<p class="note">${tx('acc_premium_login_req')}</p>`;
-  const webPush=account.isPremium
-    ?`<b style="display:block;margin-top:12px;margin-bottom:8px">${tx('acc_push_title')} <button type="button" class="b s" data-a="tutq" data-k="push_notif" aria-label="?">?</button></b>
+    :`<p class="note">${tx('acc_sync_guest')}</p>`;
+  const webPush=`<b style="display:block;margin-top:12px;margin-bottom:8px">${tx('acc_push_title')}</b>
       <div class="bar2">
         <button type="button" class="b s p" data-a="push-enable">${tx('acc_push_enable')}</button>
         <button type="button" class="b s" data-a="push-test">${tx('acc_push_test')}</button>
-      </div>`
-    :'';
+      </div>`;
   const accountCard=`<div class="c set-card"><b>${tx('acc_head')}</b>
       <div class="c nest"><p class="note">${connected?tx('acc_connected',esc(identity)):tx('acc_guest')}</p>
       <p class="note">${tx('acc_last_sync',lastSync)}</p></div>
@@ -39,16 +28,9 @@ function vAccountSettings(){
         <button type="button" class="b b-danger-ghost" data-a="account-logout" ${connected?'':'disabled'}>${tx('acc_logout')}</button>
       </div>
     </div>`;
-  const premiumCard=`<section class="c set-card" id="acc-premium-card"><b>${tx('acc_premium_title')}</b>
-      <div class="c nest"><p class="note">${tx('acc_base_price',q.basePrice)}</p>
-      <p class="note">${tx('acc_ws_record',account.bestWeeklyWs||0)} <button type="button" class="b s" data-a="tutq" data-k="ws_discount" aria-label="?">?</button></p>
-      <p class="note">${tx('acc_discount',q.discountPct)}</p>
-      <p class="note">${tx('acc_price',q.price)}</p></div>
-      ${premiumActions}
-    </section>`;
   const calendarCard=`<section class="c set-card"><b>${tx('acc_calendar')} <button type="button" class="b s" data-a="tutq" data-k="calendar" aria-label="?">?</button></b>${calendar}${webPush}
     </section>`;
-  return account.isPremium?premiumCard+calendarCard+accountCard:accountCard+premiumCard+calendarCard}
+  return accountCard+calendarCard}
 // Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
 function vContactSettings(){
   const socialLinks=[
@@ -89,7 +71,7 @@ function vSettings(){
   } else if(setTab==='bantuan'){
     body=`<section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('tut_reset_lbl')}</b><button type="button" class="b s" style="min-height:44px;border-radius:var(--r-pill)" data-a="tut-reset">${tx('tut_reset_btn')}</button></section>
       <section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('qg_head')}</b>
-        ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','profil','calendar','ws_discount','backup','push_notif']]].map(([gk,ids])=>`<details class="info-fold"><summary>${tx(gk)}</summary><div class="info-fold-body"><div class="set-pills">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div></div></details>`).join('')}
+        ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','profil','calendar','backup']]].map(([gk,ids])=>`<details class="info-fold"><summary>${tx(gk)}</summary><div class="info-fold-body"><div class="set-pills">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div></div></details>`).join('')}
       </section>`;
   } else if(setTab==='akun'){
     body=vAccountSettings();

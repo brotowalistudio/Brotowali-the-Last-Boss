@@ -553,28 +553,25 @@ document.addEventListener('click',e=>{
       })();
     },tx('acc_logout'));break;
     case 'gcal-connect':(async()=>{
-      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
+      if(!S.ownerUid){toast(tx('acc_sync_guest'));return}
       try{await AccountManager.connectCalendar()}
       catch(error){console.error('BTLB Google Calendar connection failed',error);toast(error?.message||tx('acc_calendar_connect_failed'))}
     })();break;
     case 'gcal-disconnect':(async()=>{
-      if(!S.account?.isPremium)return;
+      if(!S.ownerUid)return;
       try{await AccountManager.disconnectCalendar();toast(tx('acc_calendar_disconnected_toast'))}
       catch(error){console.error('BTLB Google Calendar disconnect failed',error);toast(error?.message||tx('acc_login_error'))}
     })();break;
     case 'push-enable':(async()=>{
-      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
-      if(typeof ensureWebPushSubscription!=='function'){toast(tx('acc_push_unsupported'));return}
+      if(typeof requestReminderPermission!=='function'){toast(tx('acc_push_unsupported'));return}
       try{
-        const res=await ensureWebPushSubscription();
-        if(res?.ok)toast(tx('acc_push_enabled'));
-        else if(res?.reason==='missing_vapid')toast(tx('acc_push_missing_vapid'));
-        else if(res?.reason==='denied')toast(tx('rem_denied'));
+        const perm=await requestReminderPermission();
+        if(perm==='granted')toast(tx('acc_push_enabled'));
+        else if(perm==='denied')toast(tx('rem_denied'));
         else toast(tx('acc_push_unsupported'));
-      }catch(error){console.error('BTLB web push subscribe failed',error);toast(tx('acc_push_failed'))}
+      }catch(error){console.error('BTLB reminder permission failed',error);toast(tx('acc_push_failed'))}
     })();break;
     case 'push-test':(async()=>{
-      if(!S.account?.isPremium){toast(tx('acc_calendar_locked'));return}
       if(typeof sendTestNotification!=='function'){toast(tx('acc_push_unsupported'));return}
       try{
         const ok=await sendTestNotification();
