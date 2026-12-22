@@ -332,8 +332,47 @@ document.addEventListener('click',e=>{
     case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
     case 'mpmin':{pickMin=Number(d.m)||25;const custom=$('#mpmin-custom');if(custom)custom.value='';document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
     case 'mpdif':{pickDif=['easy','medium','hard'].includes(d.d)?d.d:'easy';document.querySelectorAll('.mpick [data-a="mpdif"]').forEach(el=>{const on=el.dataset.d===pickDif;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
-    case 'mgo':{if(!Number.isSafeInteger(pickMin)||pickMin<1){$('#mpmin-custom')?.reportValidity();break}closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}break}
-    case 'mfree':{closeD();if(mulaiMonster(d.q,null,pickDif,'countup')){fokusMonsterId=d.q;save();render()}break}
+    case 'opencal':{
+      if(d.date&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)){
+        const[y,m]=d.date.split('-').map(Number);
+        calSel=d.date;calYr=y;calMo=m-1;
+        if(typeof calView!=='undefined')calView='day';
+      }
+      if(fs)fsClear();leave();
+      if(typeof navStack!=='undefined')navStack.length=0;
+      tab='quest';qTab='cal';render();
+      break;
+    }
+    case 'mgo':{
+      if(!Number.isSafeInteger(pickMin)||pickMin<1){$('#mpmin-custom')?.reportValidity();break}
+      const res=checkMonsterEventClash(pickMin);
+      if(res&&res.clash){
+        closeD();
+        const trimBtn=res.availMin>=5?`<button type="button" class="b p" data-a="mclashtrim" data-q="${esc(d.q)}" data-m="${res.availMin}" data-d="${esc(pickDif)}">${tx('m_clash_trim',res.availMin)}</button>`:'';
+        $('#dlg').innerHTML=`<h2>${tx('m_clash_title')}</h2><p class="note">${tx('m_clash_body',esc(res.title),res.availMin,res.durationMin)}</p><div class="acts"><button type="button" class="b" data-a="close">${tx('cancel')}</button><button type="button" class="b" data-a="mclashgo" data-q="${esc(d.q)}" data-m="${pickMin}" data-d="${esc(pickDif)}">${tx('m_clash_go')}</button>${trimBtn}</div>`;
+        showD();
+        break;
+      }
+      closeD();if(mulaiMonster(d.q,pickMin,pickDif)){fokusMonsterId=d.q;save();render()}
+      break;
+    }
+    case 'mfree':{
+      const res=checkMonsterEventClash(0);
+      closeD();
+      if(mulaiMonster(d.q,null,pickDif,'countup')){
+        fokusMonsterId=d.q;save();render();
+        if(res&&res.warn)toast(`${res.title} · ${tx('cal_in_min',res.availMin)}`);
+      }
+      break;
+    }
+    case 'mclashgo':
+    case 'mclashtrim':{
+      const m=Number(d.m), dif=['easy','medium','hard'].includes(d.d)?d.d:'easy';
+      if(!Number.isSafeInteger(m)||m<1)break;
+      closeD();
+      if(mulaiMonster(d.q,m,dif)){fokusMonsterId=d.q;save();render()}
+      break;
+    }
     case 'mfinish':{
       if(!q||q.type!=='monster'||!['running','paused'].includes(q.statusSesi))break;
       const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>selesaikanDanTampilkan(q.id,minutes);

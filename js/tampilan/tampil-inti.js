@@ -202,10 +202,28 @@ function vHome(){
   const rows=items.map(it=>{
     const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
     const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
-    return `<div class="cal-item"><div class="cal-item-top"><span class="cal-item-badges">${badge}${ov}<b>${esc(it.title)}</b></span><small class="note" style="margin:0">${esc(it.date)}${it.time?' · '+esc(it.time)+(it.endTime?'–'+esc(it.endTime):''):''}</small></div></div>`;
+    return `<button type="button" class="cal-item home-agenda-row" data-a="opencal" data-date="${esc(it.date)}" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:36px;align-items:center;width:100%;text-align:left"><span class="cal-item-badges" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge}${ov}<b>${esc(it.title)}</b></span><small class="note home-agenda-time" data-agenda-date="${esc(it.date)}" data-agenda-time="${esc(it.time||'')}" data-agenda-done="${it.done?'1':'0'}" style="margin:0;font-variant-numeric:tabular-nums">${esc(agendaRelLabel(it))}</small></button>`;
   }).join('');
-  const z4=`<section class="c"><div class="zt"><h3>${tx('hz_agenda')}</h3><button type="button" class="b s" data-a="tocal">${tx('hz_agenda_open')}</button></div>${items.length?rows:`<p class="note">${tx('hz_agenda_empty')}</p>`}</section>`;
+  const z4=`<section id="home-next-agenda" class="c nest home-agenda"><div class="zt"><h3>${tx('home_next_agenda')}</h3><button type="button" class="b s ghost" data-a="opencal" style="min-height:44px">${tx('home_open_cal')} ›</button></div>${items.length?rows:`<p class="note" style="margin:0;min-height:40px;display:flex;align-items:center">${tx('hz_agenda_empty')}</p>`}</section>`;
+  syncAgendaTimer();
   return '<div class="home">'+bk+z1+z4+z2+z3+'</div>'}
+
+let agendaTimerId=0;
+// Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
+function refreshAgendaBadges(){
+  const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  if(!onAgenda){if(agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}return}
+  document.querySelectorAll('.home-agenda-time').forEach(el=>{
+    el.textContent=agendaRelLabel({date:el.dataset.agendaDate||'',time:el.dataset.agendaTime||'',done:el.dataset.agendaDone==='1'});
+  });
+}
+// Menjaga interval refresh 30 detik hanya aktif saat Beranda atau Kalender terlihat.
+function syncAgendaTimer(){
+  const shouldRun=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  if(shouldRun&&!agendaTimerId)agendaTimerId=setInterval(refreshAgendaBadges,30000);
+  else if(!shouldRun&&agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}
+}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',syncAgendaTimer);
 
 let pomoTimerId=0, pomoWakeLock=null;
 // Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
