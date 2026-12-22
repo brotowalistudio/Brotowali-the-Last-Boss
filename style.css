@@ -362,7 +362,7 @@ article.c{position:relative}.at{position:absolute;top:8px;right:10px}
 .tg{margin-left:8px;white-space:nowrap;font-size:.78rem;color:var(--mut);font-variant-numeric:tabular-nums}.ck .tg{margin-left:auto;padding-top:0}
 .ir{border-bottom:1px solid var(--line);padding:2px 0 6px}.ir .row select{flex:1;min-width:0}
 /* ===== 5h. BERANDA RAPI (kartu sapaan kiri, kotak Catatan kanan) + FORM LAYAR PENUH ===== */
-.home{display:flex;flex-direction:column;gap:14px;padding-top:14px;padding-bottom:64px}
+.home{display:flex;flex-direction:column;gap:14px;padding-top:14px}
 .home>.c{margin:0;padding:16px}
 .home .zt{margin:0 0 8px}.home .zt:last-child{margin-bottom:0}
 .home .sub{display:block}
@@ -544,12 +544,8 @@ dialog.phlb img{display:block;max-width:min(920px,92vw);max-height:86vh;max-heig
 .hnote-l .hcf{margin-top:auto;font-size:.75rem;text-align:center;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .hnote-l:active{background:var(--hc-act,#E8ECE5)}
 .hnote-l:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-.b.p.home-fab{position:fixed;right:max(16px,calc((100vw - 748px)/2));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:7;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:99px;font-weight:700;line-height:1;box-shadow:0 6px 18px -6px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.12);-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;transition:none}
-.home-fab span{font-size:1.15rem;line-height:1;font-weight:700}
-.home-fab:active{transform:scale(.96)}
-.b.p.home-fab.dragging{cursor:grabbing;transform:none}
-body.fsv .b.p.home-fab,.b.p.home-fab[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.home-fab:active{transform:none}}
+.hright-col{display:grid;grid-template-rows:1fr auto;gap:10px;min-width:0}
+.home-add-m{width:100%;min-height:44px;border-radius:var(--r-md);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line-soft)}
 .home h4.sub+.mrow{border-top:0}
 .mrow-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.35}
