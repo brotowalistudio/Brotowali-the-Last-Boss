@@ -19,7 +19,7 @@
       </a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="index.html">Overview</a>
-        <a href="index.html#premium">Lifetime Premium</a>
+        <a href="index.html#free-features">Free Features</a>
         <a href="terms.html">Terms</a>
         <a href="privacy.html" aria-current="page">Privacy</a>
         <a href="refund.html">Refunds</a>
@@ -30,7 +30,7 @@
   <main class="wrap">
     <article class="legal-doc">
       <h1>Privacy Policy</h1>
-      <p class="legal-meta">Effective Date: December 15, 2026 · Operator: Brotowali Studio</p>
+      <p class="legal-meta">Effective Date: December 22, 2026 · Operator: Brotowali Studio</p>
 
       <h2>1. Overview</h2>
       <p>
@@ -39,17 +39,17 @@
 
       <h2>2. Local Storage (IndexedDB)</h2>
       <p>
-        BTLB is designed to be offline-first. Your quests, notes, focus logs, coin economy records, preferences, and attachments are stored locally on your device using browser/WebView <strong>IndexedDB</strong>. If you use the app in Guest Mode without signing in, your productivity data remains strictly on your device.
+        BTLB is designed to be offline-first. Your quests, notes, focus logs, coin economy records, preferences, and attachments are stored locally on your device using browser/WebView <strong>IndexedDB</strong>. Content photos (quests, notes, chapters, relics) remain strictly local in your device's IndexedDB and are not uploaded to cloud servers. If you use the app in Guest Mode without signing in, your productivity data remains strictly on your device.
       </p>
 
       <h2>3. Account Authentication &amp; Cloud Sync (Supabase &amp; Google Sign-In)</h2>
       <p>
-        If you choose to sign in with Google, authentication is handled via <strong>Google Sign-In</strong> and <strong>Supabase</strong>. We store your account identifier (UID), email address, display name, Lifetime Premium status, Weekly Win Streak record, and encrypted/authenticated cloud state snapshots solely to provide cross-device sync, backup, and license verification.
+        If you choose to sign in with Google, authentication is handled via <strong>Google Sign-In</strong> and <strong>Supabase</strong>. We store your account identifier (UID), email address, display name, avatar preference (<code>google</code> / <code>pet</code> / <code>initial</code>), Google profile photo URL (when available from Google Sign-In), and encrypted/authenticated cloud state snapshots solely to provide cross-device sync and backup — with no photo file upload bucket.
       </p>
 
       <h2>4. Google Calendar API Permissions</h2>
       <p>
-        For Lifetime Premium users who explicitly connect Google Calendar, BTLB requests access to the Google Calendar Events scope solely to perform 2-way synchronization between your BTLB scheduled tasks/events and your personal Google Calendar.
+        For signed-in users who explicitly connect Google Calendar, BTLB requests access to the Google Calendar Events scope solely to perform 2-way synchronization between your BTLB scheduled tasks/events and your personal Google Calendar.
       </p>
       <ul>
         <li>We only read, create, update, or remove calendar entries needed to keep your own schedule in sync.</li>
@@ -59,7 +59,7 @@
 
       <h2>5. No Sale of Personal Data</h2>
       <p>
-        We do not sell, rent, or trade your personal data or calendar information to third parties. Payment transactions are processed securely by our global payment provider, and we only receive payment confirmation metadata needed to activate your Lifetime Premium license.
+        We do not sell, rent, or trade your personal data or calendar information to third parties. Local device reminders operate on your device without any background Web Push server.
       </p>
 
       <h2>6. Data Retention &amp; Deletion</h2>
