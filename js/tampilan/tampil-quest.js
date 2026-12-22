@@ -151,7 +151,7 @@ function vFsQuest(){
 // Merender bagian opsional Jadwal, Tenggat & Pengulangan pada form Quest/Monster.
 function vFsQuestSchedule(T,d){
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium()){
-    return `<div class="qs-box"><h4><span>${tx('qs_sec')}</span><span class="t prem">${tx('cal_prem_badge')}</span></h4>
+    return `<div class="qs-box"><h4><span>${tx('qs_sec')}</span></h4>
       <p class="note" style="margin-top:0">${tx('qs_lock_msg')}</p>
       <button type="button" class="b s p" data-a="toprem">${tx('cal_go_prem')}</button></div>`;
   }
