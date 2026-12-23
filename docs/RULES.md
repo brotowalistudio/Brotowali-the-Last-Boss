@@ -94,14 +94,14 @@ Jalankan dari root `C:\BTLB-App`:
   - `tampil-shop.js`: `vShop`, `vJourney` (7 sub-tab termasuk Arsip Babak Hidup LABOS), `story()` (Cerita Bulanku).
   - `tampil-profil.js`: Catatan bebas (`vNotesList`, `vFsNotes`), Profil (`vProfile`, editor ikon & baris).
   - `tampil-setelan.js`: `vAccountSettings`, `vContactSettings`, `vSettings`, `applyTheme`, `askNext`.
-  - `dialog.js` / `aksi.js`: riwayat `<dialog>`, tutorial (`openTutorialDeck` — 24 deck, 35 slide; `maybeShowTutorial`), `shareBackupWithWeb`, `containerDeleteChoicesMarkup`.
+  - `dialog.js` / `aksi.js`: riwayat `<dialog>`, tutorial (`openTutorialDeck` — 21 deck, 35 slide; `maybeShowTutorial`), `shareBackupWithWeb`, `containerDeleteChoicesMarkup`.
 - **Peringatan Komentar Batas Bagian:** Baris paling akhir `ikon.js`, `mesin.js`, `tampil-inti.js`, `tampil-shop.js`, `tampil-profil.js`, dan `tampil-setelan.js` menyimpan komentar `/* ===== ... ===== */` yang merujuk ke **file berikutnya**, bukan file itu sendiri — jangan tertipu saat `grep`.
 
 ### Model Data Tersimpan (`S`, `SCHEMA_VERSION = 2`)
 - **Identitas & Akun:** `v` (=2), `ownerUid`, `account{uid, email, displayName, isPremium, premiumType, bestWeeklyWs, currentWeeklyWs, lastSyncAt, gcalConnected, weeklyWsEvaluatedThrough}`, `lang`.
 - **Progres & Konten:** `coins`, `quests[]`, `events[]`, `relik[]` (maks 3, foto `foto[]`), `relikHistory[]` (maks 200 via `recordRelikHistory`), `chapters[]` (sumber tunggal LABOS: `aktif|completed|archived`, maks 1 `aktif`, `bosIds[]`/`miniBosIds[]`/`relikIds[]`), `labos`/`labosArchive[]` (pra-migrasi v1→v2 saja), `notes[]` (`tags[]` dari `NOTE_MOODS`, `linkedQuestId` — catatan baru tidak auto-taut), `profile{}`.
 - **Ekonomi & Riwayat:** `shop[]`, `coinLog[]`, `buyLog[]`, `ledger[]`, `menunggu[]`, `dayLog{}` (maks 730 hari), `yearlyStats{}` (via `normYearStats()`), `lastDaily`, `lastBackup`.
-- **Tampilan Tersimpan:** `theme{bg, pri}`, `prefs{petMode, petVariant, font}`, `pet`.
+- **Tampilan Tersimpan:** `theme{bg, pri}`, `prefs{petMode, petVariant, petBelt, petAcc, font, langChosen, onbHide, seenTips, tutSeen}`, `pet`.
 - **`economy`:** `kursGM`, `gmLockUntil`, `firstUsedAt`, `currentInflationPct`, `lastMondayEval`, `lastRL`, `rlv`, `actDay`, `dailyBalanceHistory[]`, `streak{last, n}`, `escrowCoins`, `escrowLogs[]`, `maxSeen`, `hariAktif`, `siklusEval`, `saranBeruntun`, `migrasiV1Selesai` (`pendingGmConfig` dihapus; `pinId`/`pinGantiAt` direset ke `''` oleh `fix()`).
 - **Hierarki Quest (`INDUK_BOLEH`):** `bos` (akar), `mini` (`bos`), `elite` (`bos`/`mini`), `monster` (`bos`/`mini`/`elite`), `daily` (akar; satu-satunya memakai `items[]`). Wajib bebas siklus & yatim.
 - **Jadwal & Monster:** `reminderTime`, `gcalEventId`, `deadline`, `recurrence`, `excludedDates`, `remMin`, plus khusus `monster`: `sisaDetik`, `waktuSelesai`, `statusSesi` (`'idle'|'running'|'paused'`), mode timer countdown/count-up (`durasiAktifMonster`).
