@@ -19,3 +19,21 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions,SourceFile,LineNumberTable
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Capacitor bridge & plugin annotations/classes
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * { *; }
+-keep class com.getcapacitor.Plugin { *; }
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod public *;
+}
+
+# Plugin packages (minimal keep for reflection/bridge safety)
+-keep class com.capacitorjs.plugins.filesystem.** { *; }
+-keep class com.capacitorjs.plugins.localnotifications.** { *; }
+-keep class com.capacitorjs.plugins.share.** { *; }
+-keep class ee.forgr.capacitor.social.login.** { *; }

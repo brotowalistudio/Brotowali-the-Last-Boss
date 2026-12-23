@@ -1,8 +1,8 @@
-# RULES — BTLB / LABOS (Brotowali The Last Boss) v0.2.3
+# RULES — BTLB / LABOS (Brotowali The Last Boss) v0.3.0
 
 Satu sumber aturan pengembangan, arsitektur, deployment Cloudflare, prosedur APK, protokol hemat token, dan template prompt universal (berlaku untuk OpenCode, Cline, maupun tool AI coding lain).
 
-> **Versi saat ini (stabil):** `APP_VERSION` = `0.2.3` (label/cache) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan. Seluruh pembaruan hingga `v0.2.3` tuntas tanpa item tertunda.
+> **Versi saat ini (stabil):** `APP_VERSION` = `0.3.0` (`versionCode` `4`, `CACHE_NAME` = `btlb-v0.3.0-pwa-1`, branch `BTLB-0.3.0`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan. Seluruh pembaruan hingga `v0.3.0` tuntas tanpa item tertunda.
 > **Catatan hemat token untuk AI:** Untuk tugas bug/edit kode harian, cukup pakai **Bagian 1–3** dan lewati **Bagian 5–6** kecuali tugas menyangkut deploy, APK, rilis, atau file JS baru.
 
 ---
@@ -74,7 +74,7 @@ Jalankan dari root `C:\BTLB-App`:
 
 ---
 
-## 3. Arsitektur, Urutan Muat Script & Model Data (`v0.2.3`)
+## 3. Arsitektur, Urutan Muat Script & Model Data (`v0.3.0`)
 
 - **Visi & Prinsip:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), AI, dan cloud/sosial. `Economy` wajib pure functions tanpa DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
 - **Aset Font & Transisi (`index.html` & `style.css`):** Google Fonts (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand` via `S.prefs.font` / `body[data-font]`). Efek tekan `:active` `scale(0.96)`, animasi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), transisi layar/tab utama, dan `prefers-reduced-motion` aktif.
@@ -117,7 +117,7 @@ Jalankan dari root `C:\BTLB-App`:
 - **Akun & Cloud (`akun.js`, `supabase-adapter.js`):** isolasi `account-state:<uid>` & foto per UID, debounce sync 800 ms + flush `visibilitychange`/`pagehide`, Web Lock refresh token, resolusi konflik merge/replace, logout aman tanpa hapus progres lokal.
 - **Weekly WS & Lifetime Premium (`weekly-ws.js`):** ≥5 Daily & semua selesai (Senin–Minggu); harga dasar USD 3, diskon 10% per `bestWeeklyWs` (maks 50% / $1.50). Quote via RPC Supabase; checkout via Edge Function `create-polar-checkout`.
 - **Google Calendar (`kalender-sync.js`):** khusus Premium, OAuth **server-side** via Edge Function `google-calendar` (tanpa simpan token klien; callback `btlb_gcal_callback` di `sessionStorage`), sinkronisasi dua arah idempoten (`syncCalendarIfReady`, `pullCalendarEvents`, `recordDeletedGcalId`), konversi Event ↔ Monster, edit/hapus seri, `shiftSchedule`.
-- **Notifikasi (`notifikasi.js`):** khusus Premium — Android `LocalNotifications`, Web Notification API, Web Push (`PushManager`/VAPID + `web_push_subscriptions`/`web_push_reminders`), toast in-app.
+- **Notifikasi (`notifikasi.js`):** tersedia untuk semua pengguna (bukan khusus Premium) — Android `LocalNotifications` (suara kustom `panci_jatuh.wav`, channel `btlb-reminders-v2`), Web Notification API, Web Push (`PushManager`/VAPID + `web_push_subscriptions`/`web_push_reminders`), toast in-app.
 
 ---
 
@@ -173,7 +173,8 @@ Jalankan dari root `C:\BTLB-App`:
 - `v0.1.2`: Tema kustom `bg`/`pri` + Hex, pemulihan simpan IndexedDB, rincian Daily di `story()`, edit hadiah GM reaktif, timer hitung naik & selesai awal.
 - `v0.1.3`: Isolasi akun & foto, Supabase Google Sign-In, Weekly WS, quote/checkout Lifetime Premium (Polar), Google Calendar server-side, `S.events[]`, Monster berulang, `notifikasi.js` & Web Push, tutorial kontekstual.
 - `v0.2.2`: Batch A (`4ef5bdb`, tag `0.2.2-ui-font-dan-penjelasan`) font, penjelasan UI, animasi/transisi & `prefers-reduced-motion`; Batch B (`c0194b4`, tag `0.2.2-batch-b`) catatan baru murni, bersih ID `bosIds`/`miniBosIds` saat `delQuest`, Cerita Bulanku (.md/bagikan), bar progres quest.
-- `v0.2.3` *(stabil saat ini, tanpa item tertunda)*: Revisi UI/bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub`), pesan durasi Focus (`pomo_done_min`) & Pet (`pet_flow_note`/`pet_calm_note`), error tenang, perbaikan hitungan bos & Edit/Hapus Arsip Babak Hidup LABOS (`updateArchivedChapter`, `deleteArchivedChapter`), transisi layar/tab utama, path relatif `./` di `site/app/index.html`, `repomix-output.xml` tanpa `js/vendor/**` (28 file, 20.395 token).
+- `v0.2.3`: Revisi UI/bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub`), pesan durasi Focus (`pomo_done_min`) & Pet (`pet_flow_note`/`pet_calm_note`), error tenang, perbaikan hitungan bos & Edit/Hapus Arsip Babak Hidup LABOS (`updateArchivedChapter`, `deleteArchivedChapter`), transisi layar/tab utama, path relatif `./` di `site/app/index.html`, `repomix-output.xml` tanpa `js/vendor/**` (28 file, 20.395 token).
+- `v0.3.0` *(stabil saat ini, branch `BTLB-0.3.0`, `versionCode` `4`, `CACHE_NAME` `btlb-v0.3.0-pwa-1`)*: Suara notifikasi kustom `panci_jatuh.wav` khusus APK (`btlb-reminders-v2`); penyelarasan teks Premium hanya untuk Google Calendar Sync & hapus 8 kunci `lang.js` usang; perbaikan logika Jadwal Terdekat Beranda (`upcomingOnly` + `agendaHomeLabel`) & format tanggal Kalender; perapihan kartu Misi Kenalan 3 Menit (`#home-onboarding`).
 
 ---
 
@@ -196,7 +197,7 @@ Buatkan 1 prompt eksekusi siap-kopas format Template 2 di RULES.md:
 
 ### Template 1 — Audit / Diagnosa Bug Read-Only
 ```text
-Proyek BTLB v0.2.3 (root C:\BTLB-App). MODE AUDIT (JANGAN edit file).
+Proyek BTLB v0.3.0 (root C:\BTLB-App). MODE AUDIT (JANGAN edit file).
 Gejala: [jelaskan singkat].
 Petunjuk awal (hasil Tahap 0): [file:baris / nama fungsi].
 Aturan: maks 2 pencarian, baca HANYA rentang baris ±40 sekitar target (abaikan Bagian 5-6 RULES.md, www/, site/app/, android/, js/vendor/, dan jangan baca penuh file >200 baris). Jangan jalankan perintah CLI/tes.
@@ -205,7 +206,7 @@ Output maks 8 baris: (1) file:baris penyebab, (2) akar masalah, (3) rencana edit
 
 ### Template 2 — Edit Kecil / Sub-Tugas (Default Harian)
 ```text
-Proyek BTLB v0.2.3 (root C:\BTLB-App).
+Proyek BTLB v0.3.0 (root C:\BTLB-App).
 Tugas (HANYA ini): [1 tugas kecil spesifik].
 Target tepat: [file:baris_awal-baris_akhir / nama fungsi] (1-3 file).
 Konteks/hasil audit: [ringkas bila ada].
@@ -220,7 +221,7 @@ Laporan akhir maks 6 baris: daftar file, fungsi/baris diubah, hasil node --check
 
 ### Template 3 — Rencana Fitur Baru (Lintas Modul)
 ```text
-Proyek BTLB v0.2.3 (root C:\BTLB-App). MODE RENCANA (JANGAN edit file).
+Proyek BTLB v0.3.0 (root C:\BTLB-App). MODE RENCANA (JANGAN edit file).
 Ide fitur: [jelaskan singkat].
 Konteks: RULES.md [+ repomix-output.xml jika lintas modul]. Abaikan Bagian 5-6 RULES.md, www/, site/app/, android/, js/vendor/. Jangan jalankan CLI/tes.
 Output ringkas:
