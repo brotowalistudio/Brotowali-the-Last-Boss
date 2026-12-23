@@ -251,6 +251,7 @@ document.addEventListener('click',e=>{
     case 'newb':openQ(null,{type:'bos'});break;
     case 'newm':openQ(null,{type:'monster',lockType:true});break;
     case 'bkx':bkHide=true;render();break;
+    case 'onb_hide':S.prefs.onbHide=true;save();render();break;
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':
       if(typeof openTutorialDeck==='function'){
