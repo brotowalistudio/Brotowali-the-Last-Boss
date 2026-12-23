@@ -421,20 +421,20 @@ rl_deleted::Relic dihapus.::Relic deleted.
 ex_show::Lihat contoh lengkap::See full examples
 ex_hide::Tutup contoh::Hide examples
 lb_ex1_t::Selesai dengan diri sendiri::Be at peace with myself
-lb_ex1_w::Capek rasanya kalau tiap hari masih kebawa pikiran soal hal-hal yang sudah lewat atau sibuk ngukur diri pakai standar orang lain. Aku cuma pengin bisa nerima diriku apa adanya.::It's exhausting to carry the past every day or keep measuring myself by other people's standards. I just want to accept myself as I am.
+lb_ex1_w::Lelah rasanya jika setiap hari masih terbawa pikiran tentang hal-hal yang sudah lewat atau sibuk mengukur diri dengan standar orang lain. Aku hanya ingin bisa menerima diriku apa adanya.::It's exhausting to carry the past every day or keep measuring myself by other people's standards. I just want to accept myself as I am.
 lb_ex1_s::Bisa duduk sendirian tanpa ngerasa gelisah, nggak gampang kepancing emosi, dan tidur malam dengan kepala yang ringan.::Able to sit alone without feeling restless, not easily triggered, and fall asleep with a clear head.
 lb_ex2_t::Lepas dari kebiasaan buruk::Break free from bad habits
-lb_ex2_w::Sudah terlalu banyak waktu dan tenaga yang kebuang cuma gara-gara kebiasaan menunda dan begadang. Tiap bangun kesiangan rasanya selalu nyesel sendiri.::Too much time and energy have been wasted on procrastinating and staying up late. Every time I wake up late, I end up regretting it.
+lb_ex2_w::Sudah terlalu banyak waktu dan tenaga yang terbuang karena kebiasaan menunda dan begadang. Setiap bangun kesiangan, rasanya selalu menyesal sendiri.::Too much time and energy have been wasted on procrastinating and staying up late. Every time I wake up late, I end up regretting it.
 lb_ex2_s::Bangun pagi dengan badan segar, kerjaan kelar tepat waktu tanpa sistem kebut semalam, dan aku bisa ngendaliin waktuku sendiri.::Wake up feeling refreshed, finish work on time without last-minute cramming, and stay in control of my own time.
 lb_ex3_t::Mandiri finansial::Financial independence
-lb_ex3_w::Nggak mau terus-terusan panik tiap ada kebutuhan mendadak, dan pengin mulai bisa bantu orang tua tanpa harus mikir dua kali.::I don't want to panic every time an urgent expense comes up, and I want to start helping my parents without thinking twice.
+lb_ex3_w::Tidak mau terus-terusan panik setiap ada kebutuhan mendadak, dan ingin mulai membantu orang tua tanpa harus berpikir dua kali.::I don't want to panic every time an urgent expense comes up, and I want to start helping my parents without thinking twice.
 lb_ex3_s::Punya pegangan dana darurat yang cukup, pengeluaran bulanan aman terkendali, dan nggak bergantung sama siapa pun.::Have a solid emergency fund, keep monthly spending under control, and not depend on anyone.
 rl_ex1_t::Kesehatan jiwa dan raga::Mental and physical health
-rl_ex1_w::Percuma ngejar macam-macam kalau ujung-ujungnya badan tumbang atau kepala stres terus. Kalau aku sakit, semua rencana juga ikut berhenti.::There's no point chasing big goals if my body breaks down or my mind stays constantly burned out. If I get sick, every plan stops too.
+rl_ex1_w::Percuma mengejar banyak hal jika akhirnya tubuh tumbang atau pikiran stres terus-menerus. Kalau aku sakit, semua rencana juga ikut berhenti.::There's no point chasing big goals if my body breaks down or my mind stays constantly burned out. If I get sick, every plan stops too.
 rl_ex2_t::Keluarga::Family
-rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara terlalu sibuk ngejar target, aku malah nggak pernah ada waktu buat ngobrol atau nemenin mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
+rl_ex2_w::Sebenarnya aku bekerja keras juga untuk mereka. Jangan sampai karena terlalu sibuk mengejar target, aku tidak pernah punya waktu untuk berbincang atau menemani mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
-rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
+rl_ex3_w::Sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—tidak asal mengambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
 tt_lbl::Terhubung ke (opsional — tidak memengaruhi Coin)::Linked to (optional — does not affect Coin)
 tt_hint::Tautkan ke LABOS jika Quest ini mendukung arah utamamu saat ini, atau ke Relic jika menjaga hal yang berharga. Pilih Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest supports your main direction, or to a Relic if it protects what matters. Leave Unlinked if neither applies.
 tt_mandiri::Tanpa tautan::Unlinked
@@ -804,10 +804,10 @@ shop_1_t::Shop Buat Apa?::What's the Shop For?
 shop_1_b::Tukar Coin hasil Focus dengan waktu istirahat atau hiburan di Shop. Harga dihitung otomatis dari durasi menit agar kerja dan jedamu tetap seimbang.::Trade your Focus Coin for breaks or downtime in the Shop. Prices calculate automatically from minutes to keep work and rest balanced.
 shop_2_t::Cara Ganti Hadiah::How to Edit Rewards
 shop_2_b::Mau menambah, mengubah, atau menghapus isi Shop? Buka tab Manage Shop di atas halaman ini, lalu isi nama dan durasinya.::Want to add, edit, or delete Shop items? Open the Manage Shop tab above, then enter a name and duration.
-shop_3_t::Kok Harga Bisa Naik?::Why Do Prices Go Up?
+shop_3_t::Kenapa Harga Bisa Naik?::Why Do Prices Go Up?
 shop_3_b::Kalau saldo Coin-mu lama jauh di atas rata-rata pemakaian, harga Shop naik sementara. Dipakai untuk jeda atau hiburan akan menurunkannya lagi.::If your Coin balance stays far above your average spending, Shop prices rise temporarily. Spending brings them right back down.
 shop_manage_1_t::Atur Harga Sendiri::Set Your Own Rates
-shop_manage_1_b::Atur kurs dan hadiah di sini. Harga dihitung otomatis dari durasi dan kurs (durasi 60 menit ke atas kena tambahan 25%).::Set your rate and rewards here. Prices follow minutes times rate (durations of 60 minutes or more add 25%).
+shop_manage_1_b::Atur kurs dan hadiah di sini. Harga dihitung otomatis dari durasi dan kurs (durasi 60 menit ke atas ditambah 25%).::Set your rate and rewards here. Prices follow minutes times rate (durations of 60 minutes or more add 25%).
 shop_manage_2_t::Kenapa Dikunci 14 Hari?::Why a 14-Day Lock?
 shop_manage_2_b::Setelah disimpan, kurs dan isi Shop terkunci 14 hari agar aturanmu tetap konsisten. Cek lagi sebelum menyimpan.::Once saved, your rate and Shop items lock for 14 days to keep your rules steady. Double-check before saving.
 shop_infl_1_t::Kenapa Ada Harga Tambahan?::Why Is There a Markup?
@@ -841,7 +841,7 @@ qg_g1::Dasar::Basics
 qg_g2::Hadiah & Saldo::Rewards & Balance
 qg_g3::Arsip & Lainnya::Archive & More
 qg_home::Kenalan BTLB::Intro to BTLB
-qg_hierarchy::Hirarki Quest::Quest Hierarchy
+qg_hierarchy::Hierarki Quest::Quest Hierarchy
 qg_quest::Tab Quest::Quest Tab
 qg_coin::Saldo Coin::Coin Balance
 qg_monster::Monster & Focus::Monster & Focus
@@ -875,7 +875,7 @@ d_share_title::Cadangan Data BTLB::BTLB Data Backup
 d_share_dlg::Simpan atau Bagikan Cadangan BTLB::Save or Share BTLB Backup
 bk_badge::Pengingat Cadangan::Backup Reminder
 f_label::Kategori::Category
-nav_add_mini::Tambah Mini Bos::Add Mini Boss
+nav_add_mini::Tambah Mini Boss::Add Mini Boss
 nav_add_elite::Tambah Elite::Add Elite
 nav_add_monster::Tambah Monster::Add Monster
 n_flt_all::Filter Label::Filter Labels
@@ -902,8 +902,8 @@ cal_late_dur::Lewat {0}::{0} overdue
 cal_fs_open::Layar penuh::Full screen
 cal_fs_exit::Perkecil::Exit full screen
 cal_info_t::Tentang Kalender::About Calendar
-cal_info_task_d::Monster = Task: tugas yang bisa langsung dikerjakan dengan timer fokus dan menghasilkan koin.::Monster = Task: a task you can start right away with a focus timer and earn coins.
-cal_info_ev_d::Event = Acara: jadwal atau kegiatan pengingat di kalender, tanpa koin.::Event = Event: a regular reminder or activity on the calendar, with no coins.
+cal_info_task_d::Monster = Task: tugas yang dapat langsung dikerjakan dengan timer Focus dan menghasilkan Coin.::Monster = Task: a task you can start right away with a Focus timer and earn Coin.
+cal_info_ev_d::Event = Acara: jadwal atau kegiatan pengingat di Kalender, tanpa Coin.::Event = Event: a regular reminder or activity on the Calendar, with no Coin.
 cal_info_tip::Tip: ketuk item agenda mana saja untuk membuka pilihan aksi.::Tip: tap any agenda item to open its action menu.
 m_clash_title::Agenda hampir mulai::Event starting soon
 m_clash_body::{0} mulai dalam {1} mnt. Sesi {2} mnt akan melewati jam tersebut.::{0} starts in {1} min. This {2}-min session will overlap.
