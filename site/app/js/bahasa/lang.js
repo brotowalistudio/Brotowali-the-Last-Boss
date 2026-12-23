@@ -661,12 +661,8 @@ cal_overdue::Lewat Tenggat::Overdue
 cal_shift_today::Geser ke Hari Ini::Move to Today
 cal_shift_tmrw::Geser ke Besok::Move to Tomorrow
 cal_shifted::Jadwal digeser ke {0}.::Schedule moved to {0}.
-cal_lock_t::Kalender Premium::Premium Calendar
-cal_lock_d::Buka Kalender bulanan, Event, Tenggat waktu Quest, Monster berulang, dan pengingat otomatis.::Unlock monthly Calendar, Events, Quest deadlines, recurring Monsters, and automatic reminders.
-cal_lock_ws::Harga khusus untukmu: \${0} USD (apresiasi diskon WS {1}%).::Your price: \${0} USD ({1}% WS appreciation discount).
 cal_go_shop::Buka Shop::Open Shop
 cal_go_prem::Buka Google Calendar Sync::Unlock Google Calendar Sync
-cal_prem_badge::Premium::Premium
 ev_new::Event Baru::New Event
 ev_edit::Ubah Event::Edit Event
 ev_title::Judul Event::Event title
@@ -705,7 +701,6 @@ rem_10::10 menit sebelumnya::10 minutes before
 rem_30::30 menit sebelumnya::30 minutes before
 rem_60::1 jam sebelumnya::1 hour before
 qs_sec::Jadwal, Tenggat & Pengulangan::Schedule, Deadline & Recurrence
-qs_lock_msg::Fitur jadwal, tenggat, dan pengulangan tersedia untuk akun Premium.::Scheduling, deadlines, and recurrence are available for Premium accounts.
 qs_dl::Tenggat waktu (opsional)::Deadline (optional)
 qs_sdate::Tanggal sesi::Session date
 qs_stime::Jam sesi::Session time
@@ -752,7 +747,6 @@ ch_del_q::Hapus Chapter "{0}" dari Chapter Archive? Quest dan Relic tidak ikut t
 ch_deleted::Chapter dihapus dari Chapter Archive.::Chapter removed from Chapter Archive.
 lb_swap_note::LABOS saat ini disimpan ke arsip sebagai "Diganti", bukan dihapus.::Your current LABOS will be archived as "Replaced", not deleted.
 hz_agenda_open::Buka Kalender::Open Calendar
-hz_agenda_lock::Kelola Event, tenggat Quest, dan Monster berulang langsung dari Home dengan akun Premium.::Manage Events, Quest deadlines, and recurring Monsters right from Home with Premium.
 rem_fire::{0} ({1}) — sudah waktunya.::{0} ({1}) — it's time.
 rem_denied::Izin notifikasi ditolak. Aktifkan notifikasi di pengaturan perangkat agar pengingat muncul.::Notification permission denied. Enable notifications in device settings so reminders appear.
 s_tab_a::Manage Shop::Manage Shop
@@ -837,8 +831,6 @@ backup_1_t::Buat Apa Rajin Ekspor?::Why Export Backups?
 backup_1_b::Mode Tamu menyimpan data di perangkat; akun Google ikut menyinkronkannya ke cloud. Ekspor file .json tetap disarankan sebagai cadangan mandiri.::Guest Mode saves on this device; Google accounts also sync to the cloud. Exporting a .json file stays smart as a standalone backup.
 backup_2_t::Bedanya Timpa dan Gabungkan::Overwrite vs. Merge
 backup_2_b::Timpa: ganti semua data sekarang dengan isi file. Gabungkan: data sekarang tetap aman, hanya menambah yang belum ada.::Overwrite: replace current data with the file. Merge: keep current data safe and add only what's missing.
-push_notif_1_t::Pengingat di Luar Aplikasi::Reminders Outside the App
-push_notif_1_b::Jika diaktifkan, pengingat Event, jadwal Monster, dan tenggat Quest tetap masuk meski aplikasi ditutup (khusus Premium).::When enabled, Event, Monster, and Quest deadline reminders arrive even with the app closed (Premium).
 qg_head::Panduan Singkat::Quick Guide
 qg_g1::Dasar::Basics
 qg_g2::Hadiah & Saldo::Rewards & Balance
@@ -902,6 +894,8 @@ cal_in_min::Dalam {0} mnt::In {0} min
 cal_in_hm::Dalam {0} j {1} mnt::In {0}h {1}m
 cal_in_h::Dalam {0} j::In {0}h
 cal_late_dur::Lewat {0}::{0} overdue
+cal_tomorrow::Besok::Tomorrow
+cal_in_days::{0} hari lagi::In {0} days
 cal_fs_open::Layar penuh::Full screen
 cal_fs_exit::Perkecil::Exit full screen
 cal_info_t::Tentang Kalender::About Calendar
@@ -930,6 +924,7 @@ shop_relaxed_note::Opsional — pakai kapan perlu sebagai hadiah pribadi.::Optio
 onb_title::Misi Kenalan 3 Menit::3-Minute Quick Start
 onb_sub::Selesaikan 3 langkah awal agar alur BTLB langsung terasa.::Finish 3 quick steps to try the core BTLB flow.
 onb_hide::Sembunyikan::Hide
+onb_guide::Panduan::Guide
 onb_s1::Buat 1 Daily Quest::Create 1 Daily Quest
 onb_s1_cta::Buat::Create
 onb_s2::Selesaikan 1 Monster::Finish 1 Monster

@@ -1,6 +1,9 @@
 // @tugas: Mesin notifikasi lokal/offline (Web Notification API saat tab terbuka, ekspor .ics, & Native Android LocalNotifications)
 (function(global){
-  let reminderIntervalId=0, channelReady=false;
+  let reminderIntervalId=0, channelReady=false, legacyChannelCleaned=false;
+  const REMINDER_CHANNEL_ID='btlb-reminders-v2';
+  const PREV_REMINDER_CHANNEL_ID='btlb-reminders';
+  const REMINDER_SOUND='panci_jatuh.wav';
 
   // Menghasilkan ID numerik 31-bit positif deterministik (1..2147483647) dengan hash FNV-1a 32-bit.
   function notifIdFor(key){
@@ -45,6 +48,11 @@
     return t?`${label} · ${t}`:label;
   }
 
+  // Membentuk payload notifikasi native Android dengan channel dan suara pengingat terpusat.
+  function buildNativeNotification(id,title,body,schedule){
+    return{id,title,body,channelId:REMINDER_CHANNEL_ID,sound:REMINDER_SOUND,schedule};
+  }
+
   // Membuat channel notifikasi Android berprioritas tinggi agar pengingat tampil sebagai banner dan berbunyi.
   async function ensureReminderChannel(){
     if(channelReady)return true;
@@ -52,12 +60,12 @@
     if(!ln||typeof ln.createChannel!=='function')return false;
     try{
       await ln.createChannel({
-        id:'btlb-reminders',
+        id:REMINDER_CHANNEL_ID,
         name:notifTx('rem_ch_name','BTLB Reminders'),
         description:notifTx('rem_ch_desc','Event, Monster, and Quest deadline reminders'),
         importance:4,
         visibility:1,
-        sound:'default',
+        sound:REMINDER_SOUND,
         vibration:true
       });
       channelReady=true;
@@ -194,13 +202,12 @@
       const perm=await requestReminderPermission();
       if(perm!=='granted')return false;
       await ensureReminderChannel();
-      await ln.schedule({notifications:[{
-        id:notifNumericId('btlb-test'),
-        title:'BTLB',
-        body:typeof tx==='function'?tx('acc_push_test_body'):'Notifikasi aktif.',
-        channelId:'btlb-reminders',
-        schedule:{at:new Date(Date.now()+1000)}
-      }]});
+      await ln.schedule({notifications:[buildNativeNotification(
+        notifNumericId('btlb-test'),
+        'BTLB',
+        typeof tx==='function'?tx('acc_push_test_body'):'Notifikasi aktif.',
+        {at:new Date(Date.now()+1000)}
+      )]});
       return true;
     }
     if(typeof Notification==='undefined')return false;
@@ -223,13 +230,12 @@
       try{
         await ensureReminderChannel();
         await ln.schedule({
-          notifications:[{
-            id:notifNumericId(item.id),
-            title:info.title,
-            body:info.body,
-            channelId:'btlb-reminders',
-            schedule:{at:new Date(info.fireAtMs),allowWhileIdle:true}
-          }]
+          notifications:[buildNativeNotification(
+            notifNumericId(item.id),
+            info.title,
+            info.body,
+            {at:new Date(info.fireAtMs),allowWhileIdle:true}
+          )]
         });
       }catch(_){}
     }
@@ -307,7 +313,7 @@
           if(!Number.isFinite(pid))continue;
           const rawAt=n?.schedule?.at;
           const atMs=rawAt instanceof Date?rawAt.getTime():(rawAt?new Date(rawAt).getTime():NaN);
-          pendingMap.set(pid,Number.isFinite(atMs)?atMs:NaN);
+          pendingMap.set(pid,{atMs:Number.isFinite(atMs)?atMs:NaN,sound:typeof n?.sound==='string'?n.sound:''});
         }
         pendingOk=true;
       }catch(_){}
@@ -327,25 +333,28 @@
     const toSchedule=[];
     for(const t of capped){
       if(pendingOk&&pendingMap.has(t.id)){
-        const prevAt=pendingMap.get(t.id);
-        if(Number.isFinite(prevAt)&&Math.abs(prevAt-t.info.fireAtMs)<=1000)continue;
+        const prev=pendingMap.get(t.id);
+        if(Number.isFinite(prev.atMs)&&Math.abs(prev.atMs-t.info.fireAtMs)<=1000&&prev.sound===REMINDER_SOUND)continue;
       }
-      toSchedule.push({
-        id:t.id,
-        title:t.info.title,
-        body:t.info.body,
-        channelId:'btlb-reminders',
-        schedule:{at:new Date(t.info.fireAtMs),allowWhileIdle:true}
-      });
+      toSchedule.push(buildNativeNotification(
+        t.id,
+        t.info.title,
+        t.info.body,
+        {at:new Date(t.info.fireAtMs),allowWhileIdle:true}
+      ));
     }
 
     let scheduled=0;
+    let scheduleFailed=false;
     if(toSchedule.length&&typeof ln.schedule==='function'){
       try{
         await ensureReminderChannel();
         await ln.schedule({notifications:toSchedule});
         scheduled=toSchedule.length;
-      }catch(_){}
+      }catch(_){scheduleFailed=true}
+    }
+    if(pendingOk&&!legacyChannelCleaned&&!scheduleFailed&&typeof ln.deleteChannel==='function'){
+      try{await ln.deleteChannel({id:PREV_REMINDER_CHANNEL_ID})}catch(_){}finally{legacyChannelCleaned=true}
     }
     return{scheduled,cancelled};
   }
