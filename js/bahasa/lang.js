@@ -894,6 +894,8 @@ cal_in_min::Dalam {0} mnt::In {0} min
 cal_in_hm::Dalam {0} j {1} mnt::In {0}h {1}m
 cal_in_h::Dalam {0} j::In {0}h
 cal_late_dur::Lewat {0}::{0} overdue
+cal_tomorrow::Besok::Tomorrow
+cal_in_days::{0} hari lagi::In {0} days
 cal_fs_open::Layar penuh::Full screen
 cal_fs_exit::Perkecil::Exit full screen
 cal_info_t::Tentang Kalender::About Calendar

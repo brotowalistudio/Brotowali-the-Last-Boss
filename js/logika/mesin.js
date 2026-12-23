@@ -1233,6 +1233,27 @@ function sortAgendaItems(items,nowMs=Date.now()){
     return (b.obj?.completedAt||0)-(a.obj?.completedAt||0);
   });
 }
+// Memformat tanggal YYYY-MM-DD menjadi label lokal lengkap atau ringkas — input: dateStr, showYear, nowMs.
+function formatAgendaDate(dateStr,showYear=false,nowMs=Date.now()){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||''))return String(dateStr||'');
+  const[y,m,d]=dateStr.split('-').map(Number);
+  const mNames=tx('mn').split(',');
+  const name=(mNames[m-1]||'').trim();
+  if(showYear)return`${d} ${name} ${y}`;
+  const shortName=name.slice(0,3);
+  return y!==new Date(nowMs).getFullYear()?`${d} ${shortName} ${y}`:`${d} ${shortName}`;
+}
+// Mengecek apakah tanggal atau jam item agenda sudah lewat dari waktu acuan — input: dateStr, timeStr, nowMs.
+function isAgendaTimePast(dateStr,timeStr,nowMs=Date.now()){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||''))return false;
+  const now=new Date(nowMs);
+  const todayStr=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  if(dateStr<todayStr)return true;
+  if(dateStr>todayStr)return false;
+  if(!/^\d{2}:\d{2}$/.test(timeStr||''))return false;
+  const[sh,sm]=timeStr.split(':').map(Number);
+  return (sh*60+sm)<(now.getHours()*60+now.getMinutes());
+}
 // Menghasilkan label waktu relatif untuk baris agenda (fungsi murni).
 function agendaRelLabel(it,nowMs=Date.now()){
   const now=new Date(nowMs);
@@ -1246,11 +1267,30 @@ function agendaRelLabel(it,nowMs=Date.now()){
       const dur=late<60?(S.lang==='id'?`${m} mnt`:`${m}m`):(S.lang==='id'?`${h}j ${m}mnt`:`${h}h ${m}m`);
       return tx('cal_late_dur',dur);
     }
+    if(deltaMin===0)return tx('cal_now_lbl');
     if(deltaMin<60)return tx('cal_in_min',deltaMin);
     if(deltaMin<=720)return deltaMin%60===0?tx('cal_in_h',deltaMin/60):tx('cal_in_hm',Math.floor(deltaMin/60),deltaMin%60);
     return it.time;
   }
   return `${it?.date||''}${it?.time?' · '+it.time:''}`;
+}
+// Menghasilkan label jadwal ringkas dengan jam dan hitungan hari untuk Beranda — input: item agenda, nowMs.
+function agendaHomeLabel(it,nowMs=Date.now()){
+  if(!it||!/^\d{4}-\d{2}-\d{2}$/.test(it.date||''))return'';
+  const now=new Date(nowMs);
+  const[ty,tm,td]=it.date.split('-').map(Number);
+  const diffDays=Math.round((Date.UTC(ty,tm-1,td)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+  const hasTime=/^\d{2}:\d{2}$/.test(it.time||'');
+  if(diffDays===0){
+    if(!hasTime)return tx('cal_today');
+    const[sh,sm]=it.time.split(':').map(Number);
+    const deltaMin=(sh*60+sm)-(now.getHours()*60+now.getMinutes());
+    if(!it.done&&deltaMin<=720)return`${it.time} · ${agendaRelLabel(it,nowMs)}`;
+    return`${tx('cal_today')} · ${it.time}`;
+  }
+  if(diffDays===1)return hasTime?`${tx('cal_tomorrow')} · ${it.time}`:tx('cal_tomorrow');
+  if(diffDays>=2)return`${formatAgendaDate(it.date,false,nowMs)} · ${tx('cal_in_days',diffDays)}`;
+  return`${formatAgendaDate(it.date,false,nowMs)}${hasTime?' · '+it.time:''}`;
 }
 // Memeriksa potensi bentrok durasi Monster dengan Event terdekat dalam 180 menit ke depan (fungsi murni).
 function checkMonsterEventClash(durationMin,nowMs=Date.now()){
@@ -1284,10 +1324,17 @@ function checkMonsterEventClash(durationMin,nowMs=Date.now()){
   return null;
 }
 // Mengembalikan maksimal N agenda/tenggat terdekat mulai hari ini (termasuk item lewat tenggat).
-function upcomingAgenda(limit=3){
-  const todayStr=today(), out=[], seenMonster=new Set();
+function upcomingAgenda(limit=3,opts={}){
+  const nowMs=Number.isFinite(opts.nowMs)?opts.nowMs:Date.now();
+  const now=new Date(nowMs);
+  const todayStr=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const upcomingOnly=opts.upcomingOnly===true;
+  const out=[], seenMonster=new Set();
   (S.events||[]).forEach(ev=>{
-    const nextDate=nextEventOccurrence(ev,todayStr);
+    let nextDate=nextEventOccurrence(ev,todayStr);
+    if(upcomingOnly&&nextDate===todayStr&&!ev.allDay&&isAgendaTimePast(nextDate,ev.startTime||'',nowMs)){
+      nextDate=nextEventOccurrence(ev,dayShift(todayStr,1));
+    }
     if(nextDate)out.push({kind:'event',id:ev.id,title:ev.title,date:nextDate,time:ev.allDay?'':(ev.startTime||''),endTime:ev.allDay?'':(ev.endTime||''),overdue:false,done:false,obj:ev});
   });
   (S.quests||[]).forEach(q=>{
@@ -1296,12 +1343,14 @@ function upcomingAgenda(limit=3){
     const dlTime=q.deadline&&q.deadline.length>10?q.deadline.slice(11,16):'';
     if(q.type==='monster'&&q.scheduledDate){
       if(Array.isArray(q.excludedDates)&&q.excludedDates.includes(q.scheduledDate))return;
+      if(upcomingOnly&&!['running','paused'].includes(q.statusSesi)&&isAgendaTimePast(q.scheduledDate,q.scheduledTime||'',nowMs))return;
       seenMonster.add(q.id);
       out.push({kind:'monster',id:q.id,title:q.title,date:q.scheduledDate,time:q.scheduledTime||'',endTime:'',overdue:q.scheduledDate<todayStr,done:false,obj:q});
     }else if(q.type==='monster'&&['running','paused'].includes(q.statusSesi)&&!seenMonster.has(q.id)){
       seenMonster.add(q.id);
       out.push({kind:'monster',id:q.id,title:q.title,date:todayStr,time:q.scheduledTime||'',endTime:'',overdue:false,done:false,obj:q});
     }else if(dlDate){
+      if(upcomingOnly&&isAgendaTimePast(dlDate,dlTime,nowMs))return;
       out.push({kind:'deadline',id:q.id,title:q.title,date:dlDate,time:dlTime,endTime:'',overdue:dlDate<todayStr,done:false,obj:q});
     }
   });

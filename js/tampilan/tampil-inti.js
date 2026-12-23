@@ -201,13 +201,7 @@ function vHome(){
   }else{
     z3+=`</div><p class="note">${tx('hz_nob')}</p><button type="button" class="b s p" data-a="newb">${tx('hz_newb')}</button></section>`;
   }
-  const items=upcomingAgenda(3);
-  const rows=items.map(it=>{
-    const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
-    const ov=it.overdue?`<span class="t ov">${tx('cal_overdue')}</span>`:'';
-    return `<button type="button" class="cal-item home-agenda-row" data-a="opencal" data-date="${esc(it.date)}" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:36px;align-items:center;width:100%;text-align:left"><span class="cal-item-badges" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge}${ov}<b>${esc(it.title)}</b></span><small class="note home-agenda-time" data-agenda-date="${esc(it.date)}" data-agenda-time="${esc(it.time||'')}" data-agenda-done="${it.done?'1':'0'}" style="margin:0;font-variant-numeric:tabular-nums">${esc(agendaRelLabel(it))}</small></button>`;
-  }).join('');
-  const z4=`<section id="home-next-agenda" class="c nest home-agenda"><div class="zt"><h3>${tx('home_next_agenda')}</h3><button type="button" class="b s ghost" data-a="opencal" style="min-height:44px">${tx('home_open_cal')} ›</button></div>${items.length?rows:`<p class="note" style="margin:0;min-height:40px;display:flex;align-items:center">${tx('hz_agenda_empty')}</p>`}</section>`;
+  const z4=`<section id="home-next-agenda" class="c nest home-agenda">${vHomeAgendaInner()}</section>`;
   const onbSteps=[
     {ok:ds.length>0,lbl:'onb_s1',cta:'onb_s1_cta',act:'data-a="newd"'},
     {ok:S.quests.some(q=>q.type==='monster'&&isMonsterDone(q)),lbl:'onb_s2',cta:'onb_s2_cta',act:'data-a="newm"'},
@@ -221,10 +215,31 @@ function vHome(){
   return '<div class="home">'+bk+z1+onb+z4+z2+z3+'</div>'}
 
 let agendaTimerId=0;
+// Merender isi kartu Jadwal Terdekat Beranda khusus jadwal mendatang — efek: membaca upcomingAgenda().
+function vHomeAgendaInner(){
+  const items=upcomingAgenda(3,{upcomingOnly:true});
+  const rows=items.map(it=>{
+    const badge=it.kind==='event'?`<span class="t ev">${tx('cal_ev_badge')}</span>`:it.kind==='monster'?`<span class="t monster">${tx('cal_mon_badge')}</span>`:`<span class="t dl">${tx('cal_dl_badge')}</span>`;
+    const isActive=it.kind==='monster'&&['running','paused'].includes(it.obj?.statusSesi);
+    return `<button type="button" class="cal-item home-agenda-row" data-a="opencal" data-date="${esc(it.date)}" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-height:36px;align-items:center;width:100%;text-align:left"><span class="cal-item-badges" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge}<b>${esc(it.title)}</b></span><small class="note home-agenda-time" data-agenda-date="${esc(it.date)}" data-agenda-time="${esc(it.time||'')}" data-agenda-done="${it.done?'1':'0'}" data-agenda-active="${isActive?'1':'0'}" style="margin:0;font-variant-numeric:tabular-nums;white-space:nowrap">${esc(agendaHomeLabel(it))}</small></button>`;
+  }).join('');
+  return `<div class="zt"><h3>${tx('home_next_agenda')}</h3><button type="button" class="b s ghost" data-a="opencal" style="min-height:44px">${tx('home_open_cal')} ›</button></div>${items.length?rows:`<p class="note" style="margin:0;min-height:40px;display:flex;align-items:center">${tx('hz_agenda_empty')}</p>`}`;
+}
 // Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
 function refreshAgendaBadges(){
   const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
   if(!onAgenda){if(agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}return}
+  if(tab==='home'){
+    const box=document.getElementById('home-next-agenda');
+    if(!box)return;
+    const nodes=box.querySelectorAll('.home-agenda-time');
+    const hasExpired=Array.from(nodes).some(el=>el.dataset.agendaActive!=='1'&&isAgendaTimePast(el.dataset.agendaDate||'',el.dataset.agendaTime||''));
+    if(hasExpired){box.innerHTML=vHomeAgendaInner();return}
+    nodes.forEach(el=>{
+      el.textContent=agendaHomeLabel({date:el.dataset.agendaDate||'',time:el.dataset.agendaTime||'',done:el.dataset.agendaDone==='1'});
+    });
+    return;
+  }
   document.querySelectorAll('.home-agenda-time').forEach(el=>{
     el.textContent=agendaRelLabel({date:el.dataset.agendaDate||'',time:el.dataset.agendaTime||'',done:el.dataset.agendaDone==='1'});
   });

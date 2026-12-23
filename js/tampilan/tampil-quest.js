@@ -551,7 +551,7 @@ function vCalendar(){
   const fsIcon=calExpanded
     ?`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
     :`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
-  const headTitle=calView==='day'?esc(calSel):`${esc(mNames[calMo])} ${calYr}`;
+  const headTitle=calView==='day'?esc(formatAgendaDate(calSel,true)):`${esc(mNames[calMo])} ${calYr}`;
   const head=`<div class="cal-head">
       <button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button>
       <h3>${headTitle}</h3>
@@ -637,7 +637,7 @@ function vCalendar(){
       <div class="cal-grid">${grid}</div>
     </section>
     <section class="c cal-fs-agenda">
-      <div class="zt"><h3>${esc(tx('cal_agenda',calSel))}</h3></div>
+      <div class="zt"><h3>${esc(tx('cal_agenda',formatAgendaDate(calSel,true)))}</h3></div>
       <div class="bar2" style="margin-bottom:8px">
         <button type="button" class="b s p" data-a="newev">${tx('cal_add_ev')}</button>
         <button type="button" class="b s" data-a="schedm">${tx('cal_add_mon')}</button>
