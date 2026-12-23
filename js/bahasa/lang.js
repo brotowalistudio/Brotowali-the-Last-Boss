@@ -924,4 +924,13 @@ bk_large_warn::Ukuran cadangan sekitar {0} MB karena menyertakan foto lokal. Lan
 skin_sync_badge::Tersinkron ke akun::Synced to account
 gcal_optional_lbl::Google Calendar 2-Arah (Opsional)::2-Way Google Calendar (Optional)
 shop_relaxed_note::Opsional — pakai kapan perlu sebagai hadiah pribadi.::Optional — use anytime as personal rewards.
+onb_title::Misi Kenalan 3 Menit::3-Minute Quick Start
+onb_sub::Selesaikan 3 langkah awal agar alur BTLB langsung terasa.::Finish 3 quick steps to try the core BTLB flow.
+onb_hide::Sembunyikan::Hide
+onb_s1::Buat 1 Daily Quest::Create 1 Daily Quest
+onb_s1_cta::Buat::Create
+onb_s2::Selesaikan 1 Monster::Finish 1 Monster
+onb_s2_cta::Tambah::Add
+onb_s3::Tukar 1 hadiah di Shop::Redeem 1 Shop reward
+onb_s3_cta::Buka Shop::Open Shop
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
