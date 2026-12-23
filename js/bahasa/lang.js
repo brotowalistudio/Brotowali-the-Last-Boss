@@ -933,4 +933,11 @@ onb_s2::Selesaikan 1 Monster::Finish 1 Monster
 onb_s2_cta::Tambah::Add
 onb_s3::Tukar 1 hadiah di Shop::Redeem 1 Shop reward
 onb_s3_cta::Buka Shop::Open Shop
+onb_seed::Pakai Contoh Pemula::Use Starter Examples
+onb_seed_ok::Contoh pemula ditambahkan.::Starter examples added.
+onb_ex_daily_t::Rutinitas Ringan::Light Routine
+onb_ex_d1::Minum segelas air::Drink a glass of water
+onb_ex_d2::Rapikan meja 2 menit::Tidy the desk for 2 minutes
+onb_ex_d3::Tulis 1 prioritas hari ini::Write 1 priority for today
+onb_ex_mon_t::Sesi Focus Pertama::First Focus Session
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

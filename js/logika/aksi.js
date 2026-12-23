@@ -252,6 +252,19 @@ document.addEventListener('click',e=>{
     case 'newm':openQ(null,{type:'monster',lockType:true});break;
     case 'bkx':bkHide=true;render();break;
     case 'onb_hide':S.prefs.onbHide=true;save();render();break;
+    case 'onb_seed':{
+      const hasD=S.quests.some(q=>q.type==='daily'),hasM=S.quests.some(q=>q.type==='monster');
+      if(hasD&&hasM)break;
+      if(!hasD){
+        const dq={id:uid(),title:tx('onb_ex_daily_t'),note:'',type:'daily',parentId:null,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:['onb_ex_d1','onb_ex_d2','onb_ex_d3'].map(k=>({id:uid(),text:tx(k),done:false,paid:false,coins:Economy.RULES.daily.nonPriorityCoin,star:false,pri:false,sb:false,aturanLama:false}))};
+        normItems(dq);
+        S.quests.unshift(dq);
+      }
+      if(!hasM){
+        S.quests.unshift({id:uid(),title:tx('onb_ex_mon_t'),note:'',type:'monster',parentId:null,tautan:null,status:'belum',aturanLama:false,items:[],deadline:'',menit:defaultRules().itemDefaultMinutes,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false});
+      }
+      toast(tx('onb_seed_ok'));save();render();break;
+    }
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':
       if(typeof openTutorialDeck==='function'){
