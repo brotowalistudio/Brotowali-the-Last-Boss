@@ -772,6 +772,9 @@ home_4_t::Privat dan Berjalan Offline::Private and Offline-First
 home_4_b::Dalam Mode Tamu, semua data tersimpan langsung di perangkatmu. Fitur inti bisa dipakai tanpa login, dan cadangan file .json dapat diekspor kapan saja.::In Guest Mode, all data stays directly on your device. Core features work without signing in, and a .json backup can be exported anytime.
 home_5_t::Jelajahi Sesuai Kebutuhanmu::Explore at Your Own Pace
 home_5_b::Tidak perlu memakai semua fitur sekaligus—mulai dari satu Solo Monster juga cukup. Panduan fitur utama muncul otomatis, dan ikon ? siap dibuka kapan saja.::No need to use every feature at once—starting with one Solo Monster works too. Key feature tips appear automatically, and the ? icon is ready anytime.
+home_6_t::Masih Bingung Cara Mengaturnya?::Still Unsure How to Set Things Up?
+home_6_b::Tidak masalah. Lihat aturan kapan pakai apa dan satu contoh proyek 2 bulan dari awal sampai akhir di menu Bantuan (bisa dibaca offline).::No worries. See when to use each tool and one full 2-month project example from start to finish in Help (available offline).
+tut_home_guide_cta::Lihat Panduan Lengkap::View Full Guide
 hierarchy_1_t::Boss dan Mini Boss::Boss and Mini Boss
 hierarchy_1_b::Boss adalah proyek besar (umumnya satu bulan atau lebih). Mini Boss adalah tahap utamanya, biasanya 1–3 minggu.::A Boss is a big project (usually one month or more). A Mini Boss is a main stage inside it, usually 1–3 weeks.
 hierarchy_2_t::Elite dan Monster::Elite and Monster

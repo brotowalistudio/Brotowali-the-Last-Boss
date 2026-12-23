@@ -94,7 +94,7 @@ Jalankan dari root `C:\BTLB-App`:
   - `tampil-shop.js`: `vShop`, `vJourney` (7 sub-tab termasuk Arsip Babak Hidup LABOS), `story()` (Cerita Bulanku).
   - `tampil-profil.js`: Catatan bebas (`vNotesList`, `vFsNotes`), Profil (`vProfile`, editor ikon & baris).
   - `tampil-setelan.js`: `vAccountSettings`, `vContactSettings`, `vSettings`, `applyTheme`, `askNext`.
-  - `dialog.js` / `aksi.js`: riwayat `<dialog>`, tutorial (`openTutorialDeck` — 21 deck, 35 slide; `maybeShowTutorial`), `shareBackupWithWeb`, `containerDeleteChoicesMarkup`.
+  - `dialog.js` / `aksi.js`: riwayat `<dialog>`, tutorial (`openTutorialDeck` — 21 deck, 36 slide; `maybeShowTutorial`), `shareBackupWithWeb`, `containerDeleteChoicesMarkup`.
 - **Peringatan Komentar Batas Bagian:** Baris paling akhir `ikon.js`, `mesin.js`, `tampil-inti.js`, `tampil-shop.js`, `tampil-profil.js`, dan `tampil-setelan.js` menyimpan komentar `/* ===== ... ===== */` yang merujuk ke **file berikutnya**, bukan file itu sendiri — jangan tertipu saat `grep`.
 
 ### Model Data Tersimpan (`S`, `SCHEMA_VERSION = 2`)
