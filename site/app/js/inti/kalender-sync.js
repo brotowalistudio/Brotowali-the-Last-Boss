@@ -1,4 +1,4 @@
-// @tugas: Sinkronisasi Premium ke Google Calendar melalui Supabase Edge Function (OAuth server-side)
+// @tugas: Sinkronisasi Premium ke Google Calendar & Google Tasks melalui Supabase Edge Function (OAuth server-side)
 const CALENDAR_CALLBACK_KEY='btlb_gcal_callback';
 const unavailableCalendarProvider={
   async connect(){throw new Error('Google Calendar adapter belum dikonfigurasi.')},
@@ -65,10 +65,38 @@ function markCalendarItemChanged(task){
   task.updatedAt=Date.now();
 }
 
+// Menghapus prefix tanda selesai ('✓ ' atau '✔ ') agar tidak dobel di judul Monster.
+function stripMonsterDonePrefix(text){
+  return String(text||'').replace(/^(?:(?:✓|✔)\s*)+/,'').trim();
+}
+function isMonsterItemDone(task){
+  return Boolean(task&&task.type==='monster'&&(task.done===true||task.status==='selesai'));
+}
+
+// Membentuk payload API Google Tasks dari objek Monster.
+function buildGoogleTaskPayload(quest){
+  if(!quest||typeof quest!=='object')throw new TypeError('Objek Monster tidak valid.');
+  const title=String(quest.title||'Monster BTLB').trim().slice(0,1024);
+  const notes=typeof quest.note==='string'?quest.note.slice(0,8192):'';
+  const isDone=quest.done===true||quest.status==='selesai';
+  const payload={
+    title,
+    notes,
+    status:isDone?'completed':'needsAction'
+  };
+  if(quest.scheduledDate&&/^\d{4}-\d{2}-\d{2}$/.test(quest.scheduledDate)){
+    payload.due=`${quest.scheduledDate}T00:00:00.000Z`;
+  }
+  return payload;
+}
+
 // Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
 function buildCalendarEventPayload(task){
   if(!task||typeof task!== 'object')throw new TypeError('Pengingat Google Calendar tidak valid.');
-  const summary=String(task.title||task.text||'Pengingat BTLB').slice(0,500);
+  const rawTitle=String(task.title||task.text||'Pengingat BTLB');
+  const summary=(task.type==='monster'
+    ?(isMonsterItemDone(task)?`✓ ${stripMonsterDonePrefix(rawTitle)||'Monster'}`:(stripMonsterDonePrefix(rawTitle)||'Monster'))
+    :rawTitle).slice(0,500);
   const baseDesc='Dibuat oleh BTLB — Brotowali The Last Boss.';
   const description=task.note?`${String(task.note).slice(0,500)}\n\n${baseDesc}`:baseDesc;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
@@ -199,7 +227,7 @@ async function callGoogleCalendarFunction(payload){
   return data;
 }
 
-// Meneruskan request Google Calendar API v3 melalui aksi proxy pada Edge Function.
+// Meneruskan request Google Calendar / Google Tasks API melalui aksi proxy pada Edge Function.
 async function proxyCalendarRequest(method,path,{query,body}={}){
   const payload={action:'proxy',method,path};
   if(query&&typeof query==='object')payload.query=query;
@@ -207,9 +235,111 @@ async function proxyCalendarRequest(method,path,{query,body}={}){
   return callGoogleCalendarFunction(payload);
 }
 
-// Mengirim operasi event Google Calendar melalui proxy Edge Function.
-async function requestCalendarEvent(method,eventId,payload){
-  const path=eventId?`/calendars/primary/events/${encodeURIComponent(eventId)}`:'/calendars/primary/events';
+// Cache daftar kalender Google & helper kalender sekunder khusus "BTLB Monster".
+const MONSTER_CALENDAR_SUMMARY='BTLB Monster';
+let cachedCalendarList=[];
+let monsterCalendarPromise=null;
+function isCalendarReadOnly(accessRole){
+  return accessRole==='reader'||accessRole==='freeBusyReader';
+}
+function getCalendarList(){
+  return cachedCalendarList.slice();
+}
+function canWriteCalendar(calendarId='primary'){
+  const calId=(typeof calendarId==='string'&&calendarId.trim())?calendarId.trim():'primary';
+  const meta=cachedCalendarList.find(c=>c&&(c.primary?calId==='primary'||c.id===calId:c.id===calId));
+  if(meta&&isCalendarReadOnly(meta.accessRole))return false;
+  return true;
+}
+
+// Mengambil daftar kalender milik akun Google (primer, sekunder, dan bersama).
+async function fetchCalendarList(){
+  requirePremiumCalendar();
+  const list=[];
+  let pageToken='';
+  try{
+    do{
+      const query={maxResults:250,showDeleted:'false'};
+      if(pageToken)query.pageToken=pageToken;
+      const data=await proxyCalendarRequest('GET','/users/me/calendarList',{query});
+      if(Array.isArray(data?.items)){
+        for(const item of data.items){
+          if(!item||!item.id||item.deleted===true)continue;
+          list.push({
+            id:String(item.id).trim(),
+            summary:String(item.summaryOverride||item.summary||item.id).trim().slice(0,120),
+            primary:item.primary===true,
+            accessRole:typeof item.accessRole==='string'?item.accessRole:'reader',
+            selected:item.selected!==false
+          });
+        }
+      }
+      pageToken=typeof data?.nextPageToken==='string'&&data.nextPageToken.trim()?data.nextPageToken.trim():'';
+    }while(pageToken);
+  }catch(error){
+    console.warn('[GCal] calendarList unavailable, fallback to primary:',error?.status||error?.message||'');
+  }
+  if(!list.length){
+    list.push({id:'primary',summary:'Primary',primary:true,accessRole:'owner',selected:true});
+  }
+  cachedCalendarList=list;
+  return list;
+}
+
+// Memastikan kalender sekunder "BTLB Monster" tersedia secara idempoten (anti duplikat paralel).
+async function ensureMonsterCalendar(preloadedList){
+  requirePremiumCalendar();
+  if(monsterCalendarPromise)return monsterCalendarPromise;
+  monsterCalendarPromise=(async()=>{
+    try{
+      const list=Array.isArray(preloadedList)&&preloadedList.length?preloadedList:await fetchCalendarList();
+      const savedId=typeof S?.account?.gcalMonsterCalendarId==='string'?S.account.gcalMonsterCalendarId.trim():'';
+      if(savedId){
+        const bySaved=list.find(c=>c&&c.id===savedId&&!isCalendarReadOnly(c.accessRole));
+        if(bySaved)return bySaved.id;
+      }
+      const bySummary=list.find(c=>c&&!c.primary&&c.summary===MONSTER_CALENDAR_SUMMARY&&!isCalendarReadOnly(c.accessRole));
+      if(bySummary){
+        if(S?.account&&S.account.gcalMonsterCalendarId!==bySummary.id){
+          S.account.gcalMonsterCalendarId=bySummary.id;
+          if(typeof save==='function')save(false,{skipAccountSync:true});
+        }
+        return bySummary.id;
+      }
+      const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+      const created=await proxyCalendarRequest('POST','/calendars',{
+        body:{summary:MONSTER_CALENDAR_SUMMARY,timeZone:tz}
+      });
+      const newId=typeof created?.id==='string'?created.id.trim():'';
+      if(!newId)return null;
+      cachedCalendarList=[
+        ...cachedCalendarList.filter(c=>c.id!==newId),
+        {id:newId,summary:MONSTER_CALENDAR_SUMMARY,primary:false,accessRole:'owner',selected:true}
+      ];
+      if(S?.account){
+        S.account.gcalMonsterCalendarId=newId;
+        if(typeof save==='function')save(false,{skipAccountSync:true});
+      }
+      return newId;
+    }catch(error){
+      console.warn('[GCal] ensureMonsterCalendar failed:',error?.status||error?.message||'');
+      return null;
+    }finally{
+      monsterCalendarPromise=null;
+    }
+  })();
+  return monsterCalendarPromise;
+}
+
+// Mengirim operasi event Google Calendar melalui proxy Edge Function (mendukung multi-kalender).
+async function requestCalendarEvent(method,eventId,payload,calendarId='primary'){
+  const calId=(typeof calendarId==='string'&&calendarId.trim())?calendarId.trim():'primary';
+  if((method==='POST'||method==='PATCH'||method==='DELETE')&&!canWriteCalendar(calId)){
+    console.warn('[GCal] skip write to read-only calendar:',calId);
+    return null;
+  }
+  const base=`/calendars/${encodeURIComponent(calId)}/events`;
+  const path=eventId?`${base}/${encodeURIComponent(eventId)}`:base;
   let body=payload;
   if(method==='PATCH'&&payload){
     body={...payload,start:{...payload.start},end:{...payload.end}};
@@ -219,20 +349,91 @@ async function requestCalendarEvent(method,eventId,payload){
   return proxyCalendarRequest(method,path,{body});
 }
 
-// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST, lalu menandainya tersinkron.
+// Menyinkronkan satu Monster ke Google Tasks (POST atau PATCH).
+async function syncGoogleTask(quest){
+  requirePremiumCalendar();
+  if(!quest||quest.type!=='monster')return null;
+  const body=buildGoogleTaskPayload(quest);
+  let res;
+  try{
+    if(quest.gtaskId){
+      try{
+        res=await proxyCalendarRequest('PATCH',`/tasks/v1/lists/@default/tasks/${encodeURIComponent(quest.gtaskId)}`,{body});
+      }catch(err){
+        if(err?.status===404||err?.status===410){
+          delete quest.gtaskId;
+          res=await proxyCalendarRequest('POST','/tasks/v1/lists/@default/tasks',{body});
+        }else{
+          throw err;
+        }
+      }
+    }else{
+      res=await proxyCalendarRequest('POST','/tasks/v1/lists/@default/tasks',{body});
+    }
+  }catch(err){
+    console.warn('[GTasks] sync failed:',quest.id||'',err?.message||'');
+    return null;
+  }
+  if(res?.id){
+    quest.gtaskId=res.id;
+    quest.gtaskUpdatedAt=Date.parse(res.updated)||Date.now();
+    quest.needsGtaskSync=false;
+    delete quest.gtaskError;
+    if(typeof save==='function')save(false,{skipAccountSync:true});
+    return res.id;
+  }
+  return null;
+}
+
+// Menghapus satu task dari Google Tasks.
+async function deleteGoogleTask(gtaskId){
+  requirePremiumCalendar();
+  if(!gtaskId)return;
+  try{
+    await proxyCalendarRequest('DELETE',`/tasks/v1/lists/@default/tasks/${encodeURIComponent(gtaskId)}`);
+  }catch(err){
+    if(err?.status!==404&&err?.status!==410)console.warn('[GTasks] delete failed:',gtaskId,err?.message||'');
+  }
+}
+
+// Mengirim semua Monster yang berubah atau belum punya gtaskId ke Google Tasks.
+async function syncAllGoogleTasks(){
+  requirePremiumCalendar();
+  const monsters=(S.quests||[]).filter(q=>q.type==='monster'&&!q.gtaskError&&(q.needsGtaskSync===true||(!q.gtaskId&&q.scheduledDate)));
+  for(const m of monsters){
+    try{
+      await syncGoogleTask(m);
+    }catch(err){
+      console.warn('[GTasks] batch sync failed:',m.id||'',err?.message||'');
+    }
+  }
+}
+
+// Menyinkronkan satu pengingat secara idempoten (Monster diarahkan ke kalender sekunder "BTLB Monster").
 async function syncTaskReminder(task){
   requirePremiumCalendar();
   if(!task||typeof task!== 'object')throw new TypeError('Pengingat Google Calendar tidak valid.');
   if(!hasSyncableSchedule(task))return null;
+  let calId=(typeof task.gcalCalendarId==='string'&&task.gcalCalendarId.trim())?task.gcalCalendarId.trim():'primary';
+  if(!task.gcalEventId&&task.type==='monster'){
+    const monsterCalId=await ensureMonsterCalendar();
+    if(!monsterCalId)return null;
+    calId=monsterCalId;
+  }
+  if(task.gcalReadOnly||!canWriteCalendar(calId)){
+    console.warn('[GCal] skip sync for read-only event/calendar:',calId,task.id||'');
+    return null;
+  }
   const payload=buildCalendarEventPayload(task);
   let event;
   try{
     if(task.gcalEventId){
       try{
-        event=await requestCalendarEvent('PATCH',task.gcalEventId,payload);
+        event=await requestCalendarEvent('PATCH',task.gcalEventId,payload,calId);
       }catch(error){
         if(error?.status===404||error?.status===410){
           delete task.gcalEventId;
+          delete task.gcalCalendarId;
           task.needsCalendarSync=false;
           task.gcalDetached=true;
           save(false,{skipAccountSync:true});
@@ -244,7 +445,7 @@ async function syncTaskReminder(task){
     }
     if(!event){
       if(task.gcalError||task.gcalDetached)return null;
-      event=await requestCalendarEvent('POST',null,payload);
+      event=await requestCalendarEvent('POST',null,payload,calId);
     }
   }catch(error){
     const status=Number(error?.status);
@@ -261,8 +462,9 @@ async function syncTaskReminder(task){
     }
     throw error;
   }
-  if(!event?.id)throw new Error('Google Calendar tidak mengembalikan ID event.');
+  if(!event?.id)return null;
   task.gcalEventId=event.id;
+  task.gcalCalendarId=calId;
   task.needsCalendarSync=false;
   delete task.gcalError;
   delete task.gcalDetached;
@@ -271,29 +473,48 @@ async function syncTaskReminder(task){
   return event.id;
 }
 
-// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
+// Menghapus satu event kalender sesuai gcalCalendarId asalnya (default 'primary').
 async function removeReminder(task){
   requirePremiumCalendar();
   if(!task?.gcalEventId)return;
+  const calId=(typeof task.gcalCalendarId==='string'&&task.gcalCalendarId.trim())?task.gcalCalendarId.trim():'primary';
+  if(task.gcalReadOnly||!canWriteCalendar(calId)){
+    console.warn('[GCal] skip delete for read-only event/calendar:',calId,task.id||'');
+    return;
+  }
   try{
-    await requestCalendarEvent('DELETE',task.gcalEventId);
+    await requestCalendarEvent('DELETE',task.gcalEventId,undefined,calId);
   }catch(error){
     if(error?.status!==404&&error?.status!==410)throw error;
   }
   delete task.gcalEventId;
+  delete task.gcalCalendarId;
   save(false,{skipAccountSync:true});
 }
 
-// Mengirim hanya item kalender lokal yang berubah atau belum memiliki ID Google Calendar.
+// Mengirim item kalender lokal (termasuk Monster ke kalender "BTLB Monster") yang berubah atau belum tersinkron.
 async function syncAllReminders(){
   requirePremiumCalendar();
   const tasks=[];
   (S.events||[]).forEach(ev=>{
+    const calId=ev.gcalCalendarId||'primary';
+    if(ev.gcalReadOnly||!canWriteCalendar(calId))return;
     if(hasSyncableSchedule(ev)&&!ev.gcalError&&!ev.gcalDetached&&(ev.needsCalendarSync===true||!ev.gcalEventId))tasks.push(ev);
   });
   (S.quests||[]).forEach(quest=>{
-    if(quest.type!=='daily'&&quest.status!=='selesai'&&quest.done!==true&&hasSyncableSchedule(quest)&&
-      !quest.gcalError&&!quest.gcalDetached&&(quest.needsCalendarSync===true||!quest.gcalEventId))tasks.push(quest);
+    const isDone=quest.status==='selesai'||quest.done===true;
+    if(quest.type==='monster'){
+      if(hasSyncableSchedule(quest)&&!quest.gcalError&&!quest.gcalDetached){
+        if(isDone){
+          if(quest.gcalEventId&&quest.needsCalendarSync===true)tasks.push(quest);
+        }else if(quest.needsCalendarSync===true||!quest.gcalEventId){
+          tasks.push(quest);
+        }
+      }
+    }else if(quest.type!=='daily'&&!isDone&&hasSyncableSchedule(quest)&&
+      !quest.gcalError&&!quest.gcalDetached&&(quest.needsCalendarSync===true||!quest.gcalEventId)){
+      tasks.push(quest);
+    }
     (quest.items||[]).forEach(item=>{
       if(item.reminderTime&&!item.gcalError&&!item.gcalDetached&&(item.needsCalendarSync===true||!item.gcalEventId))tasks.push(item);
     });
@@ -309,7 +530,8 @@ async function syncAllReminders(){
   }
   if(typeof render==='function')render({background:true});
 }
-// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang tanpa memblokir simpanan lokal saat offline.
+
+// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang.
 function syncItemCalendarSafe(item,action='sync'){
   if(!item||typeof isCalendarPremium!=='function'||!isCalendarPremium())return;
   if(!S?.account?.gcalConnected||!S?.account?.calendarSyncEnabled)return;
@@ -320,7 +542,7 @@ function syncItemCalendarSafe(item,action='sync'){
   if(hasSyncableSchedule(item))Promise.resolve().then(()=>CalendarProvider.syncTaskReminder(item)).catch(()=>{});
 }
 
-// Mengambil event Google Calendar, memperbarui perubahan remote, lalu merekonsiliasi event lokal yang dihapus.
+// Mengambil event dari seluruh kalender Google aktif (routing kalender "BTLB Monster" ke S.quests[]).
 async function pullCalendarEvents(){
   requirePremiumCalendar();
   const nowMs=Date.now();
@@ -328,173 +550,397 @@ async function pullCalendarEvents(){
   const timeMax=new Date(nowMs+400*86400000).toISOString();
   const rangeStart=formatCalendarLocalDate(new Date(nowMs-30*86400000));
   const rangeEnd=formatCalendarLocalDate(new Date(nowMs+400*86400000));
+  const calendars=await fetchCalendarList();
+  const monsterCalId=await ensureMonsterCalendar(calendars);
+  const activeCalendars=calendars.filter(cal=>cal&&cal.id&&(cal.primary||cal.selected!==false||(monsterCalId&&cal.id===monsterCalId)));
+  if(monsterCalId&&!activeCalendars.some(c=>c.id===monsterCalId)){
+    activeCalendars.push({id:monsterCalId,summary:MONSTER_CALENDAR_SUMMARY,primary:false,accessRole:'owner',selected:true});
+  }
+  if(!Array.isArray(S.events))S.events=[];
+  if(!Array.isArray(S.quests))S.quests=[];
+  if(!Array.isArray(S.deletedGcalIds))S.deletedGcalIds=[];
+  const deletedSet=new Set(S.deletedGcalIds);
+  let added=0,updated=0,totalItems=0,changedEvents=false,changedQuests=false;
+  for(const cal of activeCalendars){
+    const calId=cal.primary?'primary':String(cal.id).trim();
+    const isMonsterCal=Boolean(monsterCalId&&calId===monsterCalId);
+    const readOnly=isCalendarReadOnly(cal.accessRole);
+    const items=[];
+    let pageToken='';
+    try{
+      do{
+        const query={singleEvents:'true',orderBy:'startTime',maxResults:250,timeMin,timeMax,showDeleted:'true'};
+        if(pageToken)query.pageToken=pageToken;
+        const data=await proxyCalendarRequest('GET',`/calendars/${encodeURIComponent(calId)}/events`,{query});
+        if(Array.isArray(data?.items))items.push(...data.items);
+        pageToken=typeof data?.nextPageToken==='string'&&data.nextPageToken.trim()?data.nextPageToken.trim():'';
+      }while(pageToken);
+    }catch(error){
+      console.warn('[GCal] pull skipped for calendar:',cal.summary||calId,error?.status||error?.message||'');
+      continue;
+    }
+    totalItems+=items.length;
+    const remoteActiveIds=new Set(items.filter(item=>item&&item.id&&item.status!=='cancelled')
+      .map(item=>String(item.id).trim().slice(0,256)).filter(Boolean));
+    for(const ev of items){
+      if(!ev||!ev.id)continue;
+      const gcalId=String(ev.id).trim().slice(0,256);
+      if(ev.status==='cancelled'){
+        if(isMonsterCal){
+          const existingMonster=S.quests.find(x=>x&&x.type==='monster'&&x.gcalEventId===gcalId);
+          if(existingMonster){
+            delete existingMonster.gcalEventId;
+            delete existingMonster.gcalCalendarId;
+            existingMonster.needsCalendarSync=false;
+            existingMonster.gcalDetached=true;
+            changedQuests=true;
+          }
+          continue;
+        }
+        const existingEv=S.events.find(x=>x.gcalEventId===gcalId&&(x.gcalCalendarId||'primary')===calId);
+        if(existingEv){
+          if(typeof cancelItemReminder==='function')await cancelItemReminder(existingEv.id);
+          S.events=S.events.filter(x=>x.id!==existingEv.id);
+          changedEvents=true;
+        }
+        const existingQuest=S.quests.find(x=>x.gcalEventId===gcalId&&(x.gcalCalendarId||'primary')===calId);
+        if(existingQuest){
+          delete existingQuest.gcalEventId;
+          delete existingQuest.gcalCalendarId;
+          existingQuest.needsCalendarSync=false;
+          existingQuest.gcalDetached=true;
+          if(typeof cancelItemReminder==='function')await cancelItemReminder(existingQuest.id);
+          changedQuests=true;
+        }
+        continue;
+      }
+      if(deletedSet.has(gcalId))continue;
+      const gcalRecId=typeof ev.recurringEventId==='string'&&ev.recurringEventId.trim()?ev.recurringEventId.trim().slice(0,256):'';
+      if(gcalRecId&&deletedSet.has(gcalRecId))continue;
+      const seriesId=gcalRecId?'gcal-'+gcalRecId:'';
+      const rawSummary=String(ev.summary||'').trim();
+      let note=typeof ev.description==='string'?ev.description:'';
+      note=note.replace(/\n\nDibuat oleh BTLB — Brotowali The Last Boss\.$/,'').replace(/^Dibuat oleh BTLB — Brotowali The Last Boss\.$/,'').trim().slice(0,500);
+      let date='',endDate='',allDay=false,startTime='',endTime='',durationMinutes=0;
+      if(ev.start?.date){
+        allDay=true;
+        date=String(ev.start.date).slice(0,10);
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+        if(ev.end?.date){
+          const rawEnd=String(ev.end.date).slice(0,10);
+          if(/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)){
+            const inclEnd=addCalendarDays(rawEnd,-1);
+            if(inclEnd>date)endDate=inclEnd;
+          }
+        }
+      }else if(ev.start?.dateTime){
+        const startDt=new Date(ev.start.dateTime);
+        if(!Number.isFinite(startDt.getTime()))continue;
+        date=formatCalendarLocalDate(startDt);
+        startTime=formatCalendarLocalTime(startDt);
+        if(ev.end?.dateTime){
+          const endDt=new Date(ev.end.dateTime);
+          if(Number.isFinite(endDt.getTime())){
+            const endD=formatCalendarLocalDate(endDt);
+            if(endD>date)endDate=endD;
+            const endT=formatCalendarLocalTime(endDt);
+            if(endD>date||endT>startTime)endTime=endT;
+            const diffMin=Math.round((endDt.getTime()-startDt.getTime())/60000);
+            if(diffMin>0)durationMinutes=diffMin;
+          }
+        }
+      }else{
+        continue;
+      }
+      const remoteUpdatedAt=Date.parse(ev.updated);
+      if(isMonsterCal){
+        const isDone=/^(?:✓|✔)\s*/.test(rawSummary);
+        const title=(stripMonsterDonePrefix(rawSummary)||'Monster').slice(0,120);
+        const scheduledDate=date;
+        const scheduledTime=allDay?'':startTime;
+        const existingMonster=S.quests.find(x=>x&&x.type==='monster'&&x.gcalEventId===gcalId);
+        const gcalUpdatedAt=remoteUpdatedAt||existingMonster?.gcalUpdatedAt||Date.now();
+        if(existingMonster){
+          if(!(remoteUpdatedAt>Number(existingMonster.updatedAt||0)||existingMonster.needsCalendarSync!==true))continue;
+          const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(Number(existingMonster.menit)||15);
+          const previous=JSON.stringify([
+            existingMonster.title,existingMonster.note,existingMonster.scheduledDate,
+            existingMonster.scheduledTime,existingMonster.menit,existingMonster.done,
+            existingMonster.status,existingMonster.gcalCalendarId,existingMonster.needsCalendarSync,
+            existingMonster.updatedAt,existingMonster.gcalUpdatedAt
+          ]);
+          existingMonster.title=title;
+          if(note)existingMonster.note=note;
+          existingMonster.scheduledDate=scheduledDate;
+          existingMonster.scheduledTime=scheduledTime;
+          existingMonster.menit=nextMenit;
+          existingMonster.done=isDone;
+          existingMonster.status=isDone?'selesai':'belum';
+          existingMonster.gcalCalendarId=monsterCalId;
+          existingMonster.needsCalendarSync=false;
+          existingMonster.updatedAt=gcalUpdatedAt;
+          existingMonster.gcalUpdatedAt=gcalUpdatedAt;
+          updated++;
+          if(previous!==JSON.stringify([
+            existingMonster.title,existingMonster.note,existingMonster.scheduledDate,
+            existingMonster.scheduledTime,existingMonster.menit,existingMonster.done,
+            existingMonster.status,existingMonster.gcalCalendarId,existingMonster.needsCalendarSync,
+            existingMonster.updatedAt,existingMonster.gcalUpdatedAt
+          ]))changedQuests=true;
+        }else{
+          S.quests.push({
+            id:typeof uid==='function'?uid():('m_'+Math.random().toString(36).slice(2,10)),
+            items:[],
+            aturanLama:false,
+            status:isDone?'selesai':'belum',
+            title,
+            note,
+            type:'monster',
+            parentId:null,
+            tautan:null,
+            menit:(!allDay&&durationMinutes>0)?durationMinutes:15,
+            kesulitan:'easy',
+            sisaDetik:0,
+            waktuSelesai:0,
+            waktuMulai:0,
+            statusSesi:'idle',
+            modeSesi:'countdown',
+            done:isDone,
+            paid:false,
+            deadline:'',
+            scheduledDate,
+            scheduledTime,
+            reminderMinutes:null,
+            recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
+            needsCalendarSync:false,
+            notifiedAt:null,
+            gcalEventId:gcalId,
+            gcalCalendarId:monsterCalId,
+            gcalUpdatedAt,
+            updatedAt:gcalUpdatedAt,
+            createdAt:Date.now()
+          });
+          added++;
+          changedQuests=true;
+        }
+        continue;
+      }
+      const title=(rawSummary||'Event').slice(0,120);
+      const existingEv=S.events.find(x=>x.gcalEventId===gcalId&&(x.gcalCalendarId||'primary')===calId);
+      const existingQuest=S.quests.find(x=>x.gcalEventId===gcalId&&(x.gcalCalendarId||'primary')===calId);
+      const gcalUpdatedAt=remoteUpdatedAt||existingEv?.gcalUpdatedAt||existingQuest?.gcalUpdatedAt||Date.now();
+      if(existingEv){
+        if(!(remoteUpdatedAt>Number(existingEv.updatedAt||0)||existingEv.needsCalendarSync!==true))continue;
+        const previous=JSON.stringify([
+          existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
+          existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.gcalCalendarId,
+          existingEv.gcalReadOnly,existingEv.needsCalendarSync,
+          existingEv.updatedAt,existingEv.gcalUpdatedAt
+        ]);
+        existingEv.title=title;
+        existingEv.date=date;
+        existingEv.endDate=endDate;
+        existingEv.allDay=allDay;
+        existingEv.startTime=startTime;
+        existingEv.endTime=endTime;
+        existingEv.gcalCalendarId=calId;
+        if(readOnly)existingEv.gcalReadOnly=true;
+        else delete existingEv.gcalReadOnly;
+        if(gcalRecId){
+          existingEv.gcalRecurringEventId=gcalRecId;
+          existingEv.seriesId=seriesId;
+          if(!existingEv.recurrence||typeof existingEv.recurrence!=='object'){
+            existingEv.recurrence={freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId};
+          }else if(!existingEv.recurrence.seriesId){
+            existingEv.recurrence.seriesId=seriesId;
+          }
+        }
+        if(note)existingEv.note=note;
+        existingEv.needsCalendarSync=false;
+        existingEv.updatedAt=gcalUpdatedAt;
+        existingEv.gcalUpdatedAt=gcalUpdatedAt;
+        updated++;
+        if(previous!==JSON.stringify([
+          existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
+          existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.gcalCalendarId,
+          existingEv.gcalReadOnly,existingEv.needsCalendarSync,
+          existingEv.updatedAt,existingEv.gcalUpdatedAt
+        ]))changedEvents=true;
+      }else if(existingQuest){
+        if(!(remoteUpdatedAt>Number(existingQuest.updatedAt||0)||existingQuest.needsCalendarSync!==true))continue;
+        const previous=JSON.stringify([
+          existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
+          existingQuest.deadline,existingQuest.gcalCalendarId,
+          existingQuest.needsCalendarSync,existingQuest.updatedAt,existingQuest.gcalUpdatedAt
+        ]);
+        existingQuest.title=title;
+        existingQuest.gcalCalendarId=calId;
+        if(existingQuest.type==='monster'){
+          existingQuest.scheduledDate=date;
+          existingQuest.scheduledTime=allDay?'':startTime;
+        }else if(existingQuest.type&&existingQuest.type!=='daily'){
+          existingQuest.deadline=allDay?date:`${date} ${startTime}`;
+        }
+        existingQuest.needsCalendarSync=false;
+        existingQuest.updatedAt=gcalUpdatedAt;
+        existingQuest.gcalUpdatedAt=gcalUpdatedAt;
+        updated++;
+        if(previous!==JSON.stringify([
+          existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
+          existingQuest.deadline,existingQuest.gcalCalendarId,
+          existingQuest.needsCalendarSync,existingQuest.updatedAt,existingQuest.gcalUpdatedAt
+        ]))changedQuests=true;
+      }else{
+        const newEv={
+          id:typeof uid==='function'?uid():('ev_'+Math.random().toString(36).slice(2,10)),
+          title,
+          date,
+          endDate,
+          allDay,
+          startTime,
+          endTime,
+          note,
+          reminderMinutes:10,
+          gcalEventId:gcalId,
+          gcalCalendarId:calId,
+          gcalRecurringEventId:gcalRecId,
+          seriesId,
+          recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId},
+          excludedDates:[],
+          notifiedAt:null,
+          createdAt:Date.now(),
+          needsCalendarSync:false,
+          updatedAt:gcalUpdatedAt,
+          gcalUpdatedAt
+        };
+        if(readOnly)newEv.gcalReadOnly=true;
+        S.events.push(newEv);
+        added++;
+        changedEvents=true;
+      }
+    }
+    if(isMonsterCal){
+      const staleMonsters=S.quests.filter(q=>
+        q&&
+        q.type==='monster'&&
+        q.gcalEventId&&
+        q.gcalCalendarId===monsterCalId&&
+        q.scheduledDate>=rangeStart&&
+        q.scheduledDate<=rangeEnd&&
+        !remoteActiveIds.has(q.gcalEventId)
+      );
+      if(staleMonsters.length){
+        staleMonsters.forEach(q=>{
+          delete q.gcalEventId;
+          delete q.gcalCalendarId;
+          q.needsCalendarSync=false;
+          q.gcalDetached=true;
+        });
+        changedQuests=true;
+      }
+    }else{
+      const staleEvents=S.events.filter(ev=>
+        ev.gcalEventId&&
+        (ev.gcalCalendarId||'primary')===calId&&
+        ev.date>=rangeStart&&
+        ev.date<=rangeEnd&&
+        !remoteActiveIds.has(ev.gcalEventId)
+      );
+      if(typeof cancelItemReminder==='function')await Promise.all(staleEvents.map(ev=>cancelItemReminder(ev.id)));
+      if(staleEvents.length){
+        const staleIds=new Set(staleEvents.map(ev=>ev.id));
+        S.events=S.events.filter(ev=>!staleIds.has(ev.id));
+        changedEvents=true;
+      }
+    }
+  }
+  console.log('[GCal] pulled calendars:',activeCalendars.length,'events:',totalItems,'added:',added,'updated:',updated,'monsterCal:',monsterCalId||'none');
+  if((changedEvents||changedQuests)&&typeof save==='function')save(false,{skipAccountSync:true});
+  if((changedEvents||changedQuests)&&typeof render==='function')render({background:true});
+  return{added,updated,total:totalItems,calendars:activeCalendars.length,monsterCalendarId:monsterCalId||null};
+}
+
+// Mengambil tugas dari Google Tasks dan menyinkronkannya ke Monster (S.quests[]).
+async function pullGoogleTasks(){
+  requirePremiumCalendar();
   const items=[];
   let pageToken='';
   do{
-    const query={singleEvents:'true',orderBy:'startTime',maxResults:250,timeMin,timeMax,showDeleted:'true'};
+    const query={showCompleted:'true',showHidden:'true',maxResults:100};
     if(pageToken)query.pageToken=pageToken;
-    const data=await proxyCalendarRequest('GET','/calendars/primary/events',{query});
+    const data=await proxyCalendarRequest('GET','/tasks/v1/lists/@default/tasks',{query});
     if(Array.isArray(data?.items))items.push(...data.items);
     pageToken=typeof data?.nextPageToken==='string'&&data.nextPageToken.trim()?data.nextPageToken.trim():'';
   }while(pageToken);
-  if(!Array.isArray(S.events))S.events=[];
-  if(!Array.isArray(S.deletedGcalIds))S.deletedGcalIds=[];
-  const deletedSet=new Set(S.deletedGcalIds);
-  const remoteActiveIds=new Set(items.filter(item=>item&&item.id&&item.status!=='cancelled')
-    .map(item=>String(item.id).trim().slice(0,256)).filter(Boolean));
-  let added=0,updated=0,changedEvents=false,changedQuests=false;
-  for(const ev of items){
-    if(!ev||!ev.id)continue;
-    const gcalId=String(ev.id).trim().slice(0,256);
-    if(ev.status==='cancelled'){
-      const existingEv=S.events.find(x=>x.gcalEventId===gcalId);
-      if(existingEv){
-        if(typeof cancelItemReminder==='function')await cancelItemReminder(existingEv.id);
-        S.events=S.events.filter(x=>x.id!==existingEv.id);
-        changedEvents=true;
-      }
-      const existingQuest=(S.quests||[]).find(x=>x.gcalEventId===gcalId);
-      if(existingQuest){
-        delete existingQuest.gcalEventId;
-        existingQuest.needsCalendarSync=false;
-        existingQuest.gcalDetached=true;
-        if(typeof cancelItemReminder==='function')await cancelItemReminder(existingQuest.id);
-        changedQuests=true;
-      }
-      continue;
-    }
-    if(deletedSet.has(gcalId))continue;
-    const gcalRecId=typeof ev.recurringEventId==='string'&&ev.recurringEventId.trim()?ev.recurringEventId.trim().slice(0,256):'';
-    if(gcalRecId&&deletedSet.has(gcalRecId))continue;
-    const seriesId=gcalRecId?'gcal-'+gcalRecId:'';
-    const title=(String(ev.summary||'Event').trim()||'Event').slice(0,120);
-    let note=typeof ev.description==='string'?ev.description:'';
-    note=note.replace(/\n\nDibuat oleh BTLB — Brotowali The Last Boss\.$/,'').replace(/^Dibuat oleh BTLB — Brotowali The Last Boss\.$/,'').trim().slice(0,500);
-    let date='',endDate='',allDay=false,startTime='',endTime='';
-    if(ev.start?.date){
-      allDay=true;
-      date=String(ev.start.date).slice(0,10);
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
-      if(ev.end?.date){
-        const rawEnd=String(ev.end.date).slice(0,10);
-        if(/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)){
-          const inclEnd=addCalendarDays(rawEnd,-1);
-          if(inclEnd>date)endDate=inclEnd;
-        }
-      }
-    }else if(ev.start?.dateTime){
-      const startDt=new Date(ev.start.dateTime);
-      if(!Number.isFinite(startDt.getTime()))continue;
-      date=formatCalendarLocalDate(startDt);
-      startTime=formatCalendarLocalTime(startDt);
-      if(ev.end?.dateTime){
-        const endDt=new Date(ev.end.dateTime);
-        if(Number.isFinite(endDt.getTime())){
-          const endD=formatCalendarLocalDate(endDt);
-          if(endD>date)endDate=endD;
-          const endT=formatCalendarLocalTime(endDt);
-          if(endD>date||endT>startTime)endTime=endT;
-        }
+  console.log('[GTasks] pulled:',items.length);
+  if(!Array.isArray(S.quests))S.quests=[];
+  let added=0,updated=0,changed=false;
+  for(const task of items){
+    if(!task||!task.id||task.deleted===true)continue;
+    const gtaskId=String(task.id).trim();
+    const title=(String(task.title||'').trim()||'Tugas').slice(0,120);
+    const note=typeof task.notes==='string'?task.notes.trim().slice(0,500):'';
+    const isDone=task.status==='completed';
+    const scheduledDate=typeof task.due==='string'&&/^\d{4}-\d{2}-\d{2}/.test(task.due)?task.due.slice(0,10):'';
+    const remoteUpdatedAt=Date.parse(task.updated)||0;
+    const local=S.quests.find(q=>q.type==='monster'&&q.gtaskId===gtaskId);
+    if(local){
+      if(remoteUpdatedAt>Number(local.updatedAt||0)){
+        local.title=title;
+        local.note=note;
+        local.done=isDone;
+        local.status=isDone?'selesai':'belum';
+        if(scheduledDate)local.scheduledDate=scheduledDate;
+        local.gtaskUpdatedAt=remoteUpdatedAt||Date.now();
+        local.updatedAt=remoteUpdatedAt||Date.now();
+        local.needsGtaskSync=false;
+        updated++;
+        changed=true;
       }
     }else{
-      continue;
-    }
-    const existingEv=S.events.find(x=>x.gcalEventId===gcalId);
-    const existingQuest=(S.quests||[]).find(x=>x.gcalEventId===gcalId);
-    const remoteUpdatedAt=Date.parse(ev.updated);
-    const gcalUpdatedAt=remoteUpdatedAt||existingEv?.gcalUpdatedAt||existingQuest?.gcalUpdatedAt||Date.now();
-    if(existingEv){
-      if(!(remoteUpdatedAt>Number(existingEv.updatedAt||0)||existingEv.needsCalendarSync!==true))continue;
-      const previous=JSON.stringify([
-        existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
-        existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.needsCalendarSync,
-        existingEv.updatedAt,existingEv.gcalUpdatedAt
-      ]);
-      existingEv.title=title;
-      existingEv.date=date;
-      existingEv.endDate=endDate;
-      existingEv.allDay=allDay;
-      existingEv.startTime=startTime;
-      existingEv.endTime=endTime;
-      if(gcalRecId){
-        existingEv.gcalRecurringEventId=gcalRecId;
-        existingEv.seriesId=seriesId;
-        if(!existingEv.recurrence||typeof existingEv.recurrence!=='object'){
-          existingEv.recurrence={freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId};
-        }else if(!existingEv.recurrence.seriesId){
-          existingEv.recurrence.seriesId=seriesId;
-        }
-      }
-      if(note)existingEv.note=note;
-      existingEv.needsCalendarSync=false;
-      existingEv.updatedAt=gcalUpdatedAt;
-      existingEv.gcalUpdatedAt=gcalUpdatedAt;
-      updated++;
-      if(previous!==JSON.stringify([
-        existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
-        existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.needsCalendarSync,
-        existingEv.updatedAt,existingEv.gcalUpdatedAt
-      ]))changedEvents=true;
-    }else if(existingQuest){
-      if(!(remoteUpdatedAt>Number(existingQuest.updatedAt||0)||existingQuest.needsCalendarSync!==true))continue;
-      const previous=JSON.stringify([
-        existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
-        existingQuest.deadline,existingQuest.needsCalendarSync,existingQuest.updatedAt,existingQuest.gcalUpdatedAt
-      ]);
-      existingQuest.title=title;
-      if(existingQuest.type==='monster'){
-        existingQuest.scheduledDate=date;
-        existingQuest.scheduledTime=allDay?'':startTime;
-      }else if(existingQuest.type&&existingQuest.type!=='daily'){
-        existingQuest.deadline=allDay?date:`${date} ${startTime}`;
-      }
-      existingQuest.needsCalendarSync=false;
-      existingQuest.updatedAt=gcalUpdatedAt;
-      existingQuest.gcalUpdatedAt=gcalUpdatedAt;
-      updated++;
-      if(previous!==JSON.stringify([
-        existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
-        existingQuest.deadline,existingQuest.needsCalendarSync,existingQuest.updatedAt,existingQuest.gcalUpdatedAt
-      ]))changedQuests=true;
-    }else{
-      S.events.push({
-        id:typeof uid==='function'?uid():('ev_'+Math.random().toString(36).slice(2,10)),
+      const now=Date.now();
+      S.quests.push({
+        id:typeof uid==='function'?uid():('gt_'+Math.random().toString(36).slice(2,10)),
+        items:[],
+        aturanLama:false,
+        status:isDone?'selesai':'belum',
         title,
-        date,
-        endDate,
-        allDay,
-        startTime,
-        endTime,
         note,
-        reminderMinutes:10,
-        gcalEventId:gcalId,
-        gcalRecurringEventId:gcalRecId,
-        seriesId,
-        recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId},
-        excludedDates:[],
-        notifiedAt:null,
-        createdAt:Date.now(),
+        type:'monster',
+        parentId:null,
+        tautan:null,
+        menit:15,
+        kesulitan:'easy',
+        sisaDetik:0,
+        waktuSelesai:0,
+        waktuMulai:0,
+        statusSesi:'idle',
+        modeSesi:'countdown',
+        done:isDone,
+        paid:false,
+        deadline:'',
+        scheduledDate,
+        scheduledTime:'',
+        reminderMinutes:null,
+        recurrence:{freq:'none',daysOfWeek:[],dayOfMonth:null,until:'',seriesId:''},
         needsCalendarSync:false,
-        updatedAt:gcalUpdatedAt,
-        gcalUpdatedAt
+        needsGtaskSync:false,
+        notifiedAt:null,
+        gtaskId,
+        gtaskUpdatedAt:remoteUpdatedAt||now,
+        updatedAt:remoteUpdatedAt||now,
+        createdAt:now
       });
       added++;
-      changedEvents=true;
+      changed=true;
     }
   }
-  const staleEvents=S.events.filter(ev=>ev.gcalEventId&&ev.date>=rangeStart&&ev.date<=rangeEnd&&!remoteActiveIds.has(ev.gcalEventId));
-  if(typeof cancelItemReminder==='function')await Promise.all(staleEvents.map(ev=>cancelItemReminder(ev.id)));
-  if(staleEvents.length){
-    const staleIds=new Set(staleEvents.map(ev=>ev.id));
-    S.events=S.events.filter(ev=>!staleIds.has(ev.id));
-    changedEvents=true;
-  }
-  if((changedEvents||changedQuests||staleEvents.length>0)&&typeof save==='function')save(false,{skipAccountSync:true});
-  if((changedEvents||changedQuests)&&typeof render==='function')render({background:true});
+  if(changed&&typeof save==='function')save(false,{skipAccountSync:true});
+  if(changed&&typeof render==='function')render({background:true});
   return{added,updated,total:items.length};
 }
 
-// Menarik perubahan Google Calendar terlebih dahulu, lalu mengirim perubahan lokal.
+// Menarik perubahan Google Calendar (termasuk "BTLB Monster") terlebih dahulu, lalu mengirim perubahan lokal.
 let isCalendarSyncing=false;
 function syncCalendarIfReady(){
   if(isCalendarSyncing)return Promise.resolve(null);
@@ -514,6 +960,19 @@ function syncCalendarIfReady(){
     }
   })();
 }
+
+// Auto-sync berkala setiap 2 menit & saat tab kembali aktif.
+function initCalendarSyncLoop(){
+  if(typeof window==='undefined')return;
+  if(window.__btlbCalSyncLoop)return;
+  window.__btlbCalSyncLoop=setInterval(()=>{
+    if(!document.hidden)syncCalendarIfReady();
+  },120000);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)syncCalendarIfReady();
+  });
+}
+if(typeof window!=='undefined')initCalendarSyncLoop();
 
 // Mengambil status koneksi Google Calendar terkini dari server Edge Function.
 async function refreshStatus(){
@@ -596,9 +1055,12 @@ async function connect(){
   window.location.assign(authUrl);
 }
 
-// Memutus koneksi Google Calendar di server tanpa mengakhiri sesi Supabase atau akun BTLB.
+// Memutus koneksi Google Calendar di server tanpa mengakhiri sesi Supabase atau menghapus kalender di Google.
 async function disconnect(){
   await callGoogleCalendarFunction({action:'disconnect'});
+  cachedCalendarList=[];
+  monsterCalendarPromise=null;
+  if(typeof S!=='undefined'&&S?.account)delete S.account.gcalMonsterCalendarId;
   applyCalendarConnectionStatus({connected:false,reconnect_required:false,google_email:null});
   if(typeof AccountManager!=='undefined'&&typeof AccountManager.setCalendarSyncEnabled==='function'&&S?.ownerUid){
     await AccountManager.setCalendarSyncEnabled(false).catch(()=>{});
@@ -625,7 +1087,10 @@ function configureCalendarProvider(provider){
 
 configureCalendarProvider({
   connect,disconnect,syncTaskReminder,removeReminder,
-  refreshStatus,processPendingCallback,syncAllReminders,pullCalendarEvents,syncCalendarIfReady,buildEventPayload:buildCalendarEventPayload
+  refreshStatus,processPendingCallback,syncAllReminders,pullCalendarEvents,syncCalendarIfReady,
+  fetchCalendarList,getCalendarList,isCalendarReadOnly,ensureMonsterCalendar,
+  pullGoogleTasks,syncGoogleTask,deleteGoogleTask,syncAllGoogleTasks,
+  buildEventPayload:buildCalendarEventPayload
 });
 
 const CalendarProvider={
@@ -638,6 +1103,14 @@ const CalendarProvider={
   processPendingCallback(...args){return (calendarProvider.processPendingCallback||processPendingCallback)(...args)},
   syncAllReminders(...args){requirePremiumCalendar();return calendarProvider.syncAllReminders(...args)},
   pullCalendarEvents(...args){requirePremiumCalendar();return (calendarProvider.pullCalendarEvents||pullCalendarEvents)(...args)},
+  fetchCalendarList(...args){requirePremiumCalendar();return (calendarProvider.fetchCalendarList||fetchCalendarList)(...args)},
+  getCalendarList(...args){return (calendarProvider.getCalendarList||getCalendarList)(...args)},
+  ensureMonsterCalendar(...args){requirePremiumCalendar();return (calendarProvider.ensureMonsterCalendar||ensureMonsterCalendar)(...args)},
+  isCalendarReadOnly,
+  pullGoogleTasks(...args){requirePremiumCalendar();return (calendarProvider.pullGoogleTasks||pullGoogleTasks)(...args)},
+  syncGoogleTask(...args){requirePremiumCalendar();return (calendarProvider.syncGoogleTask||syncGoogleTask)(...args)},
+  deleteGoogleTask(...args){requirePremiumCalendar();return (calendarProvider.deleteGoogleTask||deleteGoogleTask)(...args)},
+  syncAllGoogleTasks(...args){requirePremiumCalendar();return (calendarProvider.syncAllGoogleTasks||syncAllGoogleTasks)(...args)},
   syncCalendarIfReady(...args){return (calendarProvider.syncCalendarIfReady||syncCalendarIfReady)(...args)},
   buildEventPayload:buildCalendarEventPayload
 };

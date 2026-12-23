@@ -4,7 +4,7 @@ const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
 const GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke";
-const GCAL_SCOPES = "openid email profile https://www.googleapis.com/auth/calendar.events";
+const GCAL_SCOPES = "openid email profile https://www.googleapis.com/auth/calendar";
 
 const ALLOWED_PROXY_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -493,9 +493,10 @@ Deno.serve(async (req: Request) => {
       }
 
       const relPath = targetUrl.pathname.replace(/^\/calendar\/v3/, "");
+      const isCreateCalendarPath = relPath === "/calendars" && method === "POST";
       const isEventsPath = /^\/calendars\/[^/]+\/events(\/[^/]+)?$/.test(relPath);
       const isCalendarListPath = relPath === "/users/me/calendarList" && method === "GET";
-      if (!isEventsPath && !isCalendarListPath) {
+      if (!isCreateCalendarPath && !isEventsPath && !isCalendarListPath) {
         return jsonResponse({ error: "path_not_allowed" }, 403, corsHeaders);
       }
 
