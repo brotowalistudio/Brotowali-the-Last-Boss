@@ -924,6 +924,7 @@ shop_relaxed_note::Opsional — pakai kapan perlu sebagai hadiah pribadi.::Optio
 onb_title::Misi Kenalan 3 Menit::3-Minute Quick Start
 onb_sub::Selesaikan 3 langkah awal agar alur BTLB langsung terasa.::Finish 3 quick steps to try the core BTLB flow.
 onb_hide::Sembunyikan::Hide
+onb_guide::Panduan::Guide
 onb_s1::Buat 1 Daily Quest::Create 1 Daily Quest
 onb_s1_cta::Buat::Create
 onb_s2::Selesaikan 1 Monster::Finish 1 Monster
