@@ -653,7 +653,7 @@ function vCalendar(){
 }
 // Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
 function vQuest(){
-  const sub=`<div class="seg" style="max-width:320px;margin-bottom:14px" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
+  const sub=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><div class="seg" style="flex:1;max-width:320px;margin-bottom:0" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div><button type="button" class="b s" data-a="open-guide" aria-label="${esc(tx('tut_home_guide_cta'))}" title="${esc(tx('tut_home_guide_cta'))}" style="flex:none;min-height:40px;min-width:40px">?</button></div>`;
   if(qTab==='calendar')return (calExpanded?'':sub)+vCalendar();
   if(calExpanded){calExpanded=false;document.body.classList.remove('cal-fs')}
   return sub+`<button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${tx('f_label')}: <b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
