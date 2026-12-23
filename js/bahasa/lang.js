@@ -943,6 +943,11 @@ onb_ex_d1::Minum segelas air::Drink a glass of water
 onb_ex_d2::Rapikan meja 2 menit::Tidy the desk for 2 minutes
 onb_ex_d3::Tulis 1 prioritas hari ini::Write 1 priority for today
 onb_ex_mon_t::Sesi Focus Pertama::First Focus Session
+onb_ex_bos_t::Contoh Boss: Toko Kue Kering::Sample Boss: Cookie Shop
+onb_ex_mini_t::Riset & Konsep Produk::Research & Product Concept
+onb_ex_elite_t::Riset pasar & menu inti::Market research & core menu
+onb_ex_cm1_t::Catat 5 kompetitor dan harga jual::List 5 competitors and their pricing
+onb_ex_cm2_t::Pilih 3 varian kue kering andalan::Pick 3 signature cookie flavors
 fg_head::Panduan Alur & Contoh 2 Bulan::Flow Guide & 2-Month Example
 fg_intro::Mulai dari pertanyaan simpel: tugasmu jenis apa, lalu taruh di tempat yang sesuai.::Start with a simple question: what kind of task is it, then place it in the right spot.
 fg_s1_t::1. Kapan Pakai Apa? (Termasuk To-Do Biasa)::1. When to Use What (Including Regular To-Dos)

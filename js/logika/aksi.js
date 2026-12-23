@@ -254,8 +254,8 @@ document.addEventListener('click',e=>{
     case 'bkx':bkHide=true;render();break;
     case 'onb_hide':S.prefs.onbHide=true;save();render();break;
     case 'onb_seed':{
-      const hasD=S.quests.some(q=>q.type==='daily'),hasM=S.quests.some(q=>q.type==='monster');
-      if(hasD&&hasM)break;
+      const hasD=S.quests.some(q=>q.type==='daily'),hasM=S.quests.some(q=>q.type==='monster'),hasChain=S.quests.some(q=>q.type==='bos'||q.type==='mini'||q.type==='elite');
+      if(hasD&&hasM&&hasChain)break;
       if(!hasD){
         const dq={id:uid(),title:tx('onb_ex_daily_t'),note:'',type:'daily',parentId:null,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:['onb_ex_d1','onb_ex_d2','onb_ex_d3'].map(k=>({id:uid(),text:tx(k),done:false,paid:false,coins:Economy.RULES.daily.nonPriorityCoin,star:false,pri:false,sb:false,aturanLama:false}))};
         normItems(dq);
@@ -263,6 +263,15 @@ document.addEventListener('click',e=>{
       }
       if(!hasM){
         S.quests.unshift({id:uid(),title:tx('onb_ex_mon_t'),note:'',type:'monster',parentId:null,tautan:null,status:'belum',aturanLama:false,items:[],deadline:'',menit:defaultRules().itemDefaultMinutes,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false});
+      }
+      if(!hasChain&&!hasM){
+        const mDef=defaultRules().itemDefaultMinutes;
+        const bos={id:uid(),title:tx('onb_ex_bos_t'),note:'',type:'bos',parentId:null,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:''};
+        const mini={id:uid(),title:tx('onb_ex_mini_t'),note:'',type:'mini',parentId:bos.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:''};
+        const elite={id:uid(),title:tx('onb_ex_elite_t'),note:'',type:'elite',parentId:mini.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:''};
+        const cm1={id:uid(),title:tx('onb_ex_cm1_t'),note:'',type:'monster',parentId:elite.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:'',menit:mDef,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false};
+        const cm2={id:uid(),title:tx('onb_ex_cm2_t'),note:'',type:'monster',parentId:elite.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:'',menit:mDef,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false};
+        S.quests.unshift(bos,mini,elite,cm1,cm2);
       }
       toast(tx('onb_seed_ok'));save();render();break;
     }
