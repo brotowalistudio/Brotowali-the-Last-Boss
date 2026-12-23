@@ -21,9 +21,9 @@ f_mini::Mini Boss::Mini Boss
 f_daily::Daily Quest::Daily Quest
 f_elite::Elite::Elite
 f_monster::Monster::Monster
-q_children::, {0} turunan::, {0} sub-quests
-q_nochildren::Belum ada turunan di dalamnya.::No sub-quests inside yet.
-q_sublist::Turunan di dalam quest ini::Sub-quests inside this quest
+q_children::, {0} bagian::, {0} sub-quests
+q_nochildren::Belum ada bagian di dalamnya.::No sub-quests inside yet.
+q_sublist::Isi di dalam Quest ini::Inside this Quest
 tp_bos::Boss::Boss
 tp_mini::Mini Boss::Mini Boss
 tp_daily::Daily Quest::Daily Quest
@@ -33,7 +33,7 @@ fs_elite_new::Elite Baru::New Elite
 fs_elite_edit::Ubah Elite::Edit Elite
 fs_monster_new::Monster Baru::New Monster
 fs_monster_edit::Ubah Monster::Edit Monster
-f_type_locked::Tingkat quest tidak dapat diubah karena sudah ada turunan yang selesai atau quest sudah berjalan.::Quest tier cannot be changed because a child task is already completed or the quest has started.
+f_type_locked::Jenis Quest tidak dapat diubah karena ada bagian yang selesai atau Quest sudah berjalan.::Quest type cannot be changed because a sub-quest is completed or the Quest has started.
 st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
@@ -61,7 +61,7 @@ f_new::Quest baru::New quest
 f_edit::Ubah quest::Edit quest
 f_title::Judul::Title
 f_note::Catatan singkat::Short note
-f_type::Tipe::Type
+f_type::Jenis::Type
 f_parent::Bagian dari Boss (untuk Mini Boss)::Part of a Boss (for Mini Boss)
 f_status::Status::Status
 r_bt::Catatan Journey::Journey Note
@@ -306,15 +306,15 @@ n_search::Cari di Journal::Search Journal
 n_nores::Tidak ada isi Journal yang cocok.::No matching Journal entries.
 bk_go::Cadangkan sekarang::Back up now
 bk_later::Nanti::Later
-d_rem::Sudah {0} hari sejak cadangan terakhir. Perjalananmu terlalu berharga untuk hilang begitu saja—simpan cadangan sebentar, yuk.::It has been {0} days since your last backup. Your journey is too valuable to lose—take a moment to back it up.
+d_rem::Sudah {0} hari sejak cadangan terakhir. Simpan cadangan sebentar agar progresmu tetap aman.::It has been {0} days since your last backup. Save a quick backup to keep your progress safe.
 d_z::Mulai dari nol::Start fresh
 d_zn::Menghapus semua Quest, Coin, Shop, dan riwayat di perangkat ini.::Deletes all Quests, Coin, Shop items, and history on this device.
 d_zb::Hapus semua data::Delete all data
 d_c1::Hapus quest ini beserta checklist-nya?::Delete this quest and its checklist?
-q_delete_container_title::Hapus wadah Quest::Delete Quest container
-q_delete_container_message::Pilih apakah hanya wadah ini atau seluruh bawahannya yang dihapus. Monster yang selesai atau sudah dicicil akan dipertahankan.::Choose whether to delete only this container or all descendants. Completed or partially completed Monsters will be kept.
+q_delete_container_title::Hapus kelompok Quest::Delete Quest group
+q_delete_container_message::Pilih apakah hanya Quest ini atau seluruh bagian di dalamnya yang dihapus. Monster yang selesai atau sedang berjalan akan tetap disimpan.::Choose whether to delete only this Quest or everything inside it. Completed or started Monsters will be kept.
 q_delete_container_only::Hapus {0} ini saja::Delete only this {0}
-q_delete_container_all::Hapus semua beserta bawahannya::Delete all with descendants
+q_delete_container_all::Hapus semua beserta isinya::Delete all with contents
 q_container_elite::Elite::Elite
 d_c2::Hapus semua data? Ini tidak bisa dibatalkan.::Delete all data? This cannot be undone.
 imp_c::Data saat ini akan diganti dengan isi file. Lanjutkan?::Current data will be replaced by the file. Continue?
@@ -371,7 +371,7 @@ p_search::Cari…::Search…
 p_back::Kembali ke daftar::Back to list
 j_tap::Ketuk batang untuk melihat detail hari.::Tap a bar to see that day's details.
 jt_labos::Chapter Archive::Chapter Archive
-lb_empty::Tetapkan 1 LABOS — tujuan jangka panjang yang paling berarti buat kamu::Set 1 LABOS — the long-term goal that matters most to you
+lb_empty::Tetapkan 1 LABOS — arah utamamu saat ini.::Set 1 LABOS — your main direction right now.
 lb_t::LABOS::LABOS
 lb_sub::Apa ada sesuatu yang ingin kamu perjuangkan?::Is there something you want to fight for?
 lb_name::Nama Last Boss::Last Boss name
@@ -398,8 +398,8 @@ lb_st_c::Tercapai::Achieved
 lb_st_a::Diganti::Replaced
 rt_q_labos::Ada satu hal yang ingin kamu wujudkan?::Is there one thing you want to bring to life?
 rt_q_relik::Dari semua yang ada sekarang, ada hal yang tidak ingin kamu tinggalkan begitu saja?::Of everything in your life right now, is there something you don't want to leave behind?
-lb_info::LABOS adalah satu tujuan yang ingin kamu capai. Hubungkan quest yang mendukung tujuan itu.::LABOS is one goal you want to reach. Link quests that move toward it.
-rt_relik_info::Maksimal tiga hal yang ingin kamu tetap jaga, bahkan saat sedang mengejar banyak hal.::Up to three things you want to keep protecting, even while chasing other goals.
+lb_info::LABOS adalah arah utamamu saat ini. Hubungkan Quest yang mendukung arah tersebut.::LABOS is your main direction right now. Link Quests that support it.
+rt_relik_info::Maksimal tiga hal yang tetap kamu jaga, bahkan saat sedang sibuk mengejar target lain.::Up to three things you keep protecting, even while chasing other targets.
 gate_yes::Sudah::Yes, I have
 gate_no::Belum::Not yet
 lb_gate_skip::Belum ada tujuan yang ingin ditulis? Lewati dulu. Kamu bisa mengisinya kapan saja.::Nothing to write yet? Skip for now. You can add it anytime.
@@ -421,22 +421,22 @@ rl_deleted::Relic dihapus.::Relic deleted.
 ex_show::Lihat contoh lengkap::See full examples
 ex_hide::Tutup contoh::Hide examples
 lb_ex1_t::Selesai dengan diri sendiri::Be at peace with myself
-lb_ex1_w::Capek rasanya kalau tiap hari masih kebawa pikiran soal hal-hal yang sudah lewat atau sibuk ngukur diri pakai standar orang lain. Aku cuma pengin bisa nerima diriku apa adanya.::It's exhausting to carry the past every day or keep measuring myself by other people's standards. I just want to accept myself as I am.
-lb_ex1_s::Bisa duduk sendirian tanpa ngerasa gelisah, nggak gampang kepancing emosi, dan tidur malam dengan kepala yang ringan.::Able to sit alone without feeling restless, not easily triggered, and fall asleep with a clear head.
+lb_ex1_w::Lelah rasanya jika setiap hari masih terbawa pikiran tentang hal-hal yang sudah lewat atau sibuk mengukur diri dengan standar orang lain. Aku hanya ingin bisa menerima diriku apa adanya.::It's exhausting to carry the past every day or keep measuring myself by other people's standards. I just want to accept myself as I am.
+lb_ex1_s::Bisa duduk sendirian tanpa merasa gelisah, tidak mudah terpancing emosi, dan tidur malam dengan kepala yang ringan.::Able to sit alone without feeling restless, not easily triggered, and fall asleep with a clear head.
 lb_ex2_t::Lepas dari kebiasaan buruk::Break free from bad habits
-lb_ex2_w::Sudah terlalu banyak waktu dan tenaga yang kebuang cuma gara-gara kebiasaan menunda dan begadang. Tiap bangun kesiangan rasanya selalu nyesel sendiri.::Too much time and energy have been wasted on procrastinating and staying up late. Every time I wake up late, I end up regretting it.
-lb_ex2_s::Bangun pagi dengan badan segar, kerjaan kelar tepat waktu tanpa sistem kebut semalam, dan aku bisa ngendaliin waktuku sendiri.::Wake up feeling refreshed, finish work on time without last-minute cramming, and stay in control of my own time.
+lb_ex2_w::Sudah terlalu banyak waktu dan tenaga yang terbuang karena kebiasaan menunda dan begadang. Setiap bangun kesiangan, rasanya selalu menyesal sendiri.::Too much time and energy have been wasted on procrastinating and staying up late. Every time I wake up late, I end up regretting it.
+lb_ex2_s::Bangun pagi dengan tubuh segar, pekerjaan selesai tepat waktu tanpa sistem kebut semalam, dan aku bisa mengendalikan waktuku sendiri.::Wake up feeling refreshed, finish work on time without last-minute cramming, and stay in control of my own time.
 lb_ex3_t::Mandiri finansial::Financial independence
-lb_ex3_w::Nggak mau terus-terusan panik tiap ada kebutuhan mendadak, dan pengin mulai bisa bantu orang tua tanpa harus mikir dua kali.::I don't want to panic every time an urgent expense comes up, and I want to start helping my parents without thinking twice.
-lb_ex3_s::Punya pegangan dana darurat yang cukup, pengeluaran bulanan aman terkendali, dan nggak bergantung sama siapa pun.::Have a solid emergency fund, keep monthly spending under control, and not depend on anyone.
+lb_ex3_w::Tidak mau terus-terusan panik setiap ada kebutuhan mendadak, dan ingin mulai membantu orang tua tanpa harus berpikir dua kali.::I don't want to panic every time an urgent expense comes up, and I want to start helping my parents without thinking twice.
+lb_ex3_s::Punya pegangan dana darurat yang cukup, pengeluaran bulanan aman terkendali, dan tidak bergantung pada siapa pun.::Have a solid emergency fund, keep monthly spending under control, and not depend on anyone.
 rl_ex1_t::Kesehatan jiwa dan raga::Mental and physical health
-rl_ex1_w::Percuma ngejar macam-macam kalau ujung-ujungnya badan tumbang atau kepala stres terus. Kalau aku sakit, semua rencana juga ikut berhenti.::There's no point chasing big goals if my body breaks down or my mind stays constantly burned out. If I get sick, every plan stops too.
+rl_ex1_w::Percuma mengejar banyak hal jika akhirnya tubuh tumbang atau pikiran stres terus-menerus. Kalau aku sakit, semua rencana juga ikut berhenti.::There's no point chasing big goals if my body breaks down or my mind stays constantly burned out. If I get sick, every plan stops too.
 rl_ex2_t::Keluarga::Family
-rl_ex2_w::Sebenarnya aku kerja keras juga buat mereka. Jangan sampai gara-gara terlalu sibuk ngejar target, aku malah nggak pernah ada waktu buat ngobrol atau nemenin mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
+rl_ex2_w::Sebenarnya aku bekerja keras juga untuk mereka. Jangan sampai karena terlalu sibuk mengejar target, aku tidak pernah punya waktu untuk berbincang atau menemani mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
-rl_ex3_w::Biar sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—nggak asal ambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
+rl_ex3_w::Sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—tidak asal mengambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
 tt_lbl::Terhubung ke (opsional — tidak memengaruhi Coin)::Linked to (optional — does not affect Coin)
-tt_hint::Tautkan ke LABOS jika Quest ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal berharga—supaya kamu tetap ingat alasan dan arahmu. Biarkan Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest moves you toward your big goal, or to a Relic if it protects what matters—so you remember your reason and direction. Leave it Unlinked if neither applies.
+tt_hint::Tautkan ke LABOS jika Quest ini mendukung arah utamamu saat ini, atau ke Relic jika menjaga hal yang berharga. Pilih Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest supports your main direction, or to a Relic if it protects what matters. Leave Unlinked if neither applies.
 tt_mandiri::Tanpa tautan::Unlinked
 tt_labos::LABOS::LABOS
 tt_relik::Relic::Relic
@@ -489,7 +489,7 @@ gm_cur::Kurs aktif {0}:1::Active rate {0}:1
 gm_pend::Perubahan terjadwal, berlaku {0}.::Scheduled change, effective {0}.
 gm_minerr::Durasi hadiah harus bilangan bulat 1–480 menit.::Reward duration must be a whole number from 1 to 480 minutes.
 s_min::{0} menit::{0} min
-s_infl::Coin-mu cukup lama menumpuk, jadi harga naik +{0}% sementara ({1} hari). Pakai untuk jeda atau hiburan—harganya akan turun lagi.::Your Coin has been piling up, so prices are temporarily +{0}% ({1} days). Spend it on breaks or downtime—prices drop right back down.
+s_infl::Saldo Coin-mu cukup lama tinggi, sehingga harga naik sementara +{0}% ({1} hari). Tukarkan untuk waktu jeda agar harga kembali normal.::Your Coin balance has stayed high, so prices are temporarily +{0}% ({1} days). Redeem it for breaks to bring prices back down.
 show_more::Tampilkan lebih banyak ({0} lagi)::Show more ({0} left)
 sy_cut::(Catatan yang lebih lama, {0} buah, dipotong agar teks tidak melebihi batas input aplikasi AI.)::(Older notes, {0} in total, were left out so the text stays within AI app input limits.)
 sy_labos::LABOS AKTIF::ACTIVE LABOS
@@ -529,7 +529,7 @@ q_ph_mini::Tambah Elite cepat::Quick-add Elite
 q_ph_elite::Tambah Monster cepat::Quick-add Monster
 f_parent_mini::Bagian dari Boss (opsional)::Part of a Boss (optional)
 f_parent_elite::Bagian dari Mini Boss (opsional)::Part of a Mini Boss (optional)
-f_parent_monster::Bagian dari wadah (Boss / Mini Boss / Elite, opsional)::Part of a container (Boss / Mini Boss / Elite, optional)
+f_parent_monster::Bagian dari Quest utama (Boss / Mini Boss / Elite, opsional)::Part of a parent Quest (Boss / Mini Boss / Elite, optional)
 fs_steps_bos::Mini Boss awal::Initial Mini Bosses
 fs_stepsp_bos::Satu per baris (opsional). Contoh: Riset awal, susun rencana, atau uji coba::One per line (optional). e.g. Initial research, draft plan, or prototype
 fs_stepsn_bos::Boss cocok untuk proyek jangka panjang (minimal 1 bulan, tanpa batas maksimal). Tiap baris di atas akan dibuat sebagai Mini Boss di dalamnya.::Bosses fit long-term projects (at least 1 month, with no upper limit). Each line above will be created as a Mini Boss inside it.
@@ -564,7 +564,7 @@ m_pick_custom::Atau masukkan durasi kustom (menit)::Or enter a custom duration (
 m_pick_dif::Tingkat kesulitan::Difficulty
 m_pick_go::Mulai Focus::Start Focus
 m_pick_free_start::Langsung Mulai::Start Without a Timer
-f_monster_later::Durasi (bebas tanpa batas, termasuk 2 jam+) dan tingkat kesulitan dipilih saat sesi Focus dimulai—bisa hitung mundur atau stopwatch.::Duration (no maximum limit, including 2+ hours) and difficulty are chosen when starting Focus—supports both countdown and stopwatch.
+f_monster_later::Durasi (hitung mundur hingga 240 menit atau stopwatch bebas) dan tingkat kesulitan dipilih saat sesi Focus dimulai.::Duration (countdown up to 240 min or open-ended stopwatch) and difficulty are chosen when starting Focus.
 pomo_pause::Jeda::Pause
 pomo_resume::Lanjut::Resume
 pomo_later::Lanjut Nanti::Continue Later
@@ -762,16 +762,25 @@ tut_skip::Lewati::Skip
 tut_shop_cta::Buka Manage Shop::Open Manage Shop
 shop_manage_link::Cara atur Shop?::How to edit Shop?
 cal_rec_hint::Pilih sekali, mingguan, atau bulanan. Event berulang bisa diubah/dihapus per tanggal atau semuanya.::Pick once, weekly, or monthly. Recurring items can be edited or deleted per date or as a series.
-home_1_t::Aktivitas Jadi Quest::Tasks Into Quests
-home_1_b::BTLB mengubah aktivitas harianmu jadi Quest. Selesaikan langkah kecil untuk dapat Coin, lalu tukarkan dengan waktu istirahat atau hiburan di Shop.::BTLB turns your daily tasks into Quests. Finish small steps to earn Coin, then trade it for breaks or downtime in the Shop.
-home_2_t::Butuh Penjelasan?::Need a Quick Tip?
-home_2_b::Ketuk ikon ? di fitur mana pun untuk melihat penjelasannya. Semua topik juga ada di Panduan Singkat (Pengaturan).::Tap the ? icon on any feature to see how it works. All topics also live in Quick Guide (Settings).
+home_1_t::Beresin Harimu Pelan-Pelan::Take Your Day Step by Step
+home_1_b::Tugas jadi ringan, progres kelihatan, istirahat jadi hadiah. Ubah aktivitas harian menjadi Quest untuk mengumpulkan Coin, lalu tukarkan dengan waktu jeda di Shop.::Tasks feel lighter, progress stays visible, rest becomes a reward. Turn daily tasks into Quests to earn Coin, then trade it for break time in the Shop.
+home_2_t::Mulai dari 3 Hal Sederhana::Start With 3 Simple Things
+home_2_b::Rutinitas harian masuk ke Daily Quest, sesi Focus dikerjakan lewat Monster, dan Coin hasilnya ditukarkan dengan waktu jeda di Shop.::Daily routines live in Daily Quest, Focus sessions run through Monsters, and earned Coin trades for break time in the Shop.
+home_3_t::Kenali Skala Quest dan Arahmu::Know Quest Scales and Direction
+home_3_b::Boss adalah proyek besar (dibagi menjadi Mini Boss, Elite, dan Monster). LABOS menyimpan arah utamamu saat ini, dan Relic menjaga maksimal 3 hal berharga.::A Boss is a big project (split into Mini Boss, Elite, and Monster). LABOS holds your main direction right now, and Relic protects up to 3 things that matter.
+home_4_t::Privat dan Berjalan Offline::Private and Offline-First
+home_4_b::Dalam Mode Tamu, semua data tersimpan langsung di perangkatmu. Fitur inti bisa dipakai tanpa login, dan cadangan file .json dapat diekspor kapan saja.::In Guest Mode, all data stays directly on your device. Core features work without signing in, and a .json backup can be exported anytime.
+home_5_t::Jelajahi Sesuai Kebutuhanmu::Explore at Your Own Pace
+home_5_b::Tidak perlu memakai semua fitur sekaligus—mulai dari satu Solo Monster juga cukup. Panduan fitur utama muncul otomatis, dan ikon ? siap dibuka kapan saja.::No need to use every feature at once—starting with one Solo Monster works too. Key feature tips appear automatically, and the ? icon is ready anytime.
+home_6_t::Masih Bingung Cara Mengaturnya?::Still Unsure How to Set Things Up?
+home_6_b::Tidak masalah. Lihat aturan kapan pakai apa dan satu contoh proyek 2 bulan dari awal sampai akhir di menu Bantuan (bisa dibaca offline).::No worries. See when to use each tool and one full 2-month project example from start to finish in Help (available offline).
+tut_home_guide_cta::Lihat Panduan Lengkap::View Full Guide
 hierarchy_1_t::Boss dan Mini Boss::Boss and Mini Boss
-hierarchy_1_b::Boss adalah wadah proyek besar (cocok untuk target sebulan atau lebih). Mini Boss adalah tahapannya, biasanya 1–3 minggu.::A Boss holds a large project (fits goals of a month or more). A Mini Boss is a stage inside it, usually 1–3 weeks.
+hierarchy_1_b::Boss adalah proyek besar (umumnya satu bulan atau lebih). Mini Boss adalah tahap utamanya, biasanya 1–3 minggu.::A Boss is a big project (usually one month or more). A Mini Boss is a main stage inside it, usually 1–3 weeks.
 hierarchy_2_t::Elite dan Monster::Elite and Monster
-hierarchy_2_b::Elite adalah target pendek 1–3 hari yang bisa dipecah jadi Monster. Monster adalah satu sesi Focus pakai timer—sumber Coin utamamu.::An Elite is a 1–3 day target you can split into Monsters. A Monster is one timed Focus session—your main Coin source.
+hierarchy_2_b::Elite adalah target 1–3 hari yang bisa dipecah menjadi Monster. Monster adalah satu sesi Focus bertimer sebagai sumber Coin utamamu.::An Elite is a 1–3 day target you can split into Monsters. A Monster is one timed Focus session and your main Coin source.
 hierarchy_3_t::Daily Quest::Daily Quest
-hierarchy_3_b::Daily Quest khusus rutinitas yang otomatis reset tiap hari. Kamu tidak perlu memakai semua tingkat—mulai dari satu Solo Monster juga bisa.::Daily Quests are routines that reset each day. You don't have to use every tier—starting with a single Solo Monster works too.
+hierarchy_3_b::Daily Quest khusus rutinitas yang otomatis reset tiap hari. Proyek Boss mengikuti urutan Boss → Mini Boss → Elite → Monster; untuk tugas biasa sekali selesai tanpa proyek besar, langsung buat Solo Monster.::Daily Quests are routines that reset each day. Boss projects follow Boss → Mini Boss → Elite → Monster; for a one-off regular task without a big project, just create a Solo Monster.
 quest_1_t::Semua Misimu di Sini::All Your Quests Here
 quest_1_b::Tempat menyusun rutinitas harian dan proyek besar. Buka Boss, Mini Boss, atau Elite untuk melihat dan mengatur langkah di dalamnya.::Organize daily routines and big projects here. Open a Boss, Mini Boss, or Elite to view and manage tasks inside.
 coin_1_t::Saldo Coin::Your Coin Balance
@@ -785,27 +794,27 @@ daily_1_b::Tandai maksimal 5 langkah terpenting dengan bintang (20 Coin tiap lan
 daily_2_t::Biar Streak Jalan::Keep Your Streak Going
 daily_2_b::Selesaikan 1 Monster hari ini supaya bonus streak harianmu ikut cair.::Finish 1 Monster today so your daily streak bonus pays out.
 link_1_t::Biar Langkahmu Punya Arah::Give Steps Direction
-link_1_b::Tautkan Quest ke LABOS jika ini langkah menuju tujuan besarmu, atau ke Relic jika untuk menjaga hal yang berharga. Jumlah Coin tetap sama.::Link a Quest to LABOS if it moves toward your big goal, or to a Relic if it protects what matters. Coin stays the same.
+link_1_b::Tautkan Quest ke LABOS jika mendukung arah utamamu saat ini, atau ke Relic jika menjaga hal yang berharga. Perolehan Coin tetap sama.::Link a Quest to LABOS if it supports your main direction, or to a Relic if it protects what matters. Coin earned stays the same.
 bonus_wait_1_t::Kenapa Bonus Belum Cair?::Why Is a Bonus Waiting?
 bonus_wait_1_b::Bonus Mini Boss atau Boss menunggu sampai syaratnya lengkap: durasi minimal, masa kerja, prasyarat, atau refleksi. Detailnya tampil di label bonus.::A Mini Boss or Boss bonus waits until all requirements clear: minimum duration, work span, prerequisites, or reflection. The exact reason shows on the bonus label.
 lock_edit_1_t::Kenapa Sebagian Terkunci?::Why Are Some Fields Locked?
-lock_edit_1_b::Tipe Quest dipilih saat dibuat (atau mengikuti induknya). Durasi dan kesulitan Monster juga terkunci setelah sesi Focus dimulai agar Coin tetap adil. Judul dan catatan tetap bisa diubah.::Quest type is set when created (or follows its parent). Monster duration and difficulty also lock once Focus starts to keep Coin fair. Title and notes remain editable.
-labos_1_t::LABOS: Satu Hal yang Kamu Tuju::LABOS: One Thing You Aim For
-labos_1_b::LABOS menyimpan satu hal yang ingin kamu wujudkan atau selesaikan. Quest bisa kamu hubungkan ke sini.::LABOS holds one thing you want to build or finish. You can link quests to it.
+lock_edit_1_b::Jenis Quest dipilih saat dibuat (atau mengikuti Quest utamanya). Durasi dan kesulitan Monster terkunci setelah sesi Focus dimulai agar Coin tetap adil. Judul dan catatan tetap dapat diubah.::Quest type is set when created (or follows its parent Quest). Monster duration and difficulty lock once Focus starts to keep Coin fair. Title and notes stay editable.
+labos_1_t::LABOS: Arah Utamamu Saat Ini::LABOS: Your Main Direction
+labos_1_b::LABOS menyimpan arah utamamu saat ini—bersifat abstrak dan tanpa batas waktu (berbeda dari Boss yang berisi proyek konkret). Menautkan Quest ke sini tidak wajib.::LABOS holds your main direction right now—abstract and with no deadline (separate from a Boss, which holds a concrete project). Linking Quests here is optional.
 relik_1_t::Relic: Hal yang Tetap Dijaga::Relic: What You Keep Protecting
-relik_1_b::Relic menyimpan hingga tiga hal yang tetap ingin kamu jaga saat kamu mengejar hal lain.::Relic holds up to three things you want to keep protecting while chasing other goals.
+relik_1_b::Relic menyimpan hingga tiga hal penting yang tetap kamu jaga—abstrak, tanpa batas waktu, dan tidak harus diisi tiga. Menautkan Quest ke sini tidak wajib.::Relic holds up to three things that matter—abstract, with no deadline, and it does not have to be three. Linking Quests here is optional.
 shop_1_t::Shop Buat Apa?::What's the Shop For?
 shop_1_b::Tukar Coin hasil Focus dengan waktu istirahat atau hiburan di Shop. Harga dihitung otomatis dari durasi menit agar kerja dan jedamu tetap seimbang.::Trade your Focus Coin for breaks or downtime in the Shop. Prices calculate automatically from minutes to keep work and rest balanced.
 shop_2_t::Cara Ganti Hadiah::How to Edit Rewards
 shop_2_b::Mau menambah, mengubah, atau menghapus isi Shop? Buka tab Manage Shop di atas halaman ini, lalu isi nama dan durasinya.::Want to add, edit, or delete Shop items? Open the Manage Shop tab above, then enter a name and duration.
-shop_3_t::Kok Harga Bisa Naik?::Why Do Prices Go Up?
+shop_3_t::Kenapa Harga Bisa Naik?::Why Do Prices Go Up?
 shop_3_b::Kalau saldo Coin-mu lama jauh di atas rata-rata pemakaian, harga Shop naik sementara. Dipakai untuk jeda atau hiburan akan menurunkannya lagi.::If your Coin balance stays far above your average spending, Shop prices rise temporarily. Spending brings them right back down.
 shop_manage_1_t::Atur Harga Sendiri::Set Your Own Rates
-shop_manage_1_b::Atur kurs dan hadiah di sini. Harga dihitung otomatis dari durasi dan kurs (durasi 60 menit ke atas kena tambahan 25%).::Set your rate and rewards here. Prices follow minutes times rate (durations of 60 minutes or more add 25%).
+shop_manage_1_b::Atur kurs dan hadiah di sini. Harga dihitung otomatis dari durasi dan kurs (durasi 60 menit ke atas ditambah 25%).::Set your rate and rewards here. Prices follow minutes times rate (durations of 60 minutes or more add 25%).
 shop_manage_2_t::Kenapa Dikunci 14 Hari?::Why a 14-Day Lock?
 shop_manage_2_b::Setelah disimpan, kurs dan isi Shop terkunci 14 hari agar aturanmu tetap konsisten. Cek lagi sebelum menyimpan.::Once saved, your rate and Shop items lock for 14 days to keep your rules steady. Double-check before saving.
 shop_infl_1_t::Kenapa Ada Harga Tambahan?::Why Is There a Markup?
-shop_infl_1_b::Sistem membandingkan saldo Coin dengan rata-rata pemakaianmu (rasio RL). Semakin besar selisihnya, harga naik sementara hingga Coin dipakai kembali.::This compares your Coin balance against your average spending (RL ratio). The wider the gap, the higher prices adjust temporarily until you spend again.
+shop_infl_1_b::Sistem membandingkan saldo Coin dengan rata-rata pemakaianmu. Jika saldo jauh lebih tinggi, harga naik sementara sampai Coin dipakai untuk waktu jeda.::The app compares your Coin balance against your average spending. If your balance stays much higher, prices rise temporarily until you spend Coin on breaks.
 kurs_advice_1_t::Saran Kenaikan Kurs::Rate Increase Suggestion
 kurs_advice_1_b::Saldo Coin-mu cukup tinggi dibanding pemakaianmu. Kamu bisa menaikkan kurs supaya nilai istirahatnya terasa lebih seimbang.::Your Coin balance is high compared to your spending. You can raise the rate so rest prices feel better balanced.
 perjalanan_1_t::Journey::Your Journey
@@ -835,7 +844,7 @@ qg_g1::Dasar::Basics
 qg_g2::Hadiah & Saldo::Rewards & Balance
 qg_g3::Arsip & Lainnya::Archive & More
 qg_home::Kenalan BTLB::Intro to BTLB
-qg_hierarchy::Hirarki Quest::Quest Hierarchy
+qg_hierarchy::Hierarki Quest::Quest Hierarchy
 qg_quest::Tab Quest::Quest Tab
 qg_coin::Saldo Coin::Coin Balance
 qg_monster::Monster & Focus::Monster & Focus
@@ -843,7 +852,7 @@ qg_daily::Daily Quest & Streak::Daily Quest & Streak
 qg_link::Tautan Quest::Quest Links
 qg_shop::Shop & Manage Shop::Shop & Manage Shop
 qg_shop_manage::Manage Shop & Kurs::Manage Shop & Rates
-qg_shop_infl::Inflasi / RL::Inflation / RL
+qg_shop_infl::Harga Sementara::Temporary Prices
 qg_kurs_advice::Saran Kurs::Rate Advice
 qg_bonus_wait::Bonus Menunggu::Waiting Bonuses
 qg_lock_edit::Kunci Edit Quest::Locked Quest Fields
@@ -869,7 +878,7 @@ d_share_title::Cadangan Data BTLB::BTLB Data Backup
 d_share_dlg::Simpan atau Bagikan Cadangan BTLB::Save or Share BTLB Backup
 bk_badge::Pengingat Cadangan::Backup Reminder
 f_label::Kategori::Category
-nav_add_mini::Tambah Mini Bos::Add Mini Boss
+nav_add_mini::Tambah Mini Boss::Add Mini Boss
 nav_add_elite::Tambah Elite::Add Elite
 nav_add_monster::Tambah Monster::Add Monster
 n_flt_all::Filter Label::Filter Labels
@@ -878,11 +887,11 @@ n_flt_title::Filter Suasana Hati::Filter by Mood
 n_flt_reset::Reset::Reset
 n_flt_apply::Terapkan::Apply
 th_default_bdg::Bawaan::Default
-rpg_hint_daily::Rutinitas tiap hari::Daily routine
-rpg_hint_monster::1 sesi fokus singkat::1 short focus session
-rpg_hint_elite::Kumpulan beberapa sesi fokus::Group of focus sessions
-rpg_hint_mini::Target kecil::Small goal
-rpg_hint_boss::Target besar::Big goal
+rpg_hint_daily::Rutinitas harian::Daily routine
+rpg_hint_monster::1 sesi Focus::1 Focus session
+rpg_hint_elite::Target 1–3 hari::1–3 day target
+rpg_hint_mini::Tahap utama::Key stage
+rpg_hint_boss::Proyek besar::Big project
 home_next_agenda::Jadwal Terdekat::Upcoming
 home_open_cal::Buka Kalender::Open Calendar
 cal_view_month::Bulan::Month
@@ -896,8 +905,8 @@ cal_late_dur::Lewat {0}::{0} overdue
 cal_fs_open::Layar penuh::Full screen
 cal_fs_exit::Perkecil::Exit full screen
 cal_info_t::Tentang Kalender::About Calendar
-cal_info_task_d::Monster = Task: tugas yang bisa langsung dikerjakan dengan timer fokus dan menghasilkan koin.::Monster = Task: a task you can start right away with a focus timer and earn coins.
-cal_info_ev_d::Event = Acara: jadwal atau kegiatan pengingat di kalender, tanpa koin.::Event = Event: a regular reminder or activity on the calendar, with no coins.
+cal_info_task_d::Monster = Task: tugas yang dapat langsung dikerjakan dengan timer Focus dan menghasilkan Coin.::Monster = Task: a task you can start right away with a Focus timer and earn Coin.
+cal_info_ev_d::Event = Acara: jadwal atau kegiatan pengingat di Kalender, tanpa Coin.::Event = Event: a regular reminder or activity on the Calendar, with no Coin.
 cal_info_tip::Tip: ketuk item agenda mana saja untuk membuka pilihan aksi.::Tip: tap any agenda item to open its action menu.
 m_clash_title::Agenda hampir mulai::Event starting soon
 m_clash_body::{0} mulai dalam {1} mnt. Sesi {2} mnt akan melewati jam tersebut.::{0} starts in {1} min. This {2}-min session will overlap.
@@ -918,4 +927,80 @@ bk_large_warn::Ukuran cadangan sekitar {0} MB karena menyertakan foto lokal. Lan
 skin_sync_badge::Tersinkron ke akun::Synced to account
 gcal_optional_lbl::Google Calendar 2-Arah (Opsional)::2-Way Google Calendar (Optional)
 shop_relaxed_note::Opsional — pakai kapan perlu sebagai hadiah pribadi.::Optional — use anytime as personal rewards.
+onb_title::Misi Kenalan 3 Menit::3-Minute Quick Start
+onb_sub::Selesaikan 3 langkah awal agar alur BTLB langsung terasa.::Finish 3 quick steps to try the core BTLB flow.
+onb_hide::Sembunyikan::Hide
+onb_s1::Buat 1 Daily Quest::Create 1 Daily Quest
+onb_s1_cta::Buat::Create
+onb_s2::Selesaikan 1 Monster::Finish 1 Monster
+onb_s2_cta::Tambah::Add
+onb_s3::Tukar 1 hadiah di Shop::Redeem 1 Shop reward
+onb_s3_cta::Buka Shop::Open Shop
+onb_seed::Pakai Contoh Pemula::Use Starter Examples
+onb_seed_ok::Contoh pemula ditambahkan.::Starter examples added.
+onb_ex_daily_t::Rutinitas Ringan::Light Routine
+onb_ex_d1::Minum segelas air::Drink a glass of water
+onb_ex_d2::Rapikan meja 2 menit::Tidy the desk for 2 minutes
+onb_ex_d3::Tulis 1 prioritas hari ini::Write 1 priority for today
+onb_ex_mon_t::Sesi Focus Pertama::First Focus Session
+onb_ex_bos_t::Contoh Boss: Toko Kue Kering::Sample Boss: Cookie Shop
+onb_ex_mini_t::Riset & Konsep Produk::Research & Product Concept
+onb_ex_elite_t::Riset pasar & menu inti::Market research & core menu
+onb_ex_cm1_t::Catat 5 kompetitor dan harga jual::List 5 competitors and their pricing
+onb_ex_cm2_t::Pilih 3 varian kue kering andalan::Pick 3 signature cookie flavors
+fg_head::Panduan Alur & Contoh 2 Bulan::Flow Guide & 2-Month Example
+fg_intro::Mulai dari pertanyaan simpel: tugasmu jenis apa, lalu taruh di tempat yang sesuai.::Start with a simple question: what kind of task is it, then place it in the right spot.
+fg_s1_t::1. Kapan Pakai Apa? (Termasuk To-Do Biasa)::1. When to Use What (Including Regular To-Dos)
+fg_s1_daily::Daily Quest — rutinitas yang berulang dan otomatis reset tiap hari.::Daily Quest — routines that repeat and reset automatically every day.
+fg_s1_solo::Solo Monster — pengganti to-do list biasa untuk tugas sekali selesai (tanpa induk). Durasi dan timer bisa disesuaikan saat mulai Focus.::Solo Monster — your regular to-do list for one-off tasks (no parent). Duration and timer can be adjusted when starting Focus.
+fg_s1_boss::Boss — proyek konkret minimal 1 bulan. Alurnya bertingkat ketat: Boss → Mini Boss → Elite → Monster (tanpa lompat tingkat).::Boss — a concrete project lasting at least 1 month. It follows a strict chain: Boss → Mini Boss → Elite → Monster (no skipped tiers).
+fg_s1_labos::LABOS — arah besar hidupmu saat ini. Bersifat abstrak, tanpa batas waktu, dan dibiarkan berjalan.::LABOS — your main life direction right now. It is abstract, has no deadline, and keeps running.
+fg_s1_relik::Relic — maksimal 3 hal penting yang tetap dijaga. Bersifat abstrak, tanpa batas waktu, dan tidak harus diisi 3.::Relic — up to 3 things you keep protecting. It is abstract, has no deadline, and does not have to be 3.
+fg_s2_t::2. LABOS, Relic & Aturan Tautan::2. LABOS, Relic & Linking Rules
+fg_s2_p1::LABOS dan Relic bukan daftar tugas berbatas waktu seperti Boss. Keduanya berjalan terus sebagai kompas di balik aktivitas harianmu.::LABOS and Relic are not deadline-driven task lists like a Boss. Both keep running as a compass behind your daily activity.
+fg_s2_p2::Relic tidak harus selalu penuh 3—punya 1 atau 2 hal penting saja sudah cukup, misalnya Kesehatan dan Keluarga.::Relic does not need to hold all 3—having 1 or 2 matters that count is enough, such as Health and Family.
+fg_s2_p3::Menautkan Boss atau Solo Monster ke LABOS maupun Relic tidak wajib. Pakai tautan hanya saat kamu ingin melihat kaitannya dengan lebih jelas.::Linking a Boss or Solo Monster to LABOS or Relic is not required. Use links only when you want to see the connection more clearly.
+fg_s2_p4::Catatan hierarki: saat membuat proyek Boss, setiap tingkat turun satu langkah tepat (Boss → Mini Boss → Elite → Monster). Jika hanya ingin mencatat satu tugas ringan sekali selesai, cukup buat Solo Monster.::Hierarchy note: when creating a Boss project, each tier steps down one level at a time (Boss → Mini Boss → Elite → Monster). If you only want one light one-off task, just create a Solo Monster.
+fg_s3_t::3. Contoh Proyek 2 Bulan: Toko Online Kue Kering::3. Full 2-Month Example: Online Cookie Shop
+fg_ex_labos::LABOS (abstrak, tanpa batas waktu): Membangun kemandirian finansial::LABOS (abstract, no deadline): Build financial independence
+fg_ex_relik::Relic (abstrak, tanpa batas waktu — cukup 2, tidak harus 3): Kesehatan dan Keluarga::Relic (abstract, no deadline — just 2, does not have to be 3): Health and Family
+fg_ex_bos::Boss (8 minggu): Rilis Toko Online Kue Kering — contoh tautan ke LABOS (menautkan tidak wajib)::Boss (8 weeks): Launch Online Cookie Shop — example link to LABOS (linking is optional)
+fg_ex_m1::Mini Boss 1 (Minggu 1–2): Riset & Konsep Produk::Mini Boss 1 (Weeks 1–2): Research & Product Concept
+fg_ex_e11::Elite 1.1: Riset pasar & menu inti::Elite 1.1: Market research & core menu
+fg_ex_e11_1::Catat 5 kompetitor dan harga jual (25 mnt)::List 5 competitors and their pricing (25 min)
+fg_ex_e11_2::Pilih 3 varian kue kering andalan (20 mnt)::Pick 3 signature cookie flavors (20 min)
+fg_ex_e11_3::Tentukan ukuran toples dan harga awal (25 mnt)::Set jar sizes and starting price (25 min)
+fg_ex_e12::Elite 1.2: Uji resep & hitung modal::Elite 1.2: Recipe tests & cost calculation
+fg_ex_e12_1::Beli bahan uji coba resep (30 mnt)::Buy test batch ingredients (30 min)
+fg_ex_e12_2::Panggang 1 batch uji dan catat biaya (45 mnt)::Bake 1 test batch and log costs (45 min)
+fg_ex_e12_3::Minta masukan rasa dari 3 orang terdekat (20 mnt)::Ask 3 close people for taste feedback (20 min)
+fg_ex_m2::Mini Boss 2 (Minggu 3–5): Branding, Kemasan & Katalog::Mini Boss 2 (Weeks 3–5): Branding, Packaging & Catalog
+fg_ex_e21::Elite 2.1: Siapkan identitas & kemasan::Elite 2.1: Brand identity & packaging
+fg_ex_e21_1::Tentukan nama toko dan warna kemasan (25 mnt)::Choose shop name and packaging colors (25 min)
+fg_ex_e21_2::Cari 2 supplier toples dan pita (30 mnt)::Find 2 jar and ribbon suppliers (30 min)
+fg_ex_e21_3::Pesan stiker label batch pertama (20 mnt)::Order first-batch label stickers (20 min)
+fg_ex_e22::Elite 2.2: Foto produk & daftar harga::Elite 2.2: Product photos & price list
+fg_ex_e22_1::Foto 3 varian kue di cahaya alami (35 mnt)::Shoot 3 cookie flavors in natural light (35 min)
+fg_ex_e22_2::Edit foto dan rapikan daftar harga (30 mnt)::Edit photos and finalize price list (30 min)
+fg_ex_e22_3::Tulis deskripsi singkat tiap varian (20 mnt)::Write short descriptions for each flavor (20 min)
+fg_ex_m3::Mini Boss 3 (Minggu 6–8): Kanal Jualan & Peluncuran::Mini Boss 3 (Weeks 6–8): Sales Channel & Launch
+fg_ex_e31::Elite 3.1: Buka toko online & alur pesanan::Elite 3.1: Set up online shop & order flow
+fg_ex_e31_1::Buat akun katalog di WhatsApp Business atau marketplace (30 mnt)::Set up catalog on WhatsApp Business or marketplace (30 min)
+fg_ex_e31_2::Susun format pesan order dan ongkir (20 mnt)::Draft order message template and shipping notes (20 min)
+fg_ex_e32::Elite 3.2: Promosi awal & pre-order pertama::Elite 3.2: Soft launch & first pre-order batch
+fg_ex_e32_1::Buat 3 postingan pengenalan pre-order (30 mnt)::Create 3 pre-order intro posts (30 min)
+fg_ex_e32_2::Kirim info peluncuran ke kontak awal dan catat order (25 mnt)::Share launch info with early contacts and log orders (25 min)
+fg_ex_extra::Di luar Boss (dipakai berbarengan)::Outside the Boss (used alongside)
+fg_ex_solo_t::Solo Monster (to-do biasa sekali selesai)::Solo Monster (regular one-off to-do)
+fg_ex_solo_1::Balas pesan kurir soal pickup (15 mnt)::Reply to courier about pickup (15 min)
+fg_ex_solo_2::Bayar tagihan listrik rumah (10 mnt)::Pay home electricity bill (10 min)
+fg_ex_day_t::Daily Quest (rutinitas harian, reset tiap hari)::Daily Quest (daily routine, resets every day)
+fg_ex_day_1::Minum air dan peregangan::Drink water and stretch
+fg_ex_day_2::Rapikan meja kerja::Tidy the desk
+fg_ex_day_3::Catat pengeluaran harian::Log daily expenses
+fg_s4_t::4. Gambaran 1 Hari Nyata (Awal → Akhir)::4. One Real Day Walkthrough (Start → Finish)
+fg_day_1::Pagi: centang 1–2 rutinitas di Daily Quest agar ritme hari mulai jalan.::Morning: check off 1–2 routines in Daily Quest to get the day moving.
+fg_day_2::Siang: kerjakan 1–2 Monster dari proyek Boss lewat sesi Focus (misalnya foto 3 varian kue) dan kumpulkan Coin.::Midday: finish 1–2 Monsters from your Boss project in Focus sessions (for example, shooting 3 cookie flavors) and earn Coin.
+fg_day_3::Sore: muncul tugas biasa mendadak? Catat sebagai Solo Monster (misalnya balas pesan kurir), lalu selesaikan.::Afternoon: a sudden regular task popped up? Add it as a Solo Monster (for example, reply to the courier) and check it off.
+fg_day_4::Malam: progres Boss naik otomatis dari Monster yang selesai. Kalau mau, tukar Coin di Shop untuk hadiah istirahat sesuai kebutuhanmu.::Evening: your Boss progress updates automatically from completed Monsters. If you want, trade Coin in the Shop for a rest reward that fits you.
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

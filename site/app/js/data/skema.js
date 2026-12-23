@@ -88,7 +88,7 @@ const DEF=(lang)=>{
     labosArchive:[],
     profile:{name:'',bio:'',personality:[],characteristics:[],hobbies:[],learning:[],skills:[],photoIds:[],avatarMode:'google'},
     theme:{bg:'#F6F0EA',pri:'#3F7A5C',pack:'default'},
-    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,font:'default',langChosen:false,seenTips:[],tutSeen:[]},
+    prefs:{petMode:'full',petVariant:'light',petBelt:'default',petAcc:true,font:'default',langChosen:false,onbHide:false,seenTips:[],tutSeen:[]},
     pet:{proudUntil:0,focusUntil:0},
     rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
     economy:{
@@ -151,6 +151,14 @@ const INDUK_BOLEH={
   mini:['bos'],
   elite:['bos','mini'],
   monster:['bos','mini','elite'],
+  daily:[]
+};
+// Tabel tipe induk ketat untuk pembuatan dan perubahan relasi baru (Boss -> Mini Boss -> Elite -> Monster)
+const INDUK_BOLEH_KETAT={
+  bos:[],
+  mini:['bos'],
+  elite:['mini'],
+  monster:['elite'],
   daily:[]
 };
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
@@ -651,6 +659,7 @@ function fix(raw){
   o.prefs.langChosen=o.prefs.langChosen===true;
   o.prefs.seenTips=[...new Set(arr(o.prefs.seenTips).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,40)))].slice(0,50);
   o.prefs.tutSeen=[...new Set(arr(o.prefs.tutSeen).filter(x=>typeof x==='string'&&TUTORIAL_KEYS.includes(x.trim())).map(x=>x.trim()))].slice(0,TUTORIAL_KEYS.length);
+  o.prefs.onbHide=o.prefs.onbHide===true;
   const tsOk=(v,capMs)=>{const n=Number(v);return Number.isFinite(n)&&n>0?Math.min(n,Date.now()+capMs):0};
   if(!isO(o.pet))o.pet={};
   o.pet={proudUntil:tsOk(o.pet.proudUntil,21*60*1000),focusUntil:tsOk(o.pet.focusUntil,6*60*1000)};

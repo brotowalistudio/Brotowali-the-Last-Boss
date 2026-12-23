@@ -64,6 +64,7 @@ document.addEventListener('click',e=>{
     case 'tab':if(d.k==='pengaturan'&&tab==='pengaturan')return;leave();if(typeof navStack!=='undefined')navStack.length=0;if(d.k!=='pengaturan')draft=null;if(d.k==='perjalanan'&&tab!=='perjalanan'){jTab='daily';cbDay=0;jMenuOpen=false;}tab=d.k;render();if(tab==='quest'&&qTab==='calendar'&&typeof syncCalendarIfReady==='function')syncCalendarIfReady();if(typeof openTutorialDeck==='function'&&d.k==='shop')openTutorialDeck('shop');break;
     case 'coininfo':if(typeof openTutorialDeck==='function')openTutorialDeck('coin',{force:true});break;
     case 'tutq':if(typeof openTutorialDeck==='function'&&d.k)openTutorialDeck(d.k,{force:true,allowFs:true,allowOverDlg:d.over==='1',noGate:d.nogate==='1'});break;
+    case 'open-guide':if(typeof _tutSuppressUntil!=='undefined')_tutSuppressUntil=Date.now()+600;leave();if(typeof navStack!=='undefined')navStack.length=0;if(typeof fs!=='undefined'&&fs)fsClear();draft=null;tab='pengaturan';setTab='bantuan';render();{const el=document.getElementById('help-full-guide');if(el){el.open=true;if(typeof el.scrollIntoView==='function')el.scrollIntoView({behavior:'smooth',block:'start'});}}break;
     case 'toq':leave();filter=d.f;if(typeof navStack!=='undefined')navStack=d.q&&d.f!=='daily'?[d.q]:[];if(d.q&&d.f==='daily')open.add(d.q);if(q&&(q.type==='bos'||q.type==='mini'))Pet.markFocus();tab='quest';render();break;
     case 'newd':openQ(null,{type:'daily',lockType:true});break;
     case 'dyest':if(getYestSnap()){homeDailyDay=homeDailyDay==='yesterday'?'today':'yesterday'}else{homeDailyDay='today'}render();break;
@@ -251,6 +252,29 @@ document.addEventListener('click',e=>{
     case 'newb':openQ(null,{type:'bos'});break;
     case 'newm':openQ(null,{type:'monster',lockType:true});break;
     case 'bkx':bkHide=true;render();break;
+    case 'onb_hide':S.prefs.onbHide=true;save();render();break;
+    case 'onb_seed':{
+      const hasD=S.quests.some(q=>q.type==='daily'),hasM=S.quests.some(q=>q.type==='monster'),hasChain=S.quests.some(q=>q.type==='bos'||q.type==='mini'||q.type==='elite');
+      if(hasD&&hasM&&hasChain)break;
+      if(!hasD){
+        const dq={id:uid(),title:tx('onb_ex_daily_t'),note:'',type:'daily',parentId:null,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:['onb_ex_d1','onb_ex_d2','onb_ex_d3'].map(k=>({id:uid(),text:tx(k),done:false,paid:false,coins:Economy.RULES.daily.nonPriorityCoin,star:false,pri:false,sb:false,aturanLama:false}))};
+        normItems(dq);
+        S.quests.unshift(dq);
+      }
+      if(!hasM){
+        S.quests.unshift({id:uid(),title:tx('onb_ex_mon_t'),note:'',type:'monster',parentId:null,tautan:null,status:'belum',aturanLama:false,items:[],deadline:'',menit:defaultRules().itemDefaultMinutes,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false});
+      }
+      if(!hasChain&&!hasM){
+        const mDef=defaultRules().itemDefaultMinutes;
+        const bos={id:uid(),title:tx('onb_ex_bos_t'),note:'',type:'bos',parentId:null,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:''};
+        const mini={id:uid(),title:tx('onb_ex_mini_t'),note:'',type:'mini',parentId:bos.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:''};
+        const elite={id:uid(),title:tx('onb_ex_elite_t'),note:'',type:'elite',parentId:mini.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:''};
+        const cm1={id:uid(),title:tx('onb_ex_cm1_t'),note:'',type:'monster',parentId:elite.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:'',menit:mDef,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false};
+        const cm2={id:uid(),title:tx('onb_ex_cm2_t'),note:'',type:'monster',parentId:elite.id,tautan:null,status:'belum',isLocked:false,aturanLama:false,items:[],deadline:'',menit:mDef,kesulitan:'easy',sisaDetik:0,waktuSelesai:0,waktuMulai:0,statusSesi:'idle',modeSesi:'countdown',done:false,paid:false};
+        S.quests.unshift(bos,mini,elite,cm1,cm2);
+      }
+      toast(tx('onb_seed_ok'));save();render();break;
+    }
     case 'bkgo':leave();setTab='data';tab='pengaturan';render();break;
     case 'labos':
       if(typeof openTutorialDeck==='function'){
@@ -383,7 +407,7 @@ document.addEventListener('click',e=>{
     case 'qfltset':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;closeD();render()}break;
     case 'qnav':if(q&&(q.type==='bos'||q.type==='mini'||q.type==='elite')){if(typeof navStack!=='undefined'&&navStack[navStack.length-1]!==q.id)navStack.push(q.id);Pet.markFocus();scrollTo(0,0);render()}break;
     case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
-    case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
+    case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':q.type==='elite'?'monster':null;if(subType)openQ(null,{type:subType,parentId:q.id})}break;
     case 'mstart':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai')openMonsterStartModal(q);break;
     case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
     case 'mpmin':{pickMin=Number(d.m)||25;const custom=$('#mpmin-custom');if(custom)custom.value='';document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
@@ -464,8 +488,8 @@ document.addEventListener('click',e=>{
       render();break}
     case 'newq':openQ();break;
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q,null,d.date)}break;
-    case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
-    case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
+    case 'addm':if(q&&q.type==='bos')openQ(null,{type:'mini',parentId:q.id});break;
+    case 'addsub':{const subType=q?(q.type==='bos'?'mini':q.type==='mini'?'elite':q.type==='elite'?'monster':null):null;if(!subType)break;openQ(null,{type:subType,parentId:q.id});break}
     case 'delq':
       if(q&&['bos','mini','elite'].includes(q.type)){
         $('#dlg').innerHTML=containerDeleteChoicesMarkup(q);

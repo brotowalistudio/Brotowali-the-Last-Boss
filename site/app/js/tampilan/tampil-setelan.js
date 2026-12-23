@@ -90,8 +90,21 @@ function vSettings(){
   } else if(setTab==='bantuan'){
     const isNative=typeof Capacitor!=='undefined'&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform();
     const notifCard=`<div class="c nest set-card">${isNative?`<p class="note" style="margin:0">${tx('apk_battery_hint')}</p>`:`<p class="note" style="margin:0 0 8px">${tx('web_notif_note')}</p><button type="button" class="b s" data-a="opencal" style="min-height:44px">${tx('home_open_cal')} ›</button>`}</div>`;
+    const ul=(ks,st='margin:6px 0 0;padding-left:18px')=>`<ul style="${st}">${ks.map(k=>`<li style="margin:4px 0">${esc(tx(k))}</li>`).join('')}</ul>`;
+    const exTree=[
+      ['fg_ex_m1',[['fg_ex_e11',['fg_ex_e11_1','fg_ex_e11_2','fg_ex_e11_3']],['fg_ex_e12',['fg_ex_e12_1','fg_ex_e12_2','fg_ex_e12_3']]]],
+      ['fg_ex_m2',[['fg_ex_e21',['fg_ex_e21_1','fg_ex_e21_2','fg_ex_e21_3']],['fg_ex_e22',['fg_ex_e22_1','fg_ex_e22_2','fg_ex_e22_3']]]],
+      ['fg_ex_m3',[['fg_ex_e31',['fg_ex_e31_1','fg_ex_e31_2']],['fg_ex_e32',['fg_ex_e32_1','fg_ex_e32_2']]]]
+    ].map(([mk,es])=>`<div style="margin-top:8px"><b>${esc(tx(mk))}</b>${es.map(([ek,ms])=>`<div style="margin:4px 0 0 12px">${esc(tx(ek))}${ul(ms,'margin:2px 0 0;padding-left:18px')}</div>`).join('')}</div>`).join('');
+    const fullGuideCard=`<section class="c set-card"><details class="info-fold" id="help-full-guide"><summary><b>${esc(tx('fg_head'))}</b></summary><div class="info-fold-body"><p class="note" style="margin:0 0 8px">${esc(tx('fg_intro'))}</p>
+      <details class="info-fold"><summary>${esc(tx('fg_s1_t'))}</summary><div class="info-fold-body">${ul(['fg_s1_daily','fg_s1_solo','fg_s1_boss','fg_s1_labos','fg_s1_relik'])}</div></details>
+      <details class="info-fold"><summary>${esc(tx('fg_s2_t'))}</summary><div class="info-fold-body">${['fg_s2_p1','fg_s2_p2','fg_s2_p3','fg_s2_p4'].map(k=>`<p class="note" style="margin:6px 0 0">${esc(tx(k))}</p>`).join('')}</div></details>
+      <details class="info-fold"><summary>${esc(tx('fg_s3_t'))}</summary><div class="info-fold-body"><p class="note" style="margin:4px 0"><b>${esc(tx('fg_ex_labos'))}</b></p><p class="note" style="margin:4px 0"><b>${esc(tx('fg_ex_relik'))}</b></p><p class="note" style="margin:8px 0 4px"><b>${esc(tx('fg_ex_bos'))}</b></p>${exTree}<p class="note" style="margin:10px 0 4px"><b>${esc(tx('fg_ex_extra'))}</b></p><div style="margin-top:4px"><b>${esc(tx('fg_ex_solo_t'))}</b>${ul(['fg_ex_solo_1','fg_ex_solo_2'],'margin:2px 0 0;padding-left:18px')}</div><div style="margin-top:6px"><b>${esc(tx('fg_ex_day_t'))}</b>${ul(['fg_ex_day_1','fg_ex_day_2','fg_ex_day_3'],'margin:2px 0 0;padding-left:18px')}</div></div></details>
+      <details class="info-fold"><summary>${esc(tx('fg_s4_t'))}</summary><div class="info-fold-body">${ul(['fg_day_1','fg_day_2','fg_day_3','fg_day_4'])}</div></details>
+    </div></details></section>`;
     body=`<section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('tut_reset_lbl')}</b><button type="button" class="b s" style="min-height:44px;border-radius:var(--r-pill)" data-a="tut-reset">${tx('tut_reset_btn')}</button></section>
       ${notifCard}
+      ${fullGuideCard}
       <section class="c set-card"><b style="display:block;margin-bottom:8px">${tx('qg_head')}</b>
         ${[['qg_g1',['home','hierarchy','quest','coin','monster','daily','link']],['qg_g2',['shop','shop_manage','shop_infl','kurs_advice','bonus_wait','lock_edit']],['qg_g3',['labos','relik','perjalanan','notes','story','profil','calendar','backup']]].map(([gk,ids])=>`<details class="info-fold"><summary>${tx(gk)}</summary><div class="info-fold-body"><div class="set-pills">${ids.map(id=>`<button type="button" class="b s" data-a="tutq" data-k="${id}"${id==='labos'||id==='relik'?' data-nogate="1"':''}>${tx('qg_'+id)}</button>`).join('')}</div></div></details>`).join('')}
       </section>`;

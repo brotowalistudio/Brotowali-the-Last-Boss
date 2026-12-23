@@ -67,7 +67,7 @@ function openQ(q,pre,occDate){
   const isNew=!q;
   const parentObj=isNew&&pre?.parentId?Q(pre.parentId):null;
   const fromParent=Boolean(isNew&&pre?.parentId);
-  const lockedType=parentObj?(parentObj.type==='bos'?'mini':parentObj.type==='mini'?'elite':'monster'):null;
+  const lockedType=parentObj?(parentObj.type==='bos'?'mini':parentObj.type==='mini'?'elite':parentObj.type==='elite'?'monster':null):null;
   const defType=!pre&&['bos','mini','elite','monster','daily'].includes(filter)?filter:'mini';
   const b=q||{type:lockedType||defType,status:'belum',title:'',note:'',minutes:15,difficulty:'easy',...pre,...(lockedType?{type:lockedType}:{})};
   const initMin=Number.isFinite(Number(b.minutes))&&Number(b.minutes)>0?Number(b.minutes):15;
@@ -316,7 +316,8 @@ function fsSubmit(e){
   const hasCheckedChild=!isNew&&q&&(q.isLocked===true||prog(q)[0]>0||anakDari(q.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(q.items)&&q.items.some(i=>i.done)));
   if(!isNew&&q&&f.type!==q.type&&hasCheckedChild){f.type=q.type;toast(tx('f_type_locked'));render();return null}
   const kandidatInduk=f.parent?Q(f.parent):null;
-  const parentId=(kandidatInduk&&bolehBerisi(kandidatInduk.type,f.type)&&(isNew||(kandidatInduk.id!==q.id&&!membuatSiklus(q,kandidatInduk))))?kandidatInduk.id:null;
+  const pertahankanIndukLama=!isNew&&q&&kandidatInduk&&kandidatInduk.id===q.parentId&&f.type===q.type;
+  const parentId=(kandidatInduk&&bolehBerisi(kandidatInduk.type,f.type,pertahankanIndukLama)&&(isNew||(kandidatInduk.id!==q.id&&!membuatSiklus(q,kandidatInduk))))?kandidatInduk.id:null;
   const monsterLocked=!isNew&&q&&q.type==='monster'&&isLocked(q);
   const maxPh=f.type==='bos'?2:f.type==='daily'?0:1;
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));
@@ -652,7 +653,7 @@ function vCalendar(){
 }
 // Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
 function vQuest(){
-  const sub=`<div class="seg" style="max-width:320px;margin-bottom:14px" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
+  const sub=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><div class="seg" style="flex:1;max-width:320px;margin-bottom:0" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div><button type="button" class="b s" data-a="open-guide" aria-label="${esc(tx('tut_home_guide_cta'))}" title="${esc(tx('tut_home_guide_cta'))}" style="flex:none;min-height:40px;min-width:40px">?</button></div>`;
   if(qTab==='calendar')return (calExpanded?'':sub)+vCalendar();
   if(calExpanded){calExpanded=false;document.body.classList.remove('cal-fs')}
   return sub+`<button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${tx('f_label')}: <b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
