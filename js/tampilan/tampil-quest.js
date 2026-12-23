@@ -67,7 +67,7 @@ function openQ(q,pre,occDate){
   const isNew=!q;
   const parentObj=isNew&&pre?.parentId?Q(pre.parentId):null;
   const fromParent=Boolean(isNew&&pre?.parentId);
-  const lockedType=parentObj?(parentObj.type==='bos'?'mini':parentObj.type==='mini'?'elite':'monster'):null;
+  const lockedType=parentObj?(parentObj.type==='bos'?'mini':parentObj.type==='mini'?'elite':parentObj.type==='elite'?'monster':null):null;
   const defType=!pre&&['bos','mini','elite','monster','daily'].includes(filter)?filter:'mini';
   const b=q||{type:lockedType||defType,status:'belum',title:'',note:'',minutes:15,difficulty:'easy',...pre,...(lockedType?{type:lockedType}:{})};
   const initMin=Number.isFinite(Number(b.minutes))&&Number(b.minutes)>0?Number(b.minutes):15;
@@ -316,7 +316,8 @@ function fsSubmit(e){
   const hasCheckedChild=!isNew&&q&&(q.isLocked===true||prog(q)[0]>0||anakDari(q.id).some(a=>a.status==='selesai'||a.done===true)||(Array.isArray(q.items)&&q.items.some(i=>i.done)));
   if(!isNew&&q&&f.type!==q.type&&hasCheckedChild){f.type=q.type;toast(tx('f_type_locked'));render();return null}
   const kandidatInduk=f.parent?Q(f.parent):null;
-  const parentId=(kandidatInduk&&bolehBerisi(kandidatInduk.type,f.type)&&(isNew||(kandidatInduk.id!==q.id&&!membuatSiklus(q,kandidatInduk))))?kandidatInduk.id:null;
+  const pertahankanIndukLama=!isNew&&q&&kandidatInduk&&kandidatInduk.id===q.parentId&&f.type===q.type;
+  const parentId=(kandidatInduk&&bolehBerisi(kandidatInduk.type,f.type,pertahankanIndukLama)&&(isNew||(kandidatInduk.id!==q.id&&!membuatSiklus(q,kandidatInduk))))?kandidatInduk.id:null;
   const monsterLocked=!isNew&&q&&q.type==='monster'&&isLocked(q);
   const maxPh=f.type==='bos'?2:f.type==='daily'?0:1;
   const nextPh=commitPhotoList(fs.photoBase,(f.photoIds||[]).slice(0,maxPh));

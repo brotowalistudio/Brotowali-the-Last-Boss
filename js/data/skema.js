@@ -153,6 +153,14 @@ const INDUK_BOLEH={
   monster:['bos','mini','elite'],
   daily:[]
 };
+// Tabel tipe induk ketat untuk pembuatan dan perubahan relasi baru (Boss -> Mini Boss -> Elite -> Monster)
+const INDUK_BOLEH_KETAT={
+  bos:[],
+  mini:['bos'],
+  elite:['mini'],
+  monster:['elite'],
+  daily:[]
+};
 // Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
 const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kosong'];
 // Menormalisasi entri statistik tahunan satu tahun kalender agar aman dari data cadangan lama atau tidak valid.

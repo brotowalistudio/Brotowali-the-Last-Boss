@@ -397,7 +397,7 @@ document.addEventListener('click',e=>{
     case 'qfltset':if(['all','bos','mini','elite','monster','daily'].includes(d.k)){filter=d.k;if(typeof navStack!=='undefined')navStack.length=0;questLim=PAGE;doneLim=PAGE;closeD();render()}break;
     case 'qnav':if(q&&(q.type==='bos'||q.type==='mini'||q.type==='elite')){if(typeof navStack!=='undefined'&&navStack[navStack.length-1]!==q.id)navStack.push(q.id);Pet.markFocus();scrollTo(0,0);render()}break;
     case 'qback':if(typeof navStack!=='undefined')navStack.pop();scrollTo(0,0);render();break;
-    case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':'monster';openQ(null,{type:subType,parentId:q.id})}break;
+    case 'addchild':if(q){const subType=q.type==='bos'?'mini':q.type==='mini'?'elite':q.type==='elite'?'monster':null;if(subType)openQ(null,{type:subType,parentId:q.id})}break;
     case 'mstart':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai')openMonsterStartModal(q);break;
     case 'fsstart':if(fs&&fs.k==='quest'&&fs.isNew&&fs.d.type==='monster'){const t=fsSubmit(null);if(t)openMonsterStartModal(t)}break;
     case 'mpmin':{pickMin=Number(d.m)||25;const custom=$('#mpmin-custom');if(custom)custom.value='';document.querySelectorAll('.mpick [data-a="mpmin"]').forEach(el=>{const on=Number(el.dataset.m)===pickMin;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))});break}
@@ -478,8 +478,8 @@ document.addEventListener('click',e=>{
       render();break}
     case 'newq':openQ();break;
     case 'edq':if(q){if(q.type==='bos'||q.type==='mini')Pet.markFocus();openQ(q,null,d.date)}break;
-    case 'addm':openQ(null,{type:'mini',parentId:d.q});break;
-    case 'addsub':{const subType=['mini','elite','monster'].includes(d.t)?d.t:'monster';openQ(null,{type:subType,parentId:d.q});break}
+    case 'addm':if(q&&q.type==='bos')openQ(null,{type:'mini',parentId:q.id});break;
+    case 'addsub':{const subType=q?(q.type==='bos'?'mini':q.type==='mini'?'elite':q.type==='elite'?'monster':null):null;if(!subType)break;openQ(null,{type:subType,parentId:q.id});break}
     case 'delq':
       if(q&&['bos','mini','elite'].includes(q.type)){
         $('#dlg').innerHTML=containerDeleteChoicesMarkup(q);

@@ -21,9 +21,12 @@ function leluhur(q){
   }
   return res;
 }
-// Memeriksa validitas kombinasi tipe induk dan tipe anak sesuai aturan INDUK_BOLEH
-function bolehBerisi(tipeInduk, tipeAnak){
-  const allowed=typeof INDUK_BOLEH!=='undefined'&&INDUK_BOLEH?INDUK_BOLEH[tipeAnak]:null;
+// Memeriksa validitas kombinasi tipe induk dan tipe anak (ketat secara default, izinkanLama=true untuk data legacy)
+function bolehBerisi(tipeInduk, tipeAnak, izinkanLama=false){
+  const tabel=izinkanLama
+    ?(typeof INDUK_BOLEH!=='undefined'?INDUK_BOLEH:null)
+    :(typeof INDUK_BOLEH_KETAT!=='undefined'?INDUK_BOLEH_KETAT:(typeof INDUK_BOLEH!=='undefined'?INDUK_BOLEH:null));
+  const allowed=tabel?tabel[tipeAnak]:null;
   return Array.isArray(allowed)&&allowed.includes(tipeInduk);
 }
 // Memeriksa apakah menetapkan indukBaru sebagai induk dari q akan membentuk siklus
