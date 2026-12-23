@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BTLB — Brotowali The Last Boss | Gamified Personal Productivity</title>
   <meta name="description" content="BTLB (Brotowali The Last Boss) is a gamified personal productivity app combining RPG quests, time-boxing, a focus timer, and calendar planning.">
+  <link rel="icon" type="image/png" href="./app/assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,8 +15,8 @@
   <header class="site-header">
     <div class="wrap nav-bar">
       <a class="brand" href="index.html">
-        <span class="brand-mark">B</span>
-        <span>BTLB — Brotowali The Last Boss</span>
+        <img class="brand-icon" src="./app/assets/icon-192.png" alt="BTLB icon" width="32" height="32">
+        <span class="brand-text">BTLB<span class="brand-sub"> — Brotowali The Last Boss</span></span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="index.html" aria-current="page">Overview</a>
@@ -30,79 +31,96 @@
   <main class="wrap">
     <section class="hero" data-reveal>
       <div class="hero-copy">
-        <span class="badge">Gamified Personal Productivity · Web &amp; Android</span>
-        <h1>Turn Daily Tasks and Time-Boxing Into an Offline-First RPG</h1>
+        <div class="eyebrow">
+          <span>Offline-First Productivity · Web &amp; Android</span>
+        </div>
+        <h1>Turn Daily Tasks Into Playable Progress</h1>
         <p class="lead">
-          <strong>BTLB — Brotowali The Last Boss</strong> helps individuals organize daily habits, project milestones, and focused work sessions using a structured quest system, built-in focus timer, and calendar planning.
+          <strong>BTLB — Brotowali The Last Boss</strong> pairs RPG quests, time-boxing, a built-in focus timer, and calendar planning with a calm companion pet—ready offline in your browser or on Android.
         </p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="./app/index.html">Open Web App</a>
-          <a class="btn" href="https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases" target="_blank" rel="noopener">Download Android APK</a>
+          <a class="btn btn-primary" href="https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 21h14"></path>
+            </svg>
+            <span>Download Android APK</span>
+          </a>
+          <a class="btn btn-secondary" href="./app/index.html">
+            <span>Open Web App</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+          </a>
         </div>
+        <p class="hero-note">Core features are free forever. No account required to start in Guest Mode.</p>
       </div>
-      <div class="hero-preview" aria-hidden="true">
-        <div class="hero-preview-header">
-          <span>Active Focus · Boss Quest</span>
-          <span class="badge" style="margin-bottom:0">+20 Coins</span>
-        </div>
-        <div class="hero-preview-card">
-          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px">
-            <span class="hero-preview-title" style="margin:0">Ship Quarterly Roadmap</span>
-            <strong style="font-size:1.35rem;color:var(--pri);font-variant-numeric:tabular-nums">25:00</strong>
-          </div>
-          <div style="height:8px;border-radius:999px;background:var(--line);overflow:hidden">
-            <div style="width:68%;height:100%;border-radius:999px;background:var(--honey)"></div>
-          </div>
-        </div>
-        <div class="hero-preview-card">
-          <p class="hero-preview-title" style="margin-bottom:8px">Daily Checklist</p>
-          <p class="hero-preview-meta" style="margin-bottom:6px;color:var(--ink)">✓ Draft sprint milestones</p>
-          <p class="hero-preview-meta" style="color:var(--mut)">○ Review priority tasks</p>
+
+      <div class="hero-preview">
+        <div class="phone-frame">
+          <div class="phone-notch" aria-hidden="true"></div>
+          <img
+            class="phone-screen"
+            src="./assets/preview-app.png"
+            alt="BTLB app interface preview showing daily quests, focus timer, and companion pet"
+            loading="eager"
+          >
         </div>
       </div>
     </section>
 
-    <h2 class="section-title">Core Productivity Features</h2>
-    <section class="grid">
-      <article class="card" data-reveal data-delay="1">
-        <div class="card-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <circle cx="12" cy="12" r="5"></circle>
-            <circle cx="12" cy="12" r="1.5"></circle>
-          </svg>
-        </div>
-        <h3>Task &amp; Time-Boxing RPG</h3>
-        <p>Break big goals into Bosses, Mini-Bosses, and actionable Monsters. Earn in-app coins for completed work and spend them mindfully on personal rewards.</p>
-      </article>
-      <article class="card" data-reveal data-delay="2">
-        <div class="card-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="13" r="8"></circle>
-            <path d="M12 9v4l2.5 2.5"></path>
-            <path d="M9 2h6"></path>
-          </svg>
-        </div>
-        <h3>Built-In Focus Timer</h3>
-        <p>Run distraction-free Pomodoro and custom focus sessions tied directly to your active tasks, with screen wake-lock and session logging.</p>
-      </article>
-      <article class="card" data-reveal data-delay="3">
-        <div class="card-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
-          </svg>
-        </div>
-        <h3>Offline-First &amp; Cloud Sync</h3>
-        <p>Works reliably offline using local IndexedDB storage, with optional Google Sign-In and cloud sync via Supabase across devices.</p>
-      </article>
+    <section class="section" aria-labelledby="features-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="features-heading">Core Productivity Features</h2>
+        <p class="section-sub">Focused tools designed to keep daily planning clear, calm, and rewarding.</p>
+      </div>
+      <div class="grid">
+        <article class="card" data-reveal data-delay="1">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="5"></circle>
+              <circle cx="12" cy="12" r="1.5"></circle>
+            </svg>
+          </div>
+          <h3>Task &amp; Time-Boxing RPG</h3>
+          <p>Break big goals into Bosses, Mini-Bosses, and actionable Monsters. Earn in-app coins for completed work and spend them on personal rewards.</p>
+        </article>
+        <article class="card" data-reveal data-delay="2">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 2.5"></path>
+              <path d="M9 2h6"></path>
+            </svg>
+          </div>
+          <h3>Built-In Focus Timer</h3>
+          <p>Run distraction-free Pomodoro and custom focus sessions tied directly to your active tasks, with screen wake-lock and session logging.</p>
+        </article>
+        <article class="card" data-reveal data-delay="3">
+          <div class="card-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+            </svg>
+          </div>
+          <h3>Offline-First &amp; Cloud Sync</h3>
+          <p>Keep your data locally with IndexedDB storage and easy backups. Optionally sign in with Google to sync across devices via Supabase.</p>
+        </article>
+      </div>
     </section>
 
-    <h2 class="section-title" id="free-features">Pricing &amp; Free Core Features</h2>
-    <section class="pricing-card" data-reveal>
-      <div>
-        <span class="badge">Free Core App · One-Time Google Calendar Sync</span>
-        <div class="price-tag">$0 <small style="font-size:0.95rem;font-weight:600;color:var(--mut)">core features free</small></div>
-        <p class="price-sub">Guest Mode, Home Agenda, Monthly Calendar, recurring Quests/Monsters, schedules, and local device reminders are free forever. Only <strong>2-Way Google Calendar Sync</strong> requires a one-time payment of <strong>$3.00 USD</strong> via <strong>Polar</strong> (with weekly Win Streak discounts up to <strong>50%</strong>, minimum <strong>$1.50 USD</strong>).</p>
+    <section class="section" id="free-features" aria-labelledby="pricing-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="pricing-heading">Pricing &amp; Free Core Features</h2>
+      </div>
+      <div class="pricing-card" data-reveal>
+        <div class="pricing-top">
+          <span class="badge">Free Core App · One-Time Add-On</span>
+          <div class="price-tag">$0 <small>core features free</small></div>
+          <p class="price-sub">Guest Mode, Home Agenda, Monthly Calendar, recurring Quests/Monsters, schedules, and local device reminders are free forever. Only <strong>2-Way Google Calendar Sync</strong> requires a one-time payment of <strong>$3.00 USD</strong> via <strong>Polar</strong> (with weekly Win Streak discounts up to <strong>50%</strong>, minimum <strong>$1.50 USD</strong>).</p>
+        </div>
         <ul class="feature-list">
           <li><strong>Free Forever Core App:</strong> Home Agenda, Monthly Calendar, recurring Quests/Monsters, schedules, Focus Timer, and local device reminders work in both Guest Mode and signed-in accounts.</li>
           <li><strong>No Background Web Push Server:</strong> Local web &amp; Android notifications run directly on your device at no cost.</li>
@@ -112,16 +130,20 @@
       </div>
     </section>
 
-    <h2 class="section-title">Support &amp; Policies</h2>
-    <section class="grid-2" data-reveal>
-      <article class="card" data-reveal data-delay="1">
-        <h3>Customer Support</h3>
-        <p>Need help with your account, local backups, or Google Calendar sync? Contact us at <a href="mailto:btlb.support@gmail.com">btlb.support@gmail.com</a>.</p>
-      </article>
-      <article class="card" data-reveal data-delay="2">
-        <h3>Legal &amp; Policies</h3>
-        <p>Review our <a href="terms.html">Terms of Service</a>, <a href="privacy.html">Privacy Policy</a>, and <a href="refund.html">Refund Policy</a>.</p>
-      </article>
+    <section class="section" aria-labelledby="support-heading">
+      <div class="section-head">
+        <h2 class="section-title" id="support-heading">Support &amp; Policies</h2>
+      </div>
+      <div class="grid-2" data-reveal>
+        <article class="card" data-reveal data-delay="1">
+          <h3>Customer Support</h3>
+          <p>Need help with your account, local backups, or Google Calendar sync? Contact us at <a href="mailto:btlb.support@gmail.com">btlb.support@gmail.com</a>.</p>
+        </article>
+        <article class="card" data-reveal data-delay="2">
+          <h3>Legal &amp; Policies</h3>
+          <p>Review our <a href="terms.html">Terms of Service</a>, <a href="privacy.html">Privacy Policy</a>, and <a href="refund.html">Refund Policy</a>.</p>
+        </article>
+      </div>
     </section>
   </main>
 
@@ -151,7 +173,7 @@
             obs.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
       items.forEach(function (el) { observer.observe(el); });
     })();
   </script>

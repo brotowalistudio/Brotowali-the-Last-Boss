@@ -16,3 +16,5 @@ android/local.properties
 *.keystore
 keystore.properties
 android/keystore.properties
+ 
+.vscode/mcp.json
