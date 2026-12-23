@@ -422,13 +422,13 @@ ex_show::Lihat contoh lengkap::See full examples
 ex_hide::Tutup contoh::Hide examples
 lb_ex1_t::Selesai dengan diri sendiri::Be at peace with myself
 lb_ex1_w::Lelah rasanya jika setiap hari masih terbawa pikiran tentang hal-hal yang sudah lewat atau sibuk mengukur diri dengan standar orang lain. Aku hanya ingin bisa menerima diriku apa adanya.::It's exhausting to carry the past every day or keep measuring myself by other people's standards. I just want to accept myself as I am.
-lb_ex1_s::Bisa duduk sendirian tanpa ngerasa gelisah, nggak gampang kepancing emosi, dan tidur malam dengan kepala yang ringan.::Able to sit alone without feeling restless, not easily triggered, and fall asleep with a clear head.
+lb_ex1_s::Bisa duduk sendirian tanpa merasa gelisah, tidak mudah terpancing emosi, dan tidur malam dengan kepala yang ringan.::Able to sit alone without feeling restless, not easily triggered, and fall asleep with a clear head.
 lb_ex2_t::Lepas dari kebiasaan buruk::Break free from bad habits
 lb_ex2_w::Sudah terlalu banyak waktu dan tenaga yang terbuang karena kebiasaan menunda dan begadang. Setiap bangun kesiangan, rasanya selalu menyesal sendiri.::Too much time and energy have been wasted on procrastinating and staying up late. Every time I wake up late, I end up regretting it.
-lb_ex2_s::Bangun pagi dengan badan segar, kerjaan kelar tepat waktu tanpa sistem kebut semalam, dan aku bisa ngendaliin waktuku sendiri.::Wake up feeling refreshed, finish work on time without last-minute cramming, and stay in control of my own time.
+lb_ex2_s::Bangun pagi dengan tubuh segar, pekerjaan selesai tepat waktu tanpa sistem kebut semalam, dan aku bisa mengendalikan waktuku sendiri.::Wake up feeling refreshed, finish work on time without last-minute cramming, and stay in control of my own time.
 lb_ex3_t::Mandiri finansial::Financial independence
 lb_ex3_w::Tidak mau terus-terusan panik setiap ada kebutuhan mendadak, dan ingin mulai membantu orang tua tanpa harus berpikir dua kali.::I don't want to panic every time an urgent expense comes up, and I want to start helping my parents without thinking twice.
-lb_ex3_s::Punya pegangan dana darurat yang cukup, pengeluaran bulanan aman terkendali, dan nggak bergantung sama siapa pun.::Have a solid emergency fund, keep monthly spending under control, and not depend on anyone.
+lb_ex3_s::Punya pegangan dana darurat yang cukup, pengeluaran bulanan aman terkendali, dan tidak bergantung pada siapa pun.::Have a solid emergency fund, keep monthly spending under control, and not depend on anyone.
 rl_ex1_t::Kesehatan jiwa dan raga::Mental and physical health
 rl_ex1_w::Percuma mengejar banyak hal jika akhirnya tubuh tumbang atau pikiran stres terus-menerus. Kalau aku sakit, semua rencana juga ikut berhenti.::There's no point chasing big goals if my body breaks down or my mind stays constantly burned out. If I get sick, every plan stops too.
 rl_ex2_t::Keluarga::Family
