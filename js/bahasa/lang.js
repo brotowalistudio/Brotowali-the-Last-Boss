@@ -764,8 +764,14 @@ shop_manage_link::Cara atur Shop?::How to edit Shop?
 cal_rec_hint::Pilih sekali, mingguan, atau bulanan. Event berulang bisa diubah/dihapus per tanggal atau semuanya.::Pick once, weekly, or monthly. Recurring items can be edited or deleted per date or as a series.
 home_1_t::Beresin Harimu Pelan-Pelan::Take Your Day Step by Step
 home_1_b::Tugas jadi ringan, progres kelihatan, istirahat jadi hadiah. Ubah aktivitas harian menjadi Quest untuk mengumpulkan Coin, lalu tukarkan dengan waktu jeda di Shop.::Tasks feel lighter, progress stays visible, rest becomes a reward. Turn daily tasks into Quests to earn Coin, then trade it for break time in the Shop.
-home_2_t::Butuh Penjelasan?::Need a Quick Tip?
-home_2_b::Ketuk ikon ? di fitur mana pun untuk melihat penjelasannya. Semua topik juga ada di Panduan Singkat (Pengaturan).::Tap the ? icon on any feature to see how it works. All topics also live in Quick Guide (Settings).
+home_2_t::Mulai dari 3 Hal Sederhana::Start With 3 Simple Things
+home_2_b::Rutinitas harian masuk ke Daily Quest, sesi Focus dikerjakan lewat Monster, dan Coin hasilnya ditukarkan dengan waktu jeda di Shop.::Daily routines live in Daily Quest, Focus sessions run through Monsters, and earned Coin trades for break time in the Shop.
+home_3_t::Kenali Skala Quest dan Arahmu::Know Quest Scales and Direction
+home_3_b::Boss adalah proyek besar (dibagi menjadi Mini Boss, Elite, dan Monster). LABOS menyimpan arah utamamu saat ini, dan Relic menjaga maksimal 3 hal berharga.::A Boss is a big project (split into Mini Boss, Elite, and Monster). LABOS holds your main direction right now, and Relic protects up to 3 things that matter.
+home_4_t::Privat dan Berjalan Offline::Private and Offline-First
+home_4_b::Dalam Mode Tamu, semua data tersimpan langsung di perangkatmu. Fitur inti bisa dipakai tanpa login, dan cadangan file .json dapat diekspor kapan saja.::In Guest Mode, all data stays directly on your device. Core features work without signing in, and a .json backup can be exported anytime.
+home_5_t::Jelajahi Sesuai Kebutuhanmu::Explore at Your Own Pace
+home_5_b::Tidak perlu memakai semua fitur sekaligus—mulai dari satu Solo Monster juga cukup. Panduan fitur utama muncul otomatis, dan ikon ? siap dibuka kapan saja.::No need to use every feature at once—starting with one Solo Monster works too. Key feature tips appear automatically, and the ? icon is ready anytime.
 hierarchy_1_t::Boss dan Mini Boss::Boss and Mini Boss
 hierarchy_1_b::Boss adalah proyek besar (umumnya satu bulan atau lebih). Mini Boss adalah tahap utamanya, biasanya 1–3 minggu.::A Boss is a big project (usually one month or more). A Mini Boss is a main stage inside it, usually 1–3 weeks.
 hierarchy_2_t::Elite dan Monster::Elite and Monster
