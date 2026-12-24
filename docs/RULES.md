@@ -1,8 +1,8 @@
-# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.0.0
+# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.0.1
 
 Satu sumber aturan pengembangan, arsitektur, deployment Cloudflare, prosedur APK, protokol hemat token, dan template prompt universal (berlaku untuk OpenCode, Cline, maupun tool AI coding lain).
 
-> **Versi saat ini (stabil):** `APP_VERSION` = `1.0.0` (`versionCode` `5`, `CACHE_NAME` = `btlb-v1.0.0-pwa-9`, branch `BTLB-1.0.0`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan. Seluruh pembaruan hingga `v1.0.0` tuntas tanpa item tertunda.
+> **Versi saat ini (stabil):** `APP_VERSION` = `1.0.1` (`versionCode` `6`, `CACHE_NAME` = `btlb-v1.0.1-pwa-1`, branch `BTLB-1.0.0`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
 > **Catatan hemat token untuk AI:** Untuk tugas bug/edit kode harian, cukup pakai **Bagian 1–3** dan lewati **Bagian 5–6** kecuali tugas menyangkut deploy, APK, rilis, atau file JS baru.
 
 ---
@@ -74,7 +74,7 @@ Jalankan dari root `C:\BTLB-App`:
 
 ---
 
-## 3. Arsitektur, Urutan Muat Script & Model Data (`v1.0.0`)
+## 3. Arsitektur, Urutan Muat Script & Model Data (`v1.0.1`)
 
 - **Visi & Prinsip:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), AI, dan cloud/sosial. `Economy` wajib pure functions tanpa DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
 - **Aset Font & Transisi (`index.html` & `style.css`):** Google Fonts (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand` via `S.prefs.font` / `body[data-font]`). Efek tekan `:active` `scale(0.96)`, animasi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), transisi layar/tab utama, dan `prefers-reduced-motion` aktif.
@@ -85,7 +85,7 @@ Jalankan dari root `C:\BTLB-App`:
 **Ketergantungan wajib:** `penyimpanan.js` setelah `skema.js` (`let S=fix(DEF())`); `dialog.js` setelah `skema.js` (`PAGE` & listener `<dialog>`); `tampil-setelan.js` setelah `lang.js` (`tx()`); `boot.js` selalu paling akhir.
 
 ### Konstanta & Peta File Inti
-- **Konfig, Skema & Data:** `js/inti/konfig.js` (`APP_VERSION = '1.0.0'`, `SCHEMA_VERSION = 2`, `KEY = 'labos.v1'`, `OLD_KEY = 'rasagame.v1'`, `LOCK_DAYS = 14`, `SPEC_FLAGS`) · `js/data/skema.js` (`LOG_MAX = 2500`, `PAGE = 25`, `STORY_MAX = 12000`, `BK_DAYS = 14`, `RLV = 3`, `INDUK_BOLEH`, `NOTE_MOODS`, `defaultRules()`, `normItems()`, `normQuest()`, `normYearStats()`, `normDeadline()`, `normRecurrence()`, `normExcludedDates()`, `normRemMin()`, `fix()`) · `js/data/migrasi.js` (`migrasiV1keV2`, `cekInvarianState`) · `js/data/penyimpanan.js` (`S`, `save`, `saveSoon`, foto) · `js/data/import/cadangan.js` (`imp`, `applyMerge`).
+- **Konfig, Skema & Data:** `js/inti/konfig.js` (`APP_VERSION = '1.0.1'`, `APP_VERSION_CODE = 6`, `VERSION_CHECK_URL`, `SCHEMA_VERSION = 2`, `KEY = 'labos.v1'`, `OLD_KEY = 'rasagame.v1'`, `LOCK_DAYS = 14`, `SPEC_FLAGS`) · `js/data/skema.js` (`LOG_MAX = 2500`, `PAGE = 25`, `STORY_MAX = 12000`, `BK_DAYS = 14`, `RLV = 3`, `INDUK_BOLEH`, `NOTE_MOODS`, `defaultRules()`, `normItems()`, `normQuest()`, `normYearStats()`, `normDeadline()`, `normRecurrence()`, `normExcludedDates()`, `normRemMin()`, `fix()`) · `js/data/migrasi.js` (`migrasiV1keV2`, `cekInvarianState`) · `js/data/penyimpanan.js` (`S`, `save`, `saveSoon`, foto) · `js/data/import/cadangan.js` (`imp`, `applyMerge`).
 - **Vendor:** `js/vendor/supabase.min.js` (`@supabase/supabase-js@2.120.0`, bundel lokal — jangan diubah/diindeks).
 - **Layar & Fitur Utama:**
   - `tampil-inti.js`: Beranda (`vHome`, `vMonsterActionRow`), overlay `#pomo-ov` & wake lock (`syncPomoSession`, `tickPomoOverlay`), pemilih bahasa `#lang-ov`.
@@ -175,7 +175,8 @@ Jalankan dari root `C:\BTLB-App`:
 - `v0.2.2`: Batch A (`4ef5bdb`, tag `0.2.2-ui-font-dan-penjelasan`) font, penjelasan UI, animasi/transisi & `prefers-reduced-motion`; Batch B (`c0194b4`, tag `0.2.2-batch-b`) catatan baru murni, bersih ID `bosIds`/`miniBosIds` saat `delQuest`, Cerita Bulanku (.md/bagikan), bar progres quest.
 - `v0.2.3`: Revisi UI/bahasa ID-EN, mode Solo/Tanpa tautan/ditebus, Shop default ID/EN, notifikasi lokal, nada mood berat di Journal, sapaan Home (`welcome_back`/`hisub`), pesan durasi Focus (`pomo_done_min`) & Pet (`pet_flow_note`/`pet_calm_note`), error tenang, perbaikan hitungan bos & Edit/Hapus Arsip Babak Hidup LABOS (`updateArchivedChapter`, `deleteArchivedChapter`), transisi layar/tab utama, path relatif `./` di `site/app/index.html`, `repomix-output.xml` tanpa `js/vendor/**` (28 file, 20.395 token).
 - `v0.3.0` (`versionCode` `4`, `CACHE_NAME` `btlb-v0.3.0-pwa-1`): Suara notifikasi kustom `panci_jatuh.wav` khusus APK (`btlb-reminders-v2`); penyelarasan teks Premium hanya untuk Google Calendar Sync & hapus 8 kunci `lang.js` usang; perbaikan logika Jadwal Terdekat Beranda (`upcomingOnly` + `agendaHomeLabel`) & format tanggal Kalender; perapihan kartu Misi Kenalan 3 Menit (`#home-onboarding`).
-- `v1.0.0` *(stabil saat ini, `versionCode` `5`, `CACHE_NAME` `btlb-v1.0.0-pwa-9`)*: Rilis `v1.0.0` (`88d1555`) — konfigurasi `signingConfigs.release` via `keystore.properties` & `minifyEnabled true` di `android/app/build.gradle`, ikon `care`, sinkronisasi web (`site/app/`), dan pemolesan landing page + preview aplikasi (`651d273`).
+- `v1.0.0` (`versionCode` `5`, `CACHE_NAME` `btlb-v1.0.0-pwa-9`): Rilis `v1.0.0` (`88d1555`) — konfigurasi `signingConfigs.release` via `keystore.properties` & `minifyEnabled true` di `android/app/build.gradle`, ikon `care`, sinkronisasi web (`site/app/`), dan pemolesan landing page + preview aplikasi (`651d273`).
+- `v1.0.1` *(stabil saat ini, `versionCode` `6`, `CACHE_NAME` `btlb-v1.0.1-pwa-1`, branch `BTLB-1.0.0`)*: Penambahan mood Semangat & Bosan (10 `NOTE_MOODS`), perbaikan sinkronisasi Google Calendar, `version.json` + CORS `site/_headers`, dan pengecek update in-app (Web & APK) tanpa ubah `SCHEMA_VERSION`/IDB.
 
 ---
 

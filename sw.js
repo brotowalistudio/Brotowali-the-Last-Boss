@@ -1,5 +1,5 @@
 // @tugas: Cache offline untuk shell aplikasi BTLB
-const CACHE_NAME = 'btlb-v1.0.0-pwa-9';
+const CACHE_NAME = 'btlb-v1.0.1-pwa-1';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -59,7 +59,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (url.pathname.endsWith('/gcal-callback.html') || url.pathname.includes('/functions/v1/google-calendar')) return;
+  if (url.pathname.endsWith('/gcal-callback.html') || url.pathname.endsWith('/version.json') || url.pathname.includes('/functions/v1/google-calendar')) return;
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       (request.mode !== 'navigate' && !SHELL_PATHS.has(url.pathname))) return;
 

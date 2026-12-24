@@ -152,6 +152,8 @@ n_senang::Senang::Happy
 n_sedih::Sedih::Sad
 n_marah::Marah::Angry
 n_kosong::Kosong::Empty
+n_semangat::Semangat::Energized
+n_bosan::Bosan::Bored
 n_unlabeled::Tanpa Label::Unlabeled
 n_save::Simpan di Journal::Save to Journal
 n_list::Isi Journal::Journal Entries
@@ -542,6 +544,10 @@ fs_stepsn_elite::Elite cocok untuk target Focus 1–3 hari. Tiap baris dimulai s
 hn_note::Journal::Journal
 app_update_msg::Muat ulang untuk memperbarui::Reload to update
 app_update_btn::Muat ulang::Reload
+upd_title::Tersedia versi baru ({0})::New version available ({0})
+upd_btn_dl::Unduh Update::Download Update
+upd_btn_reload::Muat Ulang::Reload
+upd_btn_later::Nanti::Later
 bns_min_dur::Durasi di bawah ambang minimal ({0}/{1} menit)::Duration below minimum threshold ({0}/{1} min)
 bns_wait_days::masa kerja {0} dari {1} hari::work span {0} of {1} days
 bns_wait_prereq::prasyarat belum tuntas::prerequisites not completed

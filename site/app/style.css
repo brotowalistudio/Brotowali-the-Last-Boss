@@ -36,6 +36,12 @@ h1{font-size:clamp(1rem,4.8vw,1.4rem);margin:0;white-space:nowrap}
 #storage-alert{padding-top:10px}
 .storage-warning{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--dl-ink, var(--honey));border-radius:12px;background:var(--card);color:var(--ink)}
 .storage-warning span{flex:1}
+#update-banner{padding-top:10px}
+.update-banner-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.06))}
+.update-banner-body{flex:1 1 200px;min-width:0}
+.update-banner-title{font-weight:700;font-size:.93rem;line-height:1.35}
+.update-banner-notes{margin:3px 0 0;color:var(--mut);font-size:.86rem;line-height:1.4}
+.update-banner-acts{display:flex;align-items:center;gap:8px;flex:none}
 #busyDlg{text-align:center}
 input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
 input[type=date],input[type=time]{min-height:44px;padding:10px 12px;font-size:1rem;line-height:1.3}
@@ -247,7 +253,7 @@ body[data-pet-mode="static"] .pet-sprite .expr-sleep path{animation:none!importa
 .chip button:focus-visible{outline:2px solid var(--pri)}
 .mood-fold{margin:8px 0 0}
 .mood-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
-@media(min-width:600px){.mood-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:600px){.mood-chips{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .mood-chip{min-height:40px;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:var(--r-pill);font-size:.84rem;touch-action:manipulation}
 .mood-chip.on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
 .n-support{background:var(--surface-sunk);border-radius:var(--r-md);padding:10px 12px;margin:10px 0 0;color:var(--ink);font-size:.875rem}

@@ -161,8 +161,8 @@ const INDUK_BOLEH_KETAT={
   monster:['elite'],
   daily:[]
 };
-// Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
-const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kosong'];
+// Daftar 10 label suasana hati yang valid untuk catatan bebas multi-pilih
+const NOTE_MOODS=['tenang','bingung','lelah','tertekan','senang','sedih','marah','kosong','semangat','bosan'];
 // Menormalisasi entri statistik tahunan satu tahun kalender agar aman dari data cadangan lama atau tidak valid.
 function normYearStats(yr,raw){
   const s=v=>typeof v==='string'?v:'', sl=(v,n)=>s(v).slice(0,n), arr=a=>Array.isArray(a)?a:[], dk=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
