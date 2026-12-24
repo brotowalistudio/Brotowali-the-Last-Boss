@@ -152,6 +152,8 @@ n_senang::Senang::Happy
 n_sedih::Sedih::Sad
 n_marah::Marah::Angry
 n_kosong::Kosong::Empty
+n_semangat::Semangat::Energized
+n_bosan::Bosan::Bored
 n_unlabeled::Tanpa Label::Unlabeled
 n_save::Simpan di Journal::Save to Journal
 n_list::Isi Journal::Journal Entries

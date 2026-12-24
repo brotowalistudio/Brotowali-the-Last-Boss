@@ -247,7 +247,7 @@ body[data-pet-mode="static"] .pet-sprite .expr-sleep path{animation:none!importa
 .chip button:focus-visible{outline:2px solid var(--pri)}
 .mood-fold{margin:8px 0 0}
 .mood-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 4px}
-@media(min-width:600px){.mood-chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:600px){.mood-chips{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .mood-chip{min-height:40px;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:var(--r-pill);font-size:.84rem;touch-action:manipulation}
 .mood-chip.on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
 .n-support{background:var(--surface-sunk);border-radius:var(--r-md);padding:10px 12px;margin:10px 0 0;color:var(--ink);font-size:.875rem}
