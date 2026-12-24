@@ -465,12 +465,12 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
       }
       accountSyncPreparing=false;
 
-      // Jalankan sinkronisasi kalender jika premium & aktif sebelum mengunggah state akun.
+      // Jalankan sinkronisasi kalender (patuhi cooldown agar delete lokal tidak dibalap gelombang pull).
       if(typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'){
         try{
           if(typeof CalendarProvider.syncCalendarIfReady==='function'){
              await CalendarProvider.syncCalendarIfReady();
-          }else{
+          }else if(!background){
              await CalendarProvider.pullCalendarEvents();
              await CalendarProvider.syncAllReminders();
           }

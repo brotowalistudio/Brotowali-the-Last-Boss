@@ -74,13 +74,13 @@ boot().catch(e => {
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && storageReady) {
-    if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+    if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady({ cooldownMs: 2500 });
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
   }
 });
 window.addEventListener('resume', () => {
   if (storageReady) {
-    if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
+    if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady({ cooldownMs: 2500 });
     if (typeof reconcileReminders === 'function') reconcileReminders();
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
   }

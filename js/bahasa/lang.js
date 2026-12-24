@@ -679,22 +679,12 @@ ev_etime_before_start::Jam selesai harus setelah jam mulai.::End time must be af
 ev_saved::Event disimpan.::Event saved.
 ev_delq::Hapus Event ini?::Delete this Event?
 ev_deleted::Event dihapus.::Event deleted.
-cal_ev_to_mon::Jadikan Monster::Make Monster
-cal_ev_converted::Event diubah menjadi Monster.::Event converted to Monster.
-cal_mon_to_ev::Jadikan Event::Make Event
-cal_mon_converted::Monster diubah menjadi Event.::Monster converted to Event.
-rec_ev_title::Jadikan Event::Make Event
-rec_ev_msg::Monster ini bagian dari rangkaian berulang. Ubah hanya tanggal ini atau semua jadwal beruntun menjadi Event?::This Monster is part of a recurring series. Convert only this date or all recurring schedules to Event?
 rec_edit_title::Ubah Jadwal Berulang::Edit Recurring Schedule
 rec_edit_msg::Terapkan perubahan ini untuk tanggal ini saja atau semua jadwal beruntun?::Apply these changes to this date only or all recurring schedules?
 rec_del_title::Hapus Jadwal Berulang::Delete Recurring Schedule
 rec_del_msg::Hapus hanya tanggal ini atau semua jadwal beruntun?::Delete only this date or all recurring schedules?
 rec_only_this::Hanya tanggal ini::Only this date
 rec_all_series::Semua jadwal beruntun::All recurring schedules
-rec_mon_title::Jadikan Monster::Make Monster
-rec_mon_msg::Event ini bagian dari rangkaian berulang. Ubah hanya event ini atau semua event beruntun?::This event is part of a recurring series. Convert only this event or all recurring events?
-rec_mon_one::Hanya event ini::Only this event
-rec_mon_all::Semua event beruntun::All recurring events
 rem_none::Tidak ada::None
 rem_0::Saat waktu mulai::At start time
 rem_10::10 menit sebelumnya::10 minutes before

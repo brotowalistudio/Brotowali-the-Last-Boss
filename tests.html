@@ -2632,37 +2632,7 @@
       date: baseMon
     });
 
-    // (d) "Jadikan Monster" pada Event berulang mengubah seluruh seri menjadi Monster berulang
-    const convertedMon = convertEventToMonster('ev_rec_1');
-    const recMonsters = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === convertedMon?.recurrence?.seriesId);
-    eq('convertEventToMonster pada Event berulang mengubah seluruh seri menjadi Monster berulang & menghapus Event asal', {
-      evStillExists: S.events.some(x => x.id === 'ev_rec_1'),
-      freq: convertedMon?.recurrence?.freq,
-      time: convertedMon?.scheduledTime,
-      ex: convertedMon?.excludedDates,
-      multiCreated: recMonsters.length >= 2,
-      skipsExcluded: recMonsters.some(m => m.scheduledDate === baseMon || m.scheduledDate === nextWeekMon)
-    }, {
-      evStillExists: false,
-      freq: 'weekly',
-      time: '10:15',
-      ex: [baseMon, nextWeekMon],
-      multiCreated: true,
-      skipsExcluded: false
-    });
-
-    // Uji applyMonsterEditSeries memperbarui seluruh instans Monster berulang
-    applyMonsterEditSeries(convertedMon.id, { title: 'Monster Seri Baru', scheduledTime: '13:00', reminderMinutes: 15 });
-    const allUpdated = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === convertedMon.recurrence.seriesId);
-    eq('applyMonsterEditSeries memperbarui seluruh instans Monster berulang', {
-      allTitle: allUpdated.every(m => m.title === 'Monster Seri Baru'),
-      allTime: allUpdated.every(m => m.scheduledTime === '13:00')
-    }, {
-      allTitle: true,
-      allTime: true
-    });
-
-    // (h) Google Calendar recurringEventId -> gcalRecurringEventId, konversi Monster 1x vs seri, edit/hapus seri GCal, & guard modal/input
+    // (h) Google Calendar recurringEventId -> gcalRecurringEventId, edit/hapus seri GCal, & guard modal/input
     S = fix({
       ...DEF(),
       ownerUid: 'u_gcal_rec',
@@ -2723,27 +2693,6 @@
     }, {
       allTitle: true,
       allTime: true
-    });
-
-    // Jadikan Monster: Hanya event ini vs Semua event beruntun
-    const singleMon = convertEventToMonsterSingle(occ1.id, occ1.date);
-    eq('convertEventToMonsterSingle hanya mengubah 1 event menjadi Monster tanpa menghapus sibling seri', {
-      monTitle: singleMon?.title,
-      ev1Gone: !S.events.some(x => x.id === occ1.id),
-      remEvCount: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').length
-    }, {
-      monTitle: 'Yoga Seri Baru',
-      ev1Gone: true,
-      remEvCount: 2
-    });
-    convertEventToMonsterSeries(occ2.id);
-    const seriesMons = S.quests.filter(q => q.type === 'monster' && q.recurrence?.seriesId === 'gcal-gcal_master_1');
-    eq('convertEventToMonsterSeries mengubah seluruh sisa seri Event menjadi Monster dan membersihkan seri Event', {
-      remEvCount: S.events.filter(x => x.gcalRecurringEventId === 'gcal_master_1').length,
-      monCount: seriesMons.length
-    }, {
-      remEvCount: 0,
-      monCount: 2
     });
 
     // Guard render: menunda render background saat modal fs/dlg atau input form aktif
@@ -2858,7 +2807,7 @@
       window.fetch = prevFetchPage;
     }
 
-    // (j) Saring Monster mandiri di vQList() & konversi balik Jadikan Event (tunggal & seri)
+    // (j) Saring Monster mandiri di vQList()
     S = fix({
       ...DEF(),
       ownerUid: 'u_mon_ev',
@@ -2889,63 +2838,6 @@
       hasPast: false
     });
 
-    // Jadikan Event pada Monster tunggal
-    const singleEv = convertMonsterToEventSingle('m_today', today());
-    eq('convertMonsterToEventSingle mengonversi Monster tunggal menjadi Event dan menghapusnya dari S.quests', {
-      evTitle: singleEv?.title,
-      evDate: singleEv?.date,
-      evStart: singleEv?.startTime,
-      evEnd: singleEv?.endTime,
-      needsSync: singleEv?.needsCalendarSync,
-      monGone: !Q('m_today'),
-      inEvents: S.events.some(x => x.id === singleEv?.id)
-    }, {
-      evTitle: 'Monster Hari Ini',
-      evDate: today(),
-      evStart: '14:00',
-      evEnd: '14:25',
-      needsSync: true,
-      monGone: true,
-      inEvents: true
-    });
-
-    // Jadikan Event pada Monster berulang (Hanya tanggal ini vs Semua jadwal beruntun tanpa menghapus Monster selesai/dicicil)
-    const d1 = dayShift(today(), 1), d2 = dayShift(today(), 8), d3 = dayShift(today(), 15);
-    S = fix({
-      ...DEF(),
-      ownerUid: 'u_mon_rec',
-      account: { uid: 'u_mon_rec', isPremium: true },
-      events: [],
-      quests: [
-        { id: 'mr_done', type: 'monster', title: 'Rutin Lari', status: 'selesai', done: true, paid: true, isLocked: true, menit: 30, kesulitan: 'easy', scheduledDate: today(), scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
-        { id: 'mr_1', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d1, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
-        { id: 'mr_2', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d2, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } },
-        { id: 'mr_3', type: 'monster', title: 'Rutin Lari', status: 'belum', menit: 30, kesulitan: 'easy', scheduledDate: d3, scheduledTime: '06:00', seriesId: 'ser_lari', gcalRecurringEventId: 'g_lari', recurrence: { freq: 'none', daysOfWeek: [], dayOfMonth: null, until: '', seriesId: 'ser_lari' } }
-      ]
-    });
-    const oneEv = convertMonsterToEventSingle('mr_1', d1);
-    eq('Jadikan Event "Hanya tanggal ini" pada Monster berulang hanya memindahkan 1 tanggal ke Event', {
-      mr1Gone: !Q('mr_1'),
-      mr2Still: Boolean(Q('mr_2')),
-      evDate: oneEv?.date
-    }, {
-      mr1Gone: true,
-      mr2Still: true,
-      evDate: d1
-    });
-
-    convertMonsterToEventSeries('mr_2');
-    eq('Jadikan Event "Semua jadwal beruntun" memindahkan semua Monster belum selesai ke Event tanpa menghapus Monster selesai', {
-      doneKept: Boolean(Q('mr_done')),
-      mr2Gone: !Q('mr_2'),
-      mr3Gone: !Q('mr_3'),
-      evCount: S.events.filter(x => x.title === 'Rutin Lari').length
-    }, {
-      doneKept: true,
-      mr2Gone: true,
-      mr3Gone: true,
-      evCount: 3
-    });
     // 10. Audit Diskon Win Streak, Checkout Eksternal & Pratinjau Terkunci
     const wsZero = WeeklyWS.lifetimePrice(0);
     const wsTwo = WeeklyWS.lifetimePrice(2);

@@ -114,11 +114,10 @@ document.addEventListener('click',e=>{
           mainBtns+=`<button type="button" class="b p" onclick="closeD()" data-a="${isPaused?'mresume':'mstart'}" data-q="${esc(id)}">${tx(isPaused?'m_resume':'m_start')}</button>`;
         }
         mainBtns+=`<button type="button" class="b" onclick="closeD()" data-a="edq" data-q="${esc(id)}" data-date="${esc(dt)}">${tx('edit')}</button>${icsBtn}`;
-        if(!done)secBtns+=`<button type="button" class="b s" onclick="closeD()" data-a="montoev" data-q="${esc(id)}" data-date="${esc(dt)}">${tx('cal_mon_to_ev')}</button>`;
         secBtns+=shiftHtml+`<button type="button" class="b s cal-act-del" onclick="closeD()" data-a="caldel" data-k="monster" data-i="${esc(id)}" data-d="${esc(dt)}">${tx('del')}</button>`;
       }else if(kind==='event'){
         mainBtns+=`<button type="button" class="b p" onclick="closeD()" data-a="edev" data-i="${esc(id)}" data-date="${esc(dt)}">${tx('edit')}</button>${icsBtn}`;
-        secBtns+=`<button type="button" class="b s" onclick="closeD()" data-a="evtomon" data-i="${esc(id)}" data-date="${esc(dt)}">${tx('cal_ev_to_mon')}</button>${shiftHtml}<button type="button" class="b s cal-act-del" onclick="closeD()" data-a="caldel" data-k="event" data-i="${esc(id)}" data-d="${esc(dt)}">${tx('del')}</button>`;
+        secBtns+=shiftHtml+`<button type="button" class="b s cal-act-del" onclick="closeD()" data-a="caldel" data-k="event" data-i="${esc(id)}" data-d="${esc(dt)}">${tx('del')}</button>`;
       }else{
         mainBtns+=`<button type="button" class="b p" onclick="closeD()" data-a="edq" data-q="${esc(id)}" data-date="${esc(dt)}">${tx('edit')}</button>${icsBtn}`;
         if(shiftHtml)secBtns+=shiftHtml;
@@ -199,50 +198,6 @@ document.addEventListener('click',e=>{
       if(p.kind==='event'){deleteEventSeries(p.id);toast(tx('ev_deleted'))}
       else if(p.kind==='monster'){if(p.seriesId)deleteMonsterSeries(p.seriesId);else delQuest(p.id);syncTodayLog()}
       if(p.fromFs)fsClose();else render();
-      break;
-    }
-    case 'evtomon-cancel':window._pendingRecMon=null;closeD();break;
-    case 'evtomon-one':{
-      const p=window._pendingRecMon;window._pendingRecMon=null;closeD();
-      if(p&&convertEventToMonsterSingle(p.id,p.occDate)){toast(tx('cal_ev_converted'));render()}
-      break;
-    }
-    case 'evtomon-all':{
-      const p=window._pendingRecMon;window._pendingRecMon=null;closeD();
-      if(p&&convertEventToMonsterSeries(p.id)){toast(tx('cal_ev_converted'));render()}
-      break;
-    }
-    case 'evtomon':{
-      const ev=(S.events||[]).find(x=>x.id===d.i);if(!ev)break;
-      if(typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(ev)){
-        window._pendingRecMon={id:ev.id,occDate:d.date||ev.date};
-        $('#dlg').innerHTML=`<h2>${tx('rec_mon_title')}</h2><p class="cm">${tx('rec_mon_msg')}</p><div class="acts"><button type="button" class="b" data-a="evtomon-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="evtomon-one">${tx('rec_mon_one')}</button><button type="button" class="b p" data-a="evtomon-all">${tx('rec_mon_all')}</button></div>`;
-        showD();
-      }else if(convertEventToMonsterSingle(ev.id,d.date||ev.date)){
-        toast(tx('cal_ev_converted'));render();
-      }
-      break;
-    }
-    case 'montoev-cancel':window._pendingRecEv=null;closeD();break;
-    case 'montoev-one':{
-      const p=window._pendingRecEv;window._pendingRecEv=null;closeD();
-      if(p&&convertMonsterToEventSingle(p.id,p.occDate)){toast(tx('cal_mon_converted'));render()}
-      break;
-    }
-    case 'montoev-all':{
-      const p=window._pendingRecEv;window._pendingRecEv=null;closeD();
-      if(p&&convertMonsterToEventSeries(p.id)){toast(tx('cal_mon_converted'));render()}
-      break;
-    }
-    case 'montoev':{
-      const qm=Q(d.q);if(!qm||qm.type!=='monster')break;
-      if(typeof isMonsterRecurringSeries==='function'&&isMonsterRecurringSeries(qm)){
-        window._pendingRecEv={id:qm.id,occDate:d.date||qm.scheduledDate};
-        $('#dlg').innerHTML=`<h2>${tx('rec_ev_title')}</h2><p class="cm">${tx('rec_ev_msg')}</p><div class="acts"><button type="button" class="b" data-a="montoev-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="montoev-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="montoev-all">${tx('rec_all_series')}</button></div>`;
-        showD();
-      }else if(convertMonsterToEventSingle(qm.id,d.date||qm.scheduledDate)){
-        toast(tx('cal_mon_converted'));render();
-      }
       break;
     }
     case 'schedm':openQ(null,{type:'monster',scheduledDate:calSel});break;

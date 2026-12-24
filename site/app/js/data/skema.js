@@ -222,6 +222,7 @@ function fix(raw){
     gcalConnected:!!o.ownerUid&&account.isPremium===true&&account.gcalConnected===true,
     gcalReconnectRequired:!!o.ownerUid&&account.isPremium===true&&account.gcalReconnectRequired===true,
     gcalEmail:o.ownerUid&&typeof account.gcalEmail==='string'&&account.gcalEmail.trim()?account.gcalEmail.trim().slice(0,120):null,
+    gcalMonsterCalendarId:o.ownerUid&&typeof account.gcalMonsterCalendarId==='string'&&account.gcalMonsterCalendarId.trim()?account.gcalMonsterCalendarId.trim().slice(0,256):null,
     calendarSyncEnabled:!!o.ownerUid&&account.isPremium===true&&account.calendarSyncEnabled===true,
     weeklyWsEvaluatedThrough:typeof account.weeklyWsEvaluatedThrough==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(account.weeklyWsEvaluatedThrough)?account.weeklyWsEvaluatedThrough:''
   };
@@ -617,6 +618,8 @@ function fix(raw){
       seriesId,
       excludedDates:normExcludedDates(ev.excludedDates),
       gcalEventId:typeof ev.gcalEventId==='string'&&ev.gcalEventId.trim()?ev.gcalEventId.trim().slice(0,256):null,
+      gcalCalendarId:typeof ev.gcalCalendarId==='string'&&ev.gcalCalendarId.trim()?ev.gcalCalendarId.trim().slice(0,256):null,
+      gcalReadOnly:ev.gcalReadOnly===true,
       gcalError:ev.gcalError===true,
       gcalDetached:ev.gcalDetached===true,
       gcalRecurringEventId,

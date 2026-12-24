@@ -276,7 +276,16 @@ function fsSubmit(e){
     };
     if(fs.id){
       const idx=S.events.findIndex(x=>x.id===fs.id);
-      if(idx>=0){payload.gcalEventId=S.events[idx].gcalEventId||null;payload.createdAt=S.events[idx].createdAt||Date.now();S.events[idx]=payload}
+      if(idx>=0){
+        const prev=S.events[idx];
+        payload.gcalEventId=prev.gcalEventId||null;
+        payload.gcalCalendarId=prev.gcalCalendarId||null;
+        if(prev.gcalReadOnly)payload.gcalReadOnly=true;
+        if(prev.gcalRecurringEventId)payload.gcalRecurringEventId=prev.gcalRecurringEventId;
+        payload.gcalUpdatedAt=prev.gcalUpdatedAt||null;
+        payload.createdAt=prev.createdAt||Date.now();
+        S.events[idx]=payload;
+      }
       else S.events.push(payload);
     }else S.events.push(payload);
     calSel=date;
