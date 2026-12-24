@@ -61,9 +61,20 @@
 <script src="./js/logika/aksi.js?v=1"></script>
 <script src="./js/inti/boot.js?v=1"></script>
 <script>
-if ('serviceWorker' in navigator &&
-    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+const __isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if ('serviceWorker' in navigator) {
+  if (__isNativeApp) {
+    navigator.serviceWorker.getRegistrations()
+      .then(regs => Promise.all(regs.map(r => r.unregister().catch(() => {}))))
+      .catch(() => {});
+    if (window.caches) {
+      caches.keys()
+        .then(keys => Promise.all(keys.filter(k => k.startsWith('btlb-')).map(k => caches.delete(k).catch(() => {}))))
+        .catch(() => {});
+    }
+  } else if (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+  }
 }
 </script>
 </body>

@@ -23,6 +23,7 @@
   "homepage": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss#readme",
   "dependencies": {
     "@capacitor/android": "^9.1.0",
+    "@capacitor/browser": "^9.0.3",
     "@capacitor/cli": "^9.1.0",
     "@capacitor/core": "^9.1.0",
     "@capacitor/filesystem": "^9.0.0",

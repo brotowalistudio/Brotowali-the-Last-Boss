@@ -648,10 +648,10 @@
       const opts={cache:'no-store'};
       if(controller)opts.signal=controller.signal;
       const res=await fetch(url,opts);
-      writeLocalKey(UPDATE_CHECK_KEY,Date.now());
       if(!res||!res.ok)return null;
       const data=await res.json();
       if(!data||typeof data!=='object'||Array.isArray(data))return null;
+      writeLocalKey(UPDATE_CHECK_KEY,Date.now());
       if(!isRemoteUpdateNewer(data))return null;
       const remoteVer=String(data.version||'').trim().replace(/^v/i,'');
       const dismissed=readLocalKey(UPDATE_DISMISSED_KEY);
