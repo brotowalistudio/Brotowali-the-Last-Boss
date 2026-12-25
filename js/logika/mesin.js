@@ -310,6 +310,37 @@ function prog(q, kids) {
   telusuri(Array.isArray(kids) ? kids : anakDari(q.id));
   return [selesai, total];
 }
+let confirmQ=[];
+// Tujuan: memeriksa kelayakan konfirmasi selesai wadah. Input: q. Efek: mengembalikan true bila progres penuh dan semua anak wadah berprogres sudah selesai.
+function siapKonfirmasiSelesai(q){
+  if(!q||!['elite','mini','bos'].includes(q.type))return false;
+  const [n,t]=prog(q);
+  if(!(t>0&&n===t))return false;
+  return anakDari(q.id).every(anak=>{
+    if(!anak||!['elite','mini','bos'].includes(anak.type))return true;
+    return !(prog(anak)[1]>0)||anak.status==='selesai';
+  });
+}
+// Tujuan: mengonfirmasi penyelesaian wadah. Input: id. Efek: menandai selesai, memanggil done, memperbarui leluhur, dan mengembalikan true bila berhasil.
+function konfirmasiSelesai(id){
+  const q=Q(id);
+  if(!q||q.status==='selesai'||!siapKonfirmasiSelesai(q))return false;
+  q.status='selesai';
+  delete q.tundaSelesai;
+  const i=confirmQ.indexOf(q.id);if(i>=0)confirmQ.splice(i,1);
+  done(q);
+  for(const induk of leluhur(q))upd(induk);
+  return true;
+}
+// Tujuan: menunda konfirmasi selesai wadah. Input: id. Efek: menandai tundaSelesai, mengembalikan status berjalan, dan mengembalikan true bila berhasil.
+function tundaKonfirmasiSelesai(id){
+  const q=Q(id);
+  if(!q||!['elite','mini','bos'].includes(q.type)||q.status==='selesai')return false;
+  q.tundaSelesai=true;
+  q.status='berjalan';
+  const i=confirmQ.indexOf(q.id);if(i>=0)confirmQ.splice(i,1);
+  return true;
+}
 // Menyelaraskan status, tanggal mulaiKerja, dan penguncian quest berdasarkan progresnya
 function sync(q) {
   if (!q) return;
@@ -329,20 +360,8 @@ function sync(q) {
       q.isLocked = true;
     }
     if (t > 0 && n === t) {
-      q.status = 'selesai';
-    } else {
-      q.status = 'belum';
-      delete q.doneAt;
-      delete q.selesai;
-    }
-  } else if (q.type === 'mini' || q.type === 'bos') {
-    if (n > 0) {
-      if (!q.mulaiKerja) q.mulaiKerja = today();
-      q.isLocked = true;
-    }
-    if (t > 0) {
-      q.status = n === t ? 'selesai' : n > 0 ? 'berjalan' : 'belum';
       if (q.status !== 'selesai') {
+        q.status = 'berjalan';
         delete q.doneAt;
         delete q.selesai;
       }
@@ -350,6 +369,24 @@ function sync(q) {
       q.status = 'belum';
       delete q.doneAt;
       delete q.selesai;
+      delete q.tundaSelesai;
+    }
+  } else if (q.type === 'mini' || q.type === 'bos') {
+    if (n > 0) {
+      if (!q.mulaiKerja) q.mulaiKerja = today();
+      q.isLocked = true;
+    }
+    if (t > 0 && n === t) {
+      if (q.status !== 'selesai') {
+        q.status = 'berjalan';
+        delete q.doneAt;
+        delete q.selesai;
+      }
+    } else {
+      q.status = t > 0 && n > 0 ? 'berjalan' : 'belum';
+      delete q.doneAt;
+      delete q.selesai;
+      delete q.tundaSelesai;
     }
   } else if (q.type === 'monster') {
     const selesai = typeof q.done === 'boolean' ? q.done : q.status === 'selesai';
@@ -455,11 +492,22 @@ function upd(x) {
   } else if (was === 'selesai' && x.status !== 'selesai') {
     delete x.doneAt;
     delete x.selesai;
+    delete x.tundaSelesai;
+    const ci = confirmQ.indexOf(x.id);
+    if (ci >= 0) confirmQ.splice(ci, 1);
     if (x.bonusState === 'pending') {
       delete x.bonusState;
       delete x.bonus;
       x.bonusStatus = 'none';
       x.bonusAmount = 0;
+    }
+  }
+  if (['elite','mini','bos'].includes(x.type)) {
+    if (x.status !== 'selesai' && siapKonfirmasiSelesai(x)) {
+      if (!x.tundaSelesai && !confirmQ.includes(x.id)) confirmQ.push(x.id);
+    } else {
+      const ci = confirmQ.indexOf(x.id);
+      if (ci >= 0) confirmQ.splice(ci, 1);
     }
   }
 }
@@ -1797,7 +1845,7 @@ function isModalOrInputActive(){
 let homeDailyDay='today', qTab='list', calMo=new Date().getMonth(), calYr=new Date().getFullYear(), calSel=today();
 function resetUI(){
   resetPhotoUrls();clearTimeout(qSearchTimer);clearTimeout(nSearchTimer);qSearchTimer=0;nSearchTimer=0;
-  open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagFs.clear();nTagDraft=null;shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';qTab='list';calMo=new Date().getMonth();calYr=new Date().getFullYear();calSel=today();aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
+  open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagFs.clear();nTagDraft=null;shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';qTab='list';calMo=new Date().getMonth();calYr=new Date().getFullYear();calSel=today();aturS.clear();fsClear();confirmQ.length=0} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
 // Memperbarui draf nama/menit hadiah dan pratinjau harga tanpa merender ulang input yang sedang diketik.
 function updateGmShopDraft(el){

@@ -944,11 +944,11 @@
     paid: false
   });
 
-  // selesaikanMonster: reset sesi ke idle, tandai doneAt, bayar sekali (25 menit medium = 38 koin), update induk, panggil Pet.markProud()
+  // selesaikanMonster: reset sesi ke idle, tandai doneAt, bayar sekali (25 menit medium = 38 koin), induk berjalan menunggu konfirmasi, panggil Pet.markProud()
   const koinHarapan = Economy.koinMonster(25, 'medium', true);
   selesaikanMonster('mon-1');
   const koinSetelahSelesai1 = S.coins;
-  eq('Setelah selesaikanMonster: sesi idle, doneAt terisi, koin masuk tepat sekali, induk selesai, Pet.markProud terpanggil', {
+  eq('Setelah selesaikanMonster: sesi idle, doneAt terisi, koin masuk tepat sekali, induk berjalan menunggu konfirmasi, Pet.markProud terpanggil', {
     sisaDetik: m1.sisaDetik,
     waktuSelesai: m1.waktuSelesai,
     statusSesi: m1.statusSesi,
@@ -967,14 +967,64 @@
     hasDoneAt: true,
     paid: true,
     coins: koinHarapan,
-    miniStatus: 'selesai',
-    bosStatus: 'selesai',
+    miniStatus: 'berjalan',
+    bosStatus: 'berjalan',
     petProudCountMin: true
   });
 
   // Panggil selesaikanMonster lagi tidak boleh membayar dua kali
   selesaikanMonster('mon-1');
   eq('Memanggil selesaikanMonster kedua kali tidak menggandakan koin', S.coins, koinSetelahSelesai1);
+
+  // Konfirmasi selesai: mini menunggu konfirmasi lebih dulu, bos baru siap setelah mini selesai dikonfirmasi
+  eq('Setelah Monster selesai: mini siap dikonfirmasi dan masuk confirmQ, bos belum siap', {
+    miniSiap: siapKonfirmasiSelesai(Q('mini-1')),
+    miniDiAntrean: confirmQ.includes('mini-1'),
+    bosSiap: siapKonfirmasiSelesai(Q('bos-1')),
+    bosDiAntrean: confirmQ.includes('bos-1')
+  }, {
+    miniSiap: true,
+    miniDiAntrean: true,
+    bosSiap: false,
+    bosDiAntrean: false
+  });
+  eq('tundaKonfirmasiSelesai menunda mini: tundaSelesai aktif, status berjalan, keluar dari confirmQ', {
+    hasil: tundaKonfirmasiSelesai('mini-1'),
+    tundaSelesai: Q('mini-1').tundaSelesai,
+    status: Q('mini-1').status,
+    diAntrean: confirmQ.includes('mini-1')
+  }, {
+    hasil: true,
+    tundaSelesai: true,
+    status: 'berjalan',
+    diAntrean: false
+  });
+  eq('konfirmasiSelesai mini menandai selesai, membersihkan tundaSelesai/confirmQ, dan membuka konfirmasi bos', {
+    hasil: konfirmasiSelesai('mini-1'),
+    statusMini: Q('mini-1').status,
+    tundaMiniBersih: Q('mini-1').tundaSelesai === undefined,
+    miniDiAntrean: confirmQ.includes('mini-1'),
+    bosSiap: siapKonfirmasiSelesai(Q('bos-1')),
+    bosDiAntrean: confirmQ.includes('bos-1')
+  }, {
+    hasil: true,
+    statusMini: 'selesai',
+    tundaMiniBersih: true,
+    miniDiAntrean: false,
+    bosSiap: true,
+    bosDiAntrean: true
+  });
+  eq('konfirmasiSelesai bos menandai selesai dan mengeluarkannya dari confirmQ', {
+    hasil: konfirmasiSelesai('bos-1'),
+    statusBos: Q('bos-1').status,
+    bosDiAntrean: confirmQ.includes('bos-1')
+  }, {
+    hasil: true,
+    statusBos: 'selesai',
+    bosDiAntrean: false
+  });
+  ask.length=0;
+  confirmQ.length=0;
 
   S = fix({ quests: [{ id: 'mon-countup', title: 'Monster Stopwatch', type: 'monster' }] });
   const mc = Q('mon-countup');

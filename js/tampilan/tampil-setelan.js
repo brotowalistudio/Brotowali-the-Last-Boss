@@ -196,9 +196,21 @@ function applyTheme(){
 /* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
 // Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
 function askNext(){
-  if(!ask.length)return;
+  if(!ask.length){
+    if(typeof confirmQ==='undefined'||!confirmQ.length)return;
+    const cq=Q(confirmQ[0]);
+    if(!cq||cq.status==='selesai'||cq.tundaSelesai||!siapKonfirmasiSelesai(cq)){confirmQ.shift();askNext();return}
+    const d=$('#dlg');
+    d.innerHTML=`<form id="qcf" autocomplete="off"><h2>${tx('qc_t')}</h2><p class="note">${esc(tx('qc_msg',TP[cq.type],cq.title))}</p><div class="acts"><button type="button" class="b" id="qcno">${tx('qc_no')}</button><button class="b p">${tx('qc_yes')}</button></div></form>`;
+    const tunda=()=>{d.oncancel=null;tundaKonfirmasiSelesai(cq.id);closeD();save();render();askNext()};
+    d.oncancel=e=>{e.preventDefault();tunda()};
+    $('#qcno').onclick=tunda;
+    $('#qcf').onsubmit=e=>{e.preventDefault();d.oncancel=null;konfirmasiSelesai(cq.id);closeD();save();render();askNext()};
+    showD();
+    return;
+  }
   const q=Q(ask[0]);
-  if(!q||!(q.done===true||(prog(q)[1]>0&&prog(q)[0]>=prog(q)[1])||q.doneAt>0||q.status==='selesai')){ask.shift();askNext();return}
+  if(!q||!(q.done===true||q.doneAt>0||q.status==='selesai')){ask.shift();askNext();return}
   const bos=q.type==='bos';
   const bns=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
   const bonusAmt=Number.isFinite(q.bonus)?q.bonus:(Number(q.bonusAmount)||0);

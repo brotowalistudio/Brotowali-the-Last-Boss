@@ -45,7 +45,7 @@ function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr gan
     if(r){D+=r.d;T+=r.t;if(r.d===r.t)full++}
     days.push({i,r});
   }
-  const isQDone=q=>{const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'};
+  const isQDone=q=>q.done===true||q.doneAt>0||q.status==='selesai';
   const done=S.quests.filter(q=>isQDone(q)&&q.doneAt>=a&&q.doneAt<b);
   const bos=done.filter(q=>q.type==='bos'), mini=done.filter(q=>q.type==='mini'&&!q.parentId), monster=done.filter(q=>q.type==='monster');
   const cl=S.coinLog.filter(l=>l.t>=a&&l.t<b), bl=S.buyLog.filter(l=>l.t>=a&&l.t<b);

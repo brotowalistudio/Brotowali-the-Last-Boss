@@ -466,6 +466,7 @@ function fix(raw){
     if(type==='daily')delete cleanQ.deadline;
     delete cleanQ.difficulty;
     delete cleanQ.minutes;
+    if(['elite','mini','bos'].includes(type)&&status!=='selesai'&&q.tundaSelesai===true)cleanQ.tundaSelesai=true;else delete cleanQ.tundaSelesai;
 
     return cleanQ;
   }).filter(q=>q.title.trim());

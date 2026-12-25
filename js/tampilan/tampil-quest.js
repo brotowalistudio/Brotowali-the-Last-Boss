@@ -384,9 +384,10 @@ function fsSubmit(e){
   }
   if(rawSteps.length&&t.type!=='daily')open.add(t.id);
   if(t.type==='daily'||t.type==='monster'||anakDari(t.id).length>0||was==='selesai')sync(t);
+  if(t.status!=='selesai'&&!siapKonfirmasiSelesai(t))confirmQ=confirmQ.filter(id=>id!==t.id);
   if(oldType!==t.type&&prog(t)[1]===0&&t.status==='belum')t.isLocked=false;
   if(t.status==='selesai'&&was!=='selesai')done(t);
-  if(!isNew&&was==='selesai'&&t.status!=='selesai'){delete t.doneAt;delete t.selesai;if(t.bonusState==='pending'){delete t.bonusState;delete t.bonus;t.bonusStatus='none';t.bonusAmount=0}}
+  if(!isNew&&was==='selesai'&&t.status!=='selesai'){delete t.doneAt;delete t.selesai;delete t.tundaSelesai;confirmQ=confirmQ.filter(id=>id!==t.id);if(t.bonusState==='pending'){delete t.bonusState;delete t.bonus;t.bonusStatus='none';t.bonusAmount=0}}
   if(t.type==='daily'){delete t.doneAt;delete t.selesai}
   else if(t.status==='selesai'){
     if(!(t.doneAt>0))t.doneAt=Date.now();
@@ -503,6 +504,7 @@ function vQuestDetail(q){
       ?`<button type="button" class="b s p" style="margin:6px 0" data-a="bclaim" data-q="${q.id}">${tx('r_claim',q.bonusAmount||q.bonus||0)}</button>`
       :(bnsCek.status==='menunggu'?`<small class="note">${tx('bns_wait_msg',formatAlasanBonus(bnsCek))} <button type="button" class="b s" data-a="tutq" data-k="bonus_wait" aria-label="?">?</button></small>`:''))
     :(estMiniBonus>0?`<small class="note">${tx('cl_bonus')}+${estMiniBonus} ${tx('coin_u')}</small>`:'');
+  const needConfirm=q.status!=='selesai'&&siapKonfirmasiSelesai(q);
   const ecoMap=hitungInfoMonsterWadah(kids.filter(k=>k.type==='monster'));
   const pend=kids.filter(k=>k.status!=='selesai'&&k.done!==true);
   const fini=kids.filter(k=>k.status==='selesai'||k.done===true);
@@ -521,6 +523,7 @@ function vQuestDetail(q){
       ${photoView(q.photoIds)}
       ${q.note?`<p class="note">${esc(q.note)}</p>`:''}
       ${q.reflection?`<p class="note">“${esc(q.reflection)}”</p>`:''}
+      ${needConfirm?`<div style="margin:6px 0"><small class="note" style="display:block;margin-bottom:6px">${tx('qc_wait')}</small><button type="button" class="b s p" data-a="qconfirm" data-q="${q.id}">${tx('qc_btn')}</button></div>`:''}
       ${bnsHtml}
       <div class="bar2" style="margin-top:12px;gap:8px">
         <button type="button" class="b s b-danger-ghost" style="margin-right:auto" data-a="delq" data-q="${q.id}">${tx('del')}</button>
@@ -731,11 +734,13 @@ function vCard(q,ecoInfo){
       ${open.has(q.id)?`<button type="button" class="b s at" data-a="atur" data-q="${q.id}" aria-pressed="${aturS.has(q.id)}">${tx(aturS.has(q.id)?'atur_done':'atur')}</button>`+vBody(q):''}</article>`;
   }
   const kids=anakDari(q.id),[n,t]=prog(q,kids), pct=t?Math.round(n/t*100):0, tt=tautanInfo(q);
+  const needConfirm=q.status!=='selesai'&&siapKonfirmasiSelesai(q);
   return `<article class="c qcard"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
-    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}</span>
+    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}${needConfirm?`<span class="tg">${tx('qc_wait')}</span>`:''}</span>
     <span class="ttl">${esc(q.title)}</span>
     <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}${kids.length?tx('q_children',kids.length):''}</span><b class="qcard-pct">${pct}%</b></span>
     <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
+    ${needConfirm?`<div class="acts" style="margin-top:8px"><button type="button" class="b s p" data-a="qconfirm" data-q="${q.id}">${tx('qc_btn')}</button></div>`:''}
     ${photoView(q.photoIds)}</article>`}
 
 // Merender isi kartu Daily Quest terbuka dengan kotak centang, lencana koin statis, dan form tambah langkah harian

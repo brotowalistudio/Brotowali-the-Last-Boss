@@ -994,4 +994,10 @@ fg_day_1::Pagi: centang 1–2 rutinitas di Daily Quest agar ritme hari mulai jal
 fg_day_2::Siang: kerjakan 1–2 Monster dari proyek Boss lewat sesi Focus (misalnya foto 3 varian kue) dan kumpulkan Coin.::Midday: finish 1–2 Monsters from your Boss project in Focus sessions (for example, shooting 3 cookie flavors) and earn Coin.
 fg_day_3::Sore: muncul tugas biasa mendadak? Catat sebagai Solo Monster (misalnya balas pesan kurir), lalu selesaikan.::Afternoon: a sudden regular task popped up? Add it as a Solo Monster (for example, reply to the courier) and check it off.
 fg_day_4::Malam: progres Boss naik otomatis dari Monster yang selesai. Kalau mau, tukar Coin di Shop untuk hadiah istirahat sesuai kebutuhanmu.::Evening: your Boss progress updates automatically from completed Monsters. If you want, trade Coin in the Shop for a rest reward that fits you.
+qc_t::Sudah Selesai?::All Done?
+qc_msg::{0} "{1}" — semua Monster di dalamnya sudah selesai. Apakah {0} ini sudah benar-benar selesai?::All Monsters inside {0} "{1}" are complete. Is this {0} truly finished?
+qc_yes::Ya, Selesai::Yes, Finished
+qc_no::Belum Selesai::Not Yet
+qc_btn::Tandai selesai::Mark complete
+qc_wait::Menunggu konfirmasi::Awaiting confirmation
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
