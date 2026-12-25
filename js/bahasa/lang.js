@@ -909,7 +909,7 @@ m_stale_discard::Batalkan sesi::Discard session
 ph_local_missing::Foto ini tersimpan di perangkat tempat kamu menambahkannya.::This photo is stored on the device where you added it.
 ph_err_too_big::Ukuran foto terlalu besar. Pilih gambar lain.::Photo file is too large. Choose another image.
 sync_info_title::Data Sinkron vs Lokal::Synced vs Local Data
-sync_info_body::Teks, progres, koin, Skin & pembelian, serta foto profil sinkron otomatis. Foto Relik & Catatan hanya tersimpan di perangkat ini.::Text, progress, coins, Skins & purchases, and profile photo sync automatically. Relic & Note photos stay on this device only.
+sync_info_body::Semua data (teks, progres, koin, Skin & pembelian) sinkron otomatis ke cloud, kecuali foto yang diunggah. Foto profil Google tetap tampil. Untuk mencadangkan foto, gunakan Ekspor data (.json).::All data (text, progress, coins, Skins & purchases) syncs automatically to the cloud, except uploaded photos. Your Google profile photo still appears. To back up photos, use Export data (.json).
 web_notif_note::Di Web, pengingat hanya berbunyi selama tab terbuka. Unduh .ics untuk alarm kalender perangkat.::On Web, reminders only fire while this tab is open. Export .ics for device calendar alerts.
 cal_export_ics::Tambahkan ke Kalender (.ics)::Add to Calendar (.ics)
 apk_battery_hint::Matikan penghemat baterai agresif untuk BTLB agar alarm tetap tepat waktu.::Disable aggressive battery optimization for BTLB so alarms fire on time.
