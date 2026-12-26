@@ -34,6 +34,9 @@ fs_elite_edit::Ubah Elite::Edit Elite
 fs_monster_new::Monster Baru::New Monster
 fs_monster_edit::Ubah Monster::Edit Monster
 f_type_locked::Jenis Quest tidak dapat diubah karena ada bagian yang selesai atau Quest sudah berjalan.::Quest type cannot be changed because a sub-quest is completed or the Quest has started.
+f_adv_opts::Opsi lanjutan::Advanced options
+m_pick_task_lbl::Tugas::Task
+m_pick_custom_short::Kustom::Custom
 st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
@@ -157,7 +160,7 @@ n_bosan::Bosan::Bored
 n_unlabeled::Tanpa Label::Unlabeled
 n_save::Simpan di Journal::Save to Journal
 n_list::Isi Journal::Journal Entries
-n_empty::Journal masih kosong. Ide spontan, cerita seru, atau refleksi pribadi—semuanya boleh masuk ke sini.::Your Journal is empty. Spontaneous ideas, good moments, or personal reflections—everything fits here.
+n_empty::Journal masih kosong. Tulis ide atau catatan singkat hari ini.::Your Journal is empty. Write an idea or short note today.
 n_saved::Tersimpan di Journal.::Saved to Journal.
 n_need::Tulis sesuatu dulu::Write something first
 n_del::Hapus catatan ini?::Delete this note?
@@ -437,7 +440,7 @@ rl_ex2_t::Keluarga::Family
 rl_ex2_w::Sebenarnya aku bekerja keras juga untuk mereka. Jangan sampai karena terlalu sibuk mengejar target, aku tidak pernah punya waktu untuk berbincang atau menemani mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
 rl_ex3_w::Sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—tidak asal mengambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
-tt_lbl::Terhubung ke (opsional — tidak memengaruhi Coin)::Linked to (optional — does not affect Coin)
+tt_lbl::Terhubung ke (opsional, tidak memengaruhi Coin)::Linked to (optional, does not affect Coin)
 tt_hint::Tautkan ke LABOS jika Quest ini mendukung arah utamamu saat ini, atau ke Relic jika menjaga hal yang berharga. Pilih Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest supports your main direction, or to a Relic if it protects what matters. Leave Unlinked if neither applies.
 tt_mandiri::Tanpa tautan::Unlinked
 tt_labos::LABOS::LABOS

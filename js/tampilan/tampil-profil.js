@@ -15,17 +15,14 @@ function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));
   const moodPicker=`<details class="info-fold mood-fold"${selTags.length?' open':''}><summary>${tx('n_mood_lbl')}${selTags.length?` (${selTags.length})`:''}</summary><div class="info-fold-body"><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div></div></details>`;
-  const html=`<div class="fsb"><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
-    <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
-    ${photoEditor('note-new',nd.photoIds)}
+  const html=`<div class="fsb"><button type="button" class="b s fs-close-l" data-a="fsx" aria-label="${esc(tx('fs_back'))}">←</button><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
+    <div class="c note-compose"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${moodPicker}
     ${hasHeavyMood?`<p class="note n-support">${tx('n_support_note')}</p>`:''}
-    <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
+    <div class="note-toolbar">${photoEditor('note-new',nd.photoIds)}<button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
-    ${noteFilterBar()}
-    <div class="srch" style="margin-top:8px"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>
-    <div id="nl">${vNotesList()}</div>
-    <div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
+    <div class="q-tools"><div class="srch"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>${noteFilterBar()}</div>
+    <div id="nl">${vNotesList()}</div>`;
   return html;
 }
 

@@ -138,16 +138,16 @@ function vFsQuest(){
   const tautanOpts=[`<option value="">${tx('tt_mandiri')}</option>`];
   if(chAktif)tautanOpts.push(`<option value="labos:${esc(chAktif.id)}" ${d.tautan==='labos:'+chAktif.id?'selected':''}>✦ ${tx('tt_labos')}: ${esc(chAktif.title)}</option>`);
   (S.relik||[]).forEach(r=>tautanOpts.push(`<option value="relik:${esc(r.id)}" ${d.tautan==='relik:'+r.id?'selected':''}>◈ ${tx('tt_relik')}: ${esc(r.nama)}</option>`));
-  const RPG_HINT_KEY={bos:'rpg_hint_boss',mini:'rpg_hint_mini',elite:'rpg_hint_elite',monster:'rpg_hint_monster',daily:'rpg_hint_daily'};
-  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
-  ${(lockType&&isNew)?'':(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}<small class="ty-hint">${tx(RPG_HINT_KEY[k])}</small></button>`).join('')}</div>`}
+  const advInner=`${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')} <button type="button" class="b s" data-a="tutq" data-k="link" aria-label="?">?</button></label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="3" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}${T==='daily'?'':vFsQuestSchedule(T,d)}`;
+  const hasAdvVal=Boolean(d.tautan||d.steps||d.deadline||d.scheduledDate||d.scheduledTime||(d.recFreq&&d.recFreq!=='none'));
+  const advOpen=fs.advOpen===undefined?hasAdvVal:Boolean(fs.advOpen);
+  return `<form id="fsf" novalidate autocomplete="off"><div class="fsb"><button type="button" class="b s fs-close-l" data-a="fsx" aria-label="${esc(tx('cancel'))}">←</button><h2>${tx('fs_'+T+(isNew?'_new':'_edit'))}</h2></div>
+  ${(lockType&&isNew)?'':(fromParent||!isNew||Boolean(fs.id))?`<p class="note">${tx('lock_edit_1_t')} <button type="button" class="b s" data-a="tutq" data-k="lock_edit" aria-label="?">?</button></p>`:`<label>${tx('f_type')} <button type="button" class="b s" data-a="tutq" data-k="hierarchy" aria-label="?">?</button></label><div class="ty ty-32" role="group" aria-label="${esc(tx('f_type'))}">${['bos','mini','elite','monster','daily'].map(k=>`<button type="button" class="b s${T===k?' on':''}" data-a="fst" data-k="${k}" aria-pressed="${T===k}">${TP[k]}</button>`).join('')}</div>`}
   <label for="fx_t">${tx('f_title')}</label><input type="text" id="fx_t" name="title" maxlength="120" value="${esc(d.title)}">
-  <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="3" maxlength="300">${esc(d.note)}</textarea>
+  <label for="fx_n">${tx('f_note')}</label><textarea id="fx_n" name="note" rows="2" maxlength="300">${esc(d.note)}</textarea>
   ${T==='daily'?'':photoEditor('quest',d.photoIds)}
   ${T==='monster'?`<p class="note">${tx('f_monster_later')}</p>`:''}
-  ${bisaTautan?`<label for="fx_tautan">${tx('tt_lbl')} <button type="button" class="b s" data-a="tutq" data-k="link" aria-label="?">?</button></label><select id="fx_tautan" name="tautan">${tautanOpts.join('')}</select>`:''}
-  ${T!=='monster'?`<label for="fx_l">${tx(stepKeys[0])}</label><textarea id="fx_l" name="steps" rows="4" maxlength="6000" placeholder="${esc(tx(stepKeys[1]))}">${esc(d.steps)}</textarea>`:''}
-  ${T==='daily'?'':vFsQuestSchedule(T,d)}
+  ${advInner?`<details class="info-fold q-adv"${advOpen?' open':''} ontoggle="if(fs&&fs.k==='quest')fs.advOpen=this.open"><summary>${tx('f_adv_opts')}</summary><div class="info-fold-body">${advInner}</div></details>`:''}
   <div class="fsa fsa-acts${isNew&&T==='monster'?' fsa-3':''}"><button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b${isNew&&T==='monster'?'':' p'}">${tx('save')}</button>${isNew&&T==='monster'?`<button type="button" class="b p" data-a="fsstart">${tx('m_start')}</button>`:''}</div></form>`}
 // Merender bagian opsional Jadwal, Tenggat & Pengulangan pada form Quest/Monster.
 function vFsQuestSchedule(T,d){
@@ -433,23 +433,22 @@ function openMonsterStartModal(q){
   if(!q||q.type!=='monster')return;
   if(typeof openTutorialDeck==='function'&&openTutorialDeck('monster',{onAfterClose:()=>openMonsterStartModal(q),allowFs:true,allowOverDlg:true}))return;
   const R=defaultRules();
+  const mins=[15,25,45,60,120];
   const curM=Number(q.menit!==undefined?q.menit:q.minutes);
   pickMin=Number.isSafeInteger(curM)&&curM>0?curM:25;
-  const customMin=R.monsterMinutes.includes(pickMin)?'':pickMin;
+  const customMin=mins.includes(pickMin)?'':pickMin;
   const curD=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   pickDif=R.monsterDifficulties.includes(curD)?curD:'easy';
-  const mins=R.monsterMinutes;
   const difs=['easy','medium','hard'];
   $('#dlg').innerHTML=`<div class="mpick">
-    <h2>${tx('m_pick_title')} <button type="button" class="b s" data-a="tutq" data-k="monster" data-over="1" aria-label="?">?</button></h2>
-    <p class="mpick-name"><b>${esc(q.title)}</b></p>
+    <div class="mpick-head"><h2>${tx('m_pick_title')} <button type="button" class="b s" data-a="tutq" data-k="monster" data-over="1" aria-label="?">?</button></h2><button type="button" class="b s mpick-x" data-a="close" aria-label="${esc(tx('close'))}">×</button></div>
+    <p class="mpick-name"><small>${tx('m_pick_task_lbl')}:</small> <b>${esc(q.title)}</b></p>
     <label>${tx('m_pick_min')}</label>
-    <div class="mpick-opts mpick-mins" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m} ${tx('d_min')}</button>`).join('')}</div>
-    <label for="mpmin-custom">${tx('m_pick_custom')}</label>
-    <div style="display:flex;align-items:center;gap:8px"><input id="mpmin-custom" type="number" min="1" max="240" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}" style="flex:1;min-height:44px"><span>${tx('d_min')}</span></div>
+    <div class="mpick-opts mpick-mins-5" role="group" aria-label="${esc(tx('m_pick_min'))}">${mins.map(m=>`<button type="button" class="b s${pickMin===m?' on':''}" data-a="mpmin" data-m="${m}" aria-pressed="${pickMin===m}">${m}</button>`).join('')}</div>
+    <div class="mpick-custom-row"><label for="mpmin-custom" style="margin:0;white-space:nowrap">${tx('m_pick_custom_short')}:</label><input id="mpmin-custom" type="number" min="1" max="240" step="1" inputmode="numeric" required value="${customMin}" aria-label="${esc(tx('m_pick_custom'))}" style="width:96px;min-height:40px"><span>${tx('d_min')}</span></div>
     <label>${tx('m_pick_dif')}</label>
-    <div class="mpick-opts mpick-difs" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
-    <div class="acts"><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button><button type="button" class="b mpick-cancel" data-a="close">${tx('cancel')}</button></div>
+    <div class="seg mpick-difs-seg" role="group" aria-label="${esc(tx('m_pick_dif'))}">${difs.map(df=>`<button type="button" class="b s${pickDif===df?' on':''}" data-a="mpdif" data-d="${df}" aria-pressed="${pickDif===df}">${tx('df_'+df)}</button>`).join('')}</div>
+    <div class="acts mpick-acts"><button type="button" class="b" data-a="mfree" data-q="${q.id}">${tx('m_pick_free_start')}</button><button type="button" class="b p" data-a="mgo" data-q="${q.id}">${tx('m_pick_go')}</button><button type="button" class="b mpick-cancel" data-a="close">${tx('cancel')}</button></div>
   </div>`;
   showD();
 }
@@ -564,17 +563,15 @@ function vCalendar(){
     ?`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`
     :`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
   const headTitle=calView==='day'?esc(formatAgendaDate(calSel,true)):`${esc(mNames[calMo])} ${calYr}`;
-  const head=`<div class="cal-head">
-      <button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button>
-      <h3>${headTitle}</h3>
-      <button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button>
-      <button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button>
-      <button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button>
-      <button type="button" class="b s cal-fs-btn" data-a="calfs" style="min-width:44px;min-height:44px" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button>
-    </div>
-    <div class="seg cal-mode-seg" role="tablist">
-      <button type="button" class="b s${calView==='month'?' on':''}" data-a="calmode" data-v="month" aria-pressed="${calView==='month'}">${tx('cal_view_month')}</button>
-      <button type="button" class="b s${calView==='day'?' on':''}" data-a="calmode" data-v="day" aria-pressed="${calView==='day'}">${tx('cal_view_day')}</button>
+  const head=`<div class="cal-head-2">
+      <div class="cal-head-row1">
+        <div class="cal-nav-grp"><button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button><h3>${headTitle}</h3><button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button></div>
+        <div class="cal-util-grp"><button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button><button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button><button type="button" class="b s cal-fs-btn" data-a="calfs" style="min-width:40px;min-height:40px" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button></div>
+      </div>
+      <div class="seg cal-mode-seg" style="width:100%" role="tablist">
+        <button type="button" class="b s${calView==='month'?' on':''}" data-a="calmode" data-v="month" aria-pressed="${calView==='month'}">${tx('cal_view_month')}</button>
+        <button type="button" class="b s${calView==='day'?' on':''}" data-a="calmode" data-v="day" aria-pressed="${calView==='day'}">${tx('cal_view_day')}</button>
+      </div>
     </div>`;
   let body='';
   if(calView==='day'){
