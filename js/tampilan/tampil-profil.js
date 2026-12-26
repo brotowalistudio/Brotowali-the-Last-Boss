@@ -50,12 +50,10 @@ function vProfile(){
   const avatarHtml=(mode==='google'&&gUrl)
     ?`<img class="pf-gimg" src="${esc(gUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false"><span class="pf-fb" hidden>${petSvg||initHtml}</span>`
     :mode==='initial'?initHtml:(petSvg||initHtml);
-  return `<div class="c"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
-    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p></div></div>
-    <div class="bar2" style="margin-top:12px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
-      <button type="button" class="b s push" data-a="edp">${tx('p_editp')}</button></div></div>
-    <div class="stats"><span><b>${S.coins}</b><small>${tx('p_coins')}</small></span><span><b>${bos}</b><small>${tx('p_bosn')}</small></span><span><b>${P.skills.length}</b><small>${tx('p_sks')}</small></span></div>
-    <div class="ps">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
+  return `<div class="c pf-card"><div class="pf-card-top"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><div class="pf-head-row"><b class="nm">${esc(P.name||tx('p_noname'))}</b><button type="button" class="b s" data-a="edp" style="flex:none">${tx('p_editp')}</button></div>
+    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p><button type="button" class="b s" id="biox" data-a="biog" style="margin-top:6px" hidden>${tx(bioOpen?'p_less':'p_more')}</button></div></div></div>
+    <div class="pf-stats-row"><span><b>${S.coins}</b><small>${tx('p_coins')}</small></span><span><b>${bos}</b><small>${tx('p_bosn')}</small></span><span><b>${P.skills.length}</b><small>${tx('p_sks')}</small></span></div></div>
+    <div class="pf-group">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
 }
 function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
   const curAv=['google','pet','initial'].includes(fs.avatarMode)?fs.avatarMode:(['google','pet','initial'].includes(S.profile.avatarMode)?S.profile.avatarMode:'google');

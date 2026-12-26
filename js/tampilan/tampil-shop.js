@@ -27,10 +27,9 @@ function vShop(){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
     return `${saranBox}${sub}${hist}`;
   }
-  const grid=S.shop.length?`<div class="sg">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p;return`<div class="sc${ok?' ok':''}"><b class="sc-title">${esc(x.name)}</b><div class="sc-meta" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><small class="scm">${tx('s_min',x.minutes)}</small></div><button type="button" class="b s p" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'} style="width:100%;min-height:44px;margin-top:auto;border-radius:var(--r-pill)">${tx('buy')}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
-  const manageLink=`<p class="note" style="margin-top:0"><button type="button" class="b s" data-a="tutq" data-k="shop">${tx('shop_manage_link')}</button></p>`;
-  const relaxedNote=`<p class="note shop-relaxed" style="font-size:0.78rem;color:var(--mut);margin:6px 0 10px">${tx('shop_relaxed_note')}</p>`;
-  return `${manageLink}${saranBox}${sub}${infoFold}${relaxedNote}${grid}`}
+  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),hasMinInName=String(x.name||'').toLowerCase().includes(String(x.minutes)+' menit')||String(x.name||'').toLowerCase().includes(String(x.minutes)+' min');return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><div class="shop-row-act"><span class="pb"><i></i>${p}${p>bp?` <s style="color:var(--mut)">${bp}</s>`:''}</span><button type="button" class="b s p" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}>${tx('buy')}</button></div></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
+  const relaxedNote=`<p class="note shop-relaxed" style="font-size:0.78rem;color:var(--mut);margin:6px 0 10px">${tx('shop_relaxed_note').replace(/\s*—\s*/g,', ')}</p>`;
+  return `${saranBox}${sub}${infoFold}${relaxedNote}${grid}`}
 
 /* ===== 9. PERJALANAN: catatan harian otomatis + 7 tab (Ringkasan & Daily, Bos, Mini Bos, Koin, Shop, Cerita AI, LABOS) ===== */
 const mRange=(y,m)=>[new Date(y,m,1).getTime(),new Date(y,m+1,1).getTime()];
@@ -360,11 +359,12 @@ function vJourney(){
       return `<button type="button" class="cb${selD&&selD.i===x.i?' sel':''}" data-a="cb" data-i="${x.i}" aria-label="${esc(lb)}" aria-pressed="${!!(selD&&selD.i===x.i)}"><i class="${x.r?'':'nb'}" style="height:${h}%"></i></button>`}).join('');
     const dCap=selD?tx('j_day',selD.i,selD.r?`${selD.r.d}/${selD.r.t} (${Math.round(selD.r.d/selD.r.t*100)}%)`:tx('j_nodata')):'';
     body=`<div class="c"><small>${tx('j_pct')}</small><div class="big">${j.T?j.pc+'%':'—'}</div>
-      <p class="note">${j.T?tx('j_sum',j.D,j.T,j.days.filter(x=>x.r).length):tx('j_norec')}</p>
-      <div class="chart">${bars}</div><div class="ax"><small>1</small><small>${j.days.length}</small></div>
-      <p class="note" style="margin:8px 0 0"><b id="cbd">${esc(dCap)}</b> · <small>${tx('j_tap')}</small></p></div>
-      <div class="stats stats-journey"><span><b>${j.full}</b><small>${tx('j_s1')}</small></span><span><b>${j.bos.length}</b><small>${tx('j_s2')}</small></span><span><b>${j.mini.length}</b><small>${tx('j_s3')}</small></span>
-      <span><b>${j.monster.length}</b><small>${tx('j_s7')}</small></span><span><b>+${j.cin}</b><small>${tx('j_s4')}</small></span><span><b>-${j.cout}</b><small>${tx('j_s5')}</small></span><span><b>${j.bl.length}</b><small>${tx('j_s6')}</small></span></div>`;
+      <p class="note" style="margin-bottom:8px">${j.T?tx('j_sum',j.D,j.T,j.days.filter(x=>x.r).length):tx('j_norec')}</p>
+      <div class="chart" style="height:108px;margin-top:6px">${bars}</div><div class="ax"><small>1</small><small>${j.days.length}</small></div>
+      <p class="note" style="margin:6px 0 0"><b id="cbd">${esc(dCap)}</b> · <small>${tx('j_tap')}</small></p>
+      <div class="j-chart-foot"><small>${tx('j_s1')}</small><b>${j.full}</b></div></div>
+      <div class="j-stats-grid"><div><b>${j.bos.length}</b><small>${tx('j_s2')}</small></div><div><b>${j.mini.length}</b><small>${tx('j_s3')}</small></div>
+      <div><b>${j.monster.length}</b><small>${tx('j_s7')}</small></div><div><b>+${j.cin}</b><small>${tx('j_s4')}</small></div><div><b>-${j.cout}</b><small>${tx('j_s5')}</small></div><div><b>${j.bl.length}</b><small>${tx('j_s6')}</small></div></div>`;
   }else if(jTab==='bos'){
     body=j.bos.length?j.bos.map(q=>{const kids=S.quests.filter(x=>x.parentId===q.id), tt=tautanInfo(q);
       return `<div class="c">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon} ${esc(tt.label)}</span> `:''}<b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>

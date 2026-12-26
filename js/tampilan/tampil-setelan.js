@@ -186,7 +186,7 @@ function applyTheme(){
   s('--glass',`rgba(${rgb(bg).join(',')},${dark?.8:.78})`);
   s('--nav-bg',`rgba(${rgb(dark?mix(bg,'#ffffff',.09):'#ffffff').join(',')},${dark?.88:.9})`);
   s('--ring',`rgba(${rgb(pri).join(',')},${dark?.32:.22})`);
-  s('--shadow-sm',dark?'0 1px 2px rgba(0,0,0,.32)':'0 1px 2px rgba(59,49,44,.03),0 3px 8px -2px rgba(59,49,44,.04)');
+  s('--shadow-sm',dark?'0 1px 3px rgba(0,0,0,.28)':'0 1px 3px rgba(59,49,44,.05),0 4px 12px -4px rgba(59,49,44,.05)');
   s('--shadow-md',dark?'0 8px 24px -8px rgba(0,0,0,.50)':'0 8px 24px -12px rgba(59,49,44,.10),0 2px 6px rgba(59,49,44,.04)');
   s('--shadow-lg',dark?'0 18px 44px -12px rgba(0,0,0,.62)':'0 16px 40px -16px rgba(59,49,44,.14),0 4px 12px rgba(59,49,44,.05)');
   s('--shadow-pri',`0 6px 16px -6px rgba(${rgb(pri).join(',')},${dark?'.42':'.28'})`);

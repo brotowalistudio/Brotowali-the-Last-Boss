@@ -665,11 +665,10 @@ function vCalendar(){
 }
 // Merender tampilan utama tab Quest dengan sub-tab Daftar | Kalender serta filter dan pencarian
 function vQuest(){
-  const sub=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><div class="seg" style="flex:1;max-width:320px;margin-bottom:0" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div><button type="button" class="b s" data-a="open-guide" aria-label="${esc(tx('tut_home_guide_cta'))}" title="${esc(tx('tut_home_guide_cta'))}" style="flex:none;min-height:40px;min-width:40px">?</button></div>`;
+  const sub=`<div class="seg" style="width:100%;margin-bottom:12px" role="tablist">${[['list','qt_list'],['calendar','qt_cal']].map(([k,t])=>`<button type="button" class="b s ${qTab===k?'on':''}" data-a="qtab" data-k="${k}" aria-pressed="${qTab===k}">${tx(t)}</button>`).join('')}</div>`;
   if(qTab==='calendar')return (calExpanded?'':sub)+vCalendar();
   if(calExpanded){calExpanded=false;document.body.classList.remove('cal-fs')}
-  return sub+`<button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${tx('f_label')}: <b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-  <div class="srch" style="margin-top:10px"><input type="text" id="qs" maxlength="60" value="${esc(qSearch)}" placeholder="${esc(tx('q_search'))}" aria-label="${esc(tx('q_search'))}" autocomplete="off"><button type="button" class="x" id="qsx" data-a="qsx" aria-label="${esc(tx('q_clear'))}" ${qSearch?'':'hidden'}>✕</button></div>
+  return sub+`<div class="q-tools"><div class="srch"><input type="text" id="qs" maxlength="60" value="${esc(qSearch)}" placeholder="${esc(tx('q_search'))}" aria-label="${esc(tx('q_search'))}" autocomplete="off"><button type="button" class="x" id="qsx" data-a="qsx" aria-label="${esc(tx('q_clear'))}" ${qSearch?'':'hidden'}>✕</button></div><button type="button" class="b picker-btn" data-a="qfltm" aria-haspopup="dialog"><span class="picker-btn-l"><span><b>${tx('f_'+filter)}</b></span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <div id="ql">${vQList()}</div>`}
 
 // Menghitung peta pengali penuh dan nilai koin setiap Monster dalam satu induk menggunakan Economy
@@ -727,18 +726,19 @@ function vCard(q,ecoInfo){
   if(q.type==='daily'){
     const[n,t]=prog(q), pct=t?Math.round(n/t*100):0;
     return `<article class="c qcard"><button type="button" class="hd${open.has(q.id)?' hp':''}" data-a="tgl" data-q="${q.id}" aria-expanded="${open.has(q.id)}">
-      <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span></span>
+      <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span><b class="qcard-pct">${pct}%</b></span>
       <span class="ttl">${esc(q.title)}</span>
-      <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}</span><b class="qcard-pct">${pct}%</b></span>
+      <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}</span></span>
       <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
       ${open.has(q.id)?`<button type="button" class="b s at" data-a="atur" data-q="${q.id}" aria-pressed="${aturS.has(q.id)}">${tx(aturS.has(q.id)?'atur_done':'atur')}</button>`+vBody(q):''}</article>`;
   }
   const kids=anakDari(q.id),[n,t]=prog(q,kids), pct=t?Math.round(n/t*100):0, tt=tautanInfo(q);
   const needConfirm=q.status!=='selesai'&&siapKonfirmasiSelesai(q);
-  return `<article class="c qcard"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
-    <span class="qcard-top"><span class="t ${q.type}">${TP[q.type]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}${needConfirm?`<span class="tg">${tx('qc_wait')}</span>`:''}</span>
+  const isDone=q.status==='selesai';
+  return `<article class="c qcard${isDone?' qcard-done':''}"><button type="button" class="hd qnav-hd" data-a="qnav" data-q="${q.id}">
+    <span class="qcard-top"><span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="t ${q.type}">${TP[q.type]}</span>${tt?`<span class="lbm" role="img" aria-label="${esc(tt.label)}" title="${esc(tt.label)}">${tt.icon}</span>`:''}${needConfirm?`<span class="tg">${tx('qc_wait')}</span>`:''}</span><b class="qcard-pct">${pct}%</b></span>
     <span class="ttl">${esc(q.title)}</span>
-    <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}${kids.length?tx('q_children',kids.length):''}</span><b class="qcard-pct">${pct}%</b></span>
+    <span class="qcard-meta"><span>${tx('q_prog_n',n,t)}${kids.length?tx('q_children',kids.length):''}</span></span>
     <span class="bar" style="display:block"><i style="width:${pct}%"></i></span></button>
     ${needConfirm?`<div class="acts" style="margin-top:8px"><button type="button" class="b s p" data-a="qconfirm" data-q="${q.id}">${tx('qc_btn')}</button></div>`:''}
     ${photoView(q.photoIds)}</article>`}
