@@ -190,7 +190,7 @@ function vHome(){
   const z2=`<section class="home-flat home-daily"><div class="zt-top"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3><span class="zt-top-r">${all.length?`<small class="qcard-pct">${dn}/${all.length}</small>`:''}${yBtn||''}</span></div>${sn?`<div class="zt-meta">${sn}</div>`:''}`
     +(ds.length?ds.map(q=>{const gDn=q.items.filter(i=>isYest?yestSnap.items?.[i.id]?.done:i.done).length;return `<div class="dq-grp">${ds.length>1?`<div class="dq-grp-hd"><b class="dq-grp-t">${esc(q.title)}</b><small class="qcard-pct">${gDn}/${q.items.length}</small></div>`:''}`+(q.items.length?`<div class="dq-items">${q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join('')}</div>`:`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)+`</div>`}).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
-  const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
+  const isMonsterDone=m=>m.done===true||m.doneAt>0||m.status==='selesai';
   const isBossDone=q=>q.done===true||q.doneAt>0||q.status==='selesai';
   const bo=S.quests.filter(q=>q.type==='bos'&&!isBossDone(q)).sort((a,b)=>((prog(b)[0]>0||b.status==='berjalan')?1:0)-((prog(a)[0]>0||a.status==='berjalan')?1:0)||(b.tautan?1:0)-(a.tautan?1:0))[0];
   let z3=`<section class="c"><div class="zt"><h3>${tx('hz_boss')}</h3>`;

@@ -1,4 +1,14 @@
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
+// Menghitung total menit dari satuan jam/menit pada nama item Shop, atau -1 jika tidak ada.
+function parseShopNameMinutes(name){
+  const s=String(name||'').toLowerCase();
+  const h=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:jam|hours?|hrs?)\b/i);
+  const m=s.match(/\b(\d+(?:[.,]\d+)?)\s*(?:menit|mnt|min(?:ute)?s?)\b/i);
+  if(!h&&!m)return -1;
+  const hMin=h?parseFloat(h[1].replace(',','.'))*60:0;
+  const mMin=m?parseFloat(m[1].replace(',','.')):0;
+  return Math.round(hMin+mMin);
+}
 // Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
 function vShop(){
   const E=ECO(), inf=E.currentInflationPct;
@@ -27,7 +37,7 @@ function vShop(){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
     return `${saranBox}${sub}${hist}`;
   }
-  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),nmL=String(x.name||'').toLowerCase(),hrM=nmL.match(/(\d+(?:[.,]\d+)?)\s*(?:jam|hour|hr)/i),hrMin=hrM?Math.round(parseFloat(hrM[1].replace(',','.'))*60):0,hasMinInName=nmL.includes(String(x.minutes)+' menit')||nmL.includes(String(x.minutes)+' min')||(hrMin>0&&hrMin===Number(x.minutes));return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><button type="button" class="b s p shop-buy" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}><i class="shop-coin" aria-hidden="true"></i><span>${tx('buy')} · ${p}</span>${p>bp?`<s style="opacity:.75;margin-left:2px">${bp}</s>`:''}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
+  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),hasMinInName=parseShopNameMinutes(x.name)===Number(x.minutes);return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><button type="button" class="b s p shop-buy" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}><i class="shop-coin" aria-hidden="true"></i><span>${tx('buy')} · ${p}</span>${p>bp?`<s style="opacity:.75;margin-left:2px">${bp}</s>`:''}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   const relaxedNote=`<p class="note shop-relaxed" style="font-size:0.78rem;color:var(--mut);margin:6px 0 10px">${tx('shop_relaxed_note').replace(/\s*—\s*/g,', ')}</p>`;
   return `${saranBox}${sub}${infoFold}${relaxedNote}${grid}`}
 

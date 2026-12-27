@@ -1740,6 +1740,8 @@ function dailyReset(){
   dq.forEach(q=>{q.items.forEach(i=>{i.done=false;i.paid=false;i.pri=false;i.sb=false;delete i.got});q.status='belum'});
   // Jeda otomatis Monster running yang melewati pergantian hari tanpa memicu render().
   const todayStr=today(), nowMs=Date.now();
+  const [ldY,ldM,ldD]=S.lastDaily.split('-').map(Number);
+  const stalePauseAt=new Date(ldY,ldM-1,ldD,23,59,59).getTime();
   (S.quests||[]).forEach(q=>{
     if(!q||q.type!=='monster'||q.statusSesi!=='running')return;
     const endAt=Number(q.waktuSelesai)||0;
@@ -1747,6 +1749,7 @@ function dailyReset(){
       if(endAt<=nowMs){
         q.sisaDetik=Math.max(0,(endAt-nowMs)/1000);
         q.waktuSelesai=0;
+        q.pausedAt=endAt<stalePauseAt?endAt:stalePauseAt;
         q.statusSesi='paused';
       }
     }else if(q.modeSesi==='countup'&&fokusMonsterId!==q.id){
@@ -1758,6 +1761,7 @@ function dailyReset(){
           q.sisaDetik=Math.min(MAXN,Math.max(0,(Number(q.sisaDetik)||0)+Math.max(0,(nowMs-started)/1000)));
           q.waktuMulai=0;
           q.waktuSelesai=0;
+          q.pausedAt=stalePauseAt;
           q.statusSesi='paused';
         }
       }
