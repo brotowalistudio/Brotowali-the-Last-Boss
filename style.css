@@ -431,7 +431,6 @@ body.fsv #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .j-pane .c .acts.j-arch-acts .b-danger-ghost{border:1px solid var(--line-soft)}
 .j-pane .c .acts.j-story-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .j-pane .c .acts.j-story-acts .b{min-height:44px;border-radius:var(--r-pill)}
-.j-pane .c .acts.j-story-acts [data-a="copy"]{grid-column:1 / -1}
 @media(min-width:640px){
   .j-split{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:start}
   .j-menu{position:sticky;top:76px}
