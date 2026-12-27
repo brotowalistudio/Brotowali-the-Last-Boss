@@ -723,7 +723,13 @@ async function pullCalendarEvents(){
         const existingMonster=S.quests.find(x=>x&&x.type==='monster'&&x.gcalEventId===gcalId);
         const gcalUpdatedAt=remoteUpdatedAt||existingMonster?.gcalUpdatedAt||Date.now();
         if(existingMonster){
-          if(!(remoteUpdatedAt>Number(existingMonster.updatedAt||0)||existingMonster.needsCalendarSync!==true))continue;
+          // Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+          const localUpdatedAt=Number(existingMonster.updatedAt||0);
+          if(existingMonster.needsCalendarSync===true){
+            if(!(remoteUpdatedAt>localUpdatedAt))continue;
+          }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
+            continue;
+          }
           const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(Number(existingMonster.menit)||15);
           const previous=JSON.stringify([
             existingMonster.title,existingMonster.note,existingMonster.scheduledDate,
@@ -814,7 +820,13 @@ async function pullCalendarEvents(){
       const existingQuest=S.quests.find(x=>x.gcalEventId===gcalId&&(x.gcalCalendarId||'primary')===calId);
       const gcalUpdatedAt=remoteUpdatedAt||existingEv?.gcalUpdatedAt||existingQuest?.gcalUpdatedAt||Date.now();
       if(existingEv){
-        if(!(remoteUpdatedAt>Number(existingEv.updatedAt||0)||existingEv.needsCalendarSync!==true))continue;
+        // Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+        const localUpdatedAt=Number(existingEv.updatedAt||0);
+        if(existingEv.needsCalendarSync===true){
+          if(!(remoteUpdatedAt>localUpdatedAt))continue;
+        }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
+          continue;
+        }
         const previous=JSON.stringify([
           existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
           existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.gcalCalendarId,
@@ -851,7 +863,13 @@ async function pullCalendarEvents(){
           existingEv.updatedAt,existingEv.gcalUpdatedAt
         ]))changedEvents=true;
       }else if(existingQuest){
-        if(!(remoteUpdatedAt>Number(existingQuest.updatedAt||0)||existingQuest.needsCalendarSync!==true))continue;
+        // Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+        const localUpdatedAt=Number(existingQuest.updatedAt||0);
+        if(existingQuest.needsCalendarSync===true){
+          if(!(remoteUpdatedAt>localUpdatedAt))continue;
+        }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
+          continue;
+        }
         const previous=JSON.stringify([
           existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
           existingQuest.deadline,existingQuest.gcalCalendarId,
@@ -933,8 +951,10 @@ async function pullCalendarEvents(){
         changedQuests=true;
       }
     }else{
+      // Jangan hapus event lokal yang masih punya perubahan belum terkirim ke server.
       const staleEvents=S.events.filter(ev=>
         ev.gcalEventId&&
+        ev.needsCalendarSync!==true&&
         (ev.gcalCalendarId||'primary')===calId&&
         ev.date>=rangeStart&&
         ev.date<=rangeEnd&&
@@ -1021,6 +1041,14 @@ async function pullGoogleTasks(){
         local.note=note;
         local.done=isDone;
         local.status=isDone?'selesai':'belum';
+        // Selaraskan doneAt dan selesai mengikuti konvensi pembukaan ulang Monster.
+        if(isDone){
+          if(!(local.doneAt>0))local.doneAt=remoteUpdatedAt||Date.now();
+          if(!local.selesai&&typeof today==='function')local.selesai=today();
+        }else{
+          delete local.doneAt;
+          delete local.selesai;
+        }
         if(scheduledDate)local.scheduledDate=scheduledDate;
         local.gtaskUpdatedAt=remoteUpdatedAt||Date.now();
         local.updatedAt=remoteUpdatedAt||Date.now();
