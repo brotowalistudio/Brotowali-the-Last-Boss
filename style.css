@@ -964,6 +964,13 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
 #nl .nt,.note-card .nt{margin:0;font-size:.95rem;line-height:1.6}
 #nl .note-card .phview{margin:10px 0 0}
 #nl .note-card .acts{margin-top:12px;gap:8px}
+.note-fold>summary{cursor:pointer;list-style:none}
+.note-fold>summary::-webkit-details-marker{display:none}
+.note-fold .nt-prev{display:block}
+.note-fold .note-fold-btn{display:inline-block;margin-top:6px;font-size:.82rem;font-weight:600;color:var(--mut);text-decoration:underline;text-underline-offset:2px}
+.note-fold .nt-less,.note-fold[open] .nt-prev,.note-fold[open] .nt-more{display:none}
+.note-fold[open] .nt-less{display:inline}
+.note-fold[open]>summary{margin-bottom:6px}
 #nl .b,#acc-premium-card .b{min-height:44px}
 .mood-chips{gap:8px}
 .stats{gap:8px}
