@@ -23,6 +23,56 @@ async function shareBackupWithWeb(json,filename,nativeError){
     throw new Error(`Capacitor export failed: ${primary}; Web Share fallback failed: ${fallback}`);
   }
 }
+async function shareMarkdownFile(md,filename,title){
+  if(window.Capacitor?.isNativePlatform?.()){
+    try{
+      const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+      if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+      await filesystem.writeFile({path:filename,data:md,directory:'CACHE',encoding:'utf8'});
+      const {uri}=await filesystem.getUri({path:filename,directory:'CACHE'});
+      await share.share({title:filename,files:[uri],dialogTitle:title||filename});
+    }catch(error){
+      const msg=String(error?.message||error||'');
+      if(error?.name==='AbortError'||/cancel|abort|dismiss/i.test(msg))return;
+      console.error('BTLB native markdown share failed',error);
+      toast(tx('st_share_fail'));
+    }
+    return;
+  }
+  try{
+    if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
+      const file=new File([md],filename,{type:'text/markdown;charset=utf-8'});
+      if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
+    }
+    if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
+  catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
+}
+async function saveMarkdownFile(md,filename,title){
+  if(window.Capacitor?.isNativePlatform?.()){
+    try{
+      const filesystem=getFilesystemPlugin();
+      if(!filesystem)throw new Error('Capacitor Filesystem plugin tidak tersedia.');
+      await filesystem.writeFile({path:'BTLB/'+filename,data:md,directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+      toast(`${tx('st_dl_ok')} (Documents/BTLB/${filename})`);
+      return;
+    }catch(error){
+      console.error('BTLB native markdown save failed',error);
+      const share=getSharePlugin();
+      if(share){
+        toast(`Gagal simpan ke Documents (${error?.message||'izin ditolak'}), membuka Share...`);
+        await shareMarkdownFile(md,filename,title);
+      }else{
+        toast(`Gagal simpan ke Documents: ${error?.message||'error'}`);
+      }
+      return;
+    }
+  }
+  const blob=new Blob([md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast(tx('st_dl_ok'));
+}
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result){
   pendingAccountConflict=result;
@@ -286,18 +336,8 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'chscopy':(async()=>{const res=window._activeChStory;if(!res)return;try{await navigator.clipboard.writeText(res.prompt);toast(tx('copied'))}catch(e){const a=$('#chsp');a?.select();const ok=document.execCommand('copy');toast(tx(ok?'copied':'copyfail'))}})();break;
-    case 'chsdl':{const res=window._activeChStory;if(!res)break;const blob=new Blob([res.md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=res.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
-    case 'chsshare':(async()=>{const res=window._activeChStory;if(!res)return;const md=res.md,fn=res.filename,title=res.title;
-      try{
-        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
-          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
-          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
-        }
-        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
-      }catch(e){if(e&&e.name==='AbortError')return}
-      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
-      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
-    })();break;
+    case 'chsdl':{const res=window._activeChStory;if(!res)break;saveMarkdownFile(res.md,res.filename,res.title);break}
+    case 'chsshare':{const res=window._activeChStory;if(!res)break;shareMarkdownFile(res.md,res.filename,res.title);break}
     case 'delch':{
       const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
       if(!c)break;
@@ -549,18 +589,8 @@ document.addEventListener('click',e=>{
         if(noteEdit)noteEdit.saved=true;noteEdit=null;closeD();save();render()};break}
     case 'refq':if(q){ask=[q.id];askNext()}break;
     case 'copy':(async()=>{const t=story();try{await navigator.clipboard.writeText(t);toast(tx('copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'copied':'copyfail'))}})();break;
-    case 'dlstory':{const md=storyMarkdown(),fn=storyFilename(),blob=new Blob([md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
-    case 'shstory':(async()=>{const md=storyMarkdown(),fn=storyFilename(),title=storyTitle();
-      try{
-        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
-          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
-          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
-        }
-        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
-      }catch(e){if(e&&e.name==='AbortError')return}
-      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
-      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
-    })();break;
+    case 'dlstory':{saveMarkdownFile(storyMarkdown(),storyFilename(),storyTitle());break}
+    case 'shstory':{shareMarkdownFile(storyMarkdown(),storyFilename(),storyTitle());break}
     case 'biog':bioOpen=!bioOpen;render();break;
     case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,avatarMode:S.profile.avatarMode||'google'});break;
     case 'pcat':openPcat(d.g);break;

@@ -1,6 +1,6 @@
 {
   "name": "btlb-app",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "",
   "main": "sw.js",
   "directories": {

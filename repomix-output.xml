@@ -646,12 +646,6 @@ function handleAppResumeReset()
 setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
 </file>
 
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
-</file>
-
 <file path="js/inti/supabase-adapter.js">
 // @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
 ⋮----
@@ -734,90 +728,6 @@ async function recoverSession()
 function startRecovery()
 ⋮----
 const flushPendingSync=()=>
-</file>
-
-<file path="index.html">
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F6F0EA">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>BTLB — Brotowali The Last Boss</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-<link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="./style.css?v=4">
-</head>
-<body>
-<header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="Relic">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Saldo Coin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
-</div></header>
-<div class="wrap"><div id="storage-alert" hidden></div></div>
-<div class="wrap"><div id="update-banner" hidden></div></div>
-<main class="wrap" id="app"></main>
-<nav id="nav" aria-label="Menu utama"></nav>
-<dialog id="dlg"></dialog>
-<dialog id="cdlg"></dialog>
-<dialog id="busyDlg" aria-live="polite"></dialog>
-<div id="pomo-ov" class="pomo-ov" hidden></div>
-<div id="lang-ov" class="lang-ov" hidden></div>
-<div id="toast" role="status"></div>
-<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
-
-<script src="./js/inti/db.js"></script>
-<script src="./capacitor.js"></script>
-<script src="./js/inti/capacitor-plugins.js"></script>
-<script src="./js/pet/pet.js"></script>
-<script src="./js/ekonomi/economy.js"></script>
-<script src="./js/inti/konfig.js?v=3"></script>
-<script src="./js/bahasa/lang.js?v=2"></script>
-<script src="./js/ikon/ikon.js"></script>
-<script src="./js/data/skema.js?v=3"></script>
-<script src="./js/data/migrasi.js"></script>
-<script src="./js/data/penyimpanan.js"></script>
-<script src="./js/inti/weekly-ws.js"></script>
-<script src="./js/inti/akun.js?v=2"></script>
-<script src="./js/vendor/supabase.min.js"></script>
-<script src="./js/inti/supabase-config.js"></script>
-<script src="./js/inti/supabase-adapter.js?v=2"></script>
-<script src="./js/inti/kalender-sync.js?v=7"></script>
-<script src="./js/inti/notifikasi.js?v=1"></script>
-<script src="./js/logika/mesin.js?v=4"></script>
-<script src="./js/tampilan/tampil-inti.js"></script>
-<script src="./js/tampilan/tampil-quest.js?v=3"></script>
-<script src="./js/tampilan/tampil-relik.js"></script>
-<script src="./js/tampilan/tampil-shop.js?v=2"></script>
-<script src="./js/tampilan/tampil-profil.js?v=2"></script>
-<script src="./js/tampilan/tampil-setelan.js?v=2"></script>
-<script src="./js/tampilan/dialog.js?v=2"></script>
-<script src="./js/data/import/cadangan.js"></script>
-<script src="./js/logika/aksi.js?v=2"></script>
-<script src="./js/inti/boot.js?v=2"></script>
-<script>
-const __isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-if ('serviceWorker' in navigator) {
-  if (__isNativeApp) {
-    navigator.serviceWorker.getRegistrations()
-      .then(regs => Promise.all(regs.map(r => r.unregister().catch(() => {}))))
-      .catch(() => {});
-    if (window.caches) {
-      caches.keys()
-        .then(keys => Promise.all(keys.filter(k => k.startsWith('btlb-')).map(k => caches.delete(k).catch(() => {}))))
-        .catch(() => {});
-    }
-  } else if (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
-  }
-}
-</script>
-</body>
-</html>
 </file>
 
 <file path="js/inti/kalender-sync.js">
@@ -992,6 +902,96 @@ syncGoogleTask(...args)
 deleteGoogleTask(...args)
 syncAllGoogleTasks(...args)
 syncCalendarIfReady(...args)
+</file>
+
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F0EA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTLB — Brotowali The Last Boss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./style.css?v=4">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="Relic">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Saldo Coin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+</div></header>
+<div class="wrap"><div id="storage-alert" hidden></div></div>
+<div class="wrap"><div id="update-banner" hidden></div></div>
+<main class="wrap" id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<dialog id="dlg"></dialog>
+<dialog id="cdlg"></dialog>
+<dialog id="busyDlg" aria-live="polite"></dialog>
+<div id="pomo-ov" class="pomo-ov" hidden></div>
+<div id="lang-ov" class="lang-ov" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
+
+<script src="./js/inti/db.js"></script>
+<script src="./capacitor.js"></script>
+<script src="./js/inti/capacitor-plugins.js"></script>
+<script src="./js/pet/pet.js"></script>
+<script src="./js/ekonomi/economy.js"></script>
+<script src="./js/inti/konfig.js?v=4"></script>
+<script src="./js/bahasa/lang.js?v=2"></script>
+<script src="./js/ikon/ikon.js"></script>
+<script src="./js/data/skema.js?v=3"></script>
+<script src="./js/data/migrasi.js"></script>
+<script src="./js/data/penyimpanan.js"></script>
+<script src="./js/inti/weekly-ws.js"></script>
+<script src="./js/inti/akun.js?v=2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/inti/supabase-config.js"></script>
+<script src="./js/inti/supabase-adapter.js?v=2"></script>
+<script src="./js/inti/kalender-sync.js?v=7"></script>
+<script src="./js/inti/notifikasi.js?v=1"></script>
+<script src="./js/logika/mesin.js?v=4"></script>
+<script src="./js/tampilan/tampil-inti.js"></script>
+<script src="./js/tampilan/tampil-quest.js?v=3"></script>
+<script src="./js/tampilan/tampil-relik.js"></script>
+<script src="./js/tampilan/tampil-shop.js?v=2"></script>
+<script src="./js/tampilan/tampil-profil.js?v=2"></script>
+<script src="./js/tampilan/tampil-setelan.js?v=2"></script>
+<script src="./js/tampilan/dialog.js?v=2"></script>
+<script src="./js/data/import/cadangan.js"></script>
+<script src="./js/logika/aksi.js?v=3"></script>
+<script src="./js/inti/boot.js?v=2"></script>
+<script>
+const __isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if ('serviceWorker' in navigator) {
+  if (__isNativeApp) {
+    navigator.serviceWorker.getRegistrations()
+      .then(regs => Promise.all(regs.map(r => r.unregister().catch(() => {}))))
+      .catch(() => {});
+    if (window.caches) {
+      caches.keys()
+        .then(keys => Promise.all(keys.filter(k => k.startsWith('btlb-')).map(k => caches.delete(k).catch(() => {}))))
+        .catch(() => {});
+    }
+  } else if (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+  }
+}
+</script>
+</body>
+</html>
 </file>
 
 <file path="js/inti/notifikasi.js">
@@ -1537,6 +1537,64 @@ const shp=a=>
 const normSlot=(v,fb)=>
 </file>
 
+<file path="js/tampilan/tampil-inti.js">
+// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
+// Mengecek apakah state memiliki data pengguna selain nilai bawaan
+const hasData=(st=S)=>
+⋮----
+function isLangChosen()
+function markLangChosen()
+const bkAge=()=>
+function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
+⋮----
+// Memutar animasi masuk hanya saat kunci layar/tab berubah, tanpa replay saat render ulang.
+function animateScreen(key)
+// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
+function render(opts)
+⋮----
+return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
+⋮----
+const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
+function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
+// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
+function fmtMMSS(sec)
+// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
+function vMonsterActionRow(m)
+// Menentukan sapaan kembali alami: kemarin kurang produktif (<=20%) atau absen >=3 hari dari data lokal.
+function isWelcomeBack()
+⋮----
+const ds=new Set(), dateOf=ts=>
+const add=s=>
+⋮----
+// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
+function vHome()
+⋮----
+const isMonsterDone=m=>
+const isBossDone=q=>
+⋮----
+// Merender isi kartu Jadwal Terdekat Beranda khusus jadwal mendatang — efek: membaca upcomingAgenda().
+function vHomeAgendaInner()
+// Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
+function refreshAgendaBadges()
+// Menjaga interval refresh 30 detik hanya aktif saat Beranda atau Kalender terlihat.
+function syncAgendaTimer()
+⋮----
+// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
+async function acquireWakeLock()
+// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
+function releaseWakeLock()
+// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
+function tutupLayarFokus()
+// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
+function selesaikanDanTampilkan(id,minutesOverride)
+// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
+function tickPomoOverlay()
+// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
+function syncPomoSession()
+⋮----
+/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
+</file>
+
 <file path="js/logika/mesin.js">
 // @tugas: Logika quest, ekonomi, status, dan reset harian aplikasi
 const Q=id=>
@@ -1820,64 +1878,6 @@ const bad=v=>
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */
 </file>
 
-<file path="js/tampilan/tampil-inti.js">
-// @tugas: Perenderan inti layar penuh, Beranda, navigasi, dan indikator cadangan
-// Mengecek apakah state memiliki data pengguna selain nilai bawaan
-const hasData=(st=S)=>
-⋮----
-function isLangChosen()
-function markLangChosen()
-const bkAge=()=>
-function bkDot(){const g=$('#gear');if(!g)return;const due=bkDue();g.classList.toggle('dot',due);g.setAttribute('aria-label',tx('tab_pengaturan')+(due?' ('+tx('bk_dot')+')':''))} // titik penanda di ikon Pengaturan
-⋮----
-// Memutar animasi masuk hanya saat kunci layar/tab berubah, tanpa replay saat render ulang.
-function animateScreen(key)
-// Merender seluruh antarmuka aplikasi (header, layar penuh, tab aktif, navigasi, dan timer fokus)
-function render(opts)
-⋮----
-return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
-⋮----
-const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
-function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
-// Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
-function fmtMMSS(sec)
-// Merender baris aksi ringkas untuk Monster tanpa kotak centang (Mulai atau Lanjutkan)
-function vMonsterActionRow(m)
-// Menentukan sapaan kembali alami: kemarin kurang produktif (<=20%) atau absen >=3 hari dari data lokal.
-function isWelcomeBack()
-⋮----
-const ds=new Set(), dateOf=ts=>
-const add=s=>
-⋮----
-// Merender halaman Beranda berisi tombol tambah Monster cepat, ritual harian, dan fokus Bos berjalan
-function vHome()
-⋮----
-const isMonsterDone=m=>
-const isBossDone=q=>
-⋮----
-// Merender isi kartu Jadwal Terdekat Beranda khusus jadwal mendatang — efek: membaca upcomingAgenda().
-function vHomeAgendaInner()
-// Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
-function refreshAgendaBadges()
-// Menjaga interval refresh 30 detik hanya aktif saat Beranda atau Kalender terlihat.
-function syncAgendaTimer()
-⋮----
-// Meminta screen wake lock saat timer fokus berjalan agar layar perangkat tidak cepat redup
-async function acquireWakeLock()
-// Melepas screen wake lock ketika sesi fokus dijeda atau ditutup
-function releaseWakeLock()
-// Menutup overlay layar fokus Pomodoro dan menghentikan interval serta wake lock
-function tutupLayarFokus()
-// Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
-function selesaikanDanTampilkan(id,minutesOverride)
-// Memperbarui timer overlay; hitung naik mengikuti timestamp dan hitung mundur selesai otomatis saat habis.
-function tickPomoOverlay()
-// Memulihkan sesi Monster setelah render/buka ulang dan menampilkan timer sesuai mode hitungnya.
-function syncPomoSession()
-⋮----
-/* ===== LABOS & LAYAR PENUH BERTINGKAT (fs + fsStack): menggantikan <dialog> untuk form LABOS, Quest, Catatan, dan seluruh alur Profil ===== */
-</file>
-
 <file path="js/tampilan/tampil-quest.js">
 // @tugas: Tampilan layar penuh form LABOS & Quest serta kartu dan daftar Quest
 function lbRead()
@@ -1966,6 +1966,8 @@ reader.onload=()=>
 reader.onerror=()=>
 ⋮----
 async function shareBackupWithWeb(json,filename,nativeError)
+async function shareMarkdownFile(md,filename,title)
+async function saveMarkdownFile(md,filename,title)
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result)
 // Membuat isi dialog penghapusan wadah dengan dua pilihan tindakan yang konsisten.
