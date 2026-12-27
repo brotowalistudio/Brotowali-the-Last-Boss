@@ -570,7 +570,7 @@ dialog.phlb img{display:block;max-width:min(920px,92vw);max-height:86vh;max-heig
 .hnote-l > svg{width:24px;height:24px;color:var(--pri);flex:none}
 .hnote-title{font-size:.9rem;line-height:1.25}
 .hnote-cnt{font-size:.75rem;padding:1px 8px;margin:0}
-.hnote-snip{font-size:.75rem;line-height:1.3;color:var(--mut);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;max-width:100%}
+.hnote-snip{font-size:.75rem;line-height:1.35;color:var(--mut);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;max-width:100%;max-height:calc(1.35em * 4)}
 .hnote-l .hcf{margin-top:auto;font-size:.75rem;text-align:center;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 .hnote-l:active{background:var(--hc-act,#E8ECE5)}
 .hnote-l:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
@@ -853,7 +853,7 @@ header,.fsb,.fsa{background:var(--glass);border-color:var(--line-soft)}
 .dq-items{display:flex;flex-direction:column;gap:8px;border-left:2px solid var(--line-soft);margin-left:6px;padding-left:12px}
 .dq-items .drw,.dq-items .ck{padding:6px 0;border-bottom:0}
 .hnote-top{display:inline-flex;align-items:center;gap:6px}
-.hnote-mid{flex:1;display:flex;align-items:center;padding:6px 0}
+.hnote-mid{flex:0 1 auto;min-width:0;min-height:0;padding:0;margin:auto 0;width:100%}
 .fs-close-l{min-width:40px;min-height:40px;padding:0;display:grid;place-items:center;font-size:1.1rem}
 .ty.ty-32{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .ty.ty-32>.b{grid-column:span 2;min-height:44px;border-radius:var(--r-md);padding:8px 6px}
@@ -882,7 +882,6 @@ dialog#dlg{max-height:86dvh;overflow-y:auto}
 .cal-head-2 .cal-nav-grp .b.s,.cal-head-2 .cal-util-grp .cal-fs-btn{width:36px;height:36px;min-width:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:50%;line-height:1}
 .cal-head-2 .cal-util-grp{margin-left:auto;gap:6px;flex:0 0 auto}
 .cal-head-2 .cal-util-grp .cal-info-btn{margin-left:0}
-.cal-head-2 .cal-util-grp .b.s[data-a="caltod"]{min-height:36px;padding:0 12px;font-size:.82rem;white-space:nowrap}
 .cal-cell{aspect-ratio:auto;border-radius:var(--r-md)}
 .cal-cell.sel{border-radius:var(--r-md)}
 .shop-buy{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:92px;min-height:40px;padding:0 14px;white-space:nowrap;flex:0 0 auto;font-variant-numeric:tabular-nums}
@@ -1064,3 +1063,35 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
 .sheet-opt.on .sheet-check,.sheet-opt[aria-checked="true"] .sheet-check{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
 .kv-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;font-size:.9rem;font-variant-numeric:tabular-nums}
 .quote-txt{font-family:var(--font-display);font-style:italic;font-size:.94rem;line-height:1.55}
+
+/* Kalender HP ramping (v1.1.3) */
+@media (max-width: 520px) {
+  body:not(.cal-fs) .cal-fs-cal { padding: 12px; }
+  .cal-head-2 { gap: 6px; margin-bottom: 8px; }
+  .cal-head-2 .cal-head-row1 { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; }
+  .cal-head-2 .cal-nav-grp { flex: 1 1 auto; min-width: 0; width: auto; justify-content: flex-start; gap: 4px; }
+  .cal-head-2 .cal-nav-grp h3 { flex: 1 1 auto; min-width: 0; text-align: center; font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-head-2 .cal-util-grp { width: auto; margin-left: 0; flex: 0 0 auto; justify-content: flex-end; gap: 6px; }
+  .cal-head-2 .cal-nav-grp .b.s,
+  .cal-head-2 .cal-util-grp .cal-info-btn,
+  .cal-head-2 .cal-util-grp .cal-fs-btn {
+    position: relative;
+    width: 30px; height: 30px;
+    min-width: 30px; min-height: 30px;
+    padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; border-radius: 50%; line-height: 1;
+    font-size: .85rem;
+  }
+  .cal-head-2 .cal-nav-grp .b.s::after,
+  .cal-head-2 .cal-util-grp .cal-info-btn::after,
+  .cal-head-2 .cal-util-grp .cal-fs-btn::after {
+    content: ""; position: absolute; inset: -3px;
+  }
+  .cal-head-2 .cal-mode-seg .b.s { min-height: 32px; padding: 4px 10px; font-size: .8rem; }
+  .cal-wd, .cal-grid { gap: 2px; }
+  .cal-wd span { font-size: .7rem; padding: 2px 0; }
+  body:not(.cal-fs) .cal-cell { min-height: 34px; padding: 3px 2px; font-size: .78rem; gap: 1px; }
+  body:not(.cal-fs) .cal-dots { height: 5px; min-height: 5px; gap: 2px; }
+  body:not(.cal-fs) .cal-dot { width: 4px; height: 4px; }
+}

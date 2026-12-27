@@ -1247,6 +1247,8 @@ function agendaForDate(dateStr){
     if(q.type==='monster'&&q.scheduledDate===dateStr){
       if(Array.isArray(q.excludedDates)&&q.excludedDates.includes(dateStr))return;
       items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:!isDone&&dateStr<todayStr,isRecurring:Boolean(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none'),obj:q});
+    }else if(q.type==='monster'&&!q.scheduledDate&&!isDone&&dateStr===todayStr&&['running','paused'].includes(q.statusSesi)){
+      items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:false,isRecurring:false,obj:q});
     }else if(dlDate===dateStr){
       items.push({kind:'deadline',id:q.id,title:q.title,date:dateStr,time:dlTime,done:isDone,overdue:!isDone&&dateStr<todayStr,obj:q});
     }

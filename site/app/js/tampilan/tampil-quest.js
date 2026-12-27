@@ -569,7 +569,7 @@ function vCalendar(){
   const head=`<div class="cal-head-2">
       <div class="cal-head-row1">
         <div class="cal-nav-grp"><button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button><h3>${headTitle}</h3><button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button></div>
-        <div class="cal-util-grp"><button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button><button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button><button type="button" class="b s cal-fs-btn" data-a="calfs" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button></div>
+        <div class="cal-util-grp"><button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button><button type="button" class="b s cal-fs-btn" data-a="calfs" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button></div>
       </div>
       <div class="seg cal-mode-seg" style="width:100%" role="tablist">
         <button type="button" class="b s${calView==='month'?' on':''}" data-a="calmode" data-v="month" aria-pressed="${calView==='month'}">${tx('cal_view_month')}</button>

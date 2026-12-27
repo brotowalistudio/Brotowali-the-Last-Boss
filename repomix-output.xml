@@ -222,78 +222,6 @@ clearPhotos(uid)
 s.openCursor().onsuccess=e=>
 </file>
 
-<file path="index.html">
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F6F0EA">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>BTLB — Brotowali The Last Boss</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
-<link rel="apple-touch-icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="./style.css">
-</head>
-<body>
-<header><div class="wrap">
-  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="Relic">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Saldo Coin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
-</div></header>
-<div class="wrap"><div id="storage-alert" hidden></div></div>
-<main class="wrap" id="app"></main>
-<nav id="nav" aria-label="Menu utama"></nav>
-<dialog id="dlg"></dialog>
-<dialog id="cdlg"></dialog>
-<dialog id="busyDlg" aria-live="polite"></dialog>
-<div id="pomo-ov" class="pomo-ov" hidden></div>
-<div id="lang-ov" class="lang-ov" hidden></div>
-<div id="toast" role="status"></div>
-<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
-
-<script src="./js/inti/db.js"></script>
-<script src="./capacitor.js"></script>
-<script src="./js/inti/capacitor-plugins.js"></script>
-<script src="./js/pet/pet.js"></script>
-<script src="./js/ekonomi/economy.js"></script>
-<script src="./js/inti/konfig.js"></script>
-<script src="./js/bahasa/lang.js"></script>
-<script src="./js/ikon/ikon.js"></script>
-<script src="./js/data/skema.js"></script>
-<script src="./js/data/migrasi.js"></script>
-<script src="./js/data/penyimpanan.js"></script>
-<script src="./js/inti/weekly-ws.js"></script>
-<script src="./js/inti/akun.js"></script>
-<script src="./js/vendor/supabase.min.js"></script>
-<script src="./js/inti/supabase-config.js"></script>
-<script src="./js/inti/supabase-adapter.js"></script>
-<script src="./js/inti/kalender-sync.js"></script>
-<script src="./js/inti/notifikasi.js"></script>
-<script src="./js/logika/mesin.js"></script>
-<script src="./js/tampilan/tampil-inti.js"></script>
-<script src="./js/tampilan/tampil-quest.js"></script>
-<script src="./js/tampilan/tampil-relik.js"></script>
-<script src="./js/tampilan/tampil-shop.js"></script>
-<script src="./js/tampilan/tampil-profil.js"></script>
-<script src="./js/tampilan/tampil-setelan.js"></script>
-<script src="./js/tampilan/dialog.js"></script>
-<script src="./js/data/import/cadangan.js"></script>
-<script src="./js/logika/aksi.js"></script>
-<script src="./js/inti/boot.js"></script>
-<script>
-if ('serviceWorker' in navigator &&
-    (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
-}
-</script>
-</body>
-</html>
-</file>
-
 <file path="js/ekonomi/economy.js">
 // @tugas: Mesin ekonomi BTLB (LABOS) v2 yang murni, deterministik, dan tanpa ketergantungan DOM
 /* Mesin ekonomi BTLB (LABOS) v2: murni, deterministik, tanpa ketergantungan DOM. */
@@ -423,23 +351,6 @@ function cleanPhotoIds(v,max){ // id foto yang menempel di item; byte gambar sen
 /* ===== 6b. DATA AWAL & PENYIMPANAN (ubah isi Shop awal, koin per item, lama kunci di sini) ===== */
 </file>
 
-<file path="js/inti/boot.js">
-// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
-// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
-async function boot()
-⋮----
-// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
-⋮----
-// Transaksi atomik tunggal:
-// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
-⋮----
-// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
-⋮----
-dropPhotos(stale.filter(id => !allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
-⋮----
-setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
-</file>
-
 <file path="js/inti/capacitor-plugins.js">
 // @tugas: Resolver plugin native Capacitor (Filesystem, Share, LocalNotifications) dengan cache aman.
 ⋮----
@@ -449,12 +360,6 @@ function getPlugin(name)
 global.getFilesystemPlugin=()=>
 global.getSharePlugin=()=>
 global.getLocalNotificationsPlugin=()=>
-</file>
-
-<file path="js/inti/konfig.js">
-// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-⋮----
-const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
 </file>
 
 <file path="js/inti/supabase-config.js">
@@ -493,103 +398,6 @@ function vFsRitual()
 ⋮----
 // Merender layar penuh khusus daftar 3 slot Relik tanpa bagian LABOS di dalamnya
 function vFsReliks()
-</file>
-
-<file path="js/inti/kalender-sync.js">
-// @tugas: Sinkronisasi Premium ke Google Calendar melalui Supabase Edge Function (OAuth server-side)
-⋮----
-async connect()
-async disconnect()
-async syncTaskReminder()
-async removeReminder()
-⋮----
-// Menolak akses Google Calendar sebelum akun Premium aktif.
-function requirePremiumCalendar()
-⋮----
-// Menggeser tanggal YYYY-MM-DD sebanyak N hari kalender.
-function addCalendarDays(dateStr,days)
-⋮----
-const p=n=>
-⋮----
-// Mengubah tanggal YYYY-MM-DD dan jam HH:mm lokal menjadi objek Date.
-function parseCalendarLocalDateTime(dateStr,timeStr)
-⋮----
-// Mengubah objek Date menjadi tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal.
-function formatCalendarLocalDate(dt)
-function formatCalendarLocalTime(dt)
-⋮----
-// Memeriksa apakah entitas memiliki jadwal atau tenggat yang dapat disinkronkan ke Google Calendar.
-function hasSyncableSchedule(task)
-⋮----
-// Menandai perubahan jadwal yang berasal dari edit langsung pengguna di BTLB.
-function markCalendarItemChanged(task)
-⋮----
-// Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
-function buildCalendarEventPayload(task)
-⋮----
-// Menentukan URL Edge Function google-calendar dari konfigurasi Supabase aktif.
-function getGoogleCalendarEndpoint()
-⋮----
-// Menentukan redirect_uri callback OAuth Google Calendar sesuai origin dan path aplikasi aktif.
-function getCalendarRedirectUri()
-⋮----
-// Memperbarui status koneksi Google Calendar pada state akun dan UI tanpa menyentuh token klien.
-function applyCalendarConnectionStatus(status)
-⋮----
-// Mengirim permintaan ke Edge Function google-calendar dengan header autentikasi Supabase dan menangani 401.
-async function callGoogleCalendarFunction(payload)
-⋮----
-// Meneruskan request Google Calendar API v3 melalui aksi proxy pada Edge Function.
-async function proxyCalendarRequest(method,path,{query,body}={})
-⋮----
-// Mengirim operasi event Google Calendar melalui proxy Edge Function.
-async function requestCalendarEvent(method,eventId,payload)
-⋮----
-// Menyinkronkan satu pengingat secara idempoten melalui PATCH atau POST, lalu menandainya tersinkron.
-async function syncTaskReminder(task)
-⋮----
-// Menghapus satu event kalender tanpa membuat ulang saat sinkronisasi berikutnya.
-async function removeReminder(task)
-⋮----
-// Mengirim hanya item kalender lokal yang berubah atau belum memiliki ID Google Calendar.
-async function syncAllReminders()
-// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang tanpa memblokir simpanan lokal saat offline.
-function syncItemCalendarSafe(item,action='sync')
-⋮----
-// Mengambil event Google Calendar, memperbarui perubahan remote, lalu merekonsiliasi event lokal yang dihapus.
-async function pullCalendarEvents()
-⋮----
-// Menarik perubahan Google Calendar terlebih dahulu, lalu mengirim perubahan lokal.
-⋮----
-function syncCalendarIfReady()
-⋮----
-// Mengambil status koneksi Google Calendar terkini dari server Edge Function.
-async function refreshStatus()
-⋮----
-// Menyelesaikan pertukaran code OAuth Google Calendar di server setelah redirect atau postMessage.
-async function handleCalendarCallbackPayload(payload)
-⋮----
-// Memproses kembalian btlb_gcal_callback di sessionStorage setelah sesi Supabase siap.
-async function processPendingCallback()
-⋮----
-// Memulai OAuth server-side Google Calendar melalui aksi start pada Edge Function.
-async function connect()
-⋮----
-// Memutus koneksi Google Calendar di server tanpa mengakhiri sesi Supabase atau akun BTLB.
-async function disconnect()
-⋮----
-// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
-function configureCalendarProvider(provider)
-⋮----
-connect(...args)
-disconnect(...args)
-syncTaskReminder(...args)
-removeReminder(...args)
-refreshStatus(...args)
-processPendingCallback(...args)
-syncAllReminders(...args)
-pullCalendarEvents(...args)
-syncCalendarIfReady(...args)
 </file>
 
 <file path="js/data/penyimpanan.js">
@@ -671,140 +479,6 @@ function trackAdded(id)
 // Menyimpan foto baru ke namespace pemilik aktif dan membatalkan unggahan jika akun berganti.
 async function onPhotoFile(input)
 function detachPhoto(slot,id)
-</file>
-
-<file path="js/data/import/cadangan.js">
-// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
-// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
-function validasiInvarianState(state)
-⋮----
-// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
-function normalizeBackupText(raw)
-function parseBackupJSON(raw)
-async function imp(raw)
-⋮----
-// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
-⋮----
-// Memetakan foto impor ke ID unik dalam namespace pemilik aktif tanpa membaca foto akun lain.
-async function remapImportedPhotos(candidate)
-⋮----
-const swap=list=>
-const remapEntity=ent=>
-⋮----
-async function importCandidate(candidate,merge)
-⋮----
-// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
-function applyMerge(f)
-⋮----
-const eq=(a,b)=>
-const norm=v=>
-⋮----
-// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
-⋮----
-// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
-⋮----
-// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
-⋮----
-// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
-⋮----
-// 2. Selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas valid
-⋮----
-// 3. Petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
-⋮----
-// 4. Gabungkan Shop & remapping shopIdMap
-⋮----
-// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
-⋮----
-// 5b. Gabungkan Events (cegah duplikat ID maupun acara identik)
-⋮----
-// 6. Gabungkan Profil
-⋮----
-// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
-const remapRefId=id=>
-const mLog=(cur,inc)=>
-⋮----
-// Gabungkan kosmetik terpasang (entitlementsCache dari berkas impor diabaikan)
-</file>
-
-<file path="js/inti/supabase-adapter.js">
-// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
-⋮----
-// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
-function normalizePremiumQuote(value)
-⋮----
-// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
-function createClient()
-⋮----
-// Menunggu Supabase selesai memulihkan sesi tersimpan sebelum pemanggil memakainya.
-function getHydratedSession(activeClient)
-⋮----
-// Mengenali hanya error autentikasi permanen, bukan timeout atau kegagalan jaringan sementara.
-function isPermanentSessionAuthError(error)
-⋮----
-// Mempertahankan rincian error Supabase dan menandai hanya kegagalan autentikasi permanen.
-function preserveSessionError(error)
-⋮----
-// Membuat error khusus hanya ketika hidrasi Supabase benar-benar tidak menemukan sesi.
-function missingSessionError()
-⋮----
-// Menjalankan operasi sesi dalam Web Lock bersama agar tab lain tidak memakai token rotasi yang sama.
-function withSessionRefreshLock(task)
-⋮----
-// Memeriksa ulang sesi di dalam lock sebelum memutar refresh token.
-async function refreshSessionUnderLock(activeClient,uid)
-⋮----
-// Mengunci refresh per tab dan lintas tab, lalu membagikan promise yang sedang berjalan.
-async function refreshSessionWithLock(activeClient,uid)
-⋮----
-// Memastikan sesi pemilik sudah terhidrasi dan valid sebelum permintaan sinkronisasi.
-async function ensureSyncSession(activeClient,uid)
-⋮----
-// Mempertahankan status HTTP PostgREST bersama kode dan pesan validasinya.
-function throwPostgrestError(result)
-⋮----
-// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
-function getNativeGooglePlugin()
-⋮----
-// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
-async function initializeNativeGoogle()
-⋮----
-// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
-async function connect()
-⋮----
-// Membaca profil dan snapshot state milik UID dari tabel Supabase.
-async function loadState(uid)
-⋮----
-// Mengambil quote Google Calendar Sync resmi dari RPC Supabase.
-async function getPremiumQuote(uid)
-⋮----
-// Memanggil Edge Function create-polar-checkout dengan token sesi aktif untuk memperoleh URL checkout Polar.
-async function startPremiumCheckout(uid)
-⋮----
-// Memanggil Edge Function google-calendar dengan JWT sesi Supabase aktif dan apikey.
-async function invokeCalendarFunction(payload)
-⋮----
-// Memulai OAuth server-side Google Calendar melalui CalendarProvider.
-async function connectCalendar()
-⋮----
-// Menyimpan status sinkronisasi Google Calendar pada profil akun.
-async function setCalendarSyncEnabled(uid,enabled)
-⋮----
-// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
-async function syncState(uid,snapshot,profile,options={})
-⋮----
-// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
-async function disconnect()
-⋮----
-// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
-async function restoreSession(session)
-⋮----
-// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
-async function recoverSession()
-⋮----
-// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
-function startRecovery()
-⋮----
-const flushPendingSync=()=>
 </file>
 
 <file path="js/pet/pet.js">
@@ -899,137 +573,425 @@ markProud()
 markFocus()
 </file>
 
-<file path="js/tampilan/tampil-profil.js">
-// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
-// Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
-function vNotesList()
-// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
-function vFsNotes()
+<file path="js/data/import/cadangan.js">
+// @tugas: Validasi, impor, penggabungan, dan pemulihan cadangan state
+// Memastikan state hasil migrasi memenuhi versi dan relasi inti skema saat ini.
+function validasiInvarianState(state)
 ⋮----
-/* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
-const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
+// Memvalidasi cadangan, memigrasikan state sesuai skema, lalu menyiapkan kandidat impor.
+function normalizeBackupText(raw)
+function parseBackupJSON(raw)
+async function imp(raw)
 ⋮----
-// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
-function vProfile()
+// Jalankan migrasi & pemeriksaan invarian SEBELUM menampilkan konfirmasi atau menyentuh database
 ⋮----
-const card=g=>
+// Memetakan foto impor ke ID unik dalam namespace pemilik aktif tanpa membaca foto akun lain.
+async function remapImportedPhotos(candidate)
 ⋮----
-function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
+const swap=list=>
+const remapEntity=ent=>
 ⋮----
-function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
+async function importCandidate(candidate,merge)
 ⋮----
-const hay=r=>
+// Menggabungkan state cadangan tervalidasi ke state aktif tanpa duplikasi sambil menjaga kompatibilitas skema.
+function applyMerge(f)
 ⋮----
-function openPcat(g)
-function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
+const eq=(a,b)=>
+const norm=v=>
 ⋮----
-function openPview(g,id)
-function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
+// 1. Gabungkan Chapters v2 + bangun peta remapping ID (chapterIdMap)
 ⋮----
-function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
+// Sinkronisasi LABOS aktif & arsip lama dengan chapterIdMap
 ⋮----
-function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
+// 2. Gabungkan Relik v2 + bangun peta remapping ID (relikIdMap)
 ⋮----
-function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
+// 3. Gabungkan Quests v2 + remapping parentId & tautan (labos / relik)
 ⋮----
-function vFsPicon()
+// 2. Selesaikan seluruh parentId dan tautan quest baru agar menunjuk ke entitas valid
 ⋮----
-const{grp,cur}=fs, tile=k=>
+// 3. Petakan ulang bosIds, miniBosIds, dan relikIds pada chapter baru
 ⋮----
-function openPfRows(g)
-function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
-const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
-const delBtn=n=>
+// 4. Gabungkan Shop & remapping shopIdMap
 ⋮----
-/* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
+// 5. Gabungkan Notes (cegah duplikat ID maupun konten identik)
+⋮----
+// 5b. Gabungkan Events (cegah duplikat ID maupun acara identik)
+⋮----
+// 6. Gabungkan Profil
+⋮----
+// 7. Gabungkan Log (coinLog, buyLog, ledger, menunggu, dayLog) + remapping refId & sid
+const remapRefId=id=>
+const mLog=(cur,inc)=>
+⋮----
+// Gabungkan kosmetik terpasang (entitlementsCache dari berkas impor diabaikan)
 </file>
 
-<file path="js/inti/akun.js">
-// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+<file path="js/inti/boot.js">
+// @tugas: Inisialisasi, migrasi state, dan pemuatan awal aplikasi
+// Memuat dan memigrasikan state sebelum render; kegagalan masuk mode pemulihan tanpa menimpa data.
+async function boot()
 ⋮----
-const cleanAvatarUrl=v=>
+// Sebelum S = fix(mg(stored)): periksa apakah state tersimpan perlu dinaikkan ke skema saat ini
+⋮----
+// Transaksi atomik tunggal:
+// simpan salinan state ke 'snapshot-migrasi' -> jalankan pipeline migrasi -> simpan hasil ke 'app_state'
+⋮----
+// User baru di IndexedDB: lewati migrasi IndexedDB; cek legacy localStorage bila ada, lalu lanjut jalur normal
+⋮----
+dropPhotos(stale.filter(id => !allPhotoIds(S).has(id))); // hanya foto yang sudah ada sebelum render, agar unggahan baru tidak terhapus
+⋮----
+// Menjalankan reset harian sebelum sinkronisasi dan dialog jeda saat aplikasi kembali aktif.
+function handleAppResumeReset()
+⋮----
+setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+</file>
+
+<file path="js/inti/konfig.js">
+// @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
+⋮----
+const KEY = 'labos.v1', OLD_KEY = 'rasagame.v1', LOCK_DAYS = 14; // data lama di rasagame.v1 dimigrasi otomatis ke labos.v1 (kunci lama tidak dihapus)
+</file>
+
+<file path="js/inti/supabase-adapter.js">
+// @tugas: Adapter autentikasi dan sinkronisasi akun Supabase dengan fallback offline
+⋮----
+// Menormalisasi bentuk quote RPC agar UI menerima nama field yang konsisten.
+function normalizePremiumQuote(value)
+⋮----
+// Membuat klien Supabase hanya ketika bundel lokal berhasil dimuat.
+function createClient()
+⋮----
+// Menunggu Supabase selesai memulihkan sesi tersimpan sebelum pemanggil memakainya.
+function getHydratedSession(activeClient)
+⋮----
+// Mengenali hanya error autentikasi permanen, bukan timeout atau kegagalan jaringan sementara.
+function isPermanentSessionAuthError(error)
+⋮----
+// Mempertahankan rincian error Supabase dan menandai hanya kegagalan autentikasi permanen.
+function preserveSessionError(error)
+⋮----
+// Membuat error khusus hanya ketika hidrasi Supabase benar-benar tidak menemukan sesi.
+function missingSessionError()
+⋮----
+// Menjalankan operasi sesi dalam Web Lock bersama agar tab lain tidak memakai token rotasi yang sama.
+function withSessionRefreshLock(task)
+⋮----
+// Memeriksa ulang sesi di dalam lock sebelum memutar refresh token.
+async function refreshSessionUnderLock(activeClient,uid)
+⋮----
+// Mengunci refresh per tab dan lintas tab, lalu membagikan promise yang sedang berjalan.
+async function refreshSessionWithLock(activeClient,uid)
+⋮----
+// Memastikan sesi pemilik sudah terhidrasi dan valid sebelum permintaan sinkronisasi.
+async function ensureSyncSession(activeClient,uid)
+⋮----
+// Mempertahankan status HTTP PostgREST bersama kode dan pesan validasinya.
+function throwPostgrestError(result)
+⋮----
+// Mengambil plugin Google Sign-In yang telah dibundel oleh Capacitor.
+function getNativeGooglePlugin()
+⋮----
+// Menginisialisasi Google Sign-In native dengan Web Client ID sebagai audience Supabase.
+async function initializeNativeGoogle()
+⋮----
+// Memulai OAuth web atau menukar ID token Google native menjadi sesi Supabase.
+async function connect()
+⋮----
+// Membaca timestamp pembaruan state terbaru milik UID tanpa mengunduh seluruh payload.
+async function getRemoteUpdatedAt(uid)
+⋮----
+// Membaca profil dan snapshot state milik UID dari tabel Supabase.
+async function loadState(uid)
+⋮----
+// Mengambil quote Google Calendar Sync resmi dari RPC Supabase.
+async function getPremiumQuote(uid)
+⋮----
+// Memanggil Edge Function create-polar-checkout dengan token sesi aktif untuk memperoleh URL checkout Polar.
+async function startPremiumCheckout(uid)
+⋮----
+// Memanggil Edge Function google-calendar dengan JWT sesi Supabase aktif dan apikey.
+async function invokeCalendarFunction(payload)
+⋮----
+// Memulai OAuth server-side Google Calendar melalui CalendarProvider.
+async function connectCalendar()
+⋮----
+// Menyimpan status sinkronisasi Google Calendar pada profil akun.
+async function setCalendarSyncEnabled(uid,enabled)
+⋮----
+// Menyimpan snapshot aplikasi dan ringkasan profil akun ke Supabase.
+async function syncState(uid,snapshot,profile,options={})
+⋮----
+// Mengakhiri sesi Supabase dan membersihkan referensi sesi aktif adapter.
+async function disconnect()
+⋮----
+// Menyelesaikan sesi Supabase melalui kontrak akun tanpa memulai OAuth ulang.
+async function restoreSession(session)
+⋮----
+// Memeriksa sesi setelah boot dan menjaga pemrosesan event auth tetap tunggal.
+async function recoverSession()
+⋮----
+// Menunggu event boot agar pemulihan tidak memotong proses state lokal.
+function startRecovery()
+⋮----
+const flushPendingSync=()=>
+</file>
+
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F6F0EA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTLB — Brotowali The Last Boss</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./style.css?v=4">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div class="brand"><h1><button type="button" class="ttlb" data-a="labos" title="Last Boss">LABOS</button></h1><button type="button" class="ttlb" id="relik-btn" data-a="relik" title="Relic">RELIC</button></div><div class="tr"><button type="button" class="coin" data-a="coininfo" aria-label="Saldo Coin"><i></i><span id="coins">0</span></button><button type="button" class="gear" id="gear" data-a="tab" data-k="pengaturan" aria-label="Pengaturan"></button></div></div>
+</div></header>
+<div class="wrap"><div id="storage-alert" hidden></div></div>
+<div class="wrap"><div id="update-banner" hidden></div></div>
+<main class="wrap" id="app"></main>
+<nav id="nav" aria-label="Menu utama"></nav>
+<dialog id="dlg"></dialog>
+<dialog id="cdlg"></dialog>
+<dialog id="busyDlg" aria-live="polite"></dialog>
+<div id="pomo-ov" class="pomo-ov" hidden></div>
+<div id="lang-ov" class="lang-ov" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="phlb" class="phlb"><button type="button" class="phlbx" data-a="phx" aria-label="Tutup foto">×</button><img id="phlbi" alt=""></dialog>
+
+<script src="./js/inti/db.js"></script>
+<script src="./capacitor.js"></script>
+<script src="./js/inti/capacitor-plugins.js"></script>
+<script src="./js/pet/pet.js"></script>
+<script src="./js/ekonomi/economy.js"></script>
+<script src="./js/inti/konfig.js?v=3"></script>
+<script src="./js/bahasa/lang.js?v=2"></script>
+<script src="./js/ikon/ikon.js"></script>
+<script src="./js/data/skema.js?v=3"></script>
+<script src="./js/data/migrasi.js"></script>
+<script src="./js/data/penyimpanan.js"></script>
+<script src="./js/inti/weekly-ws.js"></script>
+<script src="./js/inti/akun.js?v=2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/inti/supabase-config.js"></script>
+<script src="./js/inti/supabase-adapter.js?v=2"></script>
+<script src="./js/inti/kalender-sync.js?v=7"></script>
+<script src="./js/inti/notifikasi.js?v=1"></script>
+<script src="./js/logika/mesin.js?v=4"></script>
+<script src="./js/tampilan/tampil-inti.js"></script>
+<script src="./js/tampilan/tampil-quest.js?v=3"></script>
+<script src="./js/tampilan/tampil-relik.js"></script>
+<script src="./js/tampilan/tampil-shop.js?v=2"></script>
+<script src="./js/tampilan/tampil-profil.js?v=2"></script>
+<script src="./js/tampilan/tampil-setelan.js?v=2"></script>
+<script src="./js/tampilan/dialog.js?v=2"></script>
+<script src="./js/data/import/cadangan.js"></script>
+<script src="./js/logika/aksi.js?v=2"></script>
+<script src="./js/inti/boot.js?v=2"></script>
+<script>
+const __isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if ('serviceWorker' in navigator) {
+  if (__isNativeApp) {
+    navigator.serviceWorker.getRegistrations()
+      .then(regs => Promise.all(regs.map(r => r.unregister().catch(() => {}))))
+      .catch(() => {});
+    if (window.caches) {
+      caches.keys()
+        .then(keys => Promise.all(keys.filter(k => k.startsWith('btlb-')).map(k => caches.delete(k).catch(() => {}))))
+        .catch(() => {});
+    }
+  } else if (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    navigator.serviceWorker.register('./sw.js').catch(error => console.error('BTLB offline shell registration failed', error));
+  }
+}
+</script>
+</body>
+</html>
+</file>
+
+<file path="js/inti/kalender-sync.js">
+// @tugas: Sinkronisasi Premium ke Google Calendar & Google Tasks melalui Supabase Edge Function (OAuth server-side)
 ⋮----
 async connect()
-async loadState()
-async syncState()
-async getPremiumQuote()
-async startPremiumCheckout()
-async connectCalendar()
-async setCalendarSyncEnabled()
 async disconnect()
+async syncTaskReminder()
+async removeReminder()
 ⋮----
-// Membaca metadata sinkronisasi akun (timestamp cloud & lokal terakhir yang tersinkron) dengan aman.
-function readSyncMeta(uid)
-// Menulis metadata sinkronisasi akun agar konflik versi bisa dideteksi sebelum unggah.
-function writeSyncMeta(uid,meta)
-// Menghapus metadata sinkronisasi akun yang tidak lagi aktif di perangkat.
-function clearSyncMeta(uid)
-// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
-function configureAccountProvider(provider)
-const accountClone=value=>
-// Merangkum status HTTP, kode, dan pesan sinkronisasi tanpa membocorkan token.
-function summarizeAccountSyncError(error)
-// Menyimpan penyebab kegagalan sinkronisasi dan hanya memperbarui UI untuk alur foreground.
-function rememberAccountSyncError(error,{renderStatus=true}={})
-// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
-function hasAccountData(state)
-// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
-function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
-// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
-function mergeAccountStates(cloudState,guestState)
+// Menolak akses Google Calendar sebelum akun Premium aktif.
+function requirePremiumCalendar()
 ⋮----
-const mergeList=(key,fn)=>
+// Menggeser tanggal YYYY-MM-DD sebanyak N hari kalender.
+function addCalendarDays(dateStr,days)
 ⋮----
-const itemKey=item=>
+const p=n=>
 ⋮----
-// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
-async function flushAccountState()
-// Mengaktifkan akun setelah resolusi konflik — input: user dan opsi state cloud — efek: simpan state ber-owner
-async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={})
-// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
-function hydrateCloudAccount(loaded,user)
-// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
-function applyPremiumProfile(loaded)
-// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
-async function completeAccountLogin(user)
-// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
-async function loginGoogleAccount()
-// Mengambil quote resmi server dan memperbarui rincian Google Calendar Sync pada akun aktif.
-async function getPremiumQuote()
-// Memulai alur checkout eksternal Google Calendar Sync melalui server/Edge Function.
-async function startPremiumCheckout()
-// Memuat ulang profil akun dari cloud dan langsung membuka fitur Premium jika sudah aktif.
-async function checkPremiumStatus()
-// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
-async function setCalendarSyncEnabled(enabled)
-// Memulai OAuth server-side Google Calendar melalui CalendarProvider atau provider akun.
-async function connectCalendar()
-// Memutus koneksi Google Calendar melalui CalendarProvider.
-async function disconnectCalendar()
-// Mengambil status koneksi Google Calendar terkini dari Edge Function.
-async function getCalendarStatus()
-// Meneruskan panggilan Edge Function google-calendar ke provider Supabase aktif.
-async function invokeCalendarFunction(payload)
-// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
-function scheduleAccountSync()
-// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
-function syncAccountNow({background=false,_conflictRetried=false}={})
+// Mengubah tanggal YYYY-MM-DD dan jam HH:mm lokal menjadi objek Date.
+function parseCalendarLocalDateTime(dateStr,timeStr)
 ⋮----
-// Jalankan sinkronisasi kalender jika premium & aktif sebelum mengunggah state akun.
+// Mengubah objek Date menjadi tanggal 'YYYY-MM-DD' dan jam 'HH:mm' lokal.
+function formatCalendarLocalDate(dt)
+function formatCalendarLocalTime(dt)
 ⋮----
-// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
-function flushPendingAccountSync()
-// Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
-async function logoutAccount()
-// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
-function evaluateAccountWeeklyWs(now=new Date())
+// Memeriksa apakah entitas memiliki jadwal atau tenggat yang dapat disinkronkan ke Google Calendar.
+function hasSyncableSchedule(task)
 ⋮----
-getSyncError:()=>
+// Menandai perubahan jadwal yang berasal dari edit langsung pengguna di BTLB.
+function markCalendarItemChanged(task)
 ⋮----
-getActiveAccount:()=>
+// Menghapus prefix tanda selesai ('✓ ' atau '✔ ') agar tidak dobel di judul Monster.
+function stripMonsterDonePrefix(text)
+function isMonsterItemDone(task)
 ⋮----
-// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
-function isCalendarPremium()
+// Membentuk payload API Google Tasks dari objek Monster.
+function buildGoogleTaskPayload(quest)
+⋮----
+// Membentuk payload API Google Calendar dari Acara, Monster terjadwal, Tenggat Quest, atau reminderTime lama.
+function buildCalendarEventPayload(task)
+⋮----
+// Menentukan URL Edge Function google-calendar dari konfigurasi Supabase aktif.
+function getGoogleCalendarEndpoint()
+⋮----
+// Menentukan redirect_uri callback OAuth Google Calendar sesuai origin dan path aplikasi aktif.
+function getCalendarRedirectUri()
+⋮----
+// Memperbarui status koneksi Google Calendar pada state akun dan UI tanpa menyentuh token klien.
+function applyCalendarConnectionStatus(status)
+⋮----
+// Mengirim permintaan ke Edge Function google-calendar dengan header autentikasi Supabase dan menangani 401.
+async function callGoogleCalendarFunction(payload)
+⋮----
+// Batasi waktu tunggu permintaan fallback agar status sinkronisasi tidak menggantung.
+⋮----
+// Meneruskan request Google Calendar / Google Tasks API melalui aksi proxy pada Edge Function.
+async function proxyCalendarRequest(method,path,{query,body}={})
+⋮----
+// Cache daftar kalender Google & helper kalender sekunder khusus "BTLB Monster".
+⋮----
+function isCalendarReadOnly(accessRole)
+function getCalendarList()
+function canWriteCalendar(calendarId='primary')
+⋮----
+// Mengambil daftar kalender milik akun Google (primer, sekunder, dan bersama).
+async function fetchCalendarList()
+⋮----
+// Memastikan kalender sekunder "BTLB Monster" tersedia secara idempoten (anti duplikat paralel).
+async function ensureMonsterCalendar(preloadedList)
+⋮----
+// Mengirim operasi event Google Calendar melalui proxy Edge Function (mendukung multi-kalender).
+async function requestCalendarEvent(method,eventId,payload,calendarId='primary')
+⋮----
+// Menyinkronkan satu Monster ke Google Tasks (POST atau PATCH).
+async function syncGoogleTask(quest)
+⋮----
+// Menghapus satu task dari Google Tasks.
+async function deleteGoogleTask(gtaskId)
+⋮----
+// Mengirim semua Monster yang berubah atau belum punya gtaskId ke Google Tasks.
+async function syncAllGoogleTasks()
+⋮----
+// Kunci in-flight per task.id agar syncItemCalendarSafe() dan syncAllReminders() tidak mengirim POST ganda bersamaan.
+⋮----
+// Menyinkronkan satu pengingat secara idempoten (Monster diarahkan ke kalender sekunder "BTLB Monster").
+async function syncTaskReminder(task)
+⋮----
+// Menghapus satu event kalender sesuai gcalCalendarId asalnya (default 'primary').
+async function removeReminder(task)
+⋮----
+// Mengirim item kalender lokal (termasuk Monster ke kalender "BTLB Monster") yang berubah atau belum tersinkron.
+async function syncAllReminders()
+⋮----
+// Menjalankan sinkronisasi atau penghapusan event Google Calendar di latar belakang.
+function syncItemCalendarSafe(item,action='sync')
+⋮----
+// Melindungi riwayat Monster yang sudah selesai atau sudah dibayar dari penghapusan jarak jauh.
+function isMonsterProtectedFromRemoteDelete(q)
+⋮----
+// Mengambil event dari seluruh kalender Google aktif (prioritas primary & "BTLB Monster", sisanya paralel terbatas).
+async function pullCalendarEvents()
+⋮----
+const fetchCalendarItems=async cal=>
+⋮----
+// Lempar ulang error kritis agar kegagalan sinkronisasi tidak terlihat sukses.
+⋮----
+const processCalendarResult=async result=>
+⋮----
+// Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+⋮----
+// Rekonsiliasi Monster lokal yang baru dibuat (belum punya gcalEventId) agar tidak tercipta entri duplikat.
+⋮----
+// Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+⋮----
+// Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+⋮----
+// Jangan hapus event lokal yang masih punya perubahan belum terkirim ke server.
+⋮----
+const flushBatchChanges=batchChanged=>
+⋮----
+// Batch 1: prioritaskan primary & kalender "BTLB Monster" agar UI segera diperbarui.
+const isPriorityCal=cal=>
+⋮----
+// Batch berikutnya: tarik kalender sekunder/lainnya secara paralel terbatas (concurrency 5) & flush UI per kalender.
+⋮----
+const worker=async()=>
+⋮----
+// Mengambil tugas dari Google Tasks dan menyinkronkannya ke Monster (S.quests[]).
+async function pullGoogleTasks()
+⋮----
+// Selaraskan doneAt dan selesai mengikuti konvensi pembukaan ulang Monster.
+⋮----
+// Menarik perubahan Google Calendar (termasuk "BTLB Monster") terlebih dahulu, lalu mengirim perubahan lokal.
+⋮----
+function syncCalendarIfReady({force=false,cooldownMs=CALENDAR_SYNC_COOLDOWN_MS}={})
+⋮----
+// Auto-sync berkala setiap 2 menit (visibilitychange sudah ditangani di boot.js).
+function initCalendarSyncLoop()
+⋮----
+// Mengambil status koneksi Google Calendar terkini dari server Edge Function.
+async function refreshStatus()
+⋮----
+// Menyelesaikan pertukaran code OAuth Google Calendar di server setelah redirect atau postMessage.
+async function handleCalendarCallbackPayload(payload)
+⋮----
+// Memproses kembalian btlb_gcal_callback di sessionStorage setelah sesi Supabase siap.
+async function processPendingCallback()
+⋮----
+// Memulai OAuth server-side Google Calendar melalui aksi start pada Edge Function.
+async function connect()
+⋮----
+// Memutus koneksi Google Calendar di server tanpa mengakhiri sesi Supabase atau menghapus kalender di Google.
+async function disconnect()
+⋮----
+// Mendaftarkan implementasi Google Calendar yang memenuhi kontrak umum.
+function configureCalendarProvider(provider)
+⋮----
+connect(...args)
+disconnect(...args)
+syncTaskReminder(...args)
+removeReminder(...args)
+refreshStatus(...args)
+processPendingCallback(...args)
+syncAllReminders(...args)
+pullCalendarEvents(...args)
+fetchCalendarList(...args)
+getCalendarList(...args)
+ensureMonsterCalendar(...args)
+⋮----
+pullGoogleTasks(...args)
+syncGoogleTask(...args)
+deleteGoogleTask(...args)
+syncAllGoogleTasks(...args)
+syncCalendarIfReady(...args)
 </file>
 
 <file path="js/inti/notifikasi.js">
@@ -1107,10 +1069,270 @@ function downloadIcs(item)
 function initReminderLoop()
 ⋮----
 const runCheck=()=>
+⋮----
+// Mengembalikan true bila aplikasi berjalan di dalam shell native Capacitor.
+function isNativeApp()
+⋮----
+// Meng-escape teks HTML untuk banner update agar aman dari karakter khusus.
+function updEsc(val)
+⋮----
+// Membaca nilai localStorage secara aman tanpa melempar error di lingkungan terbatas.
+function readLocalKey(key)
+⋮----
+// Menulis nilai localStorage secara aman tanpa melempar error di lingkungan terbatas.
+function writeLocalKey(key,val)
+⋮----
+// Membandingkan dua string semver (X.Y.Z) dan mengembalikan 1 jika a > b, -1 jika a < b, atau 0 jika sama.
+function compareSemver(a,b)
+⋮----
+// Menentukan apakah metadata remote menawarkan versi lebih baru dibanding aplikasi saat ini.
+function isRemoteUpdateNewer(remote)
+⋮----
+// Memeriksa apakah banner update harus ditunda karena modal, overlay, input aktif, atau prompt reload PWA.
+function isUpdateBannerBlocked()
+⋮----
+// Membuka URL unduhan eksternal secara aman melalui plugin Browser Capacitor atau tab baru.
+async function openUpdateDownloadUrl(rawUrl)
+⋮----
+// Menyembunyikan elemen banner update bila tersedia di DOM.
+function hideUpdateBanner()
+⋮----
+// Merender banner update non-intrusif di bawah #storage-alert bila tidak terhalang modal atau input aktif.
+function renderUpdateBanner()
+⋮----
+// Mendaftarkan handler tombol banner dan listener penundaan agar muncul setelah modal atau input selesai.
+function bindUpdateListeners()
+⋮----
+const retryShow=()=>
+⋮----
+// Memeriksa ketersediaan versi baru secara non-blocking dengan timeout 5 detik, cooldown 24 jam, dan fail-silent saat offline.
+async function checkAppUpdate(options={})
+</file>
+
+<file path="js/inti/akun.js">
+// @tugas: Isolasi state akun, resolusi konflik guest-cloud, dan batas adapter sinkronisasi akun
+⋮----
+const cleanAvatarUrl=v=>
+⋮----
+async connect()
+async getRemoteUpdatedAt()
+async loadState()
+async syncState()
+async getPremiumQuote()
+async startPremiumCheckout()
+async connectCalendar()
+async setCalendarSyncEnabled()
+async disconnect()
+⋮----
+// Menormalkan peta revisi sesi Monster ({ [questId]: revInt >= 0 }).
+function sanitizeSyncedMonsterSessions(raw)
+// Mengambil snapshot revisi sesi Monster aktif dari state untuk baseline deteksi konflik.
+function snapshotMonsterSessions(state)
+// Menyalin field sesi fokus Monster dengan fallback aman.
+function pickMonsterSession(src)
+// Mengecek apakah dua sisi sesi fokus Monster berbeda secara bermakna.
+function monsterSessionsDiffer(r,l)
+// Membaca metadata sinkronisasi akun (timestamp cloud & lokal terakhir yang tersinkron) dengan aman.
+function readSyncMeta(uid)
+// Menulis metadata sinkronisasi akun agar konflik versi bisa dideteksi sebelum unggah.
+function writeSyncMeta(uid,meta)
+// Menghapus metadata sinkronisasi akun yang tidak lagi aktif di perangkat.
+function clearSyncMeta(uid)
+// Mendaftarkan adapter autentikasi dan cloud yang menyediakan login, pemuatan, sinkronisasi, serta logout.
+function configureAccountProvider(provider)
+const accountClone=value=>
+// Merangkum status HTTP, kode, dan pesan sinkronisasi tanpa membocorkan token.
+function summarizeAccountSyncError(error)
+// Menyimpan penyebab kegagalan sinkronisasi dan hanya memperbarui UI untuk alur foreground.
+function rememberAccountSyncError(error,{renderStatus=true}={})
+// Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
+function hasAccountData(state)
+// Menggabungkan entitas berdasarkan ID, memakai cloud untuk nilai bentrok dan mempertahankan entitas guest yang unik.
+function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...guest,...cloud}))
+⋮----
+// Menggabungkan peta tombstone dari dua perangkat dengan memilih timestamp penghapusan terbaru.
+function mergeDeletedItems(cloudMap,guestMap)
+// Memilih versi entitas yang lebih baru berdasarkan updatedAt.
+function mergeByUpdatedAt(remote,local)
+// Menghitung timestamp efektif entitas untuk dibandingkan dengan tombstone.
+function getEntityTime(bucket,item)
+// Membuang item yang telah dihapus berdasarkan tombstone kecuali ada edit lebih baru.
+function applyTombstonesToList(list,bucket,tombMap)
+// Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
+function mergeAccountStates(cloudState,guestState,options={})
+⋮----
+const mergeList=(key,fn)=>
+⋮----
+const itemKey=item=>
+⋮----
+const pushConflict=()=>
+⋮----
+// Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
+async function flushAccountState()
+// Mengaktifkan akun setelah resolusi konflik — input: user dan opsi state cloud — efek: simpan state ber-owner
+async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=null}={})
+// Menggabungkan metadata profil Supabase ke snapshot state yang akan diproses akun.
+function hydrateCloudAccount(loaded,user)
+// Memperbarui metadata Premium dan Calendar dari profil Supabase tanpa mengganti state aplikasi.
+function applyPremiumProfile(loaded)
+// Menyelesaikan sesi pengguna yang sudah terautentikasi tanpa memulai OAuth ulang.
+async function completeAccountLogin(user)
+// Memulai login OAuth dan menyelesaikan sesi melalui kontrak provider akun.
+async function loginGoogleAccount()
+// Mengambil quote resmi server dan memperbarui rincian Google Calendar Sync pada akun aktif.
+async function getPremiumQuote()
+// Memulai alur checkout eksternal Google Calendar Sync melalui server/Edge Function.
+async function startPremiumCheckout()
+// Memuat ulang profil akun dari cloud dan langsung membuka fitur Premium jika sudah aktif.
+async function checkPremiumStatus()
+// Menyimpan status sinkronisasi Google Calendar dan memperbarui akun aktif.
+async function setCalendarSyncEnabled(enabled)
+// Memulai OAuth server-side Google Calendar melalui CalendarProvider atau provider akun.
+async function connectCalendar()
+// Memutus koneksi Google Calendar melalui CalendarProvider.
+async function disconnectCalendar()
+// Mengambil status koneksi Google Calendar terkini dari Edge Function.
+async function getCalendarStatus()
+// Meneruskan panggilan Edge Function google-calendar ke provider Supabase aktif.
+async function invokeCalendarFunction(payload)
+// Menjadwalkan sinkronisasi akun aktif setelah perubahan lokal berhenti selama 800 ms.
+function scheduleAccountSync()
+// Menyinkronkan snapshot akun aktif, menarik Calendar lebih dulu, lalu mengirim perubahan lokal.
+function syncAccountNow({background=false,_conflictRetried=false}={})
+⋮----
+// Untuk sinkronisasi manual, picu kalender secara non-blocking setelah unggah state selesai.
+⋮----
+// Mengirim simpanan yang tertunda saat halaman disembunyikan atau ditutup.
+function flushPendingAccountSync()
+// Menyimpan state terakhir, mencoba sinkronisasi, lalu melepas akun tanpa membuang progres lokal.
+async function logoutAccount()
+// Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
+function evaluateAccountWeeklyWs(now=new Date())
+// Memeriksa pembaruan cloud ringan lewat updated_at dan hanya mengunduh jika lokal benar-benar bersih.
+async function checkForCloudUpdate({force=false,cooldownMs=CLOUD_CHECK_COOLDOWN_MS}={})
+⋮----
+const isCleanLocal=()=>
+⋮----
+// Menyelesaikan satu konflik sesi fokus Monster dengan pilihan lokal atau cloud lalu melanjutkan sinkronisasi.
+async function resolveSessionConflict(questId,choice)
+⋮----
+getPendingSessionConflict:()=>
+⋮----
+getSyncError:()=>
+⋮----
+getActiveAccount:()=>
+⋮----
+// Mengembalikan true hanya jika akun aktif saat ini berstatus Premium.
+function isCalendarPremium()
+</file>
+
+<file path="js/tampilan/tampil-profil.js">
+// @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
+// Membuat cuplikan ringkas catatan panjang — input: text — mengembalikan string atau null bila pendek.
+function notePreview(text)
+// Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
+function vNotesList()
+// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
+function vFsNotes()
+⋮----
+/* ===== 10. PROFIL (2-kolom ringkas + 5 kartu 2-baris: ketuk kartu untuk melihat lengkap atau mengedit) ===== */
+const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item, dan pembuat 1 baris ringkasan
+⋮----
+// Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
+function vProfile()
+⋮----
+const card=g=>
+⋮----
+function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
+⋮----
+function pcatList(g,q){ // daftar isi kategori Profil dengan pencarian
+⋮----
+const hay=r=>
+⋮----
+function openPcat(g)
+function vFsPcat(){ // seluruh isi 1 kategori Profil + pencarian + tombol Tambah / Ubah (layar penuh)
+⋮----
+function openPview(g,id)
+function vFsPview(){ // tampilan lengkap 1 item Karakteristik atau Keahlian (layar penuh)
+⋮----
+function openPedit(g,id){ // buka layar penuh tambah/ubah Karakteristik atau Keahlian
+⋮----
+function vFsPedit(){ // form tambah/ubah Karakteristik atau Keahlian (layar penuh)
+⋮----
+function openIcon(m,n){ // pemilih ikon: m='pe' (Karakteristik/Keahlian) atau m='rw' (baris ke-n di editor Kepribadian/Hobi/Sedang dipelajari)
+⋮----
+function vFsPicon()
+⋮----
+const{grp,cur}=fs, tile=k=>
+⋮----
+function openPfRows(g)
+function vFsPfrows(){ // editor daftar baris Kepribadian, Hobi, atau Sedang dipelajari (layar penuh)
+const g=fs.g, d=`data-g="${g}"`, di=DI[g], b=(n,ic)=>
+const delBtn=n=>
+⋮----
+/* ===== 11. PENGATURAN: Preferensi, Aturan GM, Tampilan, Data ===== */
+</file>
+
+<file path="js/tampilan/dialog.js">
+// @tugas: Manajemen dialog modal, riwayat tombol Back, dan kartu tutorial terpusat.
+⋮----
+// Membuka mode layar penuh kalender dengan entri riwayat Back — efek: calExpanded=true & body.cal-fs
+function enterCalFs()
+// Menutup mode layar penuh kalender dan menyinkronkan langkah mundur riwayat Back.
+function exitCalFs()
+// Membuka dialog konfirmasi dengan entri riwayat Back — efek: tampilkan #cdlg
+function showC()
+⋮----
+// Menutup dialog konfirmasi dan menjalankan aksi setelah riwayat browser tersinkron.
+function closeC(run)
+⋮----
+const hp=s=>
+// Menjadwalkan satu langkah mundur pada riwayat browser sambil menandai popstate yang tertunda.
+function hback()
+// Menjalankan callback langsung atau menahannya hingga seluruh popstate penutupan selesai.
+function afterHistoryBack(fn)
+// Mengosongkan callback navigasi setelah semua langkah riwayat tertunda selesai.
+function flushHistoryBackCallbacks()
+// Membuka dialog utama dengan entri riwayat Back — efek: tampilkan #dlg
+⋮----
+// Menutup dialog utama dan menjalankan callback opsional setelah popstate penutupan selesai.
+⋮----
+// Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.
+function tutLabel(k,fb)
+// Sumber tunggal 21 deck (36 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
+⋮----
+// Membuka deck tutorial terpusat berdasarkan id dan jumlah slide resmi; opts diteruskan ke maybeShowTutorial.
+function openTutorialDeck(id,opts={})
+⋮----
+s.cta={label:tx('tut_shop_cta'),onClick:()=>
+⋮----
+s.cta={label:tx('tut_home_guide_cta'),onClick:()=>
+⋮----
+// Menampilkan kartu tutorial (tunggal atau multi-slide) di atas dialog bila perlu; opts: { slides:[{t,b,cta?}], force, manual, allowFs, allowOverDlg }.
+function maybeShowTutorial(key,onAfterClose,opts={})
+⋮----
+const finish=()=>
+const draw=()=>
+⋮----
+const btnPrev=c.querySelector('[data-tut-prev]');if(btnPrev)btnPrev.onclick=()=>
+const btnNext=c.querySelector('[data-tut-next]');if(btnNext)btnNext.onclick=()=>
+const btnSkip=c.querySelector('[data-tut-skip]');if(btnSkip)btnSkip.onclick=()=>
+const btnCta=c.querySelector('[data-tut-cta]');if(btnCta)btnCta.onclick=()=>
+⋮----
+c.oncancel=e=>
+⋮----
+// Memformat ringkasan status dan durasi aktif untuk opsi konflik sesi fokus Monster.
+function formatSessionChoiceLabel(side,minutes,isEn)
+// Menampilkan dialog pilihan singkat saat kedua perangkat sama-sama mengubah sesi fokus Monster.
+function maybeShowSessionConflict()
+// Alias kompatibilitas untuk memanggil maybeShowTutorial — input: tipId
+function triggerTip(tipId)
 </file>
 
 <file path="js/tampilan/tampil-shop.js">
 // @tugas: Tampilan Shop, Perjalanan (7 tab termasuk Chapter), dan pembuat prompt Cerita Bulanku
+// Menghitung total menit dari satuan jam/menit pada nama item Shop, atau -1 jika tidak ada.
+function parseShopNameMinutes(name)
 // Merender tampilan Shop dengan info inflasi terlipat agar etalase tetap ringkas
 function vShop()
 ⋮----
@@ -1155,6 +1377,49 @@ function vJourney()
 /* ===== 9b. CATATAN BEBAS (LAYAR PENUH): tulis catatan tanpa judul, saring tag, cari, dan edit ===== */
 </file>
 
+<file path="js/tampilan/tampil-setelan.js">
+// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
+// Merender kartu akun, sinkronisasi, harga Google Calendar Sync, status Google Calendar, dan kontrol notifikasi lokal perangkat.
+function vAccountSettings()
+// Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
+function vContactSettings()
+const SET_TABS=[['pref','set_pref'],['akun','set_acc'],['tema','set_th'],['data','set_data'],['bantuan','set_help'],['kontak','set_contact']]; // daftar 6 sub-tab Pengaturan (sinkron dengan bottom sheet stm)
+const PET_VAR_CLR={light:'#F3E9DC',dark:'#4A4039',pink:'#E8B7C2'}; // warna titik pratinjau varian Pet
+const PET_BELT_CLR={default:'#6B7A69',cream:'#E8DEC8',dark:'#3A3430',pink:'#D98FA2',blue:'#5A7FA3',green:'#4F8A64',gold:'#C99A3B',purple:'#7C629C'}; // warna titik pratinjau sabuk Pet
+// Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
+function vSettings()
+⋮----
+const ul=(ks,st='margin:6px 0 0;padding-left:18px')=>
+⋮----
+const{bg,pri}=S.theme, def=DEF().theme, fn=S.prefs.font||'default', sw=(a,cur,t)=>
+⋮----
+/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
+⋮----
+const rgb=h=>
+const hex=a=>
+const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
+const lum=h=>
+// Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
+function applyTheme()
+⋮----
+const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
+⋮----
+/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
+// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
+function askNext()
+⋮----
+const tunda=()=>
+d.oncancel=e=>
+⋮----
+$('#qcf').onsubmit=e=>
+⋮----
+$('#dlg').oncancel=e=>
+⋮----
+$('#rf').onsubmit=e=>
+⋮----
+/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
+</file>
+
 <file path="js/data/skema.js">
 // @tugas: Definisi dan normalisasi struktur state aplikasi
 const pad=n=>
@@ -1164,6 +1429,7 @@ const today=()=>
 function defaultRules()
 // Mengembalikan item Shop bawaan sesuai bahasa aktif.
 function defaultShopItems(lang)
+⋮----
 const DEF=(lang)=>
 ⋮----
 rules:{perItem:20,changedAt:0}, // perItem tidak dipakai lagi (koin item = menit x pengali); dibiarkan agar cadangan lama tetap valid
@@ -1189,7 +1455,7 @@ function normQuest(t){ // saat tipe quest diubah: item mengikuti tipe baru, pena
 ⋮----
 // Tabel tipe induk ketat untuk pembuatan dan perubahan relasi baru (Boss -> Mini Boss -> Elite -> Monster)
 ⋮----
-// Daftar 8 label suasana hati yang valid untuk catatan bebas multi-pilih
+// Daftar 10 label suasana hati yang valid untuk catatan bebas multi-pilih
 ⋮----
 // Menormalisasi entri statistik tahunan satu tahun kalender agar aman dari data cadangan lama atau tidak valid.
 function normYearStats(yr,raw)
@@ -1243,7 +1509,7 @@ if(q.status==='selesai'&&q.type!=='daily'&&!(typeof q.doneAt==='number'&&Number.
 ⋮----
 // Pertahankan penanda bonus v1 hanya jika data masih v1 atau memang membawa field bonus v1 (agar objek v2 bersih tidak berubah)
 ⋮----
-o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
+o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes),...(num(x.updatedAt)&&x.updatedAt>0?{updatedAt:Math.round(x.updatedAt)}:{})}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
 ⋮----
 const ts=v=>
 ⋮----
@@ -1269,96 +1535,6 @@ const shp=a=>
 // Normalisasi slot kosmetik & cache hak akses (ID tersimpan tetap dipertahankan saat offline)
 ⋮----
 const normSlot=(v,fb)=>
-</file>
-
-<file path="js/tampilan/dialog.js">
-// @tugas: Manajemen dialog modal, riwayat tombol Back, dan kartu tutorial terpusat.
-⋮----
-// Membuka mode layar penuh kalender dengan entri riwayat Back — efek: calExpanded=true & body.cal-fs
-function enterCalFs()
-// Menutup mode layar penuh kalender dan menyinkronkan langkah mundur riwayat Back.
-function exitCalFs()
-// Membuka dialog konfirmasi dengan entri riwayat Back — efek: tampilkan #cdlg
-function showC()
-⋮----
-// Menutup dialog konfirmasi dan menjalankan aksi setelah riwayat browser tersinkron.
-function closeC(run)
-⋮----
-const hp=s=>
-// Menjadwalkan satu langkah mundur pada riwayat browser sambil menandai popstate yang tertunda.
-function hback()
-// Menjalankan callback langsung atau menahannya hingga seluruh popstate penutupan selesai.
-function afterHistoryBack(fn)
-// Mengosongkan callback navigasi setelah semua langkah riwayat tertunda selesai.
-function flushHistoryBackCallbacks()
-// Membuka dialog utama dengan entri riwayat Back — efek: tampilkan #dlg
-⋮----
-// Menutup dialog utama dan menjalankan callback opsional setelah popstate penutupan selesai.
-⋮----
-// Helper label tombol tutorial dengan fallback aman bila kunci bahasa belum tersedia.
-function tutLabel(k,fb)
-// Sumber tunggal 21 deck (36 slide) dengan kontrak key <id>_<N>_t dan <id>_<N>_b.
-⋮----
-// Membuka deck tutorial terpusat berdasarkan id dan jumlah slide resmi; opts diteruskan ke maybeShowTutorial.
-function openTutorialDeck(id,opts={})
-⋮----
-s.cta={label:tx('tut_shop_cta'),onClick:()=>
-⋮----
-s.cta={label:tx('tut_home_guide_cta'),onClick:()=>
-⋮----
-// Menampilkan kartu tutorial (tunggal atau multi-slide) di atas dialog bila perlu; opts: { slides:[{t,b,cta?}], force, manual, allowFs, allowOverDlg }.
-function maybeShowTutorial(key,onAfterClose,opts={})
-⋮----
-const finish=()=>
-const draw=()=>
-⋮----
-const btnPrev=c.querySelector('[data-tut-prev]');if(btnPrev)btnPrev.onclick=()=>
-const btnNext=c.querySelector('[data-tut-next]');if(btnNext)btnNext.onclick=()=>
-const btnSkip=c.querySelector('[data-tut-skip]');if(btnSkip)btnSkip.onclick=()=>
-const btnCta=c.querySelector('[data-tut-cta]');if(btnCta)btnCta.onclick=()=>
-⋮----
-c.oncancel=e=>
-⋮----
-// Alias kompatibilitas untuk memanggil maybeShowTutorial — input: tipId
-function triggerTip(tipId)
-</file>
-
-<file path="js/tampilan/tampil-setelan.js">
-// @tugas: Tampilan pengaturan preferensi, aturan GM, tema warna, data cadangan, dan dialog refleksi
-// Merender kartu akun, sinkronisasi, harga Google Calendar Sync, status Google Calendar, dan kontrol notifikasi lokal perangkat.
-function vAccountSettings()
-// Merender sub-tab Kontak berisi tautan kirim saran/masukan dan daftar tautan media sosial BTLB.
-function vContactSettings()
-const SET_TABS=[['pref','set_pref'],['akun','set_acc'],['tema','set_th'],['data','set_data'],['bantuan','set_help'],['kontak','set_contact']]; // daftar 6 sub-tab Pengaturan (sinkron dengan bottom sheet stm)
-const PET_VAR_CLR={light:'#F3E9DC',dark:'#4A4039',pink:'#E8B7C2'}; // warna titik pratinjau varian Pet
-const PET_BELT_CLR={default:'#6B7A69',cream:'#E8DEC8',dark:'#3A3430',pink:'#D98FA2',blue:'#5A7FA3',green:'#4F8A64',gold:'#C99A3B',purple:'#7C629C'}; // warna titik pratinjau sabuk Pet
-// Merender halaman Pengaturan sesuai sub-tab aktif termasuk kontrol warna tema
-function vSettings()
-⋮----
-const ul=(ks,st='margin:6px 0 0;padding-left:18px')=>
-⋮----
-const{bg,pri}=S.theme, def=DEF().theme, fn=S.prefs.font||'default', sw=(a,cur,t)=>
-⋮----
-/* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
-⋮----
-const rgb=h=>
-const hex=a=>
-const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
-const lum=h=>
-// Menerapkan warna tema ke variabel CSS dan warna bilah browser dari state aktif.
-function applyTheme()
-⋮----
-const{bg,pri}=S.theme, dark=lum(bg)<.22, r=document.documentElement.style, s=(k,v)=>
-⋮----
-/* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
-// Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
-function askNext()
-⋮----
-$('#dlg').oncancel=e=>
-⋮----
-$('#rf').onsubmit=e=>
-⋮----
-/* ===== 13. EVENT TERPUSAT (satu listener per jenis aksi; ringkas dan mudah diikuti) ===== */
 </file>
 
 <file path="js/logika/mesin.js">
@@ -1421,6 +1597,12 @@ const isMonsterDone = m =>
 ⋮----
 const telusuri = daftarAnak =>
 ⋮----
+// Tujuan: memeriksa kelayakan konfirmasi selesai wadah. Input: q. Efek: mengembalikan true bila progres penuh dan semua anak wadah berprogres sudah selesai.
+function siapKonfirmasiSelesai(q)
+// Tujuan: mengonfirmasi penyelesaian wadah. Input: id. Efek: menandai selesai, memanggil done, memperbarui leluhur, dan mengembalikan true bila berhasil.
+function konfirmasiSelesai(id)
+// Tujuan: menunda konfirmasi selesai wadah. Input: id. Efek: menandai tundaSelesai, mengembalikan status berjalan, dan mengembalikan true bila berhasil.
+function tundaKonfirmasiSelesai(id)
 // Menyelaraskan status, tanggal mulaiKerja, dan penguncian quest berdasarkan progresnya
 function sync(q)
 // Menghitung bonus penyelesaian Mini Bos menggunakan Economy.bonusMini atau Economy.bonusMiniLama
@@ -1478,6 +1660,8 @@ function toggleDailyYesterday(q,it,checked)
 function payMonster(q,minutesOverride)
 // Menghitung total detik aktif Monster dari deadline hitung mundur atau timestamp sesi hitung naik.
 function durasiAktifMonster(q,now=Date.now())
+// Menaikkan revisi sesi Monster setiap kali status atau waktu fokus berubah agar konflik antarperangkat akurat.
+function bumpMonsterSession(q)
 // Memulai sesi hitung mundur atau hitung naik dan mengunci kesulitan serta durasi target bila dipilih.
 function mulaiMonster(id,menit,kesulitan,mode='countdown')
 // Menjeda sesi dan menyimpan detik akumulasi untuk hitung naik atau sisa waktu untuk hitung mundur.
@@ -1562,28 +1746,17 @@ const fmtDate=dt=>
 function upcomingAgenda(limit=3,opts={})
 // Mencatat ID event Google Calendar yang sengaja dihapus agar tidak ditarik ulang saat pullCalendarEvents().
 function recordDeletedGcalId(gcalId)
+⋮----
+// Mengembalikan timestamp pembaruan monotonic agar edit berurutan selalu lebih baru dari nilai sebelumnya.
+const nextItemUpdatedAt=prev=>
+// Mencatat tombstone penghapusan item agar tidak muncul kembali saat sinkronisasi dua perangkat.
+function recordDeletedItem(bucket,id,prevUpdatedAt=0)
+// Menghapus tombstone item bila ID tersebut aktif kembali di perangkat ini.
+function clearDeletedItem(bucket,id)
 // Mengembalikan semua Event dalam S.events yang tergabung dalam seri yang sama (via gcalRecurringEventId atau seriesId).
 function getEventSeriesSiblings(ev)
 // Memeriksa apakah Event merupakan bagian dari jadwal berulang (BTLB recurrence atau Google Calendar recurringEventId).
 function isEventRecurringSeries(ev)
-// Menghitung durasi menit fokus yang wajar dari jam mulai & jam selesai Event.
-function calcEventMonsterMinutes(ev)
-// Mengonversi 1 kemunculan Event menjadi Monster dan menandainya untuk sinkronisasi Google Calendar.
-function convertEventToMonsterSingle(eventId,occDate)
-// Mengonversi seluruh seri Event menjadi Monster dan menandai jadwal hasil konversi untuk sinkronisasi.
-function convertEventToMonsterSeries(eventId)
-// Mengonversi Event menjadi Monster berulang sambil mempertahankan jadwal dan menandai perubahan kalender.
-function convertEventToMonster(eventId)
-// Mengembalikan semua Monster dalam S.quests yang tergabung dalam seri yang sama.
-function getMonsterSeriesSiblings(q)
-// Memeriksa apakah Monster merupakan bagian dari seri berulang.
-function isMonsterRecurringSeries(q)
-// Membentuk objek Event baru dari Monster terjadwal.
-function buildEventFromMonster(q,occDate,overrideRec)
-// Mengonversi hanya 1 instans Monster menjadi Event tunggal di S.events dan menghapus Monster tersebut dari S.quests.
-function convertMonsterToEventSingle(questId,occDate)
-// Mengonversi seluruh instans Monster yang belum selesai/dicicil dalam satu seri menjadi Event di S.events.
-function convertMonsterToEventSeries(questId)
 // Mengedit satu Event atau occurrence dan menandai item lokal hasil edit untuk push Calendar.
 function applyEventEditSingleDate(eventId,occDate,newData)
 // Memperbarui seri Event berulang dan menandai setiap occurrence lokal untuk push Calendar.
@@ -1594,6 +1767,9 @@ function applyMonsterEditSingleDate(questId,occDate,newData)
 function applyMonsterEditSeries(questId,newData)
 // Menghapus hanya 1 tanggal kemunculan Event berulang (menambah excludedDates atau menghapus 1 instans GCal & mencatat deletedGcalIds).
 function deleteEventSingleDate(eventId,occDate)
+⋮----
+// Catatan: seri berulang buatan BTLB hanya menambahkan excludedDates secara lokal (belum mengirim PATCH ke Google Calendar).
+⋮----
 // Menghapus seluruh seri Event (BTLB recurrence maupun grup gcalRecurringEventId) beserta pengingat dan master/entri Google Calendar-nya.
 function deleteEventSeries(eventId)
 // Menghapus hanya 1 tanggal kemunculan Monster berulang (menambah excludedDates & menghapus instans tanggal tersebut).
@@ -1632,7 +1808,7 @@ function isModalOrInputActive()
 ⋮----
 function resetUI()
 ⋮----
-open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagFs.clear();nTagDraft=null;shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';qTab='list';calMo=new Date().getMonth();calYr=new Date().getFullYear();calSel=today();aturS.clear();fsClear()} // bersihkan state tampilan setelah data diganti
+open.clear();if(typeof navStack!=='undefined')navStack.length=0;fokusMonsterId=null;doneOpen=null;ask=[];curQ=null;qSearch='';nSearch='';nTagFs.clear();nTagDraft=null;shTab='etalase';bioOpen=false;pcq='';cbDay=0;questLim=PAGE;doneLim=PAGE;nLim=PAGE;lbd=null;homeDailyDay='today';qTab='list';calMo=new Date().getMonth();calYr=new Date().getFullYear();calSel=today();aturS.clear();fsClear();confirmQ.length=0} // bersihkan state tampilan setelah data diganti
 function leave(){qSearch='';nSearch='';questLim=PAGE;doneLim=PAGE;nLim=PAGE} // kata kunci cari direset saat pindah ke Beranda atau menu lain
 // Memperbarui draf nama/menit hadiah dan pratinjau harga tanpa merender ulang input yang sedang diketik.
 function updateGmShopDraft(el)
@@ -1810,6 +1986,8 @@ $('#echf').onsubmit=ev=>
 const minutes=Math.floor(durasiAktifMonster(q)/60), finish=()=>
 ⋮----
 if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
+⋮----
+// Memvalidasi ulang item, harga, dan saldo sebelum memotong koin saat pembelian dikonfirmasi.
 ⋮----
 showD();$('#enf').onsubmit=ev=>
 ⋮----

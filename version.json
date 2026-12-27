@@ -1,7 +1,7 @@
 {
-  "version": "1.1.2",
-  "versionCode": 8,
-  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.2",
-  "notesId": "Sinkronisasi penuh web dan APK, perbaikan layout Kalender, menu bawah solid, pil harga Shop seragam, lipat catatan panjang, serta perbaikan sinkronisasi multi-perangkat, konflik sesi fokus Monster, dan tombstone hapus.",
-  "notesEn": "Full web and APK sync, Calendar layout improvements, solid bottom navigation, uniform Shop price pills, collapsible long notes, plus multi-device sync, Monster focus session conflict, and deletion tombstone fixes."
+  "version": "1.1.3",
+  "versionCode": 9,
+  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.3",
+  "notesId": "Header Kalender HP diringkas menjadi 1 baris tanpa tombol Hari Ini, tinggi kartu Kalender HP dirampingkan, Monster aktif/dijeda tanpa jadwal tampil di Kalender hari ini, dan preview Journal panjang di Beranda dibatasi agar tidak meregangkan layout.",
+  "notesEn": "Compact 1-row mobile Calendar header without the Today button, slimmer mobile Calendar card height, active/paused unscheduled Monsters appear on today's Calendar, and long Journal previews on Home are clamped to prevent stretching the layout."
 }
