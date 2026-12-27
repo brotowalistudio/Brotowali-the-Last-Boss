@@ -1,7 +1,8 @@
+// @tugas: Maskot pet robotik berbulu, mesin emosi berprioritas, gerak mikro, dan pembangkit SVG
 /* Pet Robotik Berbulu: Maskot chibi, mesin emosi berprioritas, gerak mikro, & 2 varian warna.
    Seluruh warna dikontrol melalui CSS Custom Properties pada .pet-sprite[data-variant="light|dark"]. */
    const Pet = (() => {
-    const PROUD_MS = 20 * 60 * 1000, FOCUS_MS = 5 * 60 * 1000, POKE_MS = 1800, IDLE_MS = 3 * 60 * 1000;
+    const PROUD_MS = 5 * 60 * 1000, POKE_MS = 1800, IDLE_MS = 3 * 60 * 1000;
     const O = {
       rig: [120, 200],
       tail: [56, 152],
@@ -19,7 +20,7 @@
       calm:  {expr:'idle',  bodyRot:0,    bodyX:0, bodyY:0,    visorRot:0,    visorY:0,    earL:0,   earR:0,   tailRot:0,   tailX:0,  tailY:0,   breath:.016, breathMs:4200, tailWag:7.5,  tailMs:2800},
       proud: {expr:'proud', bodyRot:-1.8, bodyX:0, bodyY:-1.8, visorRot:-2.2, visorY:-2.2, earL:7,   earR:-7,  tailRot:14,  tailX:0,  tailY:-1,  breath:.020, breathMs:2800, tailWag:18,   tailMs:620},
       focus: {expr:'focus', bodyRot:1.5,  bodyX:0, bodyY:1.0,  visorRot:2.0,  visorY:1.2,  earL:9,   earR:-9,  tailRot:3,   tailX:0,  tailY:0,   breath:.018, breathMs:3000, tailWag:2.5,  tailMs:2200},
-      worry: {expr:'worry', bodyRot:1.2,  bodyX:0, bodyY:3.4,  visorRot:2.4,  visorY:2.2,  earL:-22, earR:22,  tailRot:-10, tailX:-2, tailY:1.5, breath:.024, breathMs:1900, tailWag:1.5,  tailMs:3400},
+      care:  {expr:'care',  bodyRot:0.6,  bodyX:0, bodyY:1.8,  visorRot:1.0,  visorY:1.0,  earL:-8,  earR:8,   tailRot:-3,  tailX:-1, tailY:0.5, breath:.016, breathMs:3200, tailWag:4.0,  tailMs:3200},
       sleep: {expr:'sleep', bodyRot:0.8,  bodyX:0, bodyY:4.0,  visorRot:3.5,  visorY:3.2,  earL:-13, earR:13,  tailRot:-6,  tailX:-2, tailY:2.0, breath:.013, breathMs:5600, tailWag:1.2,  tailMs:4600},
       pet:   {expr:'pet',   bodyRot:-2.0, bodyX:0, bodyY:-2.0, visorRot:-2.5, visorY:-2.4, earL:-10, earR:10,  tailRot:14,  tailX:0,  tailY:-1,  breath:.018, breathMs:2200, tailWag:0,    tailMs:1800}
     };
@@ -38,8 +39,12 @@
     const rand = (a, b) => a + Math.random() * (b - a);
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   
+    const BELT_LIST = ['default', 'cream', 'dark', 'pink', 'blue', 'green', 'gold', 'purple'];
     function normVariant(v){
-      return v === 'dark' ? 'dark' : 'light';
+      return (v === 'dark' || v === 'pink') ? v : 'light';
+    }
+    function normBelt(v){
+      return BELT_LIST.includes(v) ? v : 'default';
     }
   
     function rawMode(){
@@ -58,13 +63,19 @@
       return S.quests.some(q => q.type === 'daily' && Array.isArray(q.items) && q.items.some(i => !i.done));
     }
   
+    function focusOverlayOpen(){
+      const overlay = document.getElementById('pomo-ov');
+      return !!overlay && !overlay.hidden;
+    }
+
+    // Menentukan mood aktif pet berdasarkan prioritas interaksi, pencapaian, waktu malam, atau diam
     function mood(now){
       if (pokeStart && now < pokeStart + POKE_MS) return 'pet';
+      if (focusOverlayOpen()) return 'focus';
       const st = (typeof S !== 'undefined' && S.pet) || {};
       if (st.proudUntil > now) return 'proud';
-      if (st.focusUntil > now) return 'focus';
       const h = new Date(now).getHours();
-      if (h >= 21 && h <= 23 && dailyPending()) return 'worry';
+      if (h >= 21 && h <= 23 && dailyPending()) return 'care';
       if (h >= 22 || h < 5 || now - lastInput > IDLE_MS) return 'sleep';
       return 'calm';
     }
@@ -89,10 +100,20 @@
       if (svgEl) svgEl.setAttribute('data-variant', next);
       return next;
     }
+
+    function setBelt(belt){
+      const next = normBelt(belt);
+      document.querySelectorAll('#pet, .pet-sprite').forEach(el => {
+        el.setAttribute('data-belt', next);
+      });
+      if (svgEl) svgEl.setAttribute('data-belt', next);
+      return next;
+    }
   
-    function markup(){
-      if (rawMode() === 'off') return '';
+    function markup(opts){
+      if (!opts?.staticAvatar && rawMode() === 'off') return '';
       const variant = normVariant(typeof S !== 'undefined' && S.prefs && S.prefs.petVariant);
+      const belt = normBelt(typeof S !== 'undefined' && S.prefs && S.prefs.petBelt);
 
       // Definisi path siluet dasar untuk lapisan sticker outline & pengisian bentuk
       const dTail = 'M58 158 C34 166, 12 156, 13 134 C14 116, 26 108, 23 94 C21.5 87, 15 84, 5 81 C16 72, 37 74, 49 88 C56 96, 59 112, 59 134 Z';
@@ -181,6 +202,7 @@
           </g>
         </g>
 
+        <g id="pet-aura" data-slot="aura"></g>
         <!-- 3. #pet-body: Siluet tubuh chibi bulat simetris menghadap depan -->
         <g id="pet-body">
           <path
@@ -280,22 +302,9 @@
           <path
             d="${dVisor}"
             fill="var(--pet-visor-bg, #0B0D10)"
-            stroke="var(--pet-visor-rim, #060709)"
+            stroke="var(--pet-visor-bg, #0B0D10)"
             stroke-width="3"
           />
-          <path
-            d="${dVisor}"
-            fill="none"
-            stroke="var(--pet-fur-outline, #6E7684)"
-            stroke-width="2.6"
-          />
-          <g clip-path="url(#pet-visor-clip)">
-            <!-- Kilau lengkung halus (glossy highlight) di bagian kanan atas wajah -->
-            <path
-              d="M118 73 C139 73, 157 83, 165 99 C166.5 102, 163 104, 160.5 101.5 C151 90, 136 82, 118 80.5 C114.5 80.2, 114.5 73, 118 73 Z"
-              fill="var(--pet-visor-glare, rgba(255, 255, 255, 0.14))"
-            />
-          </g>
         </g>
 
         <!-- 6. #pet-face: Pipi merona redup, titik hidung tengah & seluruh ekspresi simetris -->
@@ -336,20 +345,14 @@
 
               <!-- EKSPRESI 2: FOCUS (Pet.markFocus) — Mata bulat berbinar simetris + titik hidung -->
               <g class="expr-group expr-focus">
-                <ellipse cx="95" cy="116" rx="10" ry="11.5" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <circle cx="91.5" cy="111.5" r="3.2" fill="var(--pet-visor-bg, #0B0D10)"/>
-                <circle cx="98.5" cy="119.5" r="1.7" fill="var(--pet-visor-bg, #0B0D10)"/>
-
-                <ellipse cx="145" cy="116" rx="10" ry="11.5" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <circle cx="141.5" cy="111.5" r="3.2" fill="var(--pet-visor-bg, #0B0D10)"/>
-                <circle cx="148.5" cy="119.5" r="1.7" fill="var(--pet-visor-bg, #0B0D10)"/>
-
-                <ellipse cx="120" cy="128" rx="4.2" ry="2.8" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M83 102 L104 107.5 C106 116, 103.5 126.5, 94.5 126.5 C85 126.5, 81.5 116, 83 102 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M157 102 L136 107.5 C134 116, 136.5 126.5, 145.5 126.5 C155 126.5, 158.5 116, 157 102 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <ellipse cx="120" cy="129.5" rx="4.2" ry="2.8" fill="var(--pet-face-glow, #FFFFFF)"/>
                 <path
-                  d="M113 135 Q120 133 127 135"
+                  d="M113 136 Q120 141.5 127 136"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.6"
+                  stroke-width="3.5"
                   stroke-linecap="round"
                 />
               </g>
@@ -408,27 +411,17 @@
                 />
               </g>
 
-              <!-- EKSPRESI 5: WORRY (Malam hari belum selesai daily) — Mata khawatir simetris -->
-              <g class="expr-group expr-worry">
+              <!-- EKSPRESI 5: CARE (Malam hari belum selesai daily) — Mata lembut peduli & senyum hangat -->
+              <g class="expr-group expr-care">
+                <path d="M104 101 C97 101, 88 104, 82 108 C81 113, 81 119, 82 124 Q94 121, 105 125 C106 119, 106 110, 104 101 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M105 101 Q93 102.5 80 108.5" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M81 124.5 Q94 120.5 106 125" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M136 101 C143 101, 152 104, 158 108 C159 113, 159 119, 158 124 Q146 121, 135 125 C134 119, 134 110, 136 101 Z" fill="var(--pet-face-glow, #FFFFFF)"/>
+                <path d="M135 101 Q147 102.5 160 108.5" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <path d="M159 124.5 Q146 120.5 134 125" fill="none" stroke="var(--pet-face-glow, #FFFFFF)" stroke-width="3.2" stroke-linecap="round"/>
+                <ellipse cx="120" cy="129.5" rx="4.2" ry="2.8" fill="var(--pet-face-glow, #FFFFFF)"/>
                 <path
-                  d="M84 111 L104 106"
-                  fill="none"
-                  stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.8"
-                  stroke-linecap="round"
-                />
-                <ellipse cx="95" cy="118" rx="8" ry="8.8" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <path
-                  d="M156 111 L136 106"
-                  fill="none"
-                  stroke="var(--pet-face-glow, #FFFFFF)"
-                  stroke-width="3.8"
-                  stroke-linecap="round"
-                />
-                <ellipse cx="145" cy="118" rx="8" ry="8.8" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <ellipse cx="120" cy="127" rx="3.6" ry="2.4" fill="var(--pet-face-glow, #FFFFFF)"/>
-                <path
-                  d="M112 135 Q116 131.5 120 135 Q124 138.5 128 134.5"
+                  d="M114 139 Q120 134 126 139"
                   fill="none"
                   stroke="var(--pet-face-glow, #FFFFFF)"
                   stroke-width="3.5"
@@ -564,18 +557,23 @@
         </g>
       `;
 
-      return `<svg class="pet pet-sprite" id="pet" data-variant="${variant}" data-mood="calm" data-expression="idle" viewBox="-30 0 300 220" aria-hidden="true" focusable="false">
+      return `<svg class="pet pet-sprite" id="pet" data-variant="${variant}" data-belt="${belt}" data-mood="calm" data-expression="idle" viewBox="-30 0 300 220" aria-hidden="true" focusable="false">
         <defs>
           <style>
-            :where(#pet[data-variant="dark"]) {
+            :where(.pet-sprite[data-variant="dark"]) {
               --pet-sticker-outline: #6E7684;
               --pet-sticker-glow: rgba(164, 178, 202, 0.28);
               --pet-shadow: rgba(10, 11, 14, 0.42);
             }
-            :where(#pet[data-variant="light"]) {
+            :where(.pet-sprite[data-variant="light"]) {
               --pet-sticker-outline: #BFB6A6;
               --pet-sticker-glow: rgba(82, 74, 62, 0.16);
               --pet-shadow: rgba(24, 25, 28, 0.16);
+            }
+            :where(.pet-sprite[data-variant="pink"]) {
+              --pet-sticker-outline: #B86B84;
+              --pet-sticker-glow: rgba(160, 74, 108, 0.18);
+              --pet-shadow: rgba(92, 42, 60, 0.16);
             }
           </style>
           <filter id="pet-sticker-halo" x="-20%" y="-20%" width="140%" height="140%">
@@ -598,12 +596,28 @@
           ${blok2EarsHood}
           ${blok3FaceExpr}
           ${blok4BeltKnot}
+          <g id="pet-acc-neck" data-slot="neck"></g>
+          <g id="pet-acc-hat" data-slot="hat"></g>
         </g>
       </svg>`;
     }
   
+    // Merender snapshot statis maskot untuk avatar profil tanpa bentrok ID DOM.
+    function avatarMarkup(){
+      const raw = markup({staticAvatar:true});
+      if (!raw) return '';
+      return raw
+        .replace(/(<svg\b[^>]*?)\s+id="pet"/, '$1')
+        .replace(/\bis-walking\b\s*/g, '')
+        .replace(/data-expression="[^"]*"/, 'data-expression="idle"')
+        .replace(/id="pet-/g, 'id="pfa-pet-')
+        .replace(/url\(#pet-/g, 'url(#pfa-pet-')
+        .replace(/href="#pet-/g, 'href="#pfa-pet-');
+    }
+
     function bind(){
-      const svg = document.getElementById('pet');
+      const svg = document.querySelector('#pomo-ov:not([hidden]) .pet-sprite')
+        || document.querySelector('#pet');
       if (!svg){ svgEl = null; part = {}; return false; }
       if (svg === svgEl && part.body) return true;
       svgEl = svg;
@@ -662,6 +676,10 @@
       const variant = normVariant(typeof S !== 'undefined' && S.prefs && S.prefs.petVariant);
       if (svgEl.getAttribute('data-variant') !== variant) {
         svgEl.setAttribute('data-variant', variant);
+      }
+      const belt = normBelt(typeof S !== 'undefined' && S.prefs && S.prefs.petBelt);
+      if (svgEl.getAttribute('data-belt') !== belt) {
+        svgEl.setAttribute('data-belt', belt);
       }
   
       const m = mood(now);
@@ -863,7 +881,7 @@
       const nextHour = new Date(now);
       nextHour.setMinutes(0, 0, 0);
       nextHour.setHours(nextHour.getHours() + 1);
-      const deadlines = [st.proudUntil, st.focusUntil, lastInput + IDLE_MS, nextHour.getTime()];
+      const deadlines = [st.proudUntil, lastInput + IDLE_MS, nextHour.getTime()];
       if (pokeStart) deadlines.push(pokeStart + POKE_MS);
       const next = Math.min(...deadlines.filter(t => t > now));
       staticTimer = setTimeout(() => {
@@ -919,6 +937,20 @@
       part = {};
     }
   
+    // Menentukan apakah pengguna sedang dalam flow hari ini (>=1 Monster tuntas atau >=1 langkah Daily selesai).
+    function isPetInFlow(){
+      if (typeof S === 'undefined' || !S) return false;
+      const tgl = typeof today === 'function' ? today() : '';
+      const sameLocalDay = ts => {
+        const d = new Date(Number(ts)), n = new Date();
+        return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+      };
+      const monsterDone = (tgl && S.economy?.actDay === tgl)
+        || (S.quests || []).some(q => q && q.type === 'monster' && ((tgl && q.paidDay === tgl) || ((q.done || q.status === 'selesai') && q.doneAt > 0 && sameLocalDay(q.doneAt))));
+      const dailyDone = (S.quests || []).some(q => q && q.type === 'daily' && Array.isArray(q.items) && q.items.some(i => i && i.done));
+      return Boolean(monsterDone || dailyDone);
+    }
+
     function poke(){
       const now = Date.now();
       lastInput = now;
@@ -1010,11 +1042,15 @@
   
     return {
       markup,
+      avatarMarkup,
       start,
       stop,
       poke,
       setVariant,
+      setBelt,
       markProud(){ stamp('proudUntil', PROUD_MS); },
-      markFocus(){ stamp('focusUntil', FOCUS_MS); }
+      markFocus(){
+        if (focusOverlayOpen() && running) draw(Date.now());
+      }
     };
   })();

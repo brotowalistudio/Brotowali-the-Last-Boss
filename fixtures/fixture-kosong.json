@@ -1,0 +1,68 @@
+{
+  "format": "btlb-backup",
+  "version": 1,
+  "state": {
+    "v": 1,
+    "lang": "id",
+    "notes": [],
+    "coins": 0,
+    "quests": [],
+    "coinLog": [],
+    "buyLog": [],
+    "lastDaily": "",
+    "dayLog": {},
+    "lastBackup": 1764675000000,
+    "labos": null,
+    "labosArchive": [],
+    "profile": {
+      "name": "",
+      "bio": "",
+      "personality": [],
+      "characteristics": [],
+      "hobbies": [],
+      "learning": [],
+      "skills": []
+    },
+    "theme": {
+      "bg": "#F6F0EA",
+      "pri": "#3F7A5C"
+    },
+    "prefs": {
+      "petMode": "full",
+      "petVariant": "light",
+      "petAcc": true
+    },
+    "pet": {
+      "proudUntil": 0,
+      "focusUntil": 0
+    },
+    "rules": {
+      "perItem": 20,
+      "changedAt": 0
+    },
+    "economy": {
+      "kursGM": 3,
+      "gmLockUntil": 0,
+      "pendingGmConfig": null,
+      "firstUsedAt": 1764675000000,
+      "currentInflationPct": 0,
+      "lastMondayEval": "",
+      "lastRL": 0,
+      "rlv": 2,
+      "actDay": "",
+      "dailyBalanceHistory": [],
+      "escrowCoins": 0,
+      "escrowLogs": [],
+      "streak": {
+        "last": "",
+        "n": 0
+      }
+    },
+    "shop": [
+      { "id": "s1", "name": "Istirahat 15 menit", "minutes": 15 },
+      { "id": "s2", "name": "Nonton 1 episode", "minutes": 45 },
+      { "id": "s3", "name": "Main game 1 jam", "minutes": 60 }
+    ]
+  },
+  "photos": {}
+}

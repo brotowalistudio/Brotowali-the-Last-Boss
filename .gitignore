@@ -1,0 +1,20 @@
+
+node_modules/
+www/
+android/
+
+# Capacitor & Android Build
+!android/
+node_modules/
+www/
+*.apk
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties
+android/keystore.properties
+ 
+.vscode/mcp.json

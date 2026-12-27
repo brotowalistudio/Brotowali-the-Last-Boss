@@ -1,5 +1,41 @@
-const CACHE_NAME = 'btlb-shell-v1';
-const SHELL_FILES = ['./', './index.html', './style.css', './db.js', './pet.js', './app.js'];
+// @tugas: Cache offline untuk shell aplikasi BTLB
+const CACHE_NAME = 'btlb-v1.1.0-pwa-1';
+const SHELL_FILES = [
+  './',
+  './index.html',
+  './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './style.css',
+  './js/inti/db.js',
+  './js/inti/capacitor-plugins.js',
+  './js/pet/pet.js',
+  './js/ekonomi/economy.js',
+  './js/inti/konfig.js',
+  './js/bahasa/lang.js',
+  './js/ikon/ikon.js',
+  './js/data/skema.js',
+  './js/data/migrasi.js',
+  './js/data/penyimpanan.js',
+  './js/inti/weekly-ws.js',
+  './js/inti/akun.js',
+  './js/vendor/supabase.min.js',
+  './js/inti/supabase-config.js',
+  './js/inti/supabase-adapter.js',
+  './js/inti/kalender-sync.js',
+  './js/inti/notifikasi.js',
+  './js/logika/mesin.js',
+  './js/tampilan/tampil-inti.js',
+  './js/tampilan/tampil-quest.js',
+  './js/tampilan/tampil-relik.js',
+  './js/tampilan/tampil-shop.js',
+  './js/tampilan/tampil-profil.js',
+  './js/tampilan/tampil-setelan.js',
+  './js/tampilan/dialog.js',
+  './js/data/import/cadangan.js',
+  './js/logika/aksi.js',
+  './js/inti/boot.js'
+];
 const SHELL_PATHS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).pathname));
 
 self.addEventListener('install', event => {
@@ -14,7 +50,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys
-        .filter(key => key.startsWith('btlb-shell-') && key !== CACHE_NAME)
+        .filter(key => (key.startsWith('btlb-shell-') || key.startsWith('btlb-v')) && key !== CACHE_NAME)
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
@@ -23,6 +59,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
+  if (url.pathname.endsWith('/gcal-callback.html') || url.pathname.endsWith('/version.json') || url.pathname.includes('/functions/v1/google-calendar')) return;
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
       (request.mode !== 'navigate' && !SHELL_PATHS.has(url.pathname))) return;
 
@@ -48,4 +85,19 @@ self.addEventListener('fetch', event => {
       throw error;
     }
   })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification?.data?.url || './', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
 });
