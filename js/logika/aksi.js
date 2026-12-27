@@ -484,8 +484,10 @@ document.addEventListener('click',e=>{
     case 'impo':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,false);break}
     case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
     case 'sht':shTab=d.k;render();break;
-    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p)break;
-      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);catatJejakTahunan('shop',x);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
+    // Memvalidasi ulang item, harga, dan saldo sebelum memotong koin saat pembelian dikonfirmasi.
+    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||!Number.isFinite(p)||p<0||S.coins<p)break;
+      const sid=x.id;
+      askConfirm(tx('b_conf',x.name,p),()=>{const cur=S.shop.find(s=>s.id===sid), curP=cur&&price(cur);if(!cur||!Number.isFinite(curP)||curP<0||S.coins<curP||curP!==p){render();return}addCoins(-curP,tx('cl_buy')+cur.name);catatLedger('shop',-curP,cur.id,cur.name);S.buyLog.unshift({t:Date.now(),sid:cur.id,name:cur.name,price:curP});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);catatJejakTahunan('shop',cur);turunkanInflasiJikaSaldoTurun();toast(tx('bought',cur.name));save();render()});break}
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
