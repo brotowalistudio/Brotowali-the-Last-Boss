@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
-  "versionCode": 6,
-  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases",
-  "notesId": "Penambahan mood Semangat & Bosan, perbaikan sinkronisasi Google Calendar, dan sistem info update aplikasi.",
-  "notesEn": "Added Energized & Bored moods, Google Calendar sync fixes, and in-app update notifications."
+  "version": "1.1.0",
+  "versionCode": 7,
+  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.0",
+  "notesId": "Perbaikan reset harian dan status Monster, penggabungan data akun, validasi transaksi Shop, serta stabilitas sinkronisasi Google Calendar.",
+  "notesEn": "Daily reset and Monster status fixes, account merge safeguards, Shop purchase validation, and Google Calendar sync stability improvements."
 }

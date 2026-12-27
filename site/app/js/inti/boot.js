@@ -72,14 +72,20 @@ boot().catch(e => {
   reportStorageFailure(e, 'db_failed', true, 'state');
   render();
 });
+// Menjalankan reset harian sebelum sinkronisasi dan dialog jeda saat aplikasi kembali aktif.
+function handleAppResumeReset() {
+  if (storageReady && !appOutdated && typeof dailyReset === 'function' && dailyReset()) render({ background: true });
+}
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && storageReady) {
+    handleAppResumeReset();
     if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady({ cooldownMs: 2500 });
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
   }
 });
 window.addEventListener('resume', () => {
   if (storageReady) {
+    handleAppResumeReset();
     if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady({ cooldownMs: 2500 });
     if (typeof reconcileReminders === 'function') reconcileReminders();
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();

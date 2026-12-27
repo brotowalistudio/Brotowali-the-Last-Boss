@@ -109,8 +109,9 @@ function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...
 // Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
 function mergeAccountStates(cloudState,guestState){
   const cloud=fix(cloudState),guest=fix(guestState),result={...guest,...cloud};
-  const diffDailyDay=Boolean(cloud.lastDaily&&guest.lastDaily&&cloud.lastDaily!==guest.lastDaily);
-  const newerState=diffDailyDay?(cloud.lastDaily>guest.lastDaily?cloud:guest):cloud;
+  const cloudDay=cloud.lastDaily||'',guestDay=guest.lastDaily||'';
+  const diffDailyDay=Boolean((cloudDay||guestDay)&&cloudDay!==guestDay);
+  const newerState=diffDailyDay?(cloudDay>guestDay?cloud:guest):cloud;
   const mergeList=(key,fn)=>{result[key]=mergeAccountEntities(cloud[key],guest[key],fn)};
   mergeList('quests',(remote,local)=>{
     if(diffDailyDay&&(remote.type==='daily'||local.type==='daily')){

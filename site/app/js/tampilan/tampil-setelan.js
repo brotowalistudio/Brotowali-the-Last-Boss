@@ -135,7 +135,7 @@ function vSettings(){
 /* ===== 11b. TEMA WARNA: ubah satu warna latar dan satu warna aksen, warna lain dihitung otomatis ===== */
 const BGS=[['#F6F0EA',tx('bg0')],['#FAF8F5',tx('bg1')],['#EEF4F0',tx('bg2')],['#EEF2F6',tx('bg3')],['#F3EFF7',tx('bg4')],['#1F1C1A',tx('bg5')]];
 const PRIS=[['#3F7A5C',tx('ac0')],['#3C6E8C',tx('ac1')],['#2E7D78',tx('ac2')],['#B87624',tx('ac3')],['#6B5B95',tx('ac4')],['#9E4A63',tx('ac5')]];
-const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgb=h=>{let s=String(h||'').trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(s))s=s.split('').map(c=>c+c).join('');if(!/^[0-9a-f]{6}$/i.test(s))s='3F7A5C';return[0,2,4].map(i=>parseInt(s.slice(i,i+2),16))};
 const hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const A=rgb(a),B=rgb(b);return hex(A.map((v,i)=>v+(B[i]-v)*t))}; // campur warna a ke b sebesar t
 const lum=h=>{const[r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
@@ -145,17 +145,23 @@ function applyTheme(){
   document.body.dataset.themePack=S.theme.pack||'default';
   r.colorScheme=dark?'dark':'light';
   s('--bg',bg);s('--pri',pri);
-  s('--surface-sunk',dark?mix(bg,'#ffffff',.055):mix(bg,'#000000',.038));
+  const ink=dark?'#F2ECE6':'#2F2622';
+  const card=dark?mix(bg,'#ffffff',.08):mix(bg,'#ffffff',.82);
+  s('--surface-sunk',dark?mix(bg,'#ffffff',.055):mix(bg,'#000000',.045));
   s('--pri-hover',mix(pri,dark?'#ffffff':'#000000',.10));
-  s('--pri-ink',dark?mix(pri,'#ffffff',.48):mix(pri,'#000000',.16));
-  s('--card',dark?mix(bg,'#ffffff',.075):mix(bg,'#ffffff',.78));
+  s('--pri-ink',dark?mix(pri,'#ffffff',.48):mix(pri,'#000000',.18));
+  s('--card',card);
   s('--card-2',dark?mix(bg,'#ffffff',.12):'#ffffff');
-  s('--line',dark?mix(bg,'#ffffff',.13):mix(bg,'#000000',.09));
-  s('--line-soft',dark?'rgba(255,255,255,.08)':'rgba(59,49,44,.07)');
+  s('--line',dark?mix(bg,'#ffffff',.20):mix(bg,ink,.12));
+  s('--line-soft',dark?mix(bg,'#ffffff',.13):mix(bg,ink,.08));
+  s('--track',dark?mix(card,'#ffffff',.14):mix(card,ink,.12));
+  s('--btn-dis-bg',dark?mix(card,'#ffffff',.08):mix(card,ink,.07));
+  s('--btn-dis-ink',dark?mix(card,'#F2ECE6',.64):mix(card,ink,.62));
+  s('--pet-glow',`radial-gradient(circle at 50% 62%,rgba(${rgb(pri).join(',')},${dark?.16:.11}) 0%,rgba(228,169,60,${dark?.09:.07}) 48%,var(--card) 82%)`);
   s('--backdrop',dark?'rgba(0,0,0,.55)':'rgba(47,38,34,.28)');
   s('--field',dark?mix(bg,'#ffffff',.09):'#ffffff');
-  s('--ink',dark?'#F2ECE6':'#2F2622');
-  s('--mut',dark?'#B5ABA3':'#6B5D55');
+  s('--ink',ink);
+  s('--mut',dark?'#B8AEA6':'#60534B');
   s('--onpri',lum(pri)>.21?'#241F1C':'#ffffff');
   s('--sage',mix(pri,dark?'#ffffff':'#2d5a42',dark?.22:.12));
   s('--t-bg',dark?mix(bg,'#ffffff',.14):mix(bg,'#000000',.08));
@@ -186,7 +192,7 @@ function applyTheme(){
   s('--glass',`rgba(${rgb(bg).join(',')},${dark?.8:.78})`);
   s('--nav-bg',`rgba(${rgb(dark?mix(bg,'#ffffff',.09):'#ffffff').join(',')},${dark?.88:.9})`);
   s('--ring',`rgba(${rgb(pri).join(',')},${dark?.32:.22})`);
-  s('--shadow-sm',dark?'0 1px 2px rgba(0,0,0,.32)':'0 1px 2px rgba(59,49,44,.03),0 3px 8px -2px rgba(59,49,44,.04)');
+  s('--shadow-sm',dark?'0 1px 3px rgba(0,0,0,.28)':'0 1px 3px rgba(59,49,44,.05),0 4px 12px -4px rgba(59,49,44,.05)');
   s('--shadow-md',dark?'0 8px 24px -8px rgba(0,0,0,.50)':'0 8px 24px -12px rgba(59,49,44,.10),0 2px 6px rgba(59,49,44,.04)');
   s('--shadow-lg',dark?'0 18px 44px -12px rgba(0,0,0,.62)':'0 16px 40px -16px rgba(59,49,44,.14),0 4px 12px rgba(59,49,44,.05)');
   s('--shadow-pri',`0 6px 16px -6px rgba(${rgb(pri).join(',')},${dark?'.42':'.28'})`);
@@ -196,9 +202,21 @@ function applyTheme(){
 /* ===== 12. DIALOG: refleksi selesai & konfirmasi (seluruh form lain kini layar penuh di bagian 8 & 10) ===== */
 // Menampilkan dialog refleksi beruntun untuk quest tuntas dan mencairkan bonus tertunda
 function askNext(){
-  if(!ask.length)return;
+  if(!ask.length){
+    if(typeof confirmQ==='undefined'||!confirmQ.length)return;
+    const cq=Q(confirmQ[0]);
+    if(!cq||cq.status==='selesai'||cq.tundaSelesai||!siapKonfirmasiSelesai(cq)){confirmQ.shift();askNext();return}
+    const d=$('#dlg');
+    d.innerHTML=`<form id="qcf" autocomplete="off"><h2>${tx('qc_t')}</h2><p class="note">${esc(tx('qc_msg',TP[cq.type],cq.title))}</p><div class="acts"><button type="button" class="b" id="qcno">${tx('qc_no')}</button><button class="b p">${tx('qc_yes')}</button></div></form>`;
+    const tunda=()=>{d.oncancel=null;tundaKonfirmasiSelesai(cq.id);closeD();save();render();askNext()};
+    d.oncancel=e=>{e.preventDefault();tunda()};
+    $('#qcno').onclick=tunda;
+    $('#qcf').onsubmit=e=>{e.preventDefault();d.oncancel=null;konfirmasiSelesai(cq.id);closeD();save();render();askNext()};
+    showD();
+    return;
+  }
   const q=Q(ask[0]);
-  if(!q||!(q.done===true||(prog(q)[1]>0&&prog(q)[0]>=prog(q)[1])||q.doneAt>0||q.status==='selesai')){ask.shift();askNext();return}
+  if(!q||!(q.done===true||q.doneAt>0||q.status==='selesai')){ask.shift();askNext();return}
   const bos=q.type==='bos';
   const bns=(q.type==='mini'||q.type==='bos')&&(q.bonusState==='pending'||q.bonusStatus==='menunggu');
   const bonusAmt=Number.isFinite(q.bonus)?q.bonus:(Number(q.bonusAmount)||0);

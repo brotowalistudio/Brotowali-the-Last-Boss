@@ -15,17 +15,14 @@ function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));
   const moodPicker=`<details class="info-fold mood-fold"${selTags.length?' open':''}><summary>${tx('n_mood_lbl')}${selTags.length?` (${selTags.length})`:''}</summary><div class="info-fold-body"><div class="mood-chips" role="group" aria-label="${esc(tx('n_mood_lbl'))}">${NOTE_MOODS.map(k=>{const on=selTags.includes(k);return `<button type="button" class="b s mood-chip${on?' on':''}" data-a="ntog" data-k="${k}" aria-pressed="${on}">${tx('n_'+k)}</button>`}).join('')}</div></div></details>`;
-  const html=`<div class="fsb"><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
-    <div class="c"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
-    ${photoEditor('note-new',nd.photoIds)}
+  const html=`<div class="fsb"><button type="button" class="b s fs-close-l" data-a="fsx" aria-label="${esc(tx('fs_back'))}">←</button><h2>${tx('jt_catatan')} <button type="button" class="b s" data-a="tutq" data-k="notes" aria-label="?">?</button></h2></div>
+    <div class="c note-compose"><textarea id="nt" rows="3" maxlength="50000" placeholder="${esc(tx('n_ph'))}">${esc(nd.text)}</textarea>
     ${moodPicker}
     ${hasHeavyMood?`<p class="note n-support">${tx('n_support_note')}</p>`:''}
-    <div class="bar2"><button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
+    <div class="note-toolbar">${photoEditor('note-new',nd.photoIds)}<button type="button" class="b p push" data-a="addn">${tx('n_save')}</button></div></div>
     <h3 class="sub">${tx('n_list')}</h3>
-    ${noteFilterBar()}
-    <div class="srch" style="margin-top:8px"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>
-    <div id="nl">${vNotesList()}</div>
-    <div class="fsa fsa-back"><button type="button" class="b" data-a="fsx">${tx('fs_back')}</button></div>`;
+    <div class="q-tools"><div class="srch"><input type="text" id="ns" maxlength="60" value="${esc(nSearch)}" placeholder="${esc(tx('n_search'))}" aria-label="${esc(tx('n_search'))}" autocomplete="off"><button type="button" class="x" id="nsx" data-a="nsx" aria-label="${esc(tx('q_clear'))}" ${nSearch?'':'hidden'}>✕</button></div>${noteFilterBar()}</div>
+    <div id="nl">${vNotesList()}</div>`;
   return html;
 }
 
@@ -38,7 +35,7 @@ const PF_G={ // konfigurasi 5 bagian Profil: judul, ikon kartu, ikon bawaan item
   learning:['p_lrn','book','book',l=>[l.icon||DI.learning,`${l.topic} (${tx('ls_'+l.status)})`]]};
 // Merender halaman Profil dengan kartu identitas, statistik, dan 5 baris kategori ringkas (1-2 baris)
 function vProfile(){
-  const P=S.profile, bos=S.quests.filter(q=>{if(q.type!=='bos')return false;const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'}).length;
+  const P=S.profile, bos=S.quests.filter(q=>q.type==='bos'&&(q.done===true||q.doneAt>0||q.status==='selesai')).length;
   const card=g=>{const[tk,ic,,fn]=PF_G[g], L=P[g], cnt=L.length;
     const summary=cnt>0?`<div class="pcs-line">${L.slice(0,3).map(fn).map(([,t])=>esc(t)).join(' · ')}${cnt>3?` (+${cnt-3})`:''}</div>`:'';
     return `<button type="button" class="pc" data-a="pcat" data-g="${g}"><div class="pch">${ico(ic)}<b>${tx(tk)}</b><span class="bdg">${cnt}</span><span class="pc-arr" aria-hidden="true">›</span></div>${summary}</button>`};
@@ -50,12 +47,10 @@ function vProfile(){
   const avatarHtml=(mode==='google'&&gUrl)
     ?`<img class="pf-gimg" src="${esc(gUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false"><span class="pf-fb" hidden>${petSvg||initHtml}</span>`
     :mode==='initial'?initHtml:(petSvg||initHtml);
-  return `<div class="c"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><b class="nm">${esc(P.name||tx('p_noname'))}</b>
-    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p></div></div>
-    <div class="bar2" style="margin-top:12px"><button type="button" class="b s" id="biox" data-a="biog" hidden>${tx(bioOpen?'p_less':'p_more')}</button>
-      <button type="button" class="b s push" data-a="edp">${tx('p_editp')}</button></div></div>
-    <div class="stats"><span><b>${S.coins}</b><small>${tx('p_coins')}</small></span><span><b>${bos}</b><small>${tx('p_bosn')}</small></span><span><b>${P.skills.length}</b><small>${tx('p_sks')}</small></span></div>
-    <div class="ps">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
+  return `<div class="c pf-card"><div class="pf-card-top"><div class="pf-head"><div class="pf-avatar">${avatarHtml}</div><div class="pf-info"><div class="pf-head-row"><b class="nm">${esc(P.name||tx('p_noname'))}</b><button type="button" class="b s" data-a="edp" style="flex:none">${tx('p_editp')}</button></div>
+    <p class="note bio${bioOpen?' open':''}" id="bio">${esc(P.bio||tx('p_nobio'))}</p><button type="button" class="b s" id="biox" data-a="biog" style="margin-top:6px" hidden>${tx(bioOpen?'p_less':'p_more')}</button></div></div></div>
+    <div class="pf-stats-row"><span><b>${S.coins}</b><small>${tx('p_coins')}</small></span><span><b>${bos}</b><small>${tx('p_bosn')}</small></span><span><b>${P.skills.length}</b><small>${tx('p_sks')}</small></span></div></div>
+    <div class="pf-group">${['characteristics','skills','personality','hobbies','learning'].map(card).join('')}</div>`;
 }
 function vFsProf(){ // edit Nama dan Bio karakter (layar penuh)
   const curAv=['google','pet','initial'].includes(fs.avatarMode)?fs.avatarMode:(['google','pet','initial'].includes(S.profile.avatarMode)?S.profile.avatarMode:'google');

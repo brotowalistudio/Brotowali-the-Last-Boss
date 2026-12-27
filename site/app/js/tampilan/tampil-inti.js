@@ -110,7 +110,7 @@ function render(opts){
     document.body.classList.remove('fsv');
   if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
     if(typeof navStack!=='undefined'&&navStack.length)navStack.length=0;
-    $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
+    $('#app').innerHTML=(tab==='home'?'':`<div class="pgh"><h2>${tx('tab_'+tab)}${tab==='quest'?` <button type="button" class="b s qhelp" data-a="open-guide" aria-label="${esc(tx('tut_home_guide_cta'))}" title="${esc(tx('tut_home_guide_cta'))}">?</button>`:tab==='shop'?` <button type="button" class="b s qhelp" data-a="tutq" data-k="shop" aria-label="${esc(tx('shop_manage_link'))}" title="${esc(tx('shop_manage_link'))}">?</button>`:''}</h2>${tab==='quest'?`<button type="button" class="b s p" data-a="newq">${tx('newq')}</button>`:''}</div>`)+V[tab]();
   }
   animateScreen(navQ?'nav:'+navQ.id:'tab:'+tab);
   const pb=$('.pet-btn');if(pb)pb.setAttribute('aria-label',tx('pet_a'));
@@ -175,8 +175,9 @@ function vHome(){
   const bk=old?`<div class="c" role="status"><div class="zt"><span class="t dl">${tx('bk_badge')}</span></div><p class="note" style="margin-top:0">${tx('d_rem',bkAge())}</p><div class="acts"><button type="button" class="b s" data-a="bkx">${tx('bk_later')}</button><button type="button" class="b s p" data-a="bkgo">${tx('bk_go')}</button></div></div>`:'';
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
-  const zl=`<button type="button" class="c hcard hpet pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
-  const zr=`<div class="hright hright-col"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}${lastN&&lastN.text?`<span class="hnote-snip">${esc(lastN.text.replace(/\s+/g,' ').trim())}</span>`:''}<span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri)">+ ${tx('j_write')}</b>`}</span></button><button id="home-add-monster" type="button" class="b p home-add-m" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span> ${tx('f_monster')}</button></div>`;
+  const zl=`<button type="button" class="c hcard hpet hpet-stage pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
+  const noteSnip=lastN&&lastN.text?esc(lastN.text.replace(/\s+/g,' ').trim()):(S.lang==='en'?'No notes yet today':'Belum ada catatan hari ini');
+  const zr=`<div class="hright hright-col"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hnote-top">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}</span><span class="hnote-snip hnote-mid">${noteSnip}</span><span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri-ink)">+ ${tx('j_write')}</b>`}</span></button><button id="home-add-monster" type="button" class="b p home-add-m" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span> ${tx('f_monster')}</button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
   const yestSnap=getYestSnap();
@@ -186,11 +187,11 @@ function vHome(){
   const pr=isYest?yestPrioIds(yestSnap):prio();
   const sn=isYest?`<p class="note">${esc(tx('hz_yest_note',yestSnap.date))}</p>`:stNote();
   const yBtn=yestSnap&&all.length?`<button type="button" class="b s${isYest?' on':''}" data-a="dyest" aria-pressed="${isYest}">${tx(isYest?'hz_today_btn':'hz_yest_btn')}</button>`:'';
-  const z2=`<section class="c"><div class="zt-top"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3>${all.length?`<small class="qcard-pct">${dn}/${all.length}</small>`:''}</div>${sn||yBtn?`<div class="zt-meta">${sn||''}${yBtn||''}</div>`:''}`
-    +(ds.length?ds.map(q=>(ds.length>1?`<b class="sub">${esc(q.title)}</b>`:'')+(q.items.length?q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join(''):`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)).join('')
+  const z2=`<section class="home-flat home-daily"><div class="zt-top"><h3>${tx('hz_daily')} <button type="button" class="b s" data-a="tutq" data-k="daily" aria-label="?">?</button></h3><span class="zt-top-r">${all.length?`<small class="qcard-pct">${dn}/${all.length}</small>`:''}${yBtn||''}</span></div>${sn?`<div class="zt-meta">${sn}</div>`:''}`
+    +(ds.length?ds.map(q=>{const gDn=q.items.filter(i=>isYest?yestSnap.items?.[i.id]?.done:i.done).length;return `<div class="dq-grp">${ds.length>1?`<div class="dq-grp-hd"><b class="dq-grp-t">${esc(q.title)}</b><small class="qcard-pct">${gDn}/${q.items.length}</small></div>`:''}`+(q.items.length?`<div class="dq-items">${q.items.map(it=>isYest?dRowYest(q,it,yestSnap,pr):dRow(q,it,pr)).join('')}</div>`:`<p class="note">${tx('hz_noit')}</p><button type="button" class="b s" data-a="toq" data-f="daily" data-q="${q.id}">${tx('hz_open')}</button>`)+`</div>`}).join('')
     :`<p class="note">${tx('hz_nod')}</p><button type="button" class="b s p" data-a="newd">${tx('hz_newd')}</button>`)+`</section>`;
-  const isMonsterDone=m=>typeof m.done==='boolean'?m.done:m.status==='selesai';
-  const isBossDone=q=>{const[pn,pt]=prog(q);return q.done===true||(pt>0&&pn>=pt)||q.doneAt>0||q.status==='selesai'};
+  const isMonsterDone=m=>m.done===true||m.doneAt>0||m.status==='selesai';
+  const isBossDone=q=>q.done===true||q.doneAt>0||q.status==='selesai';
   const bo=S.quests.filter(q=>q.type==='bos'&&!isBossDone(q)).sort((a,b)=>((prog(b)[0]>0||b.status==='berjalan')?1:0)-((prog(a)[0]>0||a.status==='berjalan')?1:0)||(b.tautan?1:0)-(a.tautan?1:0))[0];
   let z3=`<section class="c"><div class="zt"><h3>${tx('hz_boss')}</h3>`;
   if(bo){

@@ -185,11 +185,23 @@ async function callGoogleCalendarFunction(payload){
   }else{
     const headers={'Content-Type':'application/json'};
     if(typeof SUPABASE_ANON_KEY==='string'&&SUPABASE_ANON_KEY.trim())headers.apikey=SUPABASE_ANON_KEY.trim();
-    response=await fetch(getGoogleCalendarEndpoint(),{
-      method:'POST',
-      headers,
-      body:JSON.stringify(payload)
-    });
+    // Batasi waktu tunggu permintaan fallback agar status sinkronisasi tidak menggantung.
+    const timeoutMs=20000;
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    const timer=controller?setTimeout(()=>controller.abort(),timeoutMs):0;
+    try{
+      response=await fetch(getGoogleCalendarEndpoint(),{
+        method:'POST',
+        headers,
+        body:JSON.stringify(payload),
+        ...(controller?{signal:controller.signal}:{})
+      });
+    }catch(error){
+      if(error?.name==='AbortError')throw new Error('Permintaan Google Calendar timeout.');
+      throw error;
+    }finally{
+      if(timer)clearTimeout(timer);
+    }
   }
   if(response.status===204)return null;
   let data=null;
@@ -610,6 +622,9 @@ async function pullCalendarEvents(){
       }while(pageToken);
       return{calId,isMonsterCal,readOnly,items};
     }catch(error){
+      const st=Number(error?.status);
+      // Lempar ulang error kritis agar kegagalan sinkronisasi tidak terlihat sukses.
+      if(st===401||st===429||(st===403&&(cal.primary||calId==='primary')))throw error;
       console.warn('[GCal] pull skipped for calendar:',cal.summary||calId,error?.status||error?.message||'');
       return null;
     }
@@ -708,7 +723,13 @@ async function pullCalendarEvents(){
         const existingMonster=S.quests.find(x=>x&&x.type==='monster'&&x.gcalEventId===gcalId);
         const gcalUpdatedAt=remoteUpdatedAt||existingMonster?.gcalUpdatedAt||Date.now();
         if(existingMonster){
-          if(!(remoteUpdatedAt>Number(existingMonster.updatedAt||0)||existingMonster.needsCalendarSync!==true))continue;
+          // Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+          const localUpdatedAt=Number(existingMonster.updatedAt||0);
+          if(existingMonster.needsCalendarSync===true){
+            if(!(remoteUpdatedAt>localUpdatedAt))continue;
+          }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
+            continue;
+          }
           const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(Number(existingMonster.menit)||15);
           const previous=JSON.stringify([
             existingMonster.title,existingMonster.note,existingMonster.scheduledDate,
@@ -799,7 +820,13 @@ async function pullCalendarEvents(){
       const existingQuest=S.quests.find(x=>x.gcalEventId===gcalId&&(x.gcalCalendarId||'primary')===calId);
       const gcalUpdatedAt=remoteUpdatedAt||existingEv?.gcalUpdatedAt||existingQuest?.gcalUpdatedAt||Date.now();
       if(existingEv){
-        if(!(remoteUpdatedAt>Number(existingEv.updatedAt||0)||existingEv.needsCalendarSync!==true))continue;
+        // Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+        const localUpdatedAt=Number(existingEv.updatedAt||0);
+        if(existingEv.needsCalendarSync===true){
+          if(!(remoteUpdatedAt>localUpdatedAt))continue;
+        }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
+          continue;
+        }
         const previous=JSON.stringify([
           existingEv.title,existingEv.date,existingEv.endDate,existingEv.allDay,
           existingEv.startTime,existingEv.endTime,existingEv.note,existingEv.gcalCalendarId,
@@ -836,7 +863,13 @@ async function pullCalendarEvents(){
           existingEv.updatedAt,existingEv.gcalUpdatedAt
         ]))changedEvents=true;
       }else if(existingQuest){
-        if(!(remoteUpdatedAt>Number(existingQuest.updatedAt||0)||existingQuest.needsCalendarSync!==true))continue;
+        // Tolak penimpaan saat lokal bersih bila timestamp remote lebih lama atau tidak valid.
+        const localUpdatedAt=Number(existingQuest.updatedAt||0);
+        if(existingQuest.needsCalendarSync===true){
+          if(!(remoteUpdatedAt>localUpdatedAt))continue;
+        }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
+          continue;
+        }
         const previous=JSON.stringify([
           existingQuest.title,existingQuest.scheduledDate,existingQuest.scheduledTime,
           existingQuest.deadline,existingQuest.gcalCalendarId,
@@ -918,8 +951,10 @@ async function pullCalendarEvents(){
         changedQuests=true;
       }
     }else{
+      // Jangan hapus event lokal yang masih punya perubahan belum terkirim ke server.
       const staleEvents=S.events.filter(ev=>
         ev.gcalEventId&&
+        ev.needsCalendarSync!==true&&
         (ev.gcalCalendarId||'primary')===calId&&
         ev.date>=rangeStart&&
         ev.date<=rangeEnd&&
@@ -1006,6 +1041,14 @@ async function pullGoogleTasks(){
         local.note=note;
         local.done=isDone;
         local.status=isDone?'selesai':'belum';
+        // Selaraskan doneAt dan selesai mengikuti konvensi pembukaan ulang Monster.
+        if(isDone){
+          if(!(local.doneAt>0))local.doneAt=remoteUpdatedAt||Date.now();
+          if(!local.selesai&&typeof today==='function')local.selesai=today();
+        }else{
+          delete local.doneAt;
+          delete local.selesai;
+        }
         if(scheduledDate)local.scheduledDate=scheduledDate;
         local.gtaskUpdatedAt=remoteUpdatedAt||Date.now();
         local.updatedAt=remoteUpdatedAt||Date.now();
@@ -1058,23 +1101,28 @@ async function pullGoogleTasks(){
 
 // Menarik perubahan Google Calendar (termasuk "BTLB Monster") terlebih dahulu, lalu mengirim perubahan lokal.
 const CALENDAR_SYNC_COOLDOWN_MS=20000;
+const CALENDAR_SYNC_FAIL_COOLDOWN_MS=5000;
 let calendarSyncPromise=null;
 let lastCalendarSyncAt=0;
+let lastCalendarSyncFailAt=0;
 function syncCalendarIfReady({force=false,cooldownMs=CALENDAR_SYNC_COOLDOWN_MS}={}){
   if(calendarSyncPromise)return calendarSyncPromise;
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return Promise.resolve(null);
   if(!S?.ownerUid||!S?.account?.gcalConnected||!S?.account?.calendarSyncEnabled)return Promise.resolve(null);
+  const nowMs=Date.now();
   const activeCooldown=Number.isFinite(cooldownMs)&&cooldownMs>=0?cooldownMs:CALENDAR_SYNC_COOLDOWN_MS;
-  if(!force&&lastCalendarSyncAt>0&&Date.now()-lastCalendarSyncAt<activeCooldown){
+  if(!force&&((lastCalendarSyncAt>0&&nowMs-lastCalendarSyncAt<activeCooldown)||(lastCalendarSyncFailAt>0&&nowMs-lastCalendarSyncFailAt<CALENDAR_SYNC_FAIL_COOLDOWN_MS))){
     return Promise.resolve(null);
   }
-  lastCalendarSyncAt=Date.now();
   calendarSyncPromise=(async()=>{
     try{
       await CalendarProvider.pullCalendarEvents();
       await CalendarProvider.syncAllReminders();
+      lastCalendarSyncAt=Date.now();
+      lastCalendarSyncFailAt=0;
       return true;
     }catch(error){
+      lastCalendarSyncFailAt=Date.now();
       console.warn('BTLB automatic Google Calendar sync skipped',error?.status||error?.message||'');
       return null;
     }finally{
@@ -1192,6 +1240,7 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
   window.addEventListener('message',event=>{
     if(event.origin!==window.location.origin)return;
     if(event.data?.type!=='btlb-gcal-callback')return;
+    if(!S?.ownerUid)return;
     handleCalendarCallbackPayload(event.data.payload);
   });
 }

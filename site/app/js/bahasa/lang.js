@@ -34,6 +34,9 @@ fs_elite_edit::Ubah Elite::Edit Elite
 fs_monster_new::Monster Baru::New Monster
 fs_monster_edit::Ubah Monster::Edit Monster
 f_type_locked::Jenis Quest tidak dapat diubah karena ada bagian yang selesai atau Quest sudah berjalan.::Quest type cannot be changed because a sub-quest is completed or the Quest has started.
+f_adv_opts::Opsi lanjutan::Advanced options
+m_pick_task_lbl::Tugas::Task
+m_pick_custom_short::Kustom::Custom
 st_belum::Belum::To Do
 st_berjalan::Berjalan::In Progress
 st_selesai::Selesai::Done
@@ -157,7 +160,7 @@ n_bosan::Bosan::Bored
 n_unlabeled::Tanpa Label::Unlabeled
 n_save::Simpan di Journal::Save to Journal
 n_list::Isi Journal::Journal Entries
-n_empty::Journal masih kosong. Ide spontan, cerita seru, atau refleksi pribadi—semuanya boleh masuk ke sini.::Your Journal is empty. Spontaneous ideas, good moments, or personal reflections—everything fits here.
+n_empty::Journal masih kosong. Tulis ide atau catatan singkat hari ini.::Your Journal is empty. Write an idea or short note today.
 n_saved::Tersimpan di Journal.::Saved to Journal.
 n_need::Tulis sesuatu dulu::Write something first
 n_del::Hapus catatan ini?::Delete this note?
@@ -437,7 +440,7 @@ rl_ex2_t::Keluarga::Family
 rl_ex2_w::Sebenarnya aku bekerja keras juga untuk mereka. Jangan sampai karena terlalu sibuk mengejar target, aku tidak pernah punya waktu untuk berbincang atau menemani mereka di rumah.::I'm working hard for them anyway. I don't want chasing targets to steal my time to talk or simply be present with them at home.
 rl_ex3_t::Iman::Faith
 rl_ex3_w::Sesibuk atau seberat apa pun keadaannya, aku tetap punya pegangan yang lurus—tidak asal mengambil jalan pintas dan hati tetap tenang.::No matter how busy or tough things get, I want to keep a steady compass—never taking shady shortcuts and keeping my heart grounded.
-tt_lbl::Terhubung ke (opsional — tidak memengaruhi Coin)::Linked to (optional — does not affect Coin)
+tt_lbl::Terhubung ke (opsional, tidak memengaruhi Coin)::Linked to (optional, does not affect Coin)
 tt_hint::Tautkan ke LABOS jika Quest ini mendukung arah utamamu saat ini, atau ke Relic jika menjaga hal yang berharga. Pilih Tanpa tautan jika tidak terkait keduanya.::Link to LABOS if this Quest supports your main direction, or to a Relic if it protects what matters. Leave Unlinked if neither applies.
 tt_mandiri::Tanpa tautan::Unlinked
 tt_labos::LABOS::LABOS
@@ -909,7 +912,7 @@ m_stale_discard::Batalkan sesi::Discard session
 ph_local_missing::Foto ini tersimpan di perangkat tempat kamu menambahkannya.::This photo is stored on the device where you added it.
 ph_err_too_big::Ukuran foto terlalu besar. Pilih gambar lain.::Photo file is too large. Choose another image.
 sync_info_title::Data Sinkron vs Lokal::Synced vs Local Data
-sync_info_body::Teks, progres, koin, Skin & pembelian, serta foto profil sinkron otomatis. Foto Relik & Catatan hanya tersimpan di perangkat ini.::Text, progress, coins, Skins & purchases, and profile photo sync automatically. Relic & Note photos stay on this device only.
+sync_info_body::Semua data (teks, progres, koin, Skin & pembelian) sinkron otomatis ke cloud, kecuali foto yang diunggah. Foto profil Google tetap tampil. Untuk mencadangkan foto, gunakan Ekspor data (.json).::All data (text, progress, coins, Skins & purchases) syncs automatically to the cloud, except uploaded photos. Your Google profile photo still appears. To back up photos, use Export data (.json).
 web_notif_note::Di Web, pengingat hanya berbunyi selama tab terbuka. Unduh .ics untuk alarm kalender perangkat.::On Web, reminders only fire while this tab is open. Export .ics for device calendar alerts.
 cal_export_ics::Tambahkan ke Kalender (.ics)::Add to Calendar (.ics)
 apk_battery_hint::Matikan penghemat baterai agresif untuk BTLB agar alarm tetap tepat waktu.::Disable aggressive battery optimization for BTLB so alarms fire on time.
@@ -994,4 +997,10 @@ fg_day_1::Pagi: centang 1–2 rutinitas di Daily Quest agar ritme hari mulai jal
 fg_day_2::Siang: kerjakan 1–2 Monster dari proyek Boss lewat sesi Focus (misalnya foto 3 varian kue) dan kumpulkan Coin.::Midday: finish 1–2 Monsters from your Boss project in Focus sessions (for example, shooting 3 cookie flavors) and earn Coin.
 fg_day_3::Sore: muncul tugas biasa mendadak? Catat sebagai Solo Monster (misalnya balas pesan kurir), lalu selesaikan.::Afternoon: a sudden regular task popped up? Add it as a Solo Monster (for example, reply to the courier) and check it off.
 fg_day_4::Malam: progres Boss naik otomatis dari Monster yang selesai. Kalau mau, tukar Coin di Shop untuk hadiah istirahat sesuai kebutuhanmu.::Evening: your Boss progress updates automatically from completed Monsters. If you want, trade Coin in the Shop for a rest reward that fits you.
+qc_t::Sudah Selesai?::All Done?
+qc_msg::{0} "{1}" — semua Monster di dalamnya sudah selesai. Apakah {0} ini sudah benar-benar selesai?::All Monsters inside {0} "{1}" are complete. Is this {0} truly finished?
+qc_yes::Ya, Selesai::Yes, Finished
+qc_no::Belum Selesai::Not Yet
+qc_btn::Tandai selesai::Mark complete
+qc_wait::Menunggu konfirmasi::Awaiting confirmation
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

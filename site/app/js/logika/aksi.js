@@ -469,6 +469,7 @@ document.addEventListener('click',e=>{
       break;
     case 'star':if(q){const it=q.items.find(i=>i.id===d.i);if(it){const used=dItems().filter(i=>i.id!==it.id&&(i.star||i.pri)).length;if(!it.star&&used>=Economy.RULES.daily.maxPriority){toast(tx('star_max'));break}it.star=!it.star;it.coins=it.star?Economy.RULES.daily.priorityCoin:Economy.RULES.daily.nonPriorityCoin;save();render()}}break;
     case 'bclaim':if(q&&(q.bonusState==='pending'||q.bonusStatus==='menunggu')){ask=[q.id];askNext()}break;
+    case 'qconfirm':if(q&&['elite','mini','bos'].includes(q.type)&&q.status!=='selesai'&&siapKonfirmasiSelesai(q)){delete q.tundaSelesai;confirmQ=confirmQ.filter(id=>id!==q.id);confirmQ.unshift(q.id);askNext()}break;
     case 'mv':if(q){const i=q.items.findIndex(x=>x.id===d.i),j=i+Number(d.d);if(i>=0&&j>=0&&j<q.items.length){[q.items[i],q.items[j]]=[q.items[j],q.items[i]];save();render()}}break;
     case 'deli':if(q){const it=q.items.find(x=>x.id===d.i);q.items=q.items.filter(x=>x.id!==d.i);
       if(q.type==='daily')q.items.filter(x=>x.done&&x.pri).slice(Economy.RULES.daily.maxPriority).forEach(x=>{x.pri=false}); // jaga maks prioritas terpakai jika jumlah item berubah
@@ -483,8 +484,10 @@ document.addEventListener('click',e=>{
     case 'impo':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,false);break}
     case 'impm':{const f=window._impCand;window._impCand=null;closeC(0);if(f)importCandidate(f,true);break}
     case 'sht':shTab=d.k;render();break;
-    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||S.coins<p)break;
-      askConfirm(tx('b_conf',x.name,p),()=>{addCoins(-p,tx('cl_buy')+x.name);catatLedger('shop',-p,x.id,x.name);S.buyLog.unshift({t:Date.now(),sid:x.id,name:x.name,price:p});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);catatJejakTahunan('shop',x);turunkanInflasiJikaSaldoTurun();toast(tx('bought',x.name));save();render()});break}
+    // Memvalidasi ulang item, harga, dan saldo sebelum memotong koin saat pembelian dikonfirmasi.
+    case 'buy':{const x=S.shop.find(s=>s.id===d.s), p=x&&price(x);if(!x||!Number.isFinite(p)||p<0||S.coins<p)break;
+      const sid=x.id;
+      askConfirm(tx('b_conf',x.name,p),()=>{const cur=S.shop.find(s=>s.id===sid), curP=cur&&price(cur);if(!cur||!Number.isFinite(curP)||curP<0||S.coins<curP||curP!==p){render();return}addCoins(-curP,tx('cl_buy')+cur.name);catatLedger('shop',-curP,cur.id,cur.name);S.buyLog.unshift({t:Date.now(),sid:cur.id,name:cur.name,price:curP});S.buyLog.length=Math.min(S.buyLog.length,LOG_MAX);catatJejakTahunan('shop',cur);turunkanInflasiJikaSaldoTurun();toast(tx('bought',cur.name));save();render()});break}
     case 'kurs_up':{const E=ECO(), kBaru=Number(d.k);
       if(Economy.RULES.shop.kursOptions.includes(kBaru)){E.kursGM=kBaru;E.saranBeruntun=0;toast(tx('s_kurs_updated',kBaru));save();render()}break}
     case 'kurs_dismiss':{ECO().saranBeruntun=0;save();render();break}
