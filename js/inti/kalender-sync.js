@@ -185,11 +185,23 @@ async function callGoogleCalendarFunction(payload){
   }else{
     const headers={'Content-Type':'application/json'};
     if(typeof SUPABASE_ANON_KEY==='string'&&SUPABASE_ANON_KEY.trim())headers.apikey=SUPABASE_ANON_KEY.trim();
-    response=await fetch(getGoogleCalendarEndpoint(),{
-      method:'POST',
-      headers,
-      body:JSON.stringify(payload)
-    });
+    // Batasi waktu tunggu permintaan fallback agar status sinkronisasi tidak menggantung.
+    const timeoutMs=20000;
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    const timer=controller?setTimeout(()=>controller.abort(),timeoutMs):0;
+    try{
+      response=await fetch(getGoogleCalendarEndpoint(),{
+        method:'POST',
+        headers,
+        body:JSON.stringify(payload),
+        ...(controller?{signal:controller.signal}:{})
+      });
+    }catch(error){
+      if(error?.name==='AbortError')throw new Error('Permintaan Google Calendar timeout.');
+      throw error;
+    }finally{
+      if(timer)clearTimeout(timer);
+    }
   }
   if(response.status===204)return null;
   let data=null;
@@ -610,6 +622,9 @@ async function pullCalendarEvents(){
       }while(pageToken);
       return{calId,isMonsterCal,readOnly,items};
     }catch(error){
+      const st=Number(error?.status);
+      // Lempar ulang error kritis agar kegagalan sinkronisasi tidak terlihat sukses.
+      if(st===401||st===429||(st===403&&(cal.primary||calId==='primary')))throw error;
       console.warn('[GCal] pull skipped for calendar:',cal.summary||calId,error?.status||error?.message||'');
       return null;
     }
@@ -1058,23 +1073,28 @@ async function pullGoogleTasks(){
 
 // Menarik perubahan Google Calendar (termasuk "BTLB Monster") terlebih dahulu, lalu mengirim perubahan lokal.
 const CALENDAR_SYNC_COOLDOWN_MS=20000;
+const CALENDAR_SYNC_FAIL_COOLDOWN_MS=5000;
 let calendarSyncPromise=null;
 let lastCalendarSyncAt=0;
+let lastCalendarSyncFailAt=0;
 function syncCalendarIfReady({force=false,cooldownMs=CALENDAR_SYNC_COOLDOWN_MS}={}){
   if(calendarSyncPromise)return calendarSyncPromise;
   if(typeof isCalendarPremium!=='function'||!isCalendarPremium())return Promise.resolve(null);
   if(!S?.ownerUid||!S?.account?.gcalConnected||!S?.account?.calendarSyncEnabled)return Promise.resolve(null);
+  const nowMs=Date.now();
   const activeCooldown=Number.isFinite(cooldownMs)&&cooldownMs>=0?cooldownMs:CALENDAR_SYNC_COOLDOWN_MS;
-  if(!force&&lastCalendarSyncAt>0&&Date.now()-lastCalendarSyncAt<activeCooldown){
+  if(!force&&((lastCalendarSyncAt>0&&nowMs-lastCalendarSyncAt<activeCooldown)||(lastCalendarSyncFailAt>0&&nowMs-lastCalendarSyncFailAt<CALENDAR_SYNC_FAIL_COOLDOWN_MS))){
     return Promise.resolve(null);
   }
-  lastCalendarSyncAt=Date.now();
   calendarSyncPromise=(async()=>{
     try{
       await CalendarProvider.pullCalendarEvents();
       await CalendarProvider.syncAllReminders();
+      lastCalendarSyncAt=Date.now();
+      lastCalendarSyncFailAt=0;
       return true;
     }catch(error){
+      lastCalendarSyncFailAt=Date.now();
       console.warn('BTLB automatic Google Calendar sync skipped',error?.status||error?.message||'');
       return null;
     }finally{
@@ -1192,6 +1212,7 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
   window.addEventListener('message',event=>{
     if(event.origin!==window.location.origin)return;
     if(event.data?.type!=='btlb-gcal-callback')return;
+    if(!S?.ownerUid)return;
     handleCalendarCallbackPayload(event.data.payload);
   });
 }
