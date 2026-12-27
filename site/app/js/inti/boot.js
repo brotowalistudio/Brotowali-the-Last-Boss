@@ -79,13 +79,20 @@ function handleAppResumeReset() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && storageReady) {
     handleAppResumeReset();
+    if (typeof AccountManager !== 'undefined' && typeof AccountManager.checkForCloudUpdate === 'function') AccountManager.checkForCloudUpdate().catch(() => {});
     if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady({ cooldownMs: 2500 });
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
+  }
+});
+window.addEventListener('focus', () => {
+  if (storageReady && !document.hidden && typeof AccountManager !== 'undefined' && typeof AccountManager.checkForCloudUpdate === 'function') {
+    AccountManager.checkForCloudUpdate().catch(() => {});
   }
 });
 window.addEventListener('resume', () => {
   if (storageReady) {
     handleAppResumeReset();
+    if (typeof AccountManager !== 'undefined' && typeof AccountManager.checkForCloudUpdate === 'function') AccountManager.checkForCloudUpdate().catch(() => {});
     if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady({ cooldownMs: 2500 });
     if (typeof reconcileReminders === 'function') reconcileReminders();
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();

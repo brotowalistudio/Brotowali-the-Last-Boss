@@ -54,6 +54,7 @@ function defaultShopItems(lang){
     {id:'s3',name:'1-hour free time',minutes:60}
   ];
 }
+const DELETED_ITEM_BUCKETS=Object.freeze(['quests','events','notes','relik','chapters','shop']);
 const DEF=(lang)=>{
   const R=defaultRules();
   const useLang=lang==='id'?'id':'en';
@@ -80,6 +81,7 @@ const DEF=(lang)=>{
     localUpdatedAt:null,
     gcalEvents:[],
     deletedGcalIds:[],
+    deletedItems:{},
     account:{uid:null,email:null,displayName:null,avatarUrl:null,isPremium:false,premiumType:null,premiumPurchasedAt:null,premiumPaidUsd:null,premiumQuote:null,bestWeeklyWs:0,currentWeeklyWs:0,lastSyncAt:null,gcalConnected:false,gcalReconnectRequired:false,gcalEmail:null,calendarSyncEnabled:false,weeklyWsEvaluatedThrough:''},
     cosmetics:{equipped:{petSkin:'default',petHat:'none',petNeck:'none',petAura:'none',themeId:'default',profileFrame:'none'}},
     entitlementsCache:{ownedSkins:[],gcalSync:false,syncedAt:0},
@@ -307,7 +309,8 @@ function fix(raw){
       ...(Array.isArray(ch.bosIds)?{bosIds:idList(ch.bosIds)}:{}),
       ...(Array.isArray(ch.miniBosIds)?{miniBosIds:idList(ch.miniBosIds)}:{}),
       ...(Array.isArray(ch.relikIds)?{relikIds:idList(ch.relikIds)}:{}),
-      ...(ph.length?{photoIds:ph}:{})
+      ...(ph.length?{photoIds:ph}:{}),
+      ...(num(ch.updatedAt)&&ch.updatedAt>0?{updatedAt:Math.round(ch.updatedAt)}:{})
     };
   });
 
@@ -396,7 +399,9 @@ function fix(raw){
       const seriesId=recurrence.seriesId||rawSeriesId||(gcalRecurringEventId?'gcal-'+gcalRecurringEventId:'');
       if(seriesId&&!recurrence.seriesId)recurrence.seriesId=seriesId;
       const excludedDates=normExcludedDates(q.excludedDates);
-      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,pausedAt,statusSesi,modeSesi,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,seriesId,gcalRecurringEventId,excludedDates};
+      const sessionRev=num(q.sessionRev)&&q.sessionRev>0?Math.floor(q.sessionRev):0;
+      const sessionUpdatedAt=num(q.sessionUpdatedAt)&&q.sessionUpdatedAt>0?Math.round(q.sessionUpdatedAt):0;
+      monsterFields={kesulitan,menit,sisaDetik,waktuSelesai,waktuMulai,pausedAt,statusSesi,modeSesi,sessionRev,sessionUpdatedAt,menitSelesai,koinSelesai,scheduledDate,scheduledTime,reminderMinutes,notifiedAt,recurrence,seriesId,gcalRecurringEventId,excludedDates};
     }
 
     const canBonus=type==='mini'||type==='bos';
@@ -462,7 +467,7 @@ function fix(raw){
     delete cleanQ.chapterId;
     delete cleanQ.relikId;
     delete cleanQ.relicId;
-    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence;delete cleanQ.seriesId;delete cleanQ.gcalRecurringEventId;delete cleanQ.excludedDates}
+    if(type!=='monster'){delete cleanQ.kesulitan;delete cleanQ.menit;delete cleanQ.sisaDetik;delete cleanQ.waktuSelesai;delete cleanQ.waktuMulai;delete cleanQ.statusSesi;delete cleanQ.modeSesi;delete cleanQ.sessionRev;delete cleanQ.sessionUpdatedAt;delete cleanQ.menitSelesai;delete cleanQ.koinSelesai;delete cleanQ.scheduledDate;delete cleanQ.scheduledTime;delete cleanQ.reminderMinutes;delete cleanQ.notifiedAt;delete cleanQ.recurrence;delete cleanQ.seriesId;delete cleanQ.gcalRecurringEventId;delete cleanQ.excludedDates}
     if(type==='daily')delete cleanQ.deadline;
     delete cleanQ.difficulty;
     delete cleanQ.minutes;
@@ -532,7 +537,7 @@ function fix(raw){
 
   o.quests.forEach(q=>{const ph=cleanPhotoIds(q.photoIds,q.type==='bos'?2:q.type==='daily'?0:1);if(ph.length)q.photoIds=ph;else delete q.photoIds});
 
-  o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes)}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
+  o.shop=arr(o.shop).filter(isO).map(x=>{const mn=Math.round(Number(x.minutes));return{id:dd(Ss,x.id),name:sl(x.name,80),minutes:clampN(mn>0?mn:Math.round(Number(x.price)/R.defaultKurs)||R.defaultShopMinutes,1,R.maxShopMinutes),...(num(x.updatedAt)&&x.updatedAt>0?{updatedAt:Math.round(x.updatedAt)}:{})}}).filter(x=>x.name.trim()); // hadiah lama: harga dibagi kurs default jadi menit
   const shopIds=new Set(o.shop.map(x=>x.id));
 
   const ts=v=>num(v)&&v>0?v:0, ni=(v,m)=>num(v)&&v>0?Math.min(m,Math.round(v)):0;
@@ -632,11 +637,25 @@ function fix(raw){
     };
   }).filter(Boolean).slice(0,2000);
   o.deletedGcalIds=[...new Set(arr(o.deletedGcalIds).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,256)))].slice(-2000);
+  const cleanDeleted={};
+  if(isO(o.deletedItems)){
+    for(const bucket of DELETED_ITEM_BUCKETS){
+      const rawMap=o.deletedItems[bucket];
+      if(!isO(rawMap))continue;
+      const entries=Object.entries(rawMap)
+        .filter(([k,v])=>{const id=String(k||'').trim();return id&&id!=='__proto__'&&id!=='constructor'&&id!=='prototype'&&num(v)&&v>0})
+        .map(([k,v])=>[String(k).trim().slice(0,128),Math.round(v)])
+        .sort((a,b)=>b[1]-a[1])
+        .slice(0,1000);
+      if(entries.length)cleanDeleted[bucket]=Object.fromEntries(entries);
+    }
+  }
+  o.deletedItems=cleanDeleted;
 
   o.lastBackup=num(o.lastBackup)&&o.lastBackup>0?o.lastBackup:Date.now();
   o.notes=arr(o.notes).filter(isO).map(x=>{
     const tags=[...new Set(arr(x.tags).map(t=>t==='kecewa'?'kosong':t).filter(t=>NOTE_MOODS.includes(t)))];
-    const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tags,linkedQuestId:idc(x.linkedQuestId),text:sl(x.text,50000)};
+    const n={id:dd(Sn,x.id),t:Number(x.t)||Date.now(),tags,linkedQuestId:idc(x.linkedQuestId),text:sl(x.text,50000),...(num(x.updatedAt)&&x.updatedAt>0?{updatedAt:Math.round(x.updatedAt)}:{})};
     if(['ide','jurnal','refleksi'].includes(x.tag))n.tag=x.tag;
     const ph=cleanPhotoIds(x.photoIds,1);if(ph.length)n.photoIds=ph;
     return n;

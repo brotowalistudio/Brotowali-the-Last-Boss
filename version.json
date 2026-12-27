@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
-  "versionCode": 7,
-  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.0",
-  "notesId": "Perbaikan reset harian dan status Monster, penggabungan data akun, validasi transaksi Shop, serta stabilitas sinkronisasi Google Calendar.",
-  "notesEn": "Daily reset and Monster status fixes, account merge safeguards, Shop purchase validation, and Google Calendar sync stability improvements."
+  "version": "1.1.2",
+  "versionCode": 8,
+  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.2",
+  "notesId": "Sinkronisasi penuh web dan APK, perbaikan layout Kalender, menu bawah solid, pil harga Shop seragam, lipat catatan panjang, serta perbaikan sinkronisasi multi-perangkat, konflik sesi fokus Monster, dan tombstone hapus.",
+  "notesEn": "Full web and APK sync, Calendar layout improvements, solid bottom navigation, uniform Shop price pills, collapsible long notes, plus multi-device sync, Monster focus session conflict, and deletion tombstone fixes."
 }
