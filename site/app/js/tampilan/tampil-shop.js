@@ -203,10 +203,99 @@ function chapterStory(chapterId){
 
   return {title,prompt,md,filename};
 }
+const MONTHLY_CHRONICLE_PROMPT={
+  id:`# PERSONAL CHRONICLE INTO LIGHT NOVEL
+
+Ubah catatan pribadi di bawah menjadi prosa orang pertama (**aku**) bergaya light novel yang hidup, jujur, dan tajam secara emosi. Berikan hanya hasil cerita tanpa pengantar atau komentar AI.
+
+## ATURAN INTI (UTAMAKAN INI)
+
+1. **Pilih 3–5 momen paling tajam, buang sisanya.**
+   Kamu TIDAK wajib — dan TIDAK disarankan — merangkum semua catatan. Lewati sebagian besar catatan datar/rutin agar 3–5 momen dengan lonjakan emosi, kontras, konflik, atau keanehan terkuat bisa ditulis hidup sebagai adegan, bukan rangkuman satu paragraf.
+
+2. **Pakai suara mentah asli dan jaga kontras dalam 1 hari.**
+   Jika catatan terpilih memuat ungkapan blak-blakan, slang, humor getir, umpatan ringan, sindiran diri, rasa panik, atau self-talk, pertahankan atau kutip pendek apa adanya — jangan dipoles jadi bahasa esai yang selalu tenang dan sopan. Lonjakan naik-turun yang terjadi pada hari/malam yang sama wajib tetap diletakkan berdekatan; jangan dipisah ke babak jauh dan jangan dilebur dengan kejadian minggu lain.
+
+3. **Bentuk & tempo kalimat mengikuti emosi.**
+   - **Euforia / gelisah berenergi tinggi:** kalimat cepat, pikiran saling menyalip, sedikit impulsif.
+   - **Lelah / kosong / mati rasa:** kalimat pendek, datar, jarak antarpikiran renggang, tanpa analisis panjang.
+   - **Kesal / frustrasi / sarkastis:** diksi langsung, tajam, getir, apa adanya.
+   - **Sedih / rapuh:** polos dan tenang tanpa bunga kata; biarkan beratnya menggantung.
+
+4. **Potong adegan langsung — hindari penenang & pola default AI.**
+   Langsung masuk ke situasi, konflik, atau arus pikiran, lalu berpindah lewat lompatan adegan atau kontras (tanpa menumpuk pemisah \`***\`). Hindari:
+   - transisi generik seperti "Sementara itu...", "Di sela-sela...", "Beberapa hari kemudian...";
+   - penenang otomatis atau kesimpulan moral seperti "Setidaknya...", "Pada akhirnya...", "Ini menunjukkan...";
+   - mengulang pola kontras "bukan sekadar/cuma X, melainkan Y" dan terlalu banyak paragraf satu kalimat dramatis (maksimal 2–3 kali dalam satu cerita).
+   Biarkan akhir adegan dan cerita menggantung jika sumbernya memang belum selesai.
+
+5. **Setia pada fakta sumber & peran blok konteks.**
+   Jangan mengarang peristiwa besar, percakapan fiktif dengan orang lain, tempat baru, atau kabar yang tidak ada. Tanggal dan angka wajib akurat *bila disebut*, tetapi tidak wajib masuk ke prosa.
+   - \`SINYAL ENERGI HARIAN (KONTEKS SAJA)\`: hanya untuk membaca ritme/energi di balik layar; jangan dikutip sebagai laporan angka kecuali angka itu ditulis sendiri di jurnal.
+   - \`LABOS AKTIF\` dan \`MONSTER DIKALAHKAN\`: konteks sekunder saja; abaikan entri pendek/tidak jelas/berulang kecuali relevan langsung dengan momen terpilih.
+
+## CONTOH NADA (DATAR vs. TAJAM)
+
+**DATAR (hindari):**
+> Aku sempat terlalu bersemangat lalu kehilangan minat pada hari yang sama. Aku menyadari emosiku sedang tidak stabil. Setidaknya aku mulai memahami polaku.
+
+**TAJAM (tiru ritmenya):**
+> Malamnya kepalaku tidak mau diam. Semua ide dan kabar baik datang bersamaan sampai tidur terasa tidak perlu. Belum sempat rasa itu reda, beberapa jam kemudian semuanya jatuh begitu saja. Tidak ada drama besar. Cuma kosong, malas, dan tiba-tiba tidak peduli pada hal yang tadi malam terasa penting.
+
+## PENEMPATAN CERITA
+
+Ikuti posisi yang diminta pengguna (Prolog, Awal Bab 1, Bagian tengah bab, Kelanjutan, Akhir bab, atau Epilog). Untuk **Bagian tengah bab**, langsung mulai dari adegan/pikiran yang sedang berjalan tanpa membuka dengan rangkuman bulan. Jika tidak diminta, gunakan **Mode otomatis**: prosa mengalir biasa tanpa pembagian bab.`,
+  en:`# PERSONAL CHRONICLE INTO LIGHT NOVEL
+
+Turn the personal notes below into first-person (**I**) light-novel-style prose that feels alive, honest, and emotionally sharp. Output only the story with no intro or AI commentary.
+
+## CORE RULES (PRIORITIZE THESE)
+
+1. **Pick 3–5 sharpest moments, drop the rest.**
+   You do NOT need — and should NOT try — to summarize every note. Skip most flat or routine entries so 3–5 moments with the strongest emotional swings, contrast, conflict, or strangeness can breathe as real scenes instead of one-paragraph summaries.
+
+2. **Keep the raw voice and keep same-day swings together.**
+   When selected notes contain blunt wording, slang, dry/bitter humor, mild swearing, self-directed sarcasm, panic, or raw self-talk, keep or briefly quote it as-is instead of polishing it into calm, polite essay language. Swings that happen within the same day or night must stay next to each other — do not split them across distant sections or merge them with events from a different week.
+
+3. **Match sentence shape and pacing to the emotion.**
+   - **Euphoria / wired restlessness:** faster sentences, thoughts cutting over each other, slightly impulsive.
+   - **Exhaustion / numbness:** short, flat sentences, looser spacing between thoughts, no energetic self-analysis.
+   - **Annoyance / frustration / sarcasm:** blunt, sharp, dry, unfiltered phrasing.
+   - **Sadness / fragility:** plain and quiet without flowery phrasing; let the weight sit there.
+
+4. **Cut straight into scenes — avoid automatic comfort & AI tics.**
+   Start directly inside the situation, conflict, or train of thought, and move via scene cuts or contrast (without piling up \`***\` dividers). Avoid:
+   - generic transitions like "Meanwhile...", "Amid all of that...", "A few days later...";
+   - automatic softeners or moral wrap-ups like "At least...", "In the end...", "This showed that...";
+   - repeating "not just X, but Y" contrasts and overusing single-sentence dramatic paragraphs (cap at 2–3 in the whole story).
+   Leave scenes and the ending open if the source leaves them unresolved.
+
+5. **Stay faithful to facts & treat context blocks as background.**
+   Do not invent major events, fictional conversations with others, new places, or unrecorded news. Dates and numbers must be accurate *if mentioned*, but do not need to appear in the prose.
+   - \`DAILY ENERGY SIGNAL (CONTEXT ONLY)\`: use only to read pacing and energy behind the scenes; do not quote it as a numeric report unless the journal itself mentions the number.
+   - \`ACTIVE LABOS\` and \`DEFEATED MONSTERS\`: secondary background only; ignore short, unclear, or repeated entries unless directly tied to a chosen moment.
+
+## TONE EXAMPLE (FLAT vs. SHARP)
+
+**FLAT (avoid):**
+> I felt overly excited and then lost interest on the same day. I realized my emotions were unstable. At least I was starting to understand my own patterns.
+
+**SHARP (match this rhythm):**
+> That night my head wouldn't shut up. Everything felt loud and promising all at once, like sleep was beside the point. A few hours later, it just dropped out from under me. No grand tragedy. Just flat, tired, and suddenly done with the thing I cared about a moment ago.
+
+## STORY PLACEMENT
+
+Follow the user's requested placement (Prologue, Start of Chapter 1, Middle of a chapter, Continuation, Chapter ending, or Epilogue). For **Middle of a chapter**, jump straight into an ongoing scene or thought without opening with a recap of the month. If unspecified, use **Automatic mode**: continuous prose with no chapter divisions.`
+};
+function monthlyChroniclePrompt(){
+  return (S.lang==='id'?MONTHLY_CHRONICLE_PROMPT.id:MONTHLY_CHRONICLE_PROMPT.en).trim();
+}
 // Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
 function story(){
   const j=jd(), P=S.profile, m=mName(mo);
-  const lines=[tx('sy_intro',m,yr),'',tx('sy_prof')];
+  const periodLbl=S.lang==='id'?`Periode: ${m} ${yr}`:`Period: ${m} ${yr}`;
+  const promptBlock=[monthlyChroniclePrompt(),'','---','',periodLbl].join('\n');
+  const lines=[tx('sy_prof')];
   if(P.name)lines.push(tx('sy_name')+': '+P.name);
   if(P.bio)lines.push(tx('sy_about')+': '+P.bio);
   if(P.personality.length)lines.push(tx('sy_pers')+': '+P.personality.map(x=>x.label+': '+x.value).join(', '));
@@ -214,14 +303,26 @@ function story(){
   if(P.hobbies.length)lines.push(tx('sy_hob')+': '+P.hobbies.map(h=>h.name).join(', '));
   if(P.learning.length)lines.push(tx('sy_learn')+': '+P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', '));
   if(P.skills.length)lines.push(tx('sy_skill')+': '+P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', '));
-  lines.push('',tx('sy_cons'),j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
+  const energyHead=S.lang==='id'?'SINYAL ENERGI HARIAN (KONTEKS SAJA)':'DAILY ENERGY SIGNAL (CONTEXT ONLY)';
+  const energyNote=S.lang==='id'
+    ?'Gunakan daftar ini hanya untuk membaca naik-turunnya energi dan ritme harian di balik layar. Jangan dikutip sebagai laporan angka di dalam cerita, kecuali angka tersebut disebut sendiri di catatan jurnal.'
+    :'Use this list only to read shifts in daily energy and pace behind the scenes. Do not quote it as a numeric report inside the story, unless a number is explicitly mentioned in the journal entries.';
+  const eLines=[energyHead,energyNote,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec')];
   j.days.filter(x=>x.r).forEach(({i,r})=>{
     const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
-    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
+    eLines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
   });
-  lines.push('');
+  const tailLines=[];
+  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
+  let mCut=0;while(mLines.length&&mLines.join('\n').length>3000){mLines.pop();mCut++}
+  tailLines.push('',tx('sy_mn'),...(mLines.length?mLines:[tx('sy_none2')]));
+  if(mCut)tailLines.push(tx('sy_qcut',mCut));
+  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
+  let bCut=0;while(bLines.length&&bLines.join('\n').length>4000){bLines.pop();bCut++}
+  tailLines.push('',tx('sy_bos'),...(bLines.length?bLines:[tx('sy_none2')]));
+  if(bCut)tailLines.push(tx('sy_qcut',bCut));
   const chAktif=chapterAktif();
-  if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+` (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})`+(chAktif.why?' — '+chAktif.why:''),'');
+  if(chAktif)tailLines.push('',tx('sy_labos')+': '+chAktif.title+` (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})`+(chAktif.why?' — '+chAktif.why:''));
   const[mA,mB]=mRange(yr,mo);
   const chEvents=(S.chapters||[]).filter(c=>c&&(
     (c.startedAt>=mA&&c.startedAt<mB)||
@@ -229,54 +330,45 @@ function story(){
     (c.archivedAt>=mA&&c.archivedAt<mB)
   ));
   if(chEvents.length){
+    tailLines.push('');
     chEvents.forEach(c=>{
       const isC=c.status==='completed';
       const tEv=c.completedAt||c.archivedAt||c.startedAt;
       const lblEv=tx(isC?'ch_sy_status_comp':'ch_sy_status_arch');
       const reflLbl=tx(isC?'ch_refl_lbl':'ch_reason_lbl');
-      lines.push(`- [${fmt(tEv)}] ${lblEv}: ${c.title}`+(c.reflection?` (${reflLbl}: ${c.reflection})`:''));
+      tailLines.push(`- [${fmt(tEv)}] ${lblEv}: ${c.title}`+(c.reflection?` (${reflLbl}: ${c.reflection})`:''));
     });
-    lines.push('');
   }
   if(Array.isArray(S.relik)&&S.relik.length){
-    lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.createdAt?` [${fmt(r.createdAt)}]`:'')+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');
+    tailLines.push('',tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.createdAt?` [${fmt(r.createdAt)}]`:'')+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '));
   }
   const rhM=(S.relikHistory||[]).filter(x=>x&&x.ts>=mA&&x.ts<mB);
   if(rhM.length){
-    lines.push(`${tx('ch_sy_relik_hist')}: ${rhM.map(x=>`[${fmt(x.ts)}] ${tx('ch_sy_relik_'+x.aksi)}: ${x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama}`).join('; ')}`,'');
+    tailLines.push('',`${tx('ch_sy_relik_hist')}: ${rhM.map(x=>`[${fmt(x.ts)}] ${tx('ch_sy_relik_'+x.aksi)}: ${x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama}`).join('; ')}`);
   }
-  lines.push(tx('sy_mon_h'));
+  tailLines.push('',tx('sy_mon_h'));
   if(j.monster.length){
-    lines.push(tx('sy_mon',j.monster.length));
+    tailLines.push(tx('sy_mon',j.monster.length));
     const mon=formatMonsterLines(j.monster,3000);
-    lines.push(...mon.lines);
-    if(mon.cut)lines.push(tx('sy_qcut',mon.cut));
+    tailLines.push(...mon.lines);
+    if(mon.cut)tailLines.push(tx('sy_qcut',mon.cut));
   }else{
-    lines.push(tx('sy_mon_none'));
+    tailLines.push(tx('sy_mon_none'));
   }
-  lines.push('');
-  lines.push(tx('sy_bos'));
-  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
-  let bCut=0;while(bLines.length&&bLines.join('\n').length>4000){bLines.pop();bCut++}
-  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
-  if(bCut)lines.push(tx('sy_qcut',bCut));
-  lines.push('',tx('sy_mn'));
-  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
-  let mCut=0;while(mLines.length&&mLines.join('\n').length>3000){mLines.pop();mCut++}
-  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
-  if(mCut)lines.push(tx('sy_qcut',mCut));
-  lines.push('',tx('sy_rewards'),tx('sy_rewards1',formatGroupedRewards(j.bl.map(b=>b.name).filter(Boolean))||tx('sy_none')));
+  tailLines.push('',...eLines);
   const moodLbl=n=>{
     const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
     return parts.join(', ');
   };
-  const nLines=j.notes.map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
+  const nLines=j.notes.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
   let cut=0;
-  while(nLines.length&&(lines.join('\n').length+nLines.join('\n').length+60)>STORY_MAX){nLines.pop();cut++}
+  const fixedLen=lines.join('\n').length+tailLines.join('\n').length+60;
+  while(nLines.length&&(fixedLen+nLines.join('\n').length)>STORY_MAX){nLines.pop();cut++}
   if(nLines.length){lines.push('',tx('sy_notes'),...nLines);if(cut)lines.push(tx('sy_cut',cut))}
   else if(cut)lines.push('',tx('sy_notes'),tx('sy_cut',cut));
-  return lines.join('\n');
+  lines.push(...tailLines);
+  return promptBlock+'\n\n'+lines.join('\n');
 }
 // Helper untuk mengelompokkan nama item hadiah dengan format Nama (xN)
 function formatGroupedRewards(names){
@@ -290,7 +382,8 @@ function formatGroupedRewards(names){
 
 function storyMarkdown(){
   const j=jd(), P=S.profile, m=mName(mo);
-  const lines=[`# ${storyTitle()}`,'',tx('sy_intro',m,yr),'',`## ${tx('sy_prof')}`];
+  const periodLbl=S.lang==='id'?`Periode: ${m} ${yr}`:`Period: ${m} ${yr}`;
+  const lines=[`# ${storyTitle()}`,'',monthlyChroniclePrompt(),'','---','',periodLbl,'',`## ${tx('sy_prof')}`];
   if(P.name)lines.push(`- ${tx('sy_name')}: ${P.name}`);
   if(P.bio)lines.push(`- ${tx('sy_about')}: ${P.bio}`);
   if(P.personality.length)lines.push(`- ${tx('sy_pers')}: ${P.personality.map(x=>x.label+': '+x.value).join(', ')}`);
@@ -298,11 +391,19 @@ function storyMarkdown(){
   if(P.hobbies.length)lines.push(`- ${tx('sy_hob')}: ${P.hobbies.map(h=>h.name).join(', ')}`);
   if(P.learning.length)lines.push(`- ${tx('sy_learn')}: ${P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', ')}`);
   if(P.skills.length)lines.push(`- ${tx('sy_skill')}: ${P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', ')}`);
-  lines.push('',`## ${tx('sy_cons')}`,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
-  j.days.filter(x=>x.r).forEach(({i,r})=>{
-    const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
-    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
-  });
+  const moodLbl=n=>{
+    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
+    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
+    return parts.join(', ');
+  };
+  const nLines=j.notes.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
+  if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
+  lines.push('',`## ${tx('sy_mn')}`);
+  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
+  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
+  lines.push('',`## ${tx('sy_bos')}`);
+  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
+  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
   const chAktif=chapterAktif();
   if(chAktif)lines.push('',`## ${tx('sy_labos')}`,`- ${chAktif.title} (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})${chAktif.why?' — '+chAktif.why:''}`);
   const[mA,mB]=mRange(yr,mo);
@@ -331,20 +432,15 @@ function storyMarkdown(){
   }else{
     lines.push(tx('sy_mon_none'));
   }
-  lines.push('',`## ${tx('sy_bos')}`);
-  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
-  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
-  lines.push('',`## ${tx('sy_mn')}`);
-  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
-  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
-  lines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',formatGroupedRewards(j.bl.map(b=>b.name).filter(Boolean))||tx('sy_none')));
-  const moodLbl=n=>{
-    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
-    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
-    return parts.join(', ');
-  };
-  const nLines=j.notes.map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
-  if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
+  const energyHead=S.lang==='id'?'SINYAL ENERGI HARIAN (KONTEKS SAJA)':'DAILY ENERGY SIGNAL (CONTEXT ONLY)';
+  const energyNote=S.lang==='id'
+    ?'Gunakan daftar ini hanya untuk membaca naik-turunnya energi dan ritme harian di balik layar. Jangan dikutip sebagai laporan angka di dalam cerita, kecuali angka tersebut disebut sendiri di catatan jurnal.'
+    :'Use this list only to read shifts in daily energy and pace behind the scenes. Do not quote it as a numeric report inside the story, unless a number is explicitly mentioned in the journal entries.';
+  lines.push('',`## ${energyHead}`,energyNote,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
+  j.days.filter(x=>x.r).forEach(({i,r})=>{
+    const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
+    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
+  });
   return lines.join('\n');
 }
 // Daftar 7 sub-tab Perjalanan agar vJourney() dan bottom sheet mobile tetap sinkron
@@ -414,9 +510,9 @@ function vJourney(){
     }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')} <button type="button" class="b s" data-a="tutq" data-k="story" aria-label="?">?</button></b>
-      <h3 class="sub">${tx('g_how')}</h3><ol class="gd"><li>${tx('g_s1')}</li><li>${tx('g_s2')}</li><li>${tx('g_s3')}</li></ol>
+      <h3 class="sub">${tx('g_how')}</h3><p class="note" style="margin:6px 0 0">${tx('g_guide')}</p>
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>
-      <div class="acts j-story-acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
+      <div class="acts j-story-acts"><button type="button" class="b p" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
   }
   return sel+`<div class="j-split">${bar}<section class="j-pane" role="tabpanel">${body}</section></div>`;
 }

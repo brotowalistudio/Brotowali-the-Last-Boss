@@ -115,9 +115,10 @@ j_nocoin::Belum ada pergerakan Coin bulan ini.::No Coin movement this month.
 j_noshop::Belum ada hadiah yang ditebus bulan ini.::No rewards redeemed this month.
 g_head::Panduan Monthly Chronicle::Monthly Chronicle Guide
 g_how::Cara menggunakan::How to use
+g_guide::Cara tercepat: ketuk Bagikan / Kirim lalu pilih ChatGPT (atau aplikasi AI lain). Setelah file terkirim, cukup minta langsung dibuatkan ceritanya — atau sebutkan bagian yang diinginkan (mis. prolog, awal Bab 1, pertengahan bab, kelanjutan, akhir bab, atau epilog). Jika ChatGPT tidak muncul di menu Bagikan, ketuk Unduh .md lalu unggah file-nya secara manual.::Fastest way: tap Share / Send and choose ChatGPT (or another AI app). Once the file is attached, just ask it to write the story right away — or specify the part you want (e.g., prologue, start of Chapter 1, middle of a chapter, continuation, chapter ending, or epilogue). If ChatGPT doesn't appear in the share menu, tap Download .md and upload the file manually.
 g_s1::<b>Langkah 1:</b> Pilih Bulan & Tahun yang ingin diceritakan di bagian atas.::<b>Step 1:</b> Pick the Month & Year you want to tell about at the top.
-g_s2::<b>Langkah 2:</b> Tekan tombol <b>Salin Teks untuk AI</b> di bawah untuk menyalin seluruh perintah (prompt) beserta rangkuman datamu.::<b>Step 2:</b> Press the <b>Copy Text for AI</b> button below to copy the whole prompt together with your data summary.
-g_s3::<b>Langkah 3:</b> Buka aplikasi AI pilihanmu (seperti Gemini, ChatGPT, atau Claude), tempel (paste) teks yang sudah disalin, lalu kirim untuk mendapatkan cerita perkembangan dirimu.::<b>Step 3:</b> Open the AI app of your choice (such as Gemini, ChatGPT, or Claude), paste the copied text, and send it to get your growth story.
+g_s2::<b>Langkah 2:</b> Ketuk <b>Bagikan / Kirim</b> lalu pilih ChatGPT (atau aplikasi AI lain), atau ketuk <b>Unduh .md</b> untuk mengunggah file secara manual.::<b>Step 2:</b> Tap <b>Share / Send</b> and choose ChatGPT (or another AI app), or tap <b>Download .md</b> to upload the file manually.
+g_s3::<b>Langkah 3:</b> Setelah file terkirim, minta langsung dibuatkan ceritanya atau sebutkan bagian cerita yang diinginkan (prolog, awal Bab 1, pertengahan bab, kelanjutan, akhir bab, atau epilog).::<b>Step 3:</b> Once the file is attached, ask it to write the story right away or specify the part you want (prologue, start of Chapter 1, middle of a chapter, continuation, chapter ending, or epilogue).
 g_prev::Pratinjau teks::Text preview
 copy::Salin Teks untuk AI::Copy Text for AI
 copied::Teks disalin::Text copied

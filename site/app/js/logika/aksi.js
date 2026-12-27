@@ -588,7 +588,6 @@ document.addEventListener('click',e=>{
         x.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(x):Math.max(Date.now(),(Number(x.updatedAt)||0)+1);
         if(noteEdit)noteEdit.saved=true;noteEdit=null;closeD();save();render()};break}
     case 'refq':if(q){ask=[q.id];askNext()}break;
-    case 'copy':(async()=>{const t=story();try{await navigator.clipboard.writeText(t);toast(tx('copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'copied':'copyfail'))}})();break;
     case 'dlstory':{saveMarkdownFile(storyMarkdown(),storyFilename(),storyTitle());break}
     case 'shstory':{shareMarkdownFile(storyMarkdown(),storyFilename(),storyTitle());break}
     case 'biog':bioOpen=!bioOpen;render();break;

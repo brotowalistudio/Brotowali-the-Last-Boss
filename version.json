@@ -1,7 +1,7 @@
 {
-  "version": "1.1.4",
-  "versionCode": 10,
-  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.4",
-  "notesId": "Tombol Unduh .md kini menyimpan langsung ke folder Documents/BTLB pada APK Android dan tombol Bagikan/Kirim memakai menu Bagikan native Android.",
-  "notesEn": "The Download .md button now saves directly to Documents/BTLB on the Android APK and the Share/Send button uses the native Android Share Sheet."
+  "version": "1.1.5",
+  "versionCode": 11,
+  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.5",
+  "notesId": "Pembaruan prompt AI Monthly Chronicle (ID & EN) bergaya light novel berbasis emosi yang lebih ringkas & tajam, urutan jurnal kronologis (terlama -> terbaru), pemindahan Daily Quest ke bagian bawah sebagai sinyal energi harian, pengecualian hadiah Shop dari ekspor Monthly Chronicle (riwayat Shop & Chapter Story tetap utuh), penghapusan tombol salin, serta pembaruan petunjuk ke alur Bagikan ke ChatGPT.",
+  "notesEn": "Updated the Monthly Chronicle AI prompt (ID & EN) to a sharper, more concise emotion-driven light-novel style, chronological journal order (oldest -> newest), Daily Quests moved to the bottom as a daily energy signal, redeemed Shop rewards excluded from Monthly Chronicle exports (Shop history and Chapter Story remain intact), copy button removed, and instructions updated to the Share to ChatGPT flow."
 }
