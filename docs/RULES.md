@@ -1,8 +1,8 @@
-# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.1.5
+# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.1.6
 
 Satu sumber aturan pengembangan, arsitektur, deployment Cloudflare, prosedur APK, protokol hemat token, dan template prompt universal (berlaku untuk OpenCode, Cline, maupun tool AI coding lain).
 
-> **Versi saat ini (stabil):** `APP_VERSION` = `1.1.5` (`versionCode` `11`, `CACHE_NAME` = `btlb-v1.1.5-pwa-1`, branch `BTLB-1.1.5`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
+> **Versi saat ini (stabil):** `APP_VERSION` = `1.1.6` (`versionCode` `12`, `CACHE_NAME` = `btlb-v1.1.6-pwa-1`, branch `BTLB-1.1.6`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
 > **Catatan hemat token untuk AI:** Untuk tugas bug/edit kode harian, cukup pakai **Bagian 1–3** dan lewati **Bagian 5–6** kecuali tugas menyangkut deploy, APK, rilis, atau file JS baru.
 
 ---
@@ -74,7 +74,7 @@ Jalankan dari root `C:\BTLB-App`:
 
 ---
 
-## 3. Arsitektur, Urutan Muat Script & Model Data (`v1.1.5`)
+## 3. Arsitektur, Urutan Muat Script & Model Data (`v1.1.6`)
 
 - **Visi & Prinsip:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), AI, dan cloud/sosial. `Economy` wajib pure functions tanpa DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
 - **Aset Font & Transisi (`index.html` & `style.css`):** Google Fonts (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand` via `S.prefs.font` / `body[data-font]`). Efek tekan `:active` `scale(0.96)`, animasi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), transisi layar/tab utama, dan `prefers-reduced-motion` aktif.
@@ -85,7 +85,7 @@ Jalankan dari root `C:\BTLB-App`:
 **Ketergantungan wajib:** `penyimpanan.js` setelah `skema.js` (`let S=fix(DEF())`); `dialog.js` setelah `skema.js` (`PAGE` & listener `<dialog>`); `tampil-setelan.js` setelah `lang.js` (`tx()`); `boot.js` selalu paling akhir.
 
 ### Konstanta & Peta File Inti
-- **Konfig, Skema & Data:** `js/inti/konfig.js` (`APP_VERSION = '1.1.5'`, `APP_VERSION_CODE = 11`, `VERSION_CHECK_URL`, `SCHEMA_VERSION = 2`, `KEY = 'labos.v1'`, `OLD_KEY = 'rasagame.v1'`, `LOCK_DAYS = 14`, `SPEC_FLAGS`) · `js/data/skema.js` (`LOG_MAX = 2500`, `PAGE = 25`, `STORY_MAX = 12000`, `BK_DAYS = 14`, `RLV = 3`, `INDUK_BOLEH`, `NOTE_MOODS`, `defaultRules()`, `normItems()`, `normQuest()`, `normYearStats()`, `normDeadline()`, `normRecurrence()`, `normExcludedDates()`, `normRemMin()`, `fix()`) · `js/data/migrasi.js` (`migrasiV1keV2`, `cekInvarianState`) · `js/data/penyimpanan.js` (`S`, `save`, `saveSoon`, foto) · `js/data/import/cadangan.js` (`imp`, `applyMerge`).
+- **Konfig, Skema & Data:** `js/inti/konfig.js` (`APP_VERSION = '1.1.6'`, `APP_VERSION_CODE = 12`, `VERSION_CHECK_URL`, `SCHEMA_VERSION = 2`, `KEY = 'labos.v1'`, `OLD_KEY = 'rasagame.v1'`, `LOCK_DAYS = 14`, `SPEC_FLAGS`) · `js/data/skema.js` (`LOG_MAX = 2500`, `PAGE = 25`, `STORY_MAX = 12000`, `BK_DAYS = 14`, `RLV = 3`, `INDUK_BOLEH`, `NOTE_MOODS`, `defaultRules()`, `normItems()`, `normQuest()`, `normYearStats()`, `normDeadline()`, `normRecurrence()`, `normExcludedDates()`, `normRemMin()`, `fix()`) · `js/data/migrasi.js` (`migrasiV1keV2`, `cekInvarianState`) · `js/data/penyimpanan.js` (`S`, `save`, `saveSoon`, foto) · `js/data/import/cadangan.js` (`imp`, `applyMerge`).
 - **Vendor:** `js/vendor/supabase.min.js` (`@supabase/supabase-js@2.120.0`, bundel lokal — jangan diubah/diindeks).
 - **Layar & Fitur Utama:**
   - `tampil-inti.js`: Beranda (`vHome`, `vMonsterActionRow`), overlay `#pomo-ov` & wake lock (`syncPomoSession`, `tickPomoOverlay`), pemilih bahasa `#lang-ov`.
@@ -186,7 +186,8 @@ Jalankan dari root `C:\BTLB-App`:
 - `v1.1.2` *(`versionCode` `8`, `CACHE_NAME` `btlb-v1.1.2-pwa-1`)*: Bump versi `1.1.2`/`versionCode 8`, sinkron penuh `site/app/` & `www/`, perapihan `docs/RULES.md`, serta cache-busting `?v=` di `index.html`.
 - `v1.1.3` *(`versionCode` `9`, `CACHE_NAME` `btlb-v1.1.3-pwa-1`)*: Header Kalender HP 1 baris tanpa tombol Hari Ini, perampingan tinggi kartu Kalender HP, Monster aktif/dijeda tanpa jadwal tampil di Kalender hari ini, pembatasan preview Journal panjang di Beranda, serta bump versi `1.1.3`/`versionCode 9`.
 - `v1.1.4` *(`versionCode` `10`, `CACHE_NAME` `btlb-v1.1.4-pwa-1`)*: Perbaikan native `Unduh .md` (simpan ke `Documents/BTLB`) dan `Bagikan / Kirim` (via `CACHE` + `getUri` + Share Sheet native) untuk `chsdl` & `dlstory` di APK Android, serta bump versi `1.1.4`/`versionCode 10`.
-- `v1.1.5` *(stabil saat ini, `versionCode` `11`, `CACHE_NAME` `btlb-v1.1.5-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) bergaya light novel berbasis emosi lebih ringkas & tajam, urutan jurnal kronologis (terlama -> terbaru), Daily Quest ke bawah sebagai sinyal energi harian, pengecualian hadiah Shop dari ekspor Monthly Chronicle (riwayat Shop & Chapter Story utuh), penghapusan tombol salin, petunjuk alur Bagikan ke ChatGPT, serta bump versi `1.1.5`/`versionCode 11`.
+- `v1.1.5` *(`versionCode` `11`, `CACHE_NAME` `btlb-v1.1.5-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) bergaya light novel berbasis emosi lebih ringkas & tajam, urutan jurnal kronologis (terlama -> terbaru), Daily Quest ke bawah sebagai sinyal energi harian, pengecualian hadiah Shop dari ekspor Monthly Chronicle (riwayat Shop & Chapter Story utuh), penghapusan tombol salin, petunjuk alur Bagikan ke ChatGPT, serta bump versi `1.1.5`/`versionCode 11`.
+- `v1.1.6` *(stabil saat ini, `versionCode` `12`, `CACHE_NAME` `btlb-v1.1.6-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) ke format cerita mentah orang pertama, penambahan catatan batasan & saran `g_lim_tip` di bawah panduan Monthly Chronicle, serta bump versi `1.1.6`/`versionCode 12`.
 
 ---
 
