@@ -184,8 +184,8 @@ function fsSubmit(e){
     const next=commitPhotoList(fs.photoBase,cleanPhotoIds(v.photoIds,3));
     if(next.length)v.photoIds=next;else delete v.photoIds;
     const ch=chapterAktif();
-    if(ch){Object.assign(ch,v);if(next.length)ch.photoIds=next;else delete ch.photoIds}
-    else{if(!Array.isArray(S.chapters))S.chapters=[];S.chapters.push({id:uid(),title:v.title,why:v.why,futureScene:v.futureScene,startedAt:Date.now(),status:'aktif',archivedAt:0,completedAt:0,...(next.length?{photoIds:next}:{})})}
+    if(ch){Object.assign(ch,v);ch.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(ch):Math.max(Date.now(),(Number(ch.updatedAt)||0)+1);if(next.length)ch.photoIds=next;else delete ch.photoIds}
+    else{if(!Array.isArray(S.chapters))S.chapters=[];S.chapters.push({id:uid(),title:v.title,why:v.why,futureScene:v.futureScene,startedAt:Date.now(),updatedAt:Date.now(),status:'aktif',archivedAt:0,completedAt:0,...(next.length?{photoIds:next}:{})})}
     lbd=null;save();fsClose();toast(tx('lb_saved'));return}
   if(fs.k==='relik'){
     const nama=(fs.nama||'').trim();
@@ -200,13 +200,14 @@ function fsSubmit(e){
         const changed=r.nama!==nama.slice(0,120)||r.alasan!==alasan;
         r.nama=nama.slice(0,120);r.alasan=alasan;r.foto=next;
         if(changed){
-          r.updatedAt=Date.now();
+          r.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(r):Math.max(Date.now(),(Number(r.updatedAt)||0)+1);
           if(typeof recordRelikHistory==='function')recordRelikHistory('ubah',r,prevNama!==r.nama?prevNama:undefined);
         }
       }
     }else{
       if(S.relik.length>=defaultRules().maxRelik){toast(tx('rl_max'));return}
-      const newR={id:uid(),nama:nama.slice(0,120),alasan,foto:next,createdAt:Date.now()};
+      const nowR=Date.now();
+      const newR={id:uid(),nama:nama.slice(0,120),alasan,foto:next,createdAt:nowR,updatedAt:nowR};
       S.relik.push(newR);
       if(typeof recordRelikHistory==='function')recordRelikHistory('tambah',newR);
     }
@@ -341,6 +342,8 @@ function fsSubmit(e){
     v.waktuMulai=Number(q.waktuMulai)||0;
     v.statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
     v.modeSesi=['countdown','countup'].includes(q.modeSesi)?q.modeSesi:'countdown';
+    v.sessionRev=Math.max(0,Math.floor(Number(q.sessionRev)||0));
+    v.sessionUpdatedAt=Math.max(0,Math.round(Number(q.sessionUpdatedAt)||0));
     if(Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0)v.menitSelesai=q.menitSelesai;
     if(Number.isInteger(q.koinSelesai)&&q.koinSelesai>=0)v.koinSelesai=q.koinSelesai;
   }
@@ -352,7 +355,7 @@ function fsSubmit(e){
   }else{
     if(oldType!==v.type)anakDari(q.id).forEach(k=>{if(!bolehBerisi(v.type,k.type))k.parentId=null});
     Object.assign(q,v);
-    if(t.type!=='monster'){delete t.menit;delete t.kesulitan;delete t.sisaDetik;delete t.waktuSelesai;delete t.waktuMulai;delete t.statusSesi;delete t.modeSesi;delete t.menitSelesai;delete t.koinSelesai;delete t.minutes;delete t.difficulty;delete t.done;delete t.paid;delete t.legacy}
+    if(t.type!=='monster'){delete t.menit;delete t.kesulitan;delete t.sisaDetik;delete t.waktuSelesai;delete t.waktuMulai;delete t.statusSesi;delete t.modeSesi;delete t.sessionRev;delete t.sessionUpdatedAt;delete t.menitSelesai;delete t.koinSelesai;delete t.minutes;delete t.difficulty;delete t.done;delete t.paid;delete t.legacy}
     else if(!monsterLocked){t.done=t.status==='selesai';if(typeof t.paid!=='boolean')t.paid=false;if(!t.statusSesi)t.statusSesi='idle';if(!Number.isFinite(t.sisaDetik))t.sisaDetik=0;if(!Number.isFinite(t.waktuSelesai))t.waktuSelesai=0}
     if(t.type!=='mini')t.aturanLama=false;
   }
@@ -566,7 +569,7 @@ function vCalendar(){
   const head=`<div class="cal-head-2">
       <div class="cal-head-row1">
         <div class="cal-nav-grp"><button type="button" class="b s" data-a="calprev" aria-label="${esc(tx('cal_prev'))}">‹</button><h3>${headTitle}</h3><button type="button" class="b s" data-a="calnext" aria-label="${esc(tx('cal_next'))}">›</button></div>
-        <div class="cal-util-grp"><button type="button" class="b s" data-a="caltod">${tx('cal_today')}</button><button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button><button type="button" class="b s cal-fs-btn" data-a="calfs" style="min-width:40px;min-height:40px" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button></div>
+        <div class="cal-util-grp"><button type="button" class="b s cal-info-btn" data-a="calinfo" aria-label="${esc(tx('cal_info_t'))}">?</button><button type="button" class="b s cal-fs-btn" data-a="calfs" aria-label="${esc(tx(calExpanded?'cal_fs_exit':'cal_fs_open'))}">${fsIcon}</button></div>
       </div>
       <div class="seg cal-mode-seg" style="width:100%" role="tablist">
         <button type="button" class="b s${calView==='month'?' on':''}" data-a="calmode" data-v="month" aria-pressed="${calView==='month'}">${tx('cal_view_month')}</button>

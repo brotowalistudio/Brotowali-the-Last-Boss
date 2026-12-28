@@ -1,4 +1,16 @@
 // @tugas: Tampilan catatan layar penuh dan halaman Profil pengguna
+// Membuat cuplikan ringkas catatan panjang — input: text — mengembalikan string atau null bila pendek.
+function notePreview(text){
+  const lines=text.split('\n');
+  if(lines.length<=4&&text.length<=240)return null;
+  let prev=lines.slice(0,4).join('\n');
+  if(prev.length>240){
+    prev=prev.slice(0,240);
+    const cut=Math.max(prev.lastIndexOf(' '),prev.lastIndexOf('\n'));
+    if(cut>140)prev=prev.slice(0,cut);
+  }
+  return prev.trimEnd()+'…';
+}
 // Merender daftar catatan di luar form dengan penyaringan multi-label suasana hati dan pencarian teks.
 function vNotesList(){
   const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>{
@@ -6,8 +18,12 @@ function vNotesList(){
     return matchTag&&(!term||x.text.toLowerCase().includes(term));
   });
   if(!list.length)return '<p class="empty">'+tx(term||nTagFs.size>0?'n_nores':'n_empty')+'</p>';
-  return list.slice(0,nLim).map(x=>`<div class="c note-card"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}<p class="nt">${esc(x.text)}</p>${photoView(x.photoIds)}
-    <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`).join('')
+  return list.slice(0,nLim).map(x=>{
+    const prev=notePreview(x.text);
+    const body=prev===null?`<p class="nt">${esc(x.text)}</p>`:`<details class="note-fold"${term&&!prev.toLowerCase().includes(term)?' open':''}><summary><span class="nt nt-prev">${esc(prev)}</span><span class="note-fold-btn"><span class="nt-more">${tx('p_more')}</span><span class="nt-less">${tx('p_less')}</span></span></summary><p class="nt">${esc(x.text)}</p></details>`;
+    return `<div class="c note-card"><div class="row2"><small>${fmt(x.t)}</small></div>${noteBadges(x)}${body}${photoView(x.photoIds)}
+    <div class="acts"><button type="button" class="b s" data-a="edn" data-i="${x.id}">${tx('edit')}</button><button type="button" class="b s b-danger-ghost" data-a="deln" data-i="${x.id}">${tx('del')}</button></div></div>`;
+  }).join('')
     +(list.length>nLim?`<button type="button" class="b s" data-a="nmore" style="width:100%;margin:4px 0 8px">${tx('show_more',list.length-nLim)}</button>`:'');
 }
 // Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.

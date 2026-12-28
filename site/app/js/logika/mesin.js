@@ -149,6 +149,8 @@ function deleteArchivedChapter(id){
   if(!Array.isArray(S.chapters))return false;
   const idx=S.chapters.findIndex(c=>c&&c.id===id&&c.status!=='aktif');
   if(idx<0)return false;
+  const ch=S.chapters[idx];
+  if(ch&&typeof recordDeletedItem==='function')recordDeletedItem('chapters',ch.id,ch.updatedAt);
   S.chapters.splice(idx,1);
   for(const q of (S.quests||[])){
     if(q&&q.tautan?.jenis==='labos'&&q.tautan.id===id)q.tautan=null;
@@ -763,6 +765,12 @@ function durasiAktifMonster(q,now=Date.now()){
     :q.statusSesi==='paused'?Math.max(0,Number(q.sisaDetik)||0):0;
   return Math.max(0,target-Math.min(target,remaining));
 }
+// Menaikkan revisi sesi Monster setiap kali status atau waktu fokus berubah agar konflik antarperangkat akurat.
+function bumpMonsterSession(q){
+  if(!q||q.type!=='monster')return;
+  q.sessionRev=Math.max(0,Math.floor(Number(q.sessionRev)||0))+1;
+  q.sessionUpdatedAt=Date.now();
+}
 // Memulai sesi hitung mundur atau hitung naik dan mengunci kesulitan serta durasi target bila dipilih.
 function mulaiMonster(id,menit,kesulitan,mode='countdown'){
   const q=typeof id==='object'&&id!==null?id:Q(id);
@@ -787,6 +795,7 @@ function mulaiMonster(id,menit,kesulitan,mode='countdown'){
   q.waktuSelesai=modeSesi==='countdown'?Date.now()+durasi*60000:0;
   q.pausedAt=0;
   q.statusSesi='running';
+  bumpMonsterSession(q);
   return q;
 }
 // Menjeda sesi dan menyimpan detik akumulasi untuk hitung naik atau sisa waktu untuk hitung mundur.
@@ -805,6 +814,7 @@ function jedaMonster(id){
     q.waktuSelesai=0;
     q.pausedAt=Date.now();
     q.statusSesi='paused';
+    bumpMonsterSession(q);
   }
   return q;
 }
@@ -824,6 +834,7 @@ function lanjutkanMonster(id){
     }
     q.pausedAt=0;
     q.statusSesi='running';
+    bumpMonsterSession(q);
   }
   return q;
 }
@@ -845,6 +856,7 @@ function selesaikanMonster(id,minutesOverride){
   q.waktuSelesai=0;
   q.pausedAt=0;
   q.statusSesi='idle';
+  bumpMonsterSession(q);
   q.done=true;
   q.isLocked=true;
   if(!q.mulaiKerja)q.mulaiKerja=today();
@@ -883,6 +895,7 @@ function discardMonsterSession(id){
   q.waktuMulai=0;
   q.waktuSelesai=0;
   q.pausedAt=0;
+  bumpMonsterSession(q);
   return q;
 }
 // Menampilkan dialog resolusi bila ada sesi Monster yang terjeda sejak hari berbeda.
@@ -1234,6 +1247,8 @@ function agendaForDate(dateStr){
     if(q.type==='monster'&&q.scheduledDate===dateStr){
       if(Array.isArray(q.excludedDates)&&q.excludedDates.includes(dateStr))return;
       items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:!isDone&&dateStr<todayStr,isRecurring:Boolean(q.recurrence&&q.recurrence.freq&&q.recurrence.freq!=='none'),obj:q});
+    }else if(q.type==='monster'&&!q.scheduledDate&&!isDone&&dateStr===todayStr&&['running','paused'].includes(q.statusSesi)){
+      items.push({kind:'monster',id:q.id,title:q.title,date:dateStr,time:q.scheduledTime||'',done:isDone,overdue:false,isRecurring:false,obj:q});
     }else if(dlDate===dateStr){
       items.push({kind:'deadline',id:q.id,title:q.title,date:dateStr,time:dlTime,done:isDone,overdue:!isDone&&dateStr<todayStr,obj:q});
     }
@@ -1411,6 +1426,29 @@ function recordDeletedGcalId(gcalId){
   const clean=gcalId.trim().slice(0,256);
   if(!S.deletedGcalIds.includes(clean))S.deletedGcalIds.push(clean);
   if(S.deletedGcalIds.length>2000)S.deletedGcalIds=S.deletedGcalIds.slice(-2000);
+}
+const DELETED_ITEM_BUCKET_LIST=['quests','events','notes','relik','chapters','shop'];
+// Mengembalikan timestamp pembaruan monotonic agar edit berurutan selalu lebih baru dari nilai sebelumnya.
+const nextItemUpdatedAt=prev=>Math.max(Date.now(),(Number(prev?.updatedAt)||0)+1);
+// Mencatat tombstone penghapusan item agar tidak muncul kembali saat sinkronisasi dua perangkat.
+function recordDeletedItem(bucket,id,prevUpdatedAt=0){
+  if(!DELETED_ITEM_BUCKET_LIST.includes(bucket)||id==null)return;
+  const key=String(id).trim().slice(0,128);
+  if(!key||key==='__proto__'||key==='constructor'||key==='prototype')return;
+  if(!S.deletedItems||typeof S.deletedItems!=='object'||Array.isArray(S.deletedItems))S.deletedItems={};
+  if(!S.deletedItems[bucket]||typeof S.deletedItems[bucket]!=='object'||Array.isArray(S.deletedItems[bucket]))S.deletedItems[bucket]={};
+  const map=S.deletedItems[bucket];
+  map[key]=Math.max(Date.now(),(Number(prevUpdatedAt)||0)+1);
+  const entries=Object.entries(map);
+  if(entries.length>1000){
+    entries.sort((a,b)=>(Number(b[1])||0)-(Number(a[1])||0));
+    S.deletedItems[bucket]=Object.fromEntries(entries.slice(0,1000));
+  }
+}
+// Menghapus tombstone item bila ID tersebut aktif kembali di perangkat ini.
+function clearDeletedItem(bucket,id){
+  if(!S.deletedItems?.[bucket]||typeof S.deletedItems[bucket]!=='object')return;
+  delete S.deletedItems[bucket][String(id??'').trim().slice(0,128)];
 }
 // Mengembalikan semua Event dalam S.events yang tergabung dalam seri yang sama (via gcalRecurringEventId atau seriesId).
 function getEventSeriesSiblings(ev){
@@ -1598,6 +1636,7 @@ function deleteEventSingleDate(eventId,occDate){
     if(evSnap.gcalEventId)recordDeletedGcalId(evSnap.gcalEventId);
     if(typeof cancelItemReminder==='function')cancelItemReminder(evSnap.id);
     if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(evSnap,'remove');
+    recordDeletedItem('events',ev.id,ev.updatedAt);
     S.events=(S.events||[]).filter(x=>x.id!==ev.id);
   }
   save();
@@ -1622,6 +1661,7 @@ function deleteEventSeries(eventId){
   }
   const siblingSnaps=siblings.map(s=>({...s}));
   siblingSnaps.forEach(s=>{
+    recordDeletedItem('events',s.id,s.updatedAt);
     if(typeof cancelItemReminder==='function')cancelItemReminder(s.id);
     if(s.gcalEventId){
       recordDeletedGcalId(s.gcalEventId);
@@ -1751,6 +1791,7 @@ function dailyReset(){
         q.waktuSelesai=0;
         q.pausedAt=endAt<stalePauseAt?endAt:stalePauseAt;
         q.statusSesi='paused';
+        bumpMonsterSession(q);
       }
     }else if(q.modeSesi==='countup'&&fokusMonsterId!==q.id){
       const started=Number(q.waktuMulai)||0;
@@ -1763,6 +1804,7 @@ function dailyReset(){
           q.waktuSelesai=0;
           q.pausedAt=stalePauseAt;
           q.statusSesi='paused';
+          bumpMonsterSession(q);
         }
       }
     }
@@ -1775,6 +1817,7 @@ function delQuest(id) {
   if (!q) return;
   const qSnap={...q};
   if(qSnap.gcalEventId&&typeof recordDeletedGcalId==='function')recordDeletedGcalId(qSnap.gcalEventId);
+  recordDeletedItem('quests',qSnap.id,qSnap.updatedAt);
   if(typeof cancelItemReminder==='function')cancelItemReminder(qSnap.id);
   if(typeof syncItemCalendarSafe==='function')syncItemCalendarSafe(qSnap,'remove');
   const daftarLeluhur = leluhur(q);
@@ -1881,6 +1924,27 @@ function gmSave(){
   if(draft.shop.some(x=>bad(x.minutes))){toast(tx('gm_minerr'));return}
   const kursGM=clampN(Math.round(+draft.kurs)||R.defaultKurs,R.minKurs,R.maxKurs), shop=draft.shop.map(x=>({id:x.id,name:x.name.trim(),minutes:+x.minutes})), E=ECO(), base={kursGM:E.kursGM,shop:S.shop};
   if(JSON.stringify([kursGM,shop])===JSON.stringify([base.kursGM,base.shop.map(x=>({id:x.id,name:x.name,minutes:x.minutes}))])){toast(tx('gm_nochg'));return}
-  askConfirm(tx('gm_conf',R.gmLockDays),()=>{const G=ECO();G.kursGM=kursGM;S.shop=shop.map(x=>({...x}));G.gmLockUntil=Date.now()+R.gmLockDays*864e5;S.rules.changedAt=Date.now();draft=null;toast(tx('gm_saved'));commit()})}
+  askConfirm(tx('gm_conf',R.gmLockDays),()=>{
+    const G=ECO(),now=Date.now();
+    const prevMap=new Map((Array.isArray(S.shop)?S.shop:[]).map(x=>[String(x.id),x]));
+    const newIds=new Set();
+    const nextShop=shop.map(x=>{
+      const idStr=String(x.id);
+      newIds.add(idStr);
+      const prev=prevMap.get(idStr);
+      const changed=!prev||prev.name!==x.name||Number(prev.minutes)!==Number(x.minutes);
+      const updatedAt=changed?Math.max(now,(Number(prev?.updatedAt)||0)+1):(Number(prev?.updatedAt)>0?Math.round(prev.updatedAt):0);
+      clearDeletedItem('shop',x.id);
+      return updatedAt>0?{...x,updatedAt}:{...x};
+    });
+    for(const prev of prevMap.values()){
+      if(!newIds.has(String(prev.id)))recordDeletedItem('shop',prev.id,prev.updatedAt);
+    }
+    G.kursGM=kursGM;
+    S.shop=nextShop;
+    G.gmLockUntil=now+R.gmLockDays*864e5;
+    S.rules.changedAt=Math.max(now,(Number(S.rules.changedAt)||0)+1);
+    draft=null;toast(tx('gm_saved'));commit()
+  })}
 
 /* ===== 8. TAMPILAN: tiap menu satu fungsi (menu bawah: Quest, Shop, Perjalanan, Profil, Pengaturan) ===== */

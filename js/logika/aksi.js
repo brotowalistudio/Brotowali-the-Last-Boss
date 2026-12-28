@@ -23,6 +23,56 @@ async function shareBackupWithWeb(json,filename,nativeError){
     throw new Error(`Capacitor export failed: ${primary}; Web Share fallback failed: ${fallback}`);
   }
 }
+async function shareMarkdownFile(md,filename,title){
+  if(window.Capacitor?.isNativePlatform?.()){
+    try{
+      const filesystem=getFilesystemPlugin(),share=getSharePlugin();
+      if(!filesystem||!share)throw new Error('Capacitor Filesystem/Share plugin tidak tersedia.');
+      await filesystem.writeFile({path:filename,data:md,directory:'CACHE',encoding:'utf8'});
+      const {uri}=await filesystem.getUri({path:filename,directory:'CACHE'});
+      await share.share({title:filename,files:[uri],dialogTitle:title||filename});
+    }catch(error){
+      const msg=String(error?.message||error||'');
+      if(error?.name==='AbortError'||/cancel|abort|dismiss/i.test(msg))return;
+      console.error('BTLB native markdown share failed',error);
+      toast(tx('st_share_fail'));
+    }
+    return;
+  }
+  try{
+    if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
+      const file=new File([md],filename,{type:'text/markdown;charset=utf-8'});
+      if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
+    }
+    if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
+  catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
+}
+async function saveMarkdownFile(md,filename,title){
+  if(window.Capacitor?.isNativePlatform?.()){
+    try{
+      const filesystem=getFilesystemPlugin();
+      if(!filesystem)throw new Error('Capacitor Filesystem plugin tidak tersedia.');
+      await filesystem.writeFile({path:'BTLB/'+filename,data:md,directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+      toast(`${tx('st_dl_ok')} (Documents/BTLB/${filename})`);
+      return;
+    }catch(error){
+      console.error('BTLB native markdown save failed',error);
+      const share=getSharePlugin();
+      if(share){
+        toast(`Gagal simpan ke Documents (${error?.message||'izin ditolak'}), membuka Share...`);
+        await shareMarkdownFile(md,filename,title);
+      }else{
+        toast(`Gagal simpan ke Documents: ${error?.message||'error'}`);
+      }
+      return;
+    }
+  }
+  const blob=new Blob([md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast(tx('st_dl_ok'));
+}
 // Menampilkan pilihan resolusi konflik akun yang ditemukan saat login atau pemulihan sesi.
 function showAccountConflict(result){
   pendingAccountConflict=result;
@@ -248,7 +298,7 @@ document.addEventListener('click',e=>{
     case 'rl_gate_no':closeD();toast(tx('rl_gate_skip'));break;
     case 'newrelik':if((S.relik||[]).length>=defaultRules().maxRelik)toast(tx('rl_max'));else openRelik(null);break;
     case 'edrelik':{const r=(S.relik||[]).find(x=>x.id===d.i);if(r)openRelik(r);break}
-    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r&&typeof recordRelikHistory==='function')recordRelikHistory('hapus',r);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
+    case 'delrelik':askConfirm(tx('rl_delq'),()=>{const r=(S.relik||[]).find(x=>x.id===d.i);if(r&&typeof recordDeletedItem==='function')recordDeletedItem('relik',r.id,r.updatedAt);if(r&&typeof recordRelikHistory==='function')recordRelikHistory('hapus',r);if(r?.foto?.length)dropPhotos(r.foto);S.relik=(S.relik||[]).filter(x=>x.id!==d.i);S.quests.forEach(x=>{if(x.tautan?.jenis==='relik'&&x.tautan.id===d.i)x.tautan=null});save();fsClose();toast(tx('rl_deleted'))});break;
     case 'edch':{
       const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
       if(!c)break;
@@ -286,18 +336,8 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'chscopy':(async()=>{const res=window._activeChStory;if(!res)return;try{await navigator.clipboard.writeText(res.prompt);toast(tx('copied'))}catch(e){const a=$('#chsp');a?.select();const ok=document.execCommand('copy');toast(tx(ok?'copied':'copyfail'))}})();break;
-    case 'chsdl':{const res=window._activeChStory;if(!res)break;const blob=new Blob([res.md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=res.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
-    case 'chsshare':(async()=>{const res=window._activeChStory;if(!res)return;const md=res.md,fn=res.filename,title=res.title;
-      try{
-        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
-          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
-          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
-        }
-        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
-      }catch(e){if(e&&e.name==='AbortError')return}
-      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
-      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
-    })();break;
+    case 'chsdl':{const res=window._activeChStory;if(!res)break;saveMarkdownFile(res.md,res.filename,res.title);break}
+    case 'chsshare':{const res=window._activeChStory;if(!res)break;shareMarkdownFile(res.md,res.filename,res.title);break}
     case 'delch':{
       const c=(S.chapters||[]).find(x=>x&&x.id===d.i&&x.status!=='aktif');
       if(!c)break;
@@ -416,7 +456,7 @@ document.addEventListener('click',e=>{
     case 'mresume':if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'){lanjutkanMonster(q.id);fokusMonsterId=q.id;save();render()}break;
     case 'mpause':if(q&&q.type==='monster'){jedaMonster(q.id);save();render()}break;
     case 'mlater':if(q&&q.type==='monster'){lanjutNantiMonster(q.id);save();render()}break;
-    case 'mstresume':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){q.pausedAt=Date.now();save();render()}break;
+    case 'mstresume':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){q.pausedAt=Date.now();if(typeof bumpMonsterSession==='function')bumpMonsterSession(q);save();render()}break;
     case 'mstfinish':closeD();if(q&&q.type==='monster'&&!q.done&&q.status!=='selesai'&&q.statusSesi==='paused'){const minutes=Math.floor(durasiAktifMonster(q)/60);selesaikanDanTampilkan(q.id,minutes)}break;
     case 'mstdiscard':closeD();if(q&&q.type==='monster'){discardMonsterSession(q.id);save();render()}break;
     case 'qsx':clearTimeout(qSearchTimer);qSearchTimer=0;qSearch='';questLim=PAGE;doneLim=PAGE;render();$('#qs')?.focus();break;
@@ -531,7 +571,7 @@ document.addEventListener('click',e=>{
     case 'nftapply':{nTagFs=new Set(nTagDraft||[]);nTagDraft=null;nLim=PAGE;closeD();
       const lbl=document.querySelector('[data-a="nftm"] .picker-btn-l span');if(lbl)lbl.textContent=nTagFs.size===0?tx('n_flt_all'):tx('n_flt_cnt',nTagFs.size);
       const nl=$('#nl');if(nl){nl.innerHTML=vNotesList();if(typeof hydratePhotos==='function')hydratePhotos(nl)}break}
-    case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
+    case 'deln':askConfirm(tx('n_del'),()=>{const n=S.notes.find(x=>x.id===d.i);if(n&&typeof recordDeletedItem==='function')recordDeletedItem('notes',n.id,n.updatedAt);if(n?.photoIds)dropPhotos(n.photoIds);S.notes=S.notes.filter(x=>x.id!==d.i);save();render()});break;
     case 'edn':{const x=S.notes.find(n=>n.id===d.i);if(!x)break;
       abandonNoteEdit();
       noteEdit={id:x.id,tags:Array.isArray(x.tags)?[...new Set(x.tags.filter(t=>NOTE_MOODS.includes(t)))]:[],photoIds:[...(x.photoIds||[])],base:[...(x.photoIds||[])],added:[],saved:false};
@@ -545,21 +585,11 @@ document.addEventListener('click',e=>{
         const next=cleanPhotoIds(noteEdit?.photoIds,1);
         dropPhotos((noteEdit?.base||[]).concat(noteEdit?.added||[]).filter(id=>!next.includes(id)));
         if(next.length)x.photoIds=next;else delete x.photoIds;
+        x.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(x):Math.max(Date.now(),(Number(x.updatedAt)||0)+1);
         if(noteEdit)noteEdit.saved=true;noteEdit=null;closeD();save();render()};break}
     case 'refq':if(q){ask=[q.id];askNext()}break;
-    case 'copy':(async()=>{const t=story();try{await navigator.clipboard.writeText(t);toast(tx('copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'copied':'copyfail'))}})();break;
-    case 'dlstory':{const md=storyMarkdown(),fn=storyFilename(),blob=new Blob([md],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(tx('st_dl_ok'));break}
-    case 'shstory':(async()=>{const md=storyMarkdown(),fn=storyFilename(),title=storyTitle();
-      try{
-        if(typeof File==='function'&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
-          const file=new File([md],fn,{type:'text/markdown;charset=utf-8'});
-          if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}
-        }
-        if(typeof navigator.share==='function'){await navigator.share({title,text:md});return}
-      }catch(e){if(e&&e.name==='AbortError')return}
-      try{await navigator.clipboard.writeText(md);toast(tx('st_share_fb'))}
-      catch(e){try{const a=document.createElement('textarea');a.value=md;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();toast(tx(ok?'st_share_fb':'st_share_fail'))}catch(_){toast(tx('st_share_fail'))}}
-    })();break;
+    case 'dlstory':{saveMarkdownFile(storyMarkdown(),storyFilename(),storyTitle());break}
+    case 'shstory':{shareMarkdownFile(storyMarkdown(),storyFilename(),storyTitle());break}
     case 'biog':bioOpen=!bioOpen;render();break;
     case 'edp':fsShow({k:'prof',name:S.profile.name,bio:S.profile.bio,avatarMode:S.profile.avatarMode||'google'});break;
     case 'pcat':openPcat(d.g);break;
@@ -601,6 +631,9 @@ document.addEventListener('click',e=>{
       }catch(error){console.error('BTLB account conflict resolution failed',error);toast(tx('acc_login_error'))}
     })();break;
     case 'account-conflict-cancel':pendingAccountConflict=null;closeD();break;
+    case 'sc-local':closeC(0);afterHistoryBack(()=>{if(typeof AccountManager!=='undefined')AccountManager.resolveSessionConflict(d.q,'local').catch(e=>console.warn('BTLB session conflict resolve failed',e))});break;
+    case 'sc-remote':closeC(0);afterHistoryBack(()=>{if(typeof AccountManager!=='undefined')AccountManager.resolveSessionConflict(d.q,'remote').catch(e=>console.warn('BTLB session conflict resolve failed',e))});break;
+    case 'sc-later':closeC(0);break;
     case 'account-sync':(async()=>{
       try{
         await AccountManager.syncNow({background:false});
@@ -668,7 +701,13 @@ document.addEventListener('click',e=>{
         for(const x of S.shop){
           if(!x||!defMap.has(x.id)||!defNames.has(x.name))continue;
           const used=buyLog.some(b=>b&&(b.shopId===x.id||b.id===x.id||b.name===x.name));
-          if(!used)x.name=defMap.get(x.id);
+          if(!used){
+            const nextName=defMap.get(x.id);
+            if(x.name!==nextName){
+              x.name=nextName;
+              x.updatedAt=Math.max(Date.now(),(Number(x.updatedAt)||0)+1);
+            }
+          }
         }
       }
       if(typeof markLangChosen==='function')markLangChosen();

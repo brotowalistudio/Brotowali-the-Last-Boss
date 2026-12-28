@@ -109,5 +109,28 @@ function maybeShowTutorial(key,onAfterClose,opts={}){
   showC();
   return true;
 }
+// Memformat ringkasan status dan durasi aktif untuk opsi konflik sesi fokus Monster.
+function formatSessionChoiceLabel(side,minutes,isEn){
+  const sec=Math.max(0,typeof durasiAktifMonster==='function'?durasiAktifMonster({type:'monster',...side,menit:minutes},Date.now()):0);
+  const mm=String(Math.floor(sec/60)).padStart(2,'0');
+  const ss=String(Math.floor(sec%60)).padStart(2,'0');
+  const st=side?.statusSesi==='running'?(isEn?'Running':'Berjalan'):side?.statusSesi==='paused'?(isEn?'Paused':'Dijeda'):(isEn?'Not started':'Belum mulai');
+  return`${st} ${mm}:${ss}`;
+}
+// Menampilkan dialog pilihan singkat saat kedua perangkat sama-sama mengubah sesi fokus Monster.
+function maybeShowSessionConflict(){
+  const item=typeof AccountManager!=='undefined'&&typeof AccountManager.getPendingSessionConflict==='function'?AccountManager.getPendingSessionConflict():null;
+  const c=$('#cdlg');
+  if(!item||!c||c.open)return false;
+  const isEn=typeof S!=='undefined'&&S.lang==='en';
+  const labelLocal=formatSessionChoiceLabel(item.local,item.minutes,isEn);
+  const labelRemote=formatSessionChoiceLabel(item.remote,item.minutes,isEn);
+  c.classList.remove('tut');
+  cbFn=null;
+  c.innerHTML=`<h2 style="margin:0 0 8px;font-size:1.1rem">${isEn?'Focus session conflict':'Sesi fokus bentrok'}</h2><p class="cm" style="margin:0 0 12px">${isEn?`Both devices changed the focus session for "${esc(item.title)}".`:`Kedua perangkat mengubah sesi fokus untuk "${esc(item.title)}".`}</p><div class="acts"><button type="button" class="b p" data-a="sc-local" data-q="${esc(item.questId)}">${isEn?'Use this device':'Pakai perangkat ini'} · ${esc(labelLocal)}</button><button type="button" class="b" data-a="sc-remote" data-q="${esc(item.questId)}">${isEn?'Use cloud':'Pakai cloud'} · ${esc(labelRemote)}</button><button type="button" class="b" data-a="sc-later">${isEn?'Later':'Nanti'}</button></div>`;
+  c.oncancel=e=>{e.preventDefault();closeC(0)};
+  showC();
+  return true;
+}
 // Alias kompatibilitas untuk memanggil maybeShowTutorial — input: tipId
 function triggerTip(tipId){return maybeShowTutorial(tipId==='gear'?'pengaturan':tipId)}

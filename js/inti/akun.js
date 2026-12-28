@@ -6,6 +6,7 @@ const DEFAULT_ACCOUNT={
 const cleanAvatarUrl=v=>typeof v==='string'&&/^https:\/\//i.test(v.trim())?v.trim().slice(0,500):null;
 let accountProvider={
   async connect(){throw new Error('Google OAuth belum dikonfigurasi.')},
+  async getRemoteUpdatedAt(){return null},
   async loadState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
   async syncState(){throw new Error('Penyedia cloud akun belum dikonfigurasi.')},
   async getPremiumQuote(){throw new Error('Penyedia quote Premium belum dikonfigurasi.')},
@@ -16,30 +17,81 @@ let accountProvider={
 };
 let accountProviderConfigured=false;
 let pendingAccountConflict=null;
+let pendingSessionConflicts=null;
 const accountLoginTasks=new Map();
+const CLOUD_CHECK_COOLDOWN_MS=30000;
 let accountSyncTimer=0,accountSyncTask=null,accountSyncPreparing=false,accountSyncRequested=false,accountSyncError='';
-let accountSyncDirty=false;
+let accountSyncDirty=false,accountCheckTask=null,lastCloudCheckAt=0;
+// Menormalkan peta revisi sesi Monster ({ [questId]: revInt >= 0 }).
+function sanitizeSyncedMonsterSessions(raw){
+  const out={};
+  if(raw&&typeof raw==='object'){
+    Object.keys(raw).forEach(k=>{
+      const v=Math.floor(Number(raw[k]));
+      if(k&&Number.isFinite(v)&&v>=0)out[String(k)]=v;
+    });
+  }
+  return out;
+}
+// Mengambil snapshot revisi sesi Monster aktif dari state untuk baseline deteksi konflik.
+function snapshotMonsterSessions(state){
+  const out={};
+  (Array.isArray(state?.quests)?state.quests:[]).forEach(q=>{
+    if(q&&q.type==='monster'&&q.id!=null)out[String(q.id)]=Math.max(0,Math.floor(Number(q.sessionRev)||0));
+  });
+  return out;
+}
+// Menyalin field sesi fokus Monster dengan fallback aman.
+function pickMonsterSession(src){
+  return{
+    statusSesi:['idle','running','paused'].includes(src?.statusSesi)?src.statusSesi:'idle',
+    modeSesi:['countdown','countup'].includes(src?.modeSesi)?src.modeSesi:'countdown',
+    sisaDetik:Math.max(0,Number(src?.sisaDetik)||0),
+    waktuMulai:Math.max(0,Math.round(Number(src?.waktuMulai)||0)),
+    waktuSelesai:Math.max(0,Math.round(Number(src?.waktuSelesai)||0)),
+    pausedAt:Math.max(0,Math.round(Number(src?.pausedAt)||0)),
+    sessionRev:Math.max(0,Math.floor(Number(src?.sessionRev)||0)),
+    sessionUpdatedAt:Math.max(0,Math.round(Number(src?.sessionUpdatedAt)||0))
+  };
+}
+// Mengecek apakah dua sisi sesi fokus Monster berbeda secara bermakna.
+function monsterSessionsDiffer(r,l){
+  if((r?.statusSesi||'idle')!==(l?.statusSesi||'idle'))return true;
+  if((r?.modeSesi||'countdown')!==(l?.modeSesi||'countdown'))return true;
+  if(Math.abs((Number(r?.sisaDetik)||0)-(Number(l?.sisaDetik)||0))>2)return true;
+  if((r?.statusSesi||'idle')==='running'){
+    if(Math.abs((Number(r?.waktuMulai)||0)-(Number(l?.waktuMulai)||0))>2000)return true;
+    if(Math.abs((Number(r?.waktuSelesai)||0)-(Number(l?.waktuSelesai)||0))>2000)return true;
+  }
+  return false;
+}
 // Membaca metadata sinkronisasi akun (timestamp cloud & lokal terakhir yang tersinkron) dengan aman.
 function readSyncMeta(uid){
   try{
-    if(!uid)return{cloudUpdatedAt:null,syncedLocalAt:null};
+    if(!uid)return{cloudUpdatedAt:null,syncedLocalAt:null,syncedMonsterSessions:{}};
     const raw=localStorage.getItem('btlb.syncMeta.'+uid);
     const parsed=raw?JSON.parse(raw):null;
     const synced=parsed&&parsed.syncedLocalAt;
     return{
       cloudUpdatedAt:parsed&&typeof parsed.cloudUpdatedAt==='string'?parsed.cloudUpdatedAt:null,
-      syncedLocalAt:typeof synced==='number'&&Number.isFinite(synced)?synced:null
+      syncedLocalAt:typeof synced==='number'&&Number.isFinite(synced)?synced:null,
+      syncedMonsterSessions:sanitizeSyncedMonsterSessions(parsed&&parsed.syncedMonsterSessions)
     };
-  }catch(e){return{cloudUpdatedAt:null,syncedLocalAt:null}}
+  }catch(e){return{cloudUpdatedAt:null,syncedLocalAt:null,syncedMonsterSessions:{}}}
 }
 // Menulis metadata sinkronisasi akun agar konflik versi bisa dideteksi sebelum unggah.
 function writeSyncMeta(uid,meta){
   try{
     if(!uid)return;
+    const prev=readSyncMeta(uid);
     const synced=meta&&meta.syncedLocalAt;
+    const sessions=meta&&meta.syncedMonsterSessions!==undefined
+      ?sanitizeSyncedMonsterSessions(meta.syncedMonsterSessions)
+      :prev.syncedMonsterSessions;
     localStorage.setItem('btlb.syncMeta.'+uid,JSON.stringify({
       cloudUpdatedAt:meta&&typeof meta.cloudUpdatedAt==='string'?meta.cloudUpdatedAt:null,
-      syncedLocalAt:typeof synced==='number'&&Number.isFinite(synced)?synced:null
+      syncedLocalAt:typeof synced==='number'&&Number.isFinite(synced)?synced:null,
+      syncedMonsterSessions:sessions
     }));
   }catch(e){}
 }
@@ -85,7 +137,7 @@ function rememberAccountSyncError(error,{renderStatus=true}={}){
 // Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
 function hasAccountData(state){
   if(!state||typeof state!=='object')return false;
-  return Boolean((state.quests||[]).length||(state.notes||[]).length||(state.relik||[]).length||
+  return Boolean((state.quests||[]).length||(state.events||[]).length||(state.notes||[]).length||(state.relik||[]).length||
     (state.chapters||[]).length||(state.menunggu||[]).length||(state.ledger||[]).length||
     (state.coinLog||[]).length||(state.buyLog||[]).length||Number(state.coins)||
     Object.keys(state.dayLog||{}).length||state.labos||(state.labosArchive||[]).length||
@@ -106,9 +158,60 @@ function mergeAccountEntities(cloudList,guestList,mergeItem=(cloud,guest)=>({...
     map.set(key,map.has(key)?mergeItem(item,map.get(key)):item);
   });
   return[...map.values()]}
+const TOMBSTONE_BUCKETS=['quests','events','notes','relik','chapters','shop'];
+// Menggabungkan peta tombstone dari dua perangkat dengan memilih timestamp penghapusan terbaru.
+function mergeDeletedItems(cloudMap,guestMap){
+  const out={};
+  for(const bucket of TOMBSTONE_BUCKETS){
+    const c=cloudMap&&typeof cloudMap[bucket]==='object'?cloudMap[bucket]:null;
+    const g=guestMap&&typeof guestMap[bucket]==='object'?guestMap[bucket]:null;
+    const merged={};
+    for(const src of [g,c]){
+      if(!src)continue;
+      for(const [k,v] of Object.entries(src)){
+        const id=String(k||'').trim().slice(0,128);
+        const ts=Math.round(Number(v)||0);
+        if(!id||id==='__proto__'||id==='constructor'||id==='prototype'||!(ts>0))continue;
+        if(!(merged[id]>ts))merged[id]=ts;
+      }
+    }
+    const entries=Object.entries(merged).sort((a,b)=>b[1]-a[1]).slice(0,1000);
+    if(entries.length)out[bucket]=Object.fromEntries(entries);
+  }
+  return out;
+}
+// Memilih versi entitas yang lebih baru berdasarkan updatedAt.
+function mergeByUpdatedAt(remote,local){
+  const rAt=Number(remote?.updatedAt)||0,lAt=Number(local?.updatedAt)||0;
+  return lAt>rAt?{...remote,...local}:{...local,...remote};
+}
+// Menghitung timestamp efektif entitas untuk dibandingkan dengan tombstone.
+function getEntityTime(bucket,item){
+  if(bucket==='quests')return Math.max(Number(item?.updatedAt)||0,Number(item?.sessionUpdatedAt)||0,Number(item?.doneAt)||0);
+  return Number(item?.updatedAt)||0;
+}
+// Membuang item yang telah dihapus berdasarkan tombstone kecuali ada edit lebih baru.
+function applyTombstonesToList(list,bucket,tombMap){
+  if(!Array.isArray(list)||!tombMap||typeof tombMap!=='object')return list;
+  return list.filter(item=>{
+    if(!item||item.id==null)return true;
+    const key=String(item.id);
+    const delAt=Number(tombMap[key])||0;
+    if(!(delAt>0))return true;
+    if(getEntityTime(bucket,item)>delAt){
+      delete tombMap[key];
+      return true;
+    }
+    return false;
+  });
+}
 // Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
-function mergeAccountStates(cloudState,guestState){
+function mergeAccountStates(cloudState,guestState,options={}){
   const cloud=fix(cloudState),guest=fix(guestState),result={...guest,...cloud};
+  const baseSessions=options&&options.baseMonsterSessions&&typeof options.baseMonsterSessions==='object'?options.baseMonsterSessions:null;
+  const collectConflicts=Array.isArray(options?.collectSessionConflicts)?options.collectSessionConflicts:null;
+  result.deletedItems=mergeDeletedItems(cloud.deletedItems,guest.deletedItems);
+  result.deletedGcalIds=[...new Set([...(Array.isArray(guest.deletedGcalIds)?guest.deletedGcalIds:[]),...(Array.isArray(cloud.deletedGcalIds)?cloud.deletedGcalIds:[])])].slice(-2000);
   const cloudDay=cloud.lastDaily||'',guestDay=guest.lastDaily||'';
   const diffDailyDay=Boolean((cloudDay||guestDay)&&cloudDay!==guestDay);
   const newerState=diffDailyDay?(cloudDay>guestDay?cloud:guest):cloud;
@@ -132,9 +235,72 @@ function mergeAccountStates(cloudState,guestState){
     }
     const items=mergeAccountEntities(remote.items,local.items,(r,l)=>({...l,...r,done:!!(r.done||l.done),paid:!!(r.paid||l.paid)}));
     const status=remote.status==='selesai'||local.status==='selesai'?'selesai':remote.status==='berjalan'||local.status==='berjalan'?'berjalan':'belum';
-    return{...local,...remote,items,status,doneAt:Math.max(Number(remote.doneAt)||0,Number(local.doneAt)||0)};
+    const mergedQuest={...local,...remote,items,status,doneAt:Math.max(Number(remote.doneAt)||0,Number(local.doneAt)||0)};
+    const qTombAt=Number(result.deletedItems.quests?.[String(remote.id||local.id)])||0;
+    const qIsDeleted=qTombAt>0&&Math.max(getEntityTime('quests',remote),getEntityTime('quests',local))<=qTombAt;
+    if(!qIsDeleted&&remote.type==='monster'&&local.type==='monster'&&!remote.done&&!local.done&&remote.status!=='selesai'&&local.status!=='selesai'&&!remote.paid&&!local.paid){
+      const rRev=Math.floor(Number(remote.sessionRev)||0);
+      const lRev=Math.floor(Number(local.sessionRev)||0);
+      let chosenSession;
+      if(!monsterSessionsDiffer(remote,local)){
+        chosenSession=lRev>rRev?pickMonsterSession(local):pickMonsterSession(remote);
+      }else if(baseSessions){
+        const qid=String(remote.id||local.id);
+        const hasBase=Object.prototype.hasOwnProperty.call(baseSessions,qid);
+        const baseRev=hasBase?Math.floor(Number(baseSessions[qid])||0):null;
+        const pushConflict=()=>{
+          if(collectConflicts){
+            collectConflicts.push({
+              questId:qid,
+              title:local.title||remote.title||'',
+              minutes:Number(local.menit||remote.menit)||0,
+              local:pickMonsterSession(local),
+              remote:pickMonsterSession(remote)
+            });
+          }
+          return pickMonsterSession(local);
+        };
+        if(hasBase){
+          const localChanged=lRev!==baseRev,remoteChanged=rRev!==baseRev;
+          if(localChanged&&!remoteChanged)chosenSession=pickMonsterSession(local);
+          else if(remoteChanged&&!localChanged)chosenSession=pickMonsterSession(remote);
+          else if(localChanged&&remoteChanged)chosenSession=pushConflict();
+          else if((local.statusSesi||'idle')==='idle'&&(remote.statusSesi||'idle')!=='idle')chosenSession=pickMonsterSession(remote);
+          else if((remote.statusSesi||'idle')==='idle'&&(local.statusSesi||'idle')!=='idle')chosenSession=pickMonsterSession(local);
+          else chosenSession=pushConflict();
+        }else if((local.statusSesi||'idle')==='idle'&&(remote.statusSesi||'idle')!=='idle'){
+          chosenSession=pickMonsterSession(remote);
+        }else if((remote.statusSesi||'idle')==='idle'&&(local.statusSesi||'idle')!=='idle'){
+          chosenSession=pickMonsterSession(local);
+        }else{
+          chosenSession=pushConflict();
+        }
+      }else if((local.statusSesi||'idle')==='idle'&&(remote.statusSesi||'idle')!=='idle'){
+        chosenSession=pickMonsterSession(remote);
+      }else if((remote.statusSesi||'idle')==='idle'&&(local.statusSesi||'idle')!=='idle'){
+        chosenSession=pickMonsterSession(local);
+      }else if(lRev!==rRev){
+        chosenSession=lRev>rRev?pickMonsterSession(local):pickMonsterSession(remote);
+      }else{
+        chosenSession=pickMonsterSession(remote);
+      }
+      return{...mergedQuest,...chosenSession};
+    }
+    return mergedQuest;
   });
-  ['notes','relik','chapters','events','menunggu','ledger','coinLog','buyLog','labosArchive','shop'].forEach(key=>mergeList(key));
+  ['notes','relik','chapters','events','shop'].forEach(key=>mergeList(key,mergeByUpdatedAt));
+  ['menunggu','ledger','coinLog','buyLog','labosArchive'].forEach(key=>mergeList(key));
+  TOMBSTONE_BUCKETS.forEach(bucket=>{result[bucket]=applyTombstonesToList(result[bucket],bucket,result.deletedItems[bucket])});
+  const cloudRulesAt=Number(cloud.rules?.changedAt)||0,guestRulesAt=Number(guest.rules?.changedAt)||0;
+  if(guestRulesAt>cloudRulesAt){
+    result.rules={...(cloud.rules||{}),...(guest.rules||{})};
+    result.economy={
+      ...(result.economy||cloud.economy||{}),
+      kursGM:guest.economy.kursGM,
+      gmLockUntil:guest.economy.gmLockUntil,
+      pendingGmConfig:guest.economy.pendingGmConfig
+    };
+  }
   result.coins=Math.max(cloud.coins||0,guest.coins||0);
   result.dayLog={...(guest.dayLog||{}),...(cloud.dayLog||{})};
   Object.keys(guest.dayLog||{}).forEach(day=>{
@@ -214,11 +380,12 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
   }else if(known){
     let hasUnsyncedLocal=false;
     if(sameAccount){
-      if(Number.isFinite(meta.syncedLocalAt))hasUnsyncedLocal=localUpdatedAt>meta.syncedLocalAt;
+      if(accountSyncDirty)hasUnsyncedLocal=true;
+      else if(Number.isFinite(meta.syncedLocalAt))hasUnsyncedLocal=localUpdatedAt>meta.syncedLocalAt;
       else if(localUpdatedAt>0&&hasAccountData(previous)&&Number.isFinite(cloudTimestamp)&&localUpdatedAt!==cloudTimestamp)hasUnsyncedLocal=true;
     }
     if(hasUnsyncedLocal){
-      next=mergeAccountStates(known,previous);
+      next=mergeAccountStates(known,previous,{baseMonsterSessions:meta.syncedMonsterSessions||{}});
       mergedWithLocal=true;
     }else{
       next=strategy==='merge'||(hasGuest&&!knownHasData)?mergeAccountStates(known,previous):known;
@@ -251,7 +418,7 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
   }else if(known&&!mergedWithLocal&&sameAccount){
     S.localUpdatedAt=Number.isFinite(cloudTimestamp)?cloudTimestamp:S.localUpdatedAt;
     save(false,{skipCloudSync:true,preserveTimestamp:true});
-    writeSyncMeta(uid,{cloudUpdatedAt:typeof cloudUpdatedAt==='string'?cloudUpdatedAt:(Number.isFinite(cloudTimestamp)?new Date(cloudTimestamp).toISOString():null),syncedLocalAt:Number(S.localUpdatedAt)||0});
+    writeSyncMeta(uid,{cloudUpdatedAt:typeof cloudUpdatedAt==='string'?cloudUpdatedAt:(Number.isFinite(cloudTimestamp)?new Date(cloudTimestamp).toISOString():null),syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
     accountSyncDirty=false;
   }else{
     save();
@@ -453,6 +620,10 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
     rememberAccountSyncError(error,{renderStatus:!background});
     throw error
   }
+  if(pendingSessionConflicts&&pendingSessionConflicts.uid===S.ownerUid&&pendingSessionConflicts.items.length>0){
+    if(!background&&typeof maybeShowSessionConflict==='function')maybeShowSessionConflict();
+    return{saved:false,sessionConflict:true};
+  }
   clearTimeout(accountSyncTimer);accountSyncTimer=0;
   if(accountSyncTask)return accountSyncTask;
   accountSyncPreparing=true;
@@ -466,32 +637,26 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
       }
       accountSyncPreparing=false;
 
-      // Jalankan sinkronisasi kalender (patuhi cooldown agar delete lokal tidak dibalap gelombang pull).
-      if(typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'){
-        try{
-          if(typeof CalendarProvider.syncCalendarIfReady==='function'){
-             await CalendarProvider.syncCalendarIfReady();
-          }else if(!background){
-             await CalendarProvider.pullCalendarEvents();
-             await CalendarProvider.syncAllReminders();
-          }
-        }catch(calErr){
-          console.warn('BTLB Google Calendar sync during account sync skipped',calErr?.status||calErr?.message||'');
-        }
-      }
-
       uploadedLocalAt=Number(S.localUpdatedAt)||0;
+      const uploadedSessions=snapshotMonsterSessions(S);
       const meta=readSyncMeta(S.ownerUid);
       const result=await accountProvider.syncState(S.ownerUid,accountClone(S),accountClone(S.profile),{expectedCloudUpdatedAt:meta.cloudUpdatedAt||null});
       accountSyncError='';
       S.account.lastSyncAt=Date.now();
-      writeSyncMeta(S.ownerUid,{cloudUpdatedAt:result?.updatedAt||meta.cloudUpdatedAt||null,syncedLocalAt:uploadedLocalAt});
+      writeSyncMeta(S.ownerUid,{cloudUpdatedAt:result?.updatedAt||meta.cloudUpdatedAt||null,syncedLocalAt:uploadedLocalAt,syncedMonsterSessions:uploadedSessions});
+      lastCloudCheckAt=Date.now();
       if((Number(S.localUpdatedAt)||0)===uploadedLocalAt)accountSyncDirty=false;
       await queueWrite(()=>BTLBDB.persistState(accountClone(S))).catch(error=>{
         reportStorageFailure(error);
         throw error;
       });
       if(typeof render==='function')render({background:true});
+      // Untuk sinkronisasi manual, picu kalender secara non-blocking setelah unggah state selesai.
+      if(!background&&typeof isCalendarPremium==='function'&&isCalendarPremium()&&S.account?.gcalConnected&&S.account?.calendarSyncEnabled&&typeof CalendarProvider!=='undefined'&&typeof CalendarProvider.syncCalendarIfReady==='function'){
+        Promise.resolve().then(()=>CalendarProvider.syncCalendarIfReady()).catch(calErr=>{
+          console.warn('BTLB Google Calendar sync after manual account sync skipped',calErr?.status||calErr?.message||'');
+        });
+      }
       return result;
     }catch(error){
       if(error?.code==='SYNC_CONFLICT'&&!_conflictRetried&&S.ownerUid&&S.ownerUid===S.account?.uid){
@@ -504,8 +669,19 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
             const metaAtConflict=readSyncMeta(activeUid);
             const hasLocalChanges=uploadedLocalAt>(metaAtConflict.syncedLocalAt||0)||accountSyncDirty;
             if(hasLocalChanges){
-              S=mergeAccountStates(cloudState,accountClone(S));
+              const sessionConflicts=[];
+              S=mergeAccountStates(cloudState,accountClone(S),{baseMonsterSessions:metaAtConflict.syncedMonsterSessions||{},collectSessionConflicts:sessionConflicts});
               S=fix({...S,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(S.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
+              if(sessionConflicts.length>0){
+                writeSyncMeta(activeUid,{cloudUpdatedAt:metaAtConflict.cloudUpdatedAt||null,syncedLocalAt:metaAtConflict.syncedLocalAt,syncedMonsterSessions:metaAtConflict.syncedMonsterSessions||{}});
+                save(false,{skipCloudSync:true});
+                await flushAccountState();
+                pendingSessionConflicts={uid:activeUid,items:sessionConflicts,cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null};
+                shouldRetry=false;
+                accountSyncError='';
+                if(typeof maybeShowSessionConflict==='function')maybeShowSessionConflict();
+                return{saved:false,sessionConflict:true};
+              }
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:metaAtConflict.syncedLocalAt});
               save(false,{skipCloudSync:true});
               await flushAccountState();
@@ -514,7 +690,7 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
               S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
               const cloudTs=Date.parse(loaded?.stateUpdatedAt||error.remoteUpdatedAt||'');
               if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
-              writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0});
+              writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
               save(false,{skipCloudSync:true,preserveTimestamp:true});
               await flushAccountState();
               accountSyncDirty=false;
@@ -575,6 +751,7 @@ async function logoutAccount(){
   clearSyncMeta(logoutUid);
   accountSyncError='';
   pendingAccountConflict=null;
+  pendingSessionConflicts=null;
   if(typeof resetUI==='function')resetUI();
   if(typeof applyTheme==='function')applyTheme();
   save();
@@ -598,10 +775,91 @@ function evaluateAccountWeeklyWs(now=new Date()){
     if(result.bestWeeklyWs>prevBest)S.account.premiumQuote=null;
   }
   return changed}
+// Memeriksa pembaruan cloud ringan lewat updated_at dan hanya mengunduh jika lokal benar-benar bersih.
+async function checkForCloudUpdate({force=false,cooldownMs=CLOUD_CHECK_COOLDOWN_MS}={}){
+  if(!accountProviderConfigured||typeof accountProvider.getRemoteUpdatedAt!=='function')return{skipped:'unconfigured'};
+  if(!S.ownerUid||!S.account?.uid||S.ownerUid!==S.account.uid)return{skipped:'no-account'};
+  if(pendingSessionConflicts&&pendingSessionConflicts.items.length>0)return{skipped:'session-conflict'};
+  if(accountSyncTask||accountSyncPreparing||accountSyncDirty||accountSyncTimer)return{skipped:'sync-busy'};
+  if(accountCheckTask)return accountCheckTask;
+  const now=Date.now();
+  if(!force&&lastCloudCheckAt>0&&now-lastCloudCheckAt<cooldownMs)return{skipped:'cooldown'};
+  lastCloudCheckAt=now;
+  const activeUid=S.ownerUid,activeEmail=S.account?.email||null,activeDisplayName=S.account?.displayName||null,activeAvatarUrl=cleanAvatarUrl(S.account?.avatarUrl)||null;
+  const isCleanLocal=()=>{
+    const metaNow=readSyncMeta(activeUid);
+    return S.ownerUid===activeUid&&S.account?.uid===activeUid&&
+      !accountSyncTask&&!accountSyncPreparing&&!accountSyncDirty&&!accountSyncTimer&&
+      Number.isFinite(metaNow.syncedLocalAt)&&(Number(S.localUpdatedAt)||0)<=metaNow.syncedLocalAt;
+  };
+  accountCheckTask=(async()=>{
+    try{
+      const remoteUpdatedAt=await accountProvider.getRemoteUpdatedAt(activeUid);
+      const remoteMs=Date.parse(remoteUpdatedAt||'');
+      const meta=readSyncMeta(activeUid);
+      const knownCloudMs=Date.parse(meta.cloudUpdatedAt||'');
+      if(!Number.isFinite(remoteMs)||(Number.isFinite(knownCloudMs)&&remoteMs<=knownCloudMs))return{updated:false};
+      if(!isCleanLocal())return{skipped:'local-dirty'};
+      const loaded=await accountProvider.loadState(activeUid);
+      const cloudState=hydrateCloudAccount(loaded,{uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl});
+      if(!isCleanLocal())return{skipped:'local-changed'};
+      if(!cloudState)return{updated:false};
+      S=fix({...cloudState,ownerUid:activeUid,account:{...DEFAULT_ACCOUNT,...(cloudState.account||{}),uid:activeUid,email:activeEmail,displayName:activeDisplayName,avatarUrl:activeAvatarUrl}});
+      const cloudTs=Date.parse(loaded?.stateUpdatedAt||remoteUpdatedAt||'');
+      if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
+      writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
+      save(false,{skipCloudSync:true,preserveTimestamp:true});
+      await flushAccountState();
+      accountSyncDirty=false;
+      accountSyncError='';
+      lastCloudCheckAt=Date.now();
+      if(typeof render==='function')render({background:true});
+      return{updated:true};
+    }catch(error){
+      console.warn('BTLB cloud update check failed',error?.message||'');
+      return{updated:false};
+    }finally{
+      accountCheckTask=null;
+    }
+  })();
+  return accountCheckTask;
+}
+// Menyelesaikan satu konflik sesi fokus Monster dengan pilihan lokal atau cloud lalu melanjutkan sinkronisasi.
+async function resolveSessionConflict(questId,choice){
+  if(!pendingSessionConflicts||pendingSessionConflicts.uid!==S.ownerUid)return;
+  const idx=pendingSessionConflicts.items.findIndex(x=>String(x.questId)===String(questId));
+  if(idx<0)return;
+  const item=pendingSessionConflicts.items[idx];
+  const chosen=choice==='remote'?item.remote:item.local;
+  const q=(Array.isArray(S.quests)?S.quests:[]).find(x=>x&&String(x.id)===String(questId));
+  if(q){
+    Object.assign(q,chosen);
+    q.sessionRev=Math.max(Number(item.local.sessionRev)||0,Number(item.remote.sessionRev)||0)+1;
+    q.sessionUpdatedAt=Date.now();
+  }
+  pendingSessionConflicts.items.splice(idx,1);
+  save(false,{skipCloudSync:true});
+  await flushAccountState();
+  if(pendingSessionConflicts.items.length>0){
+    if(typeof maybeShowSessionConflict==='function')maybeShowSessionConflict();
+  }else{
+    const activeUid=S.ownerUid;
+    const prevMeta=readSyncMeta(activeUid);
+    const resolvedCloudAt=pendingSessionConflicts.cloudUpdatedAt||prevMeta.cloudUpdatedAt||null;
+    writeSyncMeta(activeUid,{cloudUpdatedAt:resolvedCloudAt,syncedLocalAt:prevMeta.syncedLocalAt,syncedMonsterSessions:prevMeta.syncedMonsterSessions});
+    pendingSessionConflicts=null;
+    accountSyncDirty=true;
+    syncAccountNow({background:true}).catch(e=>console.warn('BTLB post-conflict sync failed',e?.message||''));
+  }
+  if(typeof render==='function')render();
+}
 const AccountManager={configureProvider:configureAccountProvider,loginGoogle:loginGoogleAccount,switchAccount,
   completeLogin:completeAccountLogin,getPremiumQuote,startPremiumCheckout,checkPremiumStatus,
   connectCalendar,disconnectCalendar,getCalendarStatus,invokeCalendarFunction,setCalendarSyncEnabled,
   syncNow:syncAccountNow,scheduleSync:scheduleAccountSync,flushPendingSync:flushPendingAccountSync,
+  checkForCloudUpdate,
+  getPendingSessionConflict:()=>(pendingSessionConflicts&&pendingSessionConflicts.uid===S.ownerUid&&pendingSessionConflicts.items.length>0)?pendingSessionConflicts.items[0]:null,
+  resolveSessionConflict,
   getSyncError:()=>accountSyncError,
   logout:logoutAccount,evaluateWeeklyWs:evaluateAccountWeeklyWs,
   getActiveAccount:()=>S?.ownerUid&&S.account?.uid===S.ownerUid?S.account:null,

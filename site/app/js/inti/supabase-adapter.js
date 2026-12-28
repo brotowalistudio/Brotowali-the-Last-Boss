@@ -195,6 +195,15 @@
     return data.user;
   }
 
+  // Membaca timestamp pembaruan state terbaru milik UID tanpa mengunduh seluruh payload.
+  async function getRemoteUpdatedAt(uid){
+    const activeClient=createClient();
+    if(!activeClient)return null;
+    const {data,error}=await activeClient.from('user_states').select('updated_at').eq('user_id',uid).maybeSingle();
+    if(error)throwPostgrestError(error);
+    return data?.updated_at||null;
+  }
+
   // Membaca profil dan snapshot state milik UID dari tabel Supabase.
   async function loadState(uid){
     const activeClient=createClient();
@@ -342,10 +351,8 @@
       error.remoteUpdatedAt=existing.data.updated_at;
       throw error;
     }
-    const localTimestamp=Number(snapshot?.localUpdatedAt);
-    const updatedAt=Number.isFinite(localTimestamp)&&localTimestamp>0
-      ?new Date(localTimestamp).toISOString()
-      :new Date().toISOString();
+    const writeMs=Math.max(Date.now(),Number.isFinite(remoteMs)?remoteMs+1:0);
+    const updatedAt=new Date(writeMs).toISOString();
     const [stateResult,profileResult]=await Promise.all([
       activeClient.from('user_states').upsert({
         user_id:uid,
@@ -463,7 +470,7 @@
   const activeClient=createClient();
   if(activeClient){
     AccountManager.configureProvider({
-      connect,loadState,syncState,getPremiumQuote,startPremiumCheckout,
+      connect,getRemoteUpdatedAt,loadState,syncState,getPremiumQuote,startPremiumCheckout,
       connectCalendar,setCalendarSyncEnabled,invokeCalendarFunction,disconnect
     });
     activeClient.auth.onAuthStateChange((event,session)=>{

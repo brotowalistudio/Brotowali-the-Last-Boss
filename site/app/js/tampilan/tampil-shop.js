@@ -37,7 +37,7 @@ function vShop(){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
     return `${saranBox}${sub}${hist}`;
   }
-  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),hasMinInName=parseShopNameMinutes(x.name)===Number(x.minutes);return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><button type="button" class="b s p shop-buy" data-a="buy" data-s="${x.id}" ${ok?'':'disabled'}><i class="shop-coin" aria-hidden="true"></i><span>${tx('buy')} · ${p}</span>${p>bp?`<s style="opacity:.75;margin-left:2px">${bp}</s>`:''}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
+  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),hasMinInName=parseShopNameMinutes(x.name)===Number(x.minutes),buyAria=tx('s_buy_aria',x.name,p);return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><button type="button" class="b s p shop-buy" data-a="buy" data-s="${x.id}" aria-label="${esc(buyAria)}" ${ok?'':'disabled'}><i class="shop-coin" aria-hidden="true"></i><span>${p}</span>${p>bp?`<s style="opacity:.75;margin-left:2px">${bp}</s>`:''}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   const relaxedNote=`<p class="note shop-relaxed" style="font-size:0.78rem;color:var(--mut);margin:6px 0 10px">${tx('shop_relaxed_note').replace(/\s*—\s*/g,', ')}</p>`;
   return `${saranBox}${sub}${infoFold}${relaxedNote}${grid}`}
 
@@ -71,7 +71,7 @@ function noteBadges(x){
   if(!tags.length&&!lq)return '';
   return `<div class="note-tags">${tags.map(k=>`<span class="t">${tx('n_'+k)}</span>`).join('')}${lq?`<span class="t nq-badge" title="${esc(lq.title)}">⚑ ${esc(lq.title)}</span>`:''}</div>`;
 }
-// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
+// Merender bar tombol filter catatan berdasarkan opsi Semua dan 10 suasana hati.
 function noteFilterBar(){
   return `<button type="button" class="b picker-btn" data-a="nftm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${nTagFs.size===0?tx('n_flt_all'):tx('n_flt_cnt',nTagFs.size)}</span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
 }
@@ -145,7 +145,7 @@ function chapterStory(chapterId){
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
     return parts.join(', ');
   };
-  const noteList=(S.notes||[]).filter(x=>x&&x.t>=start&&x.t<=end);
+  const noteList=(S.notes||[]).filter(x=>x&&x.t>=start&&x.t<=end).sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0));
   const noteLines=noteList.map(x=>{
     const m=moodLbl(x);
     return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`;
@@ -177,10 +177,16 @@ function chapterStory(chapterId){
     pLines.push('');
     pLines.push(`${tx('sy_notes')}:`);
     let cut=0;
+    const baseLen=pLines.join('\n').length;
     const nArr=[...noteLines];
-    while(nArr.length&&(pLines.join('\n').length+nArr.join('\n').length+60)>STORY_MAX){nArr.pop();cut++}
+    if(baseLen>=STORY_MAX){
+      cut=nArr.length;
+      nArr.length=0;
+    }else{
+      while(nArr.length&&(baseLen+nArr.join('\n').length+60)>STORY_MAX){nArr.pop();cut++}
+    }
     pLines.push(...nArr);
-    if(cut)pLines.push(tx('sy_cut',cut));
+    if(cut>0)pLines.push(tx('sy_cut',cut));
   }
   const prompt=pLines.join('\n');
 
@@ -203,10 +209,81 @@ function chapterStory(chapterId){
 
   return {title,prompt,md,filename};
 }
+const MONTHLY_CHRONICLE_PROMPT={
+  id:`# PERSONAL CHRONICLE — CERITA MENTAH
+
+Ubah catatan pribadi di bawah menjadi cerita monolog orang pertama yang hidup, jujur, dan **benar-benar terdengar seperti penulis catatannya sendiri** — bukan laporan bulanan, bukan esai motivasi, dan bukan novel fiksi yang diperhalus. Selain tepat 1 baris blockquote di paling atas, jangan tambah pengantar, penjelasan, atau komentar AI.
+
+## PEMBUKA WAJIB (TULIS DULU SEBELUM CERITA)
+> Benang merah: [1 kalimat konflik atau tarikan batin yang mengikat seluruh isi bulan ini]
+
+## ATURAN UTAMA
+1. **Jangan buang momen penting — tapi jangan jadi daftar tanggal.**
+   Rangkum hampir semua kejadian bermakna bulan ini ke dalam **2–3 bagian tematik** memakai \`## Judul Singkat\` (teks biasa tanpa \`**\`, **bukan tanggal**). Jika bulan itu sepi (sedikit entri bermakna), cukup 1 bagian mengalir tanpa heading. Lewati atau padatkan hanya entri yang jelas duplikat, rutin sepele, ketikan acak, atau data uji.
+2. **Bukan laporan — larang pembuka bertanggal.**
+   **Dilarang** memakai tanggal, jam, atau tanda kurung siku sebagai judul/baris pembuka adegan, dan **dilarang** memulai paragraf berurutan dengan pola \`"Tanggal satu..."\`, \`"Tanggal empat..."\`, atau \`"Pada tanggal..."\`. Sambungkan cerita lewat pergeseran emosi, kontras, sindiran ke diri sendiri, atau *callback* ke kejadian sebelumnya. Kalau lompatan terasa tajam, pisahkan dengan \`***\` pada baris sendiri. Urutkan aliran secara alami (sumber bisa terlama→terbaru atau sebaliknya); antarbagian boleh tumpang tindih bila temanya paralel.
+3. **Suara, kata ganti, & sarkasme wajib plek-ketiplek sama penulis.**
+   - Tiru register bicara yang benar-benar ada di catatan — **jangan** paksa menjadi bahasa Indonesia baku atau menyeragamkan \`gw\` menjadi \`aku\` bila penulis memang campur-campur.
+   - **Pertahankan ungkapan mentah, slang, partikel bicara (\`yah\`, \`lah\`, \`keknya\`, \`bodo amat\`, dll.), *self-talk*, dan sarkasme kering apa adanya** — dilarang disterilkan jadi kalimat sopan/bijak. Rapikan hanya salah ketik murni (huruf tertukar/hilang atau spasi terpecah) tanpa mengubah slang maupun gaya santainya.
+   - **Jangan menambah-nambahi:** dilarang menyuntikkan umpatan kasar baru, sarkasme buatan yang nggak cocok sama catatan, atau kata asing acak yang tidak ada di sumber.
+   - Untuk catatan sangat berat (pikiran menyakiti diri/putus asa ekstrem), tulis pendek, polos, dan tenang — tanpa dramatisasi, romantisasi, atau ceramah.
+4. **Emosi & tempo mengikuti keadaan kepala saat itu.**
+   Saat gelisah/bersemangat: kalimat cepat, melompat, nyaris impulsif. Saat kosong/capek: pendek, datar, renggang. Saat kesal/nyindir diri sendiri: tajam, blak-blakan, getir. Saat lega/senang: biarkan ringan tanpa dianalisis panjang.
+5. **Anti-tesis, anti-klise AI, & jangan ulang \`Benang merah\`.**
+   **Dilarang** memunculkan kalimat penenang, nasihat moral, penjelas tema/ironi (seperti \`"Aneh, ya..."\`, \`"Sepertinya aku mulai..."\`, \`"Ini membuktikan..."\`, \`"Yang jelas..."\`), maupun frasa esai AI: \`setidaknya\`, \`pada akhirnya\`, \`di sisi lain\`, \`sementara itu\`, \`sayangnya\`, \`beberapa hari kemudian\`, \`di tengah semua\`, \`namun, untuk sekarang\`, \`bukan hanya... tetapi...\`, \`secara perlahan\`. **Jangan menyalin kata kunci dari \`Benang merah\` ke dalam paragraf penutup** — akhiri cerita pada momen nyata terakhir yang didukung sumber, boleh menggantung.
+6. **Jujur total terhadap fakta sumber & saring noise.**
+   - Bedakan rencana/kemampuan dari kejadian nyata: kalimat \`"bisa..."\`, \`"mau..."\`, \`"ingin..."\`, atau \`"rencana..."\` dilarang ditulis seolah sudah dilakukan/terkirim.
+   - Jangan mengarang aksi, percakapan, cuaca, tempat, properti fisik, atau selisih jam yang tidak tertulis. Jika selisih jam tidak disebut eksplisit, pakai penanda umum yang sesuai dengan jam \`[...]\` pada sumber (pagi/siang/sore/malam) — jangan menulis \`"jam segini"\` jika jamnya tidak ikut disebut. Jangan sebut jumlah menggantung (mis. \`"dua kabar"\`) bila salah satu isinya dilewati atau ditaruh di bagian lain.
+   - Abaikan *keyboard mash*, entri uji/dummy di \`MONSTER DIKALAHKAN\`, dan jangan menyalin biodata \`PROFILE\`. Baca \`SINYAL ENERGI HARIAN (KONTEKS SAJA)\` hanya untuk merasakan naik-turun energi (dilarang dikutip jadi angka laporan atau dipakai mengarang kejadian di tanggal kosong). Pergantian beruntun di \`LABOS AKTIF\` boleh disinggung singkat (1–2 kalimat) bila nyambung dengan perubahan fokus.
+
+## CONTOH GAYA (NETRAL — TIRU RASA, JANGAN JIPLAK ISI)
+- *Hindari (laporan & steril):* "Tanggal lima, rencanaku gagal dan aku merasa kecewa karena hasilnya tidak sesuai harapan. Setidaknya aku belajar menerima keadaan."
+- *Tiru (mentah & sesuai gaya bicara):* "Rencanaku berantakan lagi. Ya sudah lah, capek juga ngelawan. Bodo amat, yang penting hari ini nggak meledak di tengah jalan."
+
+## PENEMPATAN CERITA
+Panjang mengikuti isi bulan (biasanya ±900–1.500 kata untuk bulan yang padat; jangan memanjangkan paksa entri pendek). Ikuti instruksi posisi dari pengguna (Prolog, Awal Bab 1, Bagian tengah bab, Kelanjutan, Akhir bab, atau Epilog); jika tidak diminta, gunakan alur bagian tematik di atas.`,
+  en:`# PERSONAL CHRONICLE — RAW STORY
+
+Turn the personal notes below into a first-person monologue story that feels alive, honest, and **sounds genuinely like the person who wrote the notes** — not a monthly report, not a motivational essay, and not a polished fiction piece. Apart from the single opening blockquote line, output no intro, notes, or AI commentary.
+
+## REQUIRED OPENING (WRITE FIRST BEFORE THE STORY)
+> Red thread: [1 sentence naming the core conflict or inner pull tying this month together]
+
+## CORE RULES
+1. **Keep meaningful moments — without turning into a date log.**
+   Weave nearly all meaningful events of the month into **2–3 thematic parts** using \`## Short Title\` (plain heading, no \`**\`, **not a date**). If the month is quiet (few meaningful entries), write 1 flowing piece with no headings. Skip or condense only obvious duplicates, trivial routine items, keyboard mash, or test entries.
+2. **Not a report — ban date openers.**
+   **Never** use dates, clock times, or bracketed timestamps as scene headings or standalone opener lines, and **never** start consecutive paragraphs with \`"On the first..."\`, \`"On day four..."\`, or \`"On December..."\`. Link moments through mood shifts, contrast, self-mockery, or callbacks to earlier beats. Use \`***\` on its own line when a jump feels sharp. Follow the real timeline naturally (entries may run oldest→newest or newest→oldest); parts may overlap in time when themes run in parallel.
+3. **Match the writer's real voice, pronouns, & sarcasm.**
+   - Mirror the actual spoken register in the notes — **do not** sanitize casual phrasing or force rigid textbook language if the writer speaks loosely or mixes registers.
+   - **Keep raw expressions, slang, filler particles, self-talk, and dry sarcasm intact** — never smooth them into polite, wise prose. Fix only obvious accidental typos (swapped/missing letters or broken spacing) without altering intentional slang or casual tone.
+   - **Do not overdo it:** never invent harsher swearing, fake edginess, or random foreign words absent from the source.
+   - For very heavy entries (thoughts of self-harm or extreme despair), write them short, plain, and calm — no dramatizing, romanticizing, or lecturing.
+4. **Emotion & pacing follow the writer's headspace.**
+   Wired/excited: fast, jumping, near-impulsive. Blank/drained: short, flat, spaced-out. Annoyed/self-mocking: blunt, sharp, dry. Relieved/happy: light, left unanalyzed.
+5. **No thesis lines, AI clichés, or echoing the \`Red thread\`.**
+   **Never** write comforting morals, advice, explicit theme explanations (e.g., \`"Funny how..."\`, \`"It seems I'm starting to..."\`, \`"This proves..."\`, \`"Clearly..."\`), or essay filler: \`at least\`, \`in the end\`, \`on the other hand\`, \`meanwhile\`, \`unfortunately\`, \`a few days later\`, \`amidst all\`, \`for now, however\`, \`not only... but...\`, \`slowly\`. **Do not echo keywords from \`Red thread\` into the closing lines** — end on the last real moment supported by the source, unresolved if needed.
+6. **Stay strictly faithful to source facts & filter noise.**
+   - Separate plans/abilities from actual events: phrasing like \`"can..."\`, \`"want to..."\`, \`"plan to..."\` must never be written as already done or sent.
+   - Never invent actions, dialogue, weather, places, props, or elapsed hours. If elapsed time isn't stated, use broad markers matching the source \`[...]\` time of day (morning/afternoon/evening/night) — never write vague phrases like \`"at this hour"\` without stating the time. Drop dangling counts (e.g., \`"two pieces of news"\`) if one item is skipped or placed in another part.
+   - Ignore keyboard mash, test/dummy entries under \`DEFEATED MONSTERS\`, and do not dump \`PROFILE\` lines as a bio. Read \`DAILY ENERGY SIGNAL (CONTEXT ONLY)\` only to sense energy rhythm (never quote stats or invent events on unlogged days). Consecutive \`ACTIVE LABOS\` shifts may be mentioned briefly (1–2 sentences) if they sharpen changing focus.
+
+## STYLE EXAMPLE (NEUTRAL — MATCH VIBE ONLY, NEVER COPY CONTENT)
+- *Avoid (report & sanitized):* "On day five my plan fell apart and I felt disappointed that the outcome missed expectations. At least I learned to accept it."
+- *Match (raw & spoken):* "Plan blew up again. Whatever, too tired to fight it. Honestly don't care anymore, just glad today didn't explode halfway through."
+
+## PLACEMENT
+Let length follow the month's actual material (roughly 900–1,500 words for a packed month; never pad short entries). Follow any placement requested by the user (Prolog, Chapter 1 opening, Mid-chapter, Continuation, Chapter ending, or Epilogue); otherwise use the thematic flow above.`
+};
+function monthlyChroniclePrompt(){
+  return (S.lang==='id'?MONTHLY_CHRONICLE_PROMPT.id:MONTHLY_CHRONICLE_PROMPT.en).trim();
+}
 // Menggabungkan seluruh data bulan terpilih menjadi prompt siap tempel ke AI termasuk catatan tanpa/multi label.
 function story(){
   const j=jd(), P=S.profile, m=mName(mo);
-  const lines=[tx('sy_intro',m,yr),'',tx('sy_prof')];
+  const periodLbl=S.lang==='id'?`Periode: ${m} ${yr}`:`Period: ${m} ${yr}`;
+  const promptBlock=[monthlyChroniclePrompt(),'','---','',periodLbl].join('\n');
+  const lines=[tx('sy_prof')];
   if(P.name)lines.push(tx('sy_name')+': '+P.name);
   if(P.bio)lines.push(tx('sy_about')+': '+P.bio);
   if(P.personality.length)lines.push(tx('sy_pers')+': '+P.personality.map(x=>x.label+': '+x.value).join(', '));
@@ -214,14 +291,26 @@ function story(){
   if(P.hobbies.length)lines.push(tx('sy_hob')+': '+P.hobbies.map(h=>h.name).join(', '));
   if(P.learning.length)lines.push(tx('sy_learn')+': '+P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', '));
   if(P.skills.length)lines.push(tx('sy_skill')+': '+P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', '));
-  lines.push('',tx('sy_cons'),j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
+  const energyHead=S.lang==='id'?'SINYAL ENERGI HARIAN (KONTEKS SAJA)':'DAILY ENERGY SIGNAL (CONTEXT ONLY)';
+  const energyNote=S.lang==='id'
+    ?'Gunakan daftar ini hanya untuk membaca naik-turunnya energi dan ritme harian di balik layar. Jangan dikutip sebagai laporan angka di dalam cerita, kecuali angka tersebut disebut sendiri di catatan jurnal.'
+    :'Use this list only to read shifts in daily energy and pace behind the scenes. Do not quote it as a numeric report inside the story, unless a number is explicitly mentioned in the journal entries.';
+  const eLines=[energyHead,energyNote,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec')];
   j.days.filter(x=>x.r).forEach(({i,r})=>{
     const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
-    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
+    eLines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
   });
-  lines.push('');
+  const tailLines=[];
+  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
+  let mCut=0;while(mLines.length&&mLines.join('\n').length>3000){mLines.pop();mCut++}
+  tailLines.push('',tx('sy_mn'),...(mLines.length?mLines:[tx('sy_none2')]));
+  if(mCut)tailLines.push(tx('sy_qcut',mCut));
+  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
+  let bCut=0;while(bLines.length&&bLines.join('\n').length>4000){bLines.pop();bCut++}
+  tailLines.push('',tx('sy_bos'),...(bLines.length?bLines:[tx('sy_none2')]));
+  if(bCut)tailLines.push(tx('sy_qcut',bCut));
   const chAktif=chapterAktif();
-  if(chAktif)lines.push(tx('sy_labos')+': '+chAktif.title+` (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})`+(chAktif.why?' — '+chAktif.why:''),'');
+  if(chAktif)tailLines.push('',tx('sy_labos')+': '+chAktif.title+` (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})`+(chAktif.why?' — '+chAktif.why:''));
   const[mA,mB]=mRange(yr,mo);
   const chEvents=(S.chapters||[]).filter(c=>c&&(
     (c.startedAt>=mA&&c.startedAt<mB)||
@@ -229,54 +318,45 @@ function story(){
     (c.archivedAt>=mA&&c.archivedAt<mB)
   ));
   if(chEvents.length){
+    tailLines.push('');
     chEvents.forEach(c=>{
       const isC=c.status==='completed';
       const tEv=c.completedAt||c.archivedAt||c.startedAt;
       const lblEv=tx(isC?'ch_sy_status_comp':'ch_sy_status_arch');
       const reflLbl=tx(isC?'ch_refl_lbl':'ch_reason_lbl');
-      lines.push(`- [${fmt(tEv)}] ${lblEv}: ${c.title}`+(c.reflection?` (${reflLbl}: ${c.reflection})`:''));
+      tailLines.push(`- [${fmt(tEv)}] ${lblEv}: ${c.title}`+(c.reflection?` (${reflLbl}: ${c.reflection})`:''));
     });
-    lines.push('');
   }
   if(Array.isArray(S.relik)&&S.relik.length){
-    lines.push(tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.createdAt?` [${fmt(r.createdAt)}]`:'')+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '),'');
+    tailLines.push('',tx('sy_relik')+': '+S.relik.map(r=>r.nama+(r.createdAt?` [${fmt(r.createdAt)}]`:'')+(r.yangDijaga?' ('+r.yangDijaga+')':'')).join('; '));
   }
   const rhM=(S.relikHistory||[]).filter(x=>x&&x.ts>=mA&&x.ts<mB);
   if(rhM.length){
-    lines.push(`${tx('ch_sy_relik_hist')}: ${rhM.map(x=>`[${fmt(x.ts)}] ${tx('ch_sy_relik_'+x.aksi)}: ${x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama}`).join('; ')}`,'');
+    tailLines.push('',`${tx('ch_sy_relik_hist')}: ${rhM.map(x=>`[${fmt(x.ts)}] ${tx('ch_sy_relik_'+x.aksi)}: ${x.prevNama?`${x.prevNama} -> ${x.nama}`:x.nama}`).join('; ')}`);
   }
-  lines.push(tx('sy_mon_h'));
+  tailLines.push('',tx('sy_mon_h'));
   if(j.monster.length){
-    lines.push(tx('sy_mon',j.monster.length));
+    tailLines.push(tx('sy_mon',j.monster.length));
     const mon=formatMonsterLines(j.monster,3000);
-    lines.push(...mon.lines);
-    if(mon.cut)lines.push(tx('sy_qcut',mon.cut));
+    tailLines.push(...mon.lines);
+    if(mon.cut)tailLines.push(tx('sy_qcut',mon.cut));
   }else{
-    lines.push(tx('sy_mon_none'));
+    tailLines.push(tx('sy_mon_none'));
   }
-  lines.push('');
-  lines.push(tx('sy_bos'));
-  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
-  let bCut=0;while(bLines.length&&bLines.join('\n').length>4000){bLines.pop();bCut++}
-  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
-  if(bCut)lines.push(tx('sy_qcut',bCut));
-  lines.push('',tx('sy_mn'));
-  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
-  let mCut=0;while(mLines.length&&mLines.join('\n').length>3000){mLines.pop();mCut++}
-  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
-  if(mCut)lines.push(tx('sy_qcut',mCut));
-  lines.push('',tx('sy_rewards'),tx('sy_rewards1',formatGroupedRewards(j.bl.map(b=>b.name).filter(Boolean))||tx('sy_none')));
+  tailLines.push('',...eLines);
   const moodLbl=n=>{
     const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
     return parts.join(', ');
   };
-  const nLines=j.notes.map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
+  const nLines=j.notes.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
   let cut=0;
-  while(nLines.length&&(lines.join('\n').length+nLines.join('\n').length+60)>STORY_MAX){nLines.pop();cut++}
+  const fixedLen=lines.join('\n').length+tailLines.join('\n').length+60;
+  while(nLines.length&&(fixedLen+nLines.join('\n').length)>STORY_MAX){nLines.pop();cut++}
   if(nLines.length){lines.push('',tx('sy_notes'),...nLines);if(cut)lines.push(tx('sy_cut',cut))}
   else if(cut)lines.push('',tx('sy_notes'),tx('sy_cut',cut));
-  return lines.join('\n');
+  lines.push(...tailLines);
+  return promptBlock+'\n\n'+lines.join('\n');
 }
 // Helper untuk mengelompokkan nama item hadiah dengan format Nama (xN)
 function formatGroupedRewards(names){
@@ -290,7 +370,8 @@ function formatGroupedRewards(names){
 
 function storyMarkdown(){
   const j=jd(), P=S.profile, m=mName(mo);
-  const lines=[`# ${storyTitle()}`,'',tx('sy_intro',m,yr),'',`## ${tx('sy_prof')}`];
+  const periodLbl=S.lang==='id'?`Periode: ${m} ${yr}`:`Period: ${m} ${yr}`;
+  const lines=[`# ${storyTitle()}`,'',monthlyChroniclePrompt(),'','---','',periodLbl,'',`## ${tx('sy_prof')}`];
   if(P.name)lines.push(`- ${tx('sy_name')}: ${P.name}`);
   if(P.bio)lines.push(`- ${tx('sy_about')}: ${P.bio}`);
   if(P.personality.length)lines.push(`- ${tx('sy_pers')}: ${P.personality.map(x=>x.label+': '+x.value).join(', ')}`);
@@ -298,11 +379,19 @@ function storyMarkdown(){
   if(P.hobbies.length)lines.push(`- ${tx('sy_hob')}: ${P.hobbies.map(h=>h.name).join(', ')}`);
   if(P.learning.length)lines.push(`- ${tx('sy_learn')}: ${P.learning.map(x=>`${x.topic} (${tx('ls_'+x.status)})`).join(', ')}`);
   if(P.skills.length)lines.push(`- ${tx('sy_skill')}: ${P.skills.map(s=>`${s.name} [${tx('lv_'+LV.indexOf(s.level))}${s.desc?' - '+s.desc:''}]`).join(', ')}`);
-  lines.push('',`## ${tx('sy_cons')}`,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
-  j.days.filter(x=>x.r).forEach(({i,r})=>{
-    const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
-    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
-  });
+  const moodLbl=n=>{
+    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
+    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
+    return parts.join(', ');
+  };
+  const nLines=j.notes.slice().sort((a,b)=>(a.t||0)-(b.t||0)).map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
+  if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
+  lines.push('',`## ${tx('sy_mn')}`);
+  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
+  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
+  lines.push('',`## ${tx('sy_bos')}`);
+  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
+  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
   const chAktif=chapterAktif();
   if(chAktif)lines.push('',`## ${tx('sy_labos')}`,`- ${chAktif.title} (${tx('ch_sy_status_start')}: ${fmt(chAktif.startedAt)})${chAktif.why?' — '+chAktif.why:''}`);
   const[mA,mB]=mRange(yr,mo);
@@ -331,20 +420,15 @@ function storyMarkdown(){
   }else{
     lines.push(tx('sy_mon_none'));
   }
-  lines.push('',`## ${tx('sy_bos')}`);
-  const bLines=j.bos.map(q=>{const k=S.quests.filter(x=>x.parentId===q.id).map(x=>x.title).join(', ');return tx('sy_bos1',q.title,fmt(q.doneAt),k||tx('sy_none'),q.reflection||tx('sy_nr'))});
-  lines.push(...(bLines.length?bLines:[tx('sy_none2')]));
-  lines.push('',`## ${tx('sy_mn')}`);
-  const mLines=j.mini.map(q=>tx('sy_mn1',q.title,fmt(q.doneAt),q.reflection||tx('sy_nr')));
-  lines.push(...(mLines.length?mLines:[tx('sy_none2')]));
-  lines.push('',`## ${tx('sy_rewards')}`,tx('sy_rewards1',formatGroupedRewards(j.bl.map(b=>b.name).filter(Boolean))||tx('sy_none')));
-  const moodLbl=n=>{
-    const parts=(Array.isArray(n.tags)?n.tags:[]).filter(k=>NOTE_MOODS.includes(k)).map(k=>tx('n_'+k));
-    if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
-    return parts.join(', ');
-  };
-  const nLines=j.notes.map(x=>{const m=moodLbl(x);return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`});
-  if(nLines.length)lines.push('',`## ${tx('sy_notes')}`,...nLines);
+  const energyHead=S.lang==='id'?'SINYAL ENERGI HARIAN (KONTEKS SAJA)':'DAILY ENERGY SIGNAL (CONTEXT ONLY)';
+  const energyNote=S.lang==='id'
+    ?'Gunakan daftar ini hanya untuk membaca naik-turunnya energi dan ritme harian di balik layar. Jangan dikutip sebagai laporan angka di dalam cerita, kecuali angka tersebut disebut sendiri di catatan jurnal.'
+    :'Use this list only to read shifts in daily energy and pace behind the scenes. Do not quote it as a numeric report inside the story, unless a number is explicitly mentioned in the journal entries.';
+  lines.push('',`## ${energyHead}`,energyNote,j.T?tx('sy_cons1',j.pc,j.D,j.T,j.days.filter(x=>x.r).length):tx('sy_norec'));
+  j.days.filter(x=>x.r).forEach(({i,r})=>{
+    const total=Math.max(0,Math.round(Number(r.t)||0)), done=Math.min(total,Math.max(0,Math.round(Number(r.d)||0)));
+    lines.push(tx('sy_cons_day',`${yr}-${pad(mo+1)}-${pad(i)}`,done,total,total?Math.round(done/total*100):0));
+  });
   return lines.join('\n');
 }
 // Daftar 7 sub-tab Perjalanan agar vJourney() dan bottom sheet mobile tetap sinkron
@@ -414,9 +498,10 @@ function vJourney(){
     }).join(''):`<p class="empty">${tx('lb_arc0')}</p>`);
   }else{
     body=`<div class="c"><b>${tx('g_head')} <button type="button" class="b s" data-a="tutq" data-k="story" aria-label="?">?</button></b>
-      <h3 class="sub">${tx('g_how')}</h3><ol class="gd"><li>${tx('g_s1')}</li><li>${tx('g_s2')}</li><li>${tx('g_s3')}</li></ol>
+      <h3 class="sub">${tx('g_how')}</h3><p class="note" style="margin:6px 0 0">${tx('g_guide')}</p>
+      <p class="note" style="margin:6px 0 0">${tx('g_lim_tip')}</p>
       <h3 class="sub">${tx('g_prev')}</h3><pre class="pv" id="pv">${esc(story())}</pre>
-      <div class="acts j-story-acts"><button type="button" class="b p" data-a="copy">${tx('copy')}</button><button type="button" class="b" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
+      <div class="acts j-story-acts"><button type="button" class="b p" data-a="dlstory">${tx('st_dl_md')}</button><button type="button" class="b" data-a="shstory">${tx('st_share')}</button></div></div>`;
   }
   return sel+`<div class="j-split">${bar}<section class="j-pane" role="tabpanel">${body}</section></div>`;
 }

@@ -4,6 +4,7 @@ const hasData=(st=S)=>{
   if(!isO(st))return false;
   const d=DEF(),e=isO(st.economy)?st.economy:d.economy;
   return (Array.isArray(st.quests)&&st.quests.length>0)
+    ||(Array.isArray(st.events)&&st.events.length>0)
     ||(Array.isArray(st.relik)&&st.relik.length>0)
     ||(Array.isArray(st.chapters)&&st.chapters.length>0)
     ||(Array.isArray(st.menunggu)&&st.menunggu.length>0)
@@ -176,7 +177,7 @@ function vHome(){
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
   const zl=`<button type="button" class="c hcard hpet hpet-stage pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
-  const noteSnip=lastN&&lastN.text?esc(lastN.text.replace(/\s+/g,' ').trim()):(S.lang==='en'?'No notes yet today':'Belum ada catatan hari ini');
+  const noteSnip=lastN&&lastN.text?esc(lastN.text.replace(/\s+/g,' ').trim()):tx('hn_empty');
   const zr=`<div class="hright hright-col"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hnote-top">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}</span><span class="hnote-snip hnote-mid">${noteSnip}</span><span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri-ink)">+ ${tx('j_write')}</b>`}</span></button><button id="home-add-monster" type="button" class="b p home-add-m" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span> ${tx('f_monster')}</button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
@@ -228,7 +229,7 @@ function vHomeAgendaInner(){
 }
 // Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
 function refreshAgendaBadges(){
-  const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='calendar'));
   if(!onAgenda){if(agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}return}
   if(tab==='home'){
     const box=document.getElementById('home-next-agenda');
@@ -241,13 +242,13 @@ function refreshAgendaBadges(){
     });
     return;
   }
-  document.querySelectorAll('.home-agenda-time').forEach(el=>{
+  document.querySelectorAll('.cal-item-rel').forEach(el=>{
     el.textContent=agendaRelLabel({date:el.dataset.agendaDate||'',time:el.dataset.agendaTime||'',done:el.dataset.agendaDone==='1'});
   });
 }
 // Menjaga interval refresh 30 detik hanya aktif saat Beranda atau Kalender terlihat.
 function syncAgendaTimer(){
-  const shouldRun=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  const shouldRun=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='calendar'));
   if(shouldRun&&!agendaTimerId)agendaTimerId=setInterval(refreshAgendaBadges,30000);
   else if(!shouldRun&&agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}
 }
