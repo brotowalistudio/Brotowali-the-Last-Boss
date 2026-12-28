@@ -2,6 +2,16 @@
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 const LANG=(()=>{const L={id:{},en:{}};`
 tab_home::Home::Home
+hn_empty::Belum ada catatan hari ini::No notes yet today
+acc_cloud_sync_lbl::Status Sinkron Cloud::Cloud Sync
+acc_cloud_free_on::Gratis · Aktif::Free · Active
+acc_cloud_free_off::Gratis · Login untuk sinkron::Free · Sign in to sync
+acc_skins_lbl::Koleksi Skin & Kosmetik::Skins & Cosmetics
+acc_skins_owned::dimiliki::owned
+gcal_status_on::Aktif::Unlocked
+gcal_status_off::Opsional::Optional add-on
+acc_tech_details::Detail teknis::Technical details
+s_buy_aria::Beli {0}, {1} koin::Buy {0}, {1} coins
 tab_quest::Quest::Quest
 tab_shop::Shop::Shop
 tab_perjalanan::Journey::Journey
@@ -119,6 +129,7 @@ g_guide::Cara tercepat: ketuk Bagikan / Kirim lalu pilih ChatGPT (atau aplikasi 
 g_s1::<b>Langkah 1:</b> Pilih Bulan & Tahun yang ingin diceritakan di bagian atas.::<b>Step 1:</b> Pick the Month & Year you want to tell about at the top.
 g_s2::<b>Langkah 2:</b> Ketuk <b>Bagikan / Kirim</b> lalu pilih ChatGPT (atau aplikasi AI lain), atau ketuk <b>Unduh .md</b> untuk mengunggah file secara manual.::<b>Step 2:</b> Tap <b>Share / Send</b> and choose ChatGPT (or another AI app), or tap <b>Download .md</b> to upload the file manually.
 g_s3::<b>Langkah 3:</b> Setelah file terkirim, minta langsung dibuatkan ceritanya atau sebutkan bagian cerita yang diinginkan (prolog, awal Bab 1, pertengahan bab, kelanjutan, akhir bab, atau epilog).::<b>Step 3:</b> Once the file is attached, ask it to write the story right away or specify the part you want (prologue, start of Chapter 1, middle of a chapter, continuation, chapter ending, or epilogue).
+g_lim_tip::Catatan: hasil bergantung pada AI yang dipakai — bahasa santai kadang dirapikan jadi formal, urutan atau detail bisa meleset, dan catatan lama dipotong otomatis bila terlalu panjang. Mulai di sesi chat baru, cek bagian sensitif sebelum dikirim ke AI eksternal, lalu balas langsung di chat yang sama jika perlu memperpendek, mengoreksi fakta, atau mempertahankan gaya bicaramu.::Note: output depends on the AI you use — casual tone may turn formal, order or details can slip, and older entries trim automatically if the text gets too long. Start a new chat, review sensitive parts before sending to an external AI, and reply in the same chat to shorten it, fix facts, or keep your real voice.
 g_prev::Pratinjau teks::Text preview
 copy::Salin Teks untuk AI::Copy Text for AI
 copied::Teks disalin::Text copied

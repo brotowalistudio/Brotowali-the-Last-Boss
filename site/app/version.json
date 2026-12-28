@@ -1,7 +1,7 @@
 {
-  "version": "1.1.4",
-  "versionCode": 10,
-  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.4",
-  "notesId": "Tombol Unduh .md kini menyimpan langsung ke folder Documents/BTLB pada APK Android dan tombol Bagikan/Kirim memakai menu Bagikan native Android.",
-  "notesEn": "The Download .md button now saves directly to Documents/BTLB on the Android APK and the Share/Send button uses the native Android Share Sheet."
+  "version": "1.1.6",
+  "versionCode": 12,
+  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.1.6",
+  "notesId": "Penyempurnaan prompt AI Monthly Chronicle (ID & EN) ke format cerita mentah orang pertama yang lebih setia pada suara asli penulis serta penambahan catatan batasan & saran penggunaan AI di bawah panduan Monthly Chronicle.",
+  "notesEn": "Refined the Monthly Chronicle AI prompt (ID & EN) to a raw first-person story format that stays faithful to the writer's real voice, and added a brief limitations & tips note below the Monthly Chronicle guide."
 }
