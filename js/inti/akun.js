@@ -137,7 +137,7 @@ function rememberAccountSyncError(error,{renderStatus=true}={}){
 // Mendeteksi data pengguna lokal yang tidak boleh dibuang tanpa keputusan eksplisit.
 function hasAccountData(state){
   if(!state||typeof state!=='object')return false;
-  return Boolean((state.quests||[]).length||(state.notes||[]).length||(state.relik||[]).length||
+  return Boolean((state.quests||[]).length||(state.events||[]).length||(state.notes||[]).length||(state.relik||[]).length||
     (state.chapters||[]).length||(state.menunggu||[]).length||(state.ledger||[]).length||
     (state.coinLog||[]).length||(state.buyLog||[]).length||Number(state.coins)||
     Object.keys(state.dayLog||{}).length||state.labos||(state.labosArchive||[]).length||

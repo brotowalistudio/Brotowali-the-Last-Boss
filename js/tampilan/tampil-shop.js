@@ -37,7 +37,7 @@ function vShop(){
     const hist=S.buyLog.length?`<div class="c">${S.buyLog.slice(0,20).map(b=>`<div class="log"><span>${esc(b.name)}<small>${fmt(b.t)}</small></span><b class="out">-${b.price}</b></div>`).join('')}</div>`:`<p class="empty">${tx('s_nohist')}</p>`;
     return `${saranBox}${sub}${hist}`;
   }
-  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),hasMinInName=parseShopNameMinutes(x.name)===Number(x.minutes),buyAria=S.lang==='id'?`Beli ${x.name}, ${p} koin`:`Buy ${x.name}, ${p} coins`;return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><button type="button" class="b s p shop-buy" data-a="buy" data-s="${x.id}" aria-label="${esc(buyAria)}" ${ok?'':'disabled'}><i class="shop-coin" aria-hidden="true"></i><span>${p}</span>${p>bp?`<s style="opacity:.75;margin-left:2px">${bp}</s>`:''}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
+  const grid=S.shop.length?`<div class="shop-list">${S.shop.map(x=>{const p=price(x),bp=basePrice(x),ok=S.coins>=p,minTxt=tx('s_min',x.minutes),hasMinInName=parseShopNameMinutes(x.name)===Number(x.minutes),buyAria=tx('s_buy_aria',x.name,p);return`<div class="shop-row"><div class="shop-row-info"><b>${esc(x.name)}</b>${hasMinInName?'':`<small>${minTxt}</small>`}</div><button type="button" class="b s p shop-buy" data-a="buy" data-s="${x.id}" aria-label="${esc(buyAria)}" ${ok?'':'disabled'}><i class="shop-coin" aria-hidden="true"></i><span>${p}</span>${p>bp?`<s style="opacity:.75;margin-left:2px">${bp}</s>`:''}</button></div>`}).join('')}</div>`:`<p class="empty">${tx('s_empty')}</p>`;
   const relaxedNote=`<p class="note shop-relaxed" style="font-size:0.78rem;color:var(--mut);margin:6px 0 10px">${tx('shop_relaxed_note').replace(/\s*—\s*/g,', ')}</p>`;
   return `${saranBox}${sub}${infoFold}${relaxedNote}${grid}`}
 
@@ -71,7 +71,7 @@ function noteBadges(x){
   if(!tags.length&&!lq)return '';
   return `<div class="note-tags">${tags.map(k=>`<span class="t">${tx('n_'+k)}</span>`).join('')}${lq?`<span class="t nq-badge" title="${esc(lq.title)}">⚑ ${esc(lq.title)}</span>`:''}</div>`;
 }
-// Merender bar tombol filter catatan berdasarkan opsi Semua dan 8 suasana hati.
+// Merender bar tombol filter catatan berdasarkan opsi Semua dan 10 suasana hati.
 function noteFilterBar(){
   return `<button type="button" class="b picker-btn" data-a="nftm" aria-haspopup="dialog"><span class="picker-btn-l"><span>${nTagFs.size===0?tx('n_flt_all'):tx('n_flt_cnt',nTagFs.size)}</span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
 }
@@ -145,7 +145,7 @@ function chapterStory(chapterId){
     if(!parts.length&&['ide','jurnal','refleksi'].includes(n.tag))parts.push(n.tag);
     return parts.join(', ');
   };
-  const noteList=(S.notes||[]).filter(x=>x&&x.t>=start&&x.t<=end);
+  const noteList=(S.notes||[]).filter(x=>x&&x.t>=start&&x.t<=end).sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0));
   const noteLines=noteList.map(x=>{
     const m=moodLbl(x);
     return `- [${fmt(x.t)}${m?', '+m:''}] ${x.text.replace(/\s+/g,' ').trim()}`;
@@ -177,10 +177,16 @@ function chapterStory(chapterId){
     pLines.push('');
     pLines.push(`${tx('sy_notes')}:`);
     let cut=0;
+    const baseLen=pLines.join('\n').length;
     const nArr=[...noteLines];
-    while(nArr.length&&(pLines.join('\n').length+nArr.join('\n').length+60)>STORY_MAX){nArr.pop();cut++}
+    if(baseLen>=STORY_MAX){
+      cut=nArr.length;
+      nArr.length=0;
+    }else{
+      while(nArr.length&&(baseLen+nArr.join('\n').length+60)>STORY_MAX){nArr.pop();cut++}
+    }
     pLines.push(...nArr);
-    if(cut)pLines.push(tx('sy_cut',cut));
+    if(cut>0)pLines.push(tx('sy_cut',cut));
   }
   const prompt=pLines.join('\n');
 

@@ -89,19 +89,19 @@ Jalankan dari root `C:\BTLB-App`:
 - **Vendor:** `js/vendor/supabase.min.js` (`@supabase/supabase-js@2.120.0`, bundel lokal — jangan diubah/diindeks).
 - **Layar & Fitur Utama:**
   - `tampil-inti.js`: Beranda (`vHome`, `vMonsterActionRow`), overlay `#pomo-ov` & wake lock (`syncPomoSession`, `tickPomoOverlay`), pemilih bahasa `#lang-ov`.
-  - `tampil-quest.js`: form layar penuh (`vFsLabos`, `vFsEvent`, `vFsQuest`, `vFsQuestSchedule`), `vQList`, `vQuestDetail`, `openMonsterStartModal`, Kalender (`vCalendar`, `vCalendarLocked`).
+  - `tampil-quest.js`: form layar penuh (`vFsLabos`, `vFsEvent`, `vFsQuest`, `vFsQuestSchedule`), `vQList`, `vQuestDetail`, `openMonsterStartModal`, Kalender (`vCalendar`).
   - `tampil-relik.js`: `vFsReliks` (3 slot), `vFsRelik`, `vFsRitual`, `vFsExamples`.
-  - `tampil-shop.js`: `vShop` (tombol beli `.shop-buy` hanya ikon koin + angka, `min-width: 92px`, `aria-label` deskriptif), `vJourney` (7 sub-tab termasuk Arsip Babak Hidup LABOS), `story()` (Cerita Bulanku).
+  - `tampil-shop.js`: `vShop` (tombol beli `.shop-buy` hanya ikon koin + angka, `min-width: 92px`, `aria-label` deskriptif), `vJourney` (7 sub-tab termasuk Arsip Babak Hidup LABOS), `story()` (Cerita Bulanku), `chapterStory()`.
   - `tampil-profil.js`: Catatan bebas (`vNotesList`, `vFsNotes`), Profil (`vProfile`, editor ikon & baris).
   - `tampil-setelan.js`: `vAccountSettings`, `vContactSettings`, `vSettings`, `applyTheme`, `askNext`.
   - `dialog.js` / `aksi.js`: riwayat `<dialog>`, tutorial (`openTutorialDeck` — 21 deck, 36 slide; `maybeShowTutorial`), `shareBackupWithWeb`, `containerDeleteChoicesMarkup`.
 - **Peringatan Komentar Batas Bagian:** Baris paling akhir `ikon.js`, `mesin.js`, `tampil-inti.js`, `tampil-shop.js`, `tampil-profil.js`, dan `tampil-setelan.js` menyimpan komentar `/* ===== ... ===== */` yang merujuk ke **file berikutnya**, bukan file itu sendiri — jangan tertipu saat `grep`.
 
 ### Model Data Tersimpan (`S`, `SCHEMA_VERSION = 2`)
-- **Identitas & Akun:** `v` (=2), `ownerUid`, `account{uid, email, displayName, isPremium, premiumType, bestWeeklyWs, currentWeeklyWs, lastSyncAt, gcalConnected, weeklyWsEvaluatedThrough}`, `lang`.
-- **Progres & Konten:** `coins`, `quests[]`, `events[]`, `relik[]` (maks 3, foto `foto[]`), `relikHistory[]` (maks 200 via `recordRelikHistory`), `chapters[]` (sumber tunggal LABOS: `aktif|completed|archived`, maks 1 `aktif`, `bosIds[]`/`miniBosIds[]`/`relikIds[]`), `labos`/`labosArchive[]` (pra-migrasi v1→v2 saja), `notes[]` (`tags[]` dari `NOTE_MOODS`, `linkedQuestId` — catatan baru tidak auto-taut), `profile{}`.
+- **Identitas & Akun:** `v` (=2), `ownerUid`, `account{uid, email, displayName, avatarUrl, isPremium, premiumType, bestWeeklyWs, currentWeeklyWs, lastSyncAt, gcalConnected, weeklyWsEvaluatedThrough}`, `entitlementsCache`, `lang`.
+- **Progres & Konten:** `coins`, `quests[]`, `events[]`, `relik[]` (maks 3, foto `foto[]`), `relikHistory[]` (maks 200 via `recordRelikHistory`), `chapters[]` (sumber tunggal LABOS: `aktif|completed|archived`, maks 1 `aktif`, `bosIds[]`/`miniBosIds[]`/`relikIds[]`), `labos`/`labosArchive[]` (pra-migrasi v1→v2 saja), `notes[]` (`tags[]` dari `NOTE_MOODS`, `linkedQuestId` — catatan baru tidak auto-taut), `profile{..., avatarMode}`.
 - **Ekonomi & Riwayat:** `shop[]`, `coinLog[]`, `buyLog[]`, `ledger[]`, `menunggu[]`, `dayLog{}` (maks 730 hari), `yearlyStats{}` (via `normYearStats()`), `lastDaily`, `lastBackup`.
-- **Tampilan Tersimpan:** `theme{bg, pri}`, `prefs{petMode, petVariant, petBelt, petAcc, font, langChosen, onbHide, seenTips, tutSeen}`, `pet`.
+- **Tampilan Tersimpan:** `theme{bg, pri, pack}`, `prefs{petMode, petVariant, petBelt, petAcc, font, langChosen, onbHide, seenTips, tutSeen}`, `pet`.
 - **`economy`:** `kursGM`, `gmLockUntil`, `firstUsedAt`, `currentInflationPct`, `lastMondayEval`, `lastRL`, `rlv`, `actDay`, `dailyBalanceHistory[]`, `streak{last, n}`, `escrowCoins`, `escrowLogs[]`, `maxSeen`, `hariAktif`, `siklusEval`, `saranBeruntun`, `migrasiV1Selesai` (`pendingGmConfig` dihapus; `pinId`/`pinGantiAt` direset ke `''` oleh `fix()`).
 - **Hierarki Quest (`INDUK_BOLEH`):** `bos` (akar), `mini` (`bos`), `elite` (`bos`/`mini`), `monster` (`bos`/`mini`/`elite`), `daily` (akar; satu-satunya memakai `items[]`). Wajib bebas siklus & yatim.
 - **Jadwal & Monster:** `reminderTime`, `gcalEventId`, `deadline`, `recurrence`, `excludedDates`, `remMin`, plus khusus `monster`: `sisaDetik`, `waktuSelesai`, `statusSesi` (`'idle'|'running'|'paused'`), `sessionRev`, `sessionUpdatedAt`, mode timer countdown/count-up (`durasiAktifMonster`).
@@ -119,7 +119,7 @@ Jalankan dari root `C:\BTLB-App`:
 - **Backlog Teknis Terbuka:** `updatedAt` untuk edit `events`/judul quest/catatan baru di luar `edn`, tombstone `menunggu`/`q.items`, audit cooldown `syncCalendarIfReady({ cooldownMs: 2500 })` di `boot.js`, dan opsi trigger SQL `updated_at = now()` di Supabase.
 - **Weekly WS & Lifetime Premium (`weekly-ws.js`):** ≥5 Daily & semua selesai (Senin–Minggu); harga dasar USD 3, diskon 10% per `bestWeeklyWs` (maks 50% / $1.50). Quote via RPC Supabase; checkout via Edge Function `create-polar-checkout`.
 - **Google Calendar (`kalender-sync.js`):** khusus Premium, OAuth **server-side** via Edge Function `google-calendar` (tanpa simpan token klien; callback `btlb_gcal_callback` di `sessionStorage`), sinkronisasi dua arah idempoten (`syncCalendarIfReady`, `pullCalendarEvents`, `recordDeletedGcalId`), konversi Event ↔ Monster, edit/hapus seri, `shiftSchedule`.
-- **Notifikasi (`notifikasi.js`):** tersedia untuk semua pengguna (bukan khusus Premium) — Android `LocalNotifications` (suara kustom `panci_jatuh.wav`, channel `btlb-reminders-v2`), Web Notification API, Web Push (`PushManager`/VAPID + `web_push_subscriptions`/`web_push_reminders`), toast in-app.
+- **Notifikasi (`notifikasi.js`):** tersedia untuk semua pengguna (bukan khusus Premium) — Android `LocalNotifications` (suara kustom `panci_jatuh.wav`, channel `btlb-reminders-v2`), Web Notification API, toast in-app. Scaffold backend Web Push (`supabase/functions/send-web-push`, tabel `web_push_subscriptions`/`web_push_reminders`) ada, tetapi di klien saat ini `WEB_PUSH_ENABLED: false` (`konfig.js:13`), belum ada `PushManager` di `js/` maupun listener `push` di `sw.js`.
 
 ---
 

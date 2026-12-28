@@ -62,7 +62,7 @@ function markCalendarItemChanged(task){
   task.needsCalendarSync=true;
   delete task.gcalError;
   delete task.gcalDetached;
-  task.updatedAt=Date.now();
+  task.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(task):Math.max(Date.now(),(Number(task.updatedAt)||0)+1);
 }
 
 // Menghapus prefix tanda selesai ('✓ ' atau '✔ ') agar tidak dobel di judul Monster.

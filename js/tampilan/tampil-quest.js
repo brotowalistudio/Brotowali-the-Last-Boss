@@ -348,13 +348,15 @@ function fsSubmit(e){
     if(Number.isInteger(q.koinSelesai)&&q.koinSelesai>=0)v.koinSelesai=q.koinSelesai;
   }
   const was=isNew?'belum':q.status, oldType=isNew?v.type:q.type, oldP=isNew?null:q.parentId; let t=q;
+  const now=Date.now();
   if(isNew){
-    t={id:uid(),items:[],aturanLama:false,status:'belum',...v};
+    t={id:uid(),items:[],aturanLama:false,status:'belum',updatedAt:now,...v};
     if(t.type==='monster'){t.menit=15;t.kesulitan='easy';t.sisaDetik=0;t.waktuSelesai=0;t.waktuMulai=0;t.statusSesi='idle';t.modeSesi='countdown';t.done=t.status==='selesai';t.paid=false}
     S.quests.unshift(t);
   }else{
-    if(oldType!==v.type)anakDari(q.id).forEach(k=>{if(!bolehBerisi(v.type,k.type))k.parentId=null});
+    if(oldType!==v.type)anakDari(q.id).forEach(k=>{if(!bolehBerisi(v.type,k.type)){k.parentId=null;k.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(k):Math.max(Date.now(),(Number(k.updatedAt)||0)+1)}});
     Object.assign(q,v);
+    t.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(t):Math.max(Date.now(),(Number(t.updatedAt)||0)+1);
     if(t.type!=='monster'){delete t.menit;delete t.kesulitan;delete t.sisaDetik;delete t.waktuSelesai;delete t.waktuMulai;delete t.statusSesi;delete t.modeSesi;delete t.sessionRev;delete t.sessionUpdatedAt;delete t.menitSelesai;delete t.koinSelesai;delete t.minutes;delete t.difficulty;delete t.done;delete t.paid;delete t.legacy}
     else if(!monsterLocked){t.done=t.status==='selesai';if(typeof t.paid!=='boolean')t.paid=false;if(!t.statusSesi)t.statusSesi='idle';if(!Number.isFinite(t.sisaDetik))t.sisaDetik=0;if(!Number.isFinite(t.waktuSelesai))t.waktuSelesai=0}
     if(t.type!=='mini')t.aturanLama=false;
@@ -377,13 +379,13 @@ function fsSubmit(e){
   normQuest(t);
   const rawSteps=(f.steps||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30);
   if(t.type==='daily'){
-    rawSteps.forEach(s=>t.items.push({id:uid(),text:s.slice(0,200),done:false,paid:false,coins:10,star:false,pri:false,sb:false,aturanLama:false}));
+    rawSteps.forEach(s=>t.items.push({id:uid(),text:s.slice(0,200),done:false,paid:false,coins:Economy.RULES.daily.nonPriorityCoin,star:false,pri:false,sb:false,aturanLama:false}));
   }else if(t.type==='bos'){
-    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'mini',status:'belum',parentId:t.id,isLocked:false,aturanLama:false,items:[]}));
+    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'mini',status:'belum',parentId:t.id,isLocked:false,aturanLama:false,items:[],updatedAt:now}));
   }else if(t.type==='mini'){
-    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'elite',status:'belum',parentId:t.id,isLocked:false,aturanLama:false,items:[]}));
+    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'elite',status:'belum',parentId:t.id,isLocked:false,aturanLama:false,items:[],updatedAt:now}));
   }else if(t.type==='elite'){
-    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'monster',status:'belum',parentId:t.id,minutes:15,difficulty:'easy',done:false,paid:false,isLocked:false,aturanLama:false,items:[]}));
+    rawSteps.forEach(s=>S.quests.push({id:uid(),title:s.slice(0,120),note:'',type:'monster',status:'belum',parentId:t.id,minutes:15,difficulty:'easy',done:false,paid:false,isLocked:false,aturanLama:false,items:[],updatedAt:now}));
   }
   if(rawSteps.length&&t.type!=='daily')open.add(t.id);
   if(t.type==='daily'||t.type==='monster'||anakDari(t.id).length>0||was==='selesai')sync(t);
@@ -544,8 +546,8 @@ function vQuestDetail(q){
 let calView='month', calExpanded=false;
 // Merender sub-tab Kalender bulanan/harian lengkap dengan agenda tanggal terpilih, Smart Timeline, dan tombol Geser Jadwal.
 function vCalendar(){
+  if(typeof syncAgendaTimer==='function')syncAgendaTimer();
   const todayStr=today();
-  const isNative=typeof Capacitor!=='undefined'&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform();
   document.body.classList.toggle('cal-fs',!!calExpanded);
   const mNames=tx('mn').split(','), wdNames=tx('cal_wd').split(',');
   const agenda=agendaForDate(calSel);

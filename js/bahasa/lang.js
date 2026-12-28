@@ -2,6 +2,16 @@
 /* Kamus: baris "kunci::Indonesia::English". Dibaca menjadi LANG={id:{...},en:{...}}; pakai tx('kunci',arg0,arg1) dengan {0},{1} sebagai isian. Tambah bahasa/teks baru di sini. */
 const LANG=(()=>{const L={id:{},en:{}};`
 tab_home::Home::Home
+hn_empty::Belum ada catatan hari ini::No notes yet today
+acc_cloud_sync_lbl::Status Sinkron Cloud::Cloud Sync
+acc_cloud_free_on::Gratis · Aktif::Free · Active
+acc_cloud_free_off::Gratis · Login untuk sinkron::Free · Sign in to sync
+acc_skins_lbl::Koleksi Skin & Kosmetik::Skins & Cosmetics
+acc_skins_owned::dimiliki::owned
+gcal_status_on::Aktif::Unlocked
+gcal_status_off::Opsional::Optional add-on
+acc_tech_details::Detail teknis::Technical details
+s_buy_aria::Beli {0}, {1} koin::Buy {0}, {1} coins
 tab_quest::Quest::Quest
 tab_shop::Shop::Shop
 tab_perjalanan::Journey::Journey

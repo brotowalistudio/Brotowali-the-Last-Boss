@@ -2949,25 +2949,16 @@
     });
 
     const settingsHtml = vAccountSettings();
-    const calLockedHtml = vCalendarLocked();
-    eq('UI Pengaturan dan Kalender terkunci mengganti simulasi dengan tombol beli dan cek status', {
+    eq('UI Pengaturan mengganti simulasi dengan tombol beli dan cek status', {
       noSimSettings: !settingsHtml.includes('account-premium-test'),
       hasBuySettings: settingsHtml.includes('data-a="buy-premium"'),
       hasCheckSettings: settingsHtml.includes('data-a="check-premium"'),
-      hasPriceSettings: settingsHtml.includes('2.10'),
-      noSimCal: !calLockedHtml.includes('account-premium-test'),
-      hasBuyCal: calLockedHtml.includes('data-a="buy-premium"'),
-      hasCheckCal: calLockedHtml.includes('data-a="check-premium"'),
-      hasPriceCal: calLockedHtml.includes('2.10')
+      hasPriceSettings: settingsHtml.includes('2.10')
     }, {
       noSimSettings: true,
       hasBuySettings: true,
       hasCheckSettings: true,
-      hasPriceSettings: true,
-      noSimCal: true,
-      hasBuyCal: true,
-      hasCheckCal: true,
-      hasPriceCal: true
+      hasPriceSettings: true
     });
 
     let openedUrls = [];
