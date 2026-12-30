@@ -49,7 +49,13 @@
     if (openState) {
       openState = false;
       if (panelEl) panelEl.hidden = true;
-      if (fabEl) fabEl.setAttribute('aria-expanded', 'false');
+      if (fabEl) {
+        fabEl.setAttribute('aria-expanded', 'false');
+        fabEl.hidden = isBlockedByOverlay();
+      }
+      if (typeof document !== 'undefined' && document.body && document.body.classList) {
+        document.body.classList.remove('qt-open');
+      }
     }
     return true;
   }
@@ -81,11 +87,7 @@
   }
 
   function getPetIconMarkup() {
-    if (typeof Pet !== 'undefined' && Pet && typeof Pet.avatarMarkup === 'function') {
-      const m = Pet.avatarMarkup();
-      if (m) return m;
-    }
-    return '<svg class="qt-fab-fallback" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    return '<svg class="qt-fab-icon" viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 13.5 7 5.5l7.5 4.2"/><path d="M23.5 13.5 25 5.5l-7.5 4.2"/><circle cx="16" cy="18.5" r="9"/></svg>';
   }
 
   function isBlockedByOverlay() {
@@ -490,7 +492,11 @@
     syncScopeState();
     openState = true;
     panelEl.hidden = false;
+    fabEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'true');
+    if (typeof document !== 'undefined' && document.body && document.body.classList) {
+      document.body.classList.add('qt-open');
+    }
     const reqScope = currentScope();
     const reqEpoch = scopeEpoch;
     loadData().then(() => {
@@ -506,7 +512,11 @@
     openState = false;
     panelEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'false');
-    if (typeof fabEl.focus === 'function') fabEl.focus();
+    if (typeof document !== 'undefined' && document.body && document.body.classList) {
+      document.body.classList.remove('qt-open');
+    }
+    fabEl.hidden = isBlockedByOverlay();
+    if (!fabEl.hidden && typeof fabEl.focus === 'function') fabEl.focus();
   }
 
   function toggle() {
@@ -522,12 +532,15 @@
     if (!initialized || !fabEl || !panelEl) return;
     if (syncScopeState()) renderPanelBody();
     const blocked = isBlockedByOverlay();
-    fabEl.hidden = blocked;
     if (blocked && openState) {
       openState = false;
       panelEl.hidden = true;
       fabEl.setAttribute('aria-expanded', 'false');
+      if (typeof document !== 'undefined' && document.body && document.body.classList) {
+        document.body.classList.remove('qt-open');
+      }
     }
+    fabEl.hidden = blocked || openState;
   }
 
   function observeOverlays() {
