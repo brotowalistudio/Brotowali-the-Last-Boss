@@ -100,7 +100,7 @@
   }
 
   function getPetIconMarkup() {
-    return '<svg class="qt-fab-icon" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 13.5 7 5.5l7.5 4.2"/><path d="M23.5 13.5 25 5.5l-7.5 4.2"/><circle cx="16" cy="18.5" r="9"/></svg>';
+    return '<svg class="qt-fab-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="1.7" d="M9.1 8.2L6.8 5.3Q5.7 4.3 5.5 5.6L5 10.8C3.9 12.6 3.8 15.8 5.9 17.5C7.6 18.8 9.7 19 12 19C14.3 19 16.4 18.8 18.1 17.5C20.2 15.8 20.1 12.6 19 10.8L18.5 5.6Q18.3 4.3 17.2 5.3L14.9 8.2Q12 7.2 9.1 8.2Z"/><path stroke-width="1.6" d="M8.1 13.6a1.3 1.3 0 0 1 2.6 0M13.3 13.6a1.3 1.3 0 0 1 2.6 0"/><path stroke-width="1.5" d="M11 15.5q1 .9 2 0"/></svg>';
   }
 
   function isBlockedByOverlay() {
