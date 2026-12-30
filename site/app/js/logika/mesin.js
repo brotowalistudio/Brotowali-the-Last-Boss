@@ -344,8 +344,22 @@ function tundaKonfirmasiSelesai(id){
   return true;
 }
 // Menyelaraskan status, tanggal mulaiKerja, dan penguncian quest berdasarkan progresnya
-function sync(q) {
+function questSyncSnap_(q){
+  return [q.status,q.isLocked,q.mulaiKerja,q.doneAt,q.selesai,q.tundaSelesai,q.bonusState,q.bonus,q.bonusStatus,q.bonusAmount];
+}
+function questBumpIfChanged_(q,prev){
+  if(!q||!prev)return;
+  const cur=questSyncSnap_(q);
+  for(let i=0;i<cur.length;i++){
+    if(cur[i]!==prev[i]){
+      q.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(q):Math.max(Date.now(),(Number(q.updatedAt)||0)+1);
+      return;
+    }
+  }
+}
+function sync(q,opts) {
   if (!q) return;
+  const _prev=opts&&opts.skipBump?null:questSyncSnap_(q);
   const [n, t] = prog(q);
   if (q.type === 'daily') {
     if (t > 0) {
@@ -354,6 +368,7 @@ function sync(q) {
       q.status = 'belum';
       delete q.doneAt;
     }
+    questBumpIfChanged_(q,_prev);
     return;
   }
   if (q.type === 'elite') {
@@ -399,6 +414,7 @@ function sync(q) {
       delete q.selesai;
     }
   }
+  questBumpIfChanged_(q,_prev);
 }
 // Menghitung bonus penyelesaian Mini Bos menggunakan Economy.bonusMini atau Economy.bonusMiniLama
 function hitungBonusMini(q){
@@ -487,8 +503,9 @@ function formatAlasanBonus(cek){
 // Memperbarui status satu quest dan memicu penyelesaian atau pembatalan status selesai
 function upd(x) {
   if (!x) return;
+  const _prev = questSyncSnap_(x);
   const was = x.status;
-  sync(x);
+  sync(x, { skipBump: true });
   if (was !== 'selesai' && x.status === 'selesai') {
     done(x);
   } else if (was === 'selesai' && x.status !== 'selesai') {
@@ -504,6 +521,7 @@ function upd(x) {
       x.bonusAmount = 0;
     }
   }
+  questBumpIfChanged_(x, _prev);
   if (['elite','mini','bos'].includes(x.type)) {
     if (x.status !== 'selesai' && siapKonfirmasiSelesai(x)) {
       if (!x.tundaSelesai && !confirmQ.includes(x.id)) confirmQ.push(x.id);
@@ -733,7 +751,8 @@ function toggleDailyYesterday(q,it,checked){
 function payMonster(q,minutesOverride){
   if(!q||q.type!=='monster'||q.done!==true||q.paid)return;
   prosesKoinMenunggu();
-  const rawMinutes=minutesOverride===undefined?Number(q.menit!==undefined?q.menit:q.minutes)||15:Number(minutesOverride);
+  const rawSrc=q.menit!==undefined?q.menit:q.minutes;
+  const rawMinutes=minutesOverride===undefined?((rawSrc===0||rawSrc===null)?0:(Number(rawSrc)||15)):Number(minutesOverride);
   const mnt=Number.isFinite(rawMinutes)?Math.max(0,Math.floor(rawMinutes)):0;
   const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   const dif=['easy','medium','hard'].includes(rawDif)?rawDif:'easy';

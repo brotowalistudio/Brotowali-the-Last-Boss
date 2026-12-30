@@ -4,6 +4,7 @@ const hasData=(st=S)=>{
   if(!isO(st))return false;
   const d=DEF(),e=isO(st.economy)?st.economy:d.economy;
   return (Array.isArray(st.quests)&&st.quests.length>0)
+    ||(Array.isArray(st.events)&&st.events.length>0)
     ||(Array.isArray(st.relik)&&st.relik.length>0)
     ||(Array.isArray(st.chapters)&&st.chapters.length>0)
     ||(Array.isArray(st.menunggu)&&st.menunggu.length>0)
@@ -96,6 +97,7 @@ function render(opts){
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
     hydratePhotos();
     animateScreen('fs:'+fs.k);
+    if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
   if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
@@ -121,7 +123,8 @@ function render(opts){
   if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof openTutorialDeck==='function'){
     const dlgOpen=$('#dlg')?.open||$('#cdlg')?.open||$('#phlb')?.open;
     if(!dlgOpen)openTutorialDeck('home');
-  }}
+  }
+  if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
 // Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
@@ -133,7 +136,8 @@ function fmtMMSS(sec){
 function vMonsterActionRow(m){
   const done=typeof m.done==='boolean'?m.done:m.status==='selesai';
   if(done){
-    const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(Number(m.menit!==undefined?m.menit:m.minutes)||15);
+    const rawSrc=m.menit!==undefined?m.menit:m.minutes;
+    const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(rawSrc===0||rawSrc===null?0:(Number(rawSrc)||15));
     return `<div class="mrow"><span class="mrow-t dn">${esc(m.title)}</span><div class="mrow-act"><small class="tg">${mnt}${tx('d_min')}</small></div></div>`;
   }
   const paused=m.statusSesi==='paused';
@@ -176,7 +180,7 @@ function vHome(){
   const lastN=S.notes.reduce((a,x)=>!a||x.t>a.t?x:a,null);
   const greetKey=isWelcomeBack()?'welcome_back':'hisub';
   const zl=`<button type="button" class="c hcard hpet hpet-stage pet-btn" data-a="petc" aria-label="${esc(tx('pet_a'))}"><span id="pet-say" class="pet-say">${tx(greetKey)}</span><span class="pet-stage">${Pet.markup()}</span></button>`;
-  const noteSnip=lastN&&lastN.text?esc(lastN.text.replace(/\s+/g,' ').trim()):(S.lang==='en'?'No notes yet today':'Belum ada catatan hari ini');
+  const noteSnip=lastN&&lastN.text?esc(lastN.text.replace(/\s+/g,' ').trim()):tx('hn_empty');
   const zr=`<div class="hright hright-col"><button type="button" class="hnote-l" data-a="to_notes" aria-label="${esc(tx('jt_catatan'))}"><span class="hnote-top">${ico('pen')}<b class="hnote-title">${tx('hn_note')}</b>${S.notes.length>0?`<span class="bdg hnote-cnt">${S.notes.length}</span>`:''}</span><span class="hnote-snip hnote-mid">${noteSnip}</span><span class="hcf">${lastN?fmt(lastN.t):`<b style="color:var(--pri-ink)">+ ${tx('j_write')}</b>`}</span></button><button id="home-add-monster" type="button" class="b p home-add-m" data-a="newm" aria-label="${esc(tx('home_add_m'))}"><span aria-hidden="true">+</span> ${tx('f_monster')}</button></div>`;
   const z1=`<div class="htop2">${zl}${zr}</div>`;
   const ds=S.quests.filter(q=>q.type==='daily'), all=ds.flatMap(q=>q.items);
@@ -228,7 +232,7 @@ function vHomeAgendaInner(){
 }
 // Memperbarui label waktu relatif agenda saat tab Beranda atau Kalender terlihat.
 function refreshAgendaBadges(){
-  const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  const onAgenda=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='calendar'));
   if(!onAgenda){if(agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}return}
   if(tab==='home'){
     const box=document.getElementById('home-next-agenda');
@@ -241,13 +245,13 @@ function refreshAgendaBadges(){
     });
     return;
   }
-  document.querySelectorAll('.home-agenda-time').forEach(el=>{
+  document.querySelectorAll('.cal-item-rel').forEach(el=>{
     el.textContent=agendaRelLabel({date:el.dataset.agendaDate||'',time:el.dataset.agendaTime||'',done:el.dataset.agendaDone==='1'});
   });
 }
 // Menjaga interval refresh 30 detik hanya aktif saat Beranda atau Kalender terlihat.
 function syncAgendaTimer(){
-  const shouldRun=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='cal'));
+  const shouldRun=!document.hidden&&(tab==='home'||(tab==='quest'&&typeof qTab!=='undefined'&&qTab==='calendar'));
   if(shouldRun&&!agendaTimerId)agendaTimerId=setInterval(refreshAgendaBadges,30000);
   else if(!shouldRun&&agendaTimerId){clearInterval(agendaTimerId);agendaTimerId=0}
 }
@@ -277,6 +281,7 @@ function tutupLayarFokus(){
   if(ov){ov.hidden=true;ov.innerHTML=''}
   document.body.classList.remove('pomo-lock');
   if($('#pet'))Pet.start();else Pet.stop();
+  if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
 }
 // Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
 function selesaikanDanTampilkan(id,minutesOverride){
@@ -320,8 +325,9 @@ function tickPomoOverlay(){
     if(sisaMs<=0){selesaikanDanTampilkan(q.id);return}
     if(el)el.textContent=fmtMMSS(Math.ceil(sisaMs/1000));
     if(fg){
-      const total=(Number(q.menit!==undefined?q.menit:q.minutes)||15)*60;
-      const ratio=total>0?Math.max(0,Math.min(1,(sisaMs/1000)/total)):1;
+      const rawM=q.menit!==undefined?q.menit:q.minutes;
+      const total=(rawM===0||rawM===null?0:(Number(rawM)||15))*60;
+      const ratio=total>0?Math.max(0,Math.min(1,(sisaMs/1000)/total)):0;
       fg.style.strokeDashoffset=(326.73*(1-ratio)).toFixed(2);
     }
   }
@@ -352,11 +358,13 @@ function syncPomoSession(){
   if(isRun&&!isCountup&&sisa<=0){selesaikanDanTampilkan(q.id);return}
   const dif=q.kesulitan||q.difficulty||'easy';
   const difKey='df_s_'+( ['easy','medium','hard'].includes(dif)?dif:'easy' );
-  const total=isCountup?0:(Number(q.menit!==undefined?q.menit:q.minutes)||15)*60;
-  const ratio=(!isCountup&&total>0)?Math.max(0,Math.min(1,sisa/total)):1;
+  const rawM=q.menit!==undefined?q.menit:q.minutes;
+  const total=isCountup?0:(rawM===0||rawM===null?0:(Number(rawM)||15))*60;
+  const ratio=isCountup?1:(total>0?Math.max(0,Math.min(1,sisa/total)):0);
   const dashOffset=isCountup?'0':(326.73*(1-ratio)).toFixed(2);
   document.body.classList.add('pomo-lock');
   ov.hidden=false;
+  if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
   ov.innerHTML=`<div class="pomo-box">
     <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${isCountup?`<span class="t">${tx('pomo_countup')}</span>`:''}${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
     <h2 class="pomo-title">${esc(q.title)}</h2>

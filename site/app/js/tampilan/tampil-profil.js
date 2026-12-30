@@ -26,7 +26,7 @@ function vNotesList(){
   }).join('')
     +(list.length>nLim?`<button type="button" class="b s" data-a="nmore" style="width:100%;margin:4px 0 8px">${tx('show_more',list.length-nLim)}</button>`:'');
 }
-// Merender form catatan layar penuh dengan chip multi-pilih 8 suasana hati dan daftar catatan.
+// Merender form catatan layar penuh dengan chip multi-pilih 10 suasana hati dan daftar catatan.
 function vFsNotes(){
   const selTags=Array.isArray(nd.tags)?nd.tags:[];
   const hasHeavyMood=selTags.some(t=>['tertekan','sedih','kosong'].includes(t));

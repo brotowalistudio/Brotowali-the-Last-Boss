@@ -51,6 +51,7 @@ async function boot() {
     storageReady = true; bootFailed = false;
     clearStorageFailure('state');
     applyTheme(); dailyReset(); render();
+    if (typeof QuickPet !== 'undefined' && typeof QuickPet.init === 'function') { QuickPet.init(); QuickPet.syncVisibility(); }
     if (typeof checkDueReminders === 'function') checkDueReminders();
     if (typeof reconcileReminders === 'function') reconcileReminders();
     if (typeof syncCalendarIfReady === 'function') syncCalendarIfReady();
@@ -75,6 +76,7 @@ boot().catch(e => {
 // Menjalankan reset harian sebelum sinkronisasi dan dialog jeda saat aplikasi kembali aktif.
 function handleAppResumeReset() {
   if (storageReady && !appOutdated && typeof dailyReset === 'function' && dailyReset()) render({ background: true });
+  if (typeof QuickPet !== 'undefined' && typeof QuickPet.syncVisibility === 'function') QuickPet.syncVisibility();
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && storageReady) {

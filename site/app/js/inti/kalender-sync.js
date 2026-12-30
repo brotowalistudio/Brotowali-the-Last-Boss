@@ -62,7 +62,7 @@ function markCalendarItemChanged(task){
   task.needsCalendarSync=true;
   delete task.gcalError;
   delete task.gcalDetached;
-  task.updatedAt=Date.now();
+  task.updatedAt=typeof nextItemUpdatedAt==='function'?nextItemUpdatedAt(task):Math.max(Date.now(),(Number(task.updatedAt)||0)+1);
 }
 
 // Menghapus prefix tanda selesai ('✓ ' atau '✔ ') agar tidak dobel di judul Monster.
@@ -101,7 +101,7 @@ function buildCalendarEventPayload(task){
   const description=task.note?`${String(task.note).slice(0,500)}\n\n${baseDesc}`:baseDesc;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
   if(!task.type&&task.date){
-    if(task.allDay){
+    if(task.allDay||!task.startTime){
       const endDate=task.endDate&&task.endDate>=task.date?task.endDate:task.date;
       return{summary,description,start:{date:task.date},end:{date:addCalendarDays(endDate,1)}};
     }
@@ -730,7 +730,7 @@ async function pullCalendarEvents(){
           }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
             continue;
           }
-          const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(Number(existingMonster.menit)||15);
+          const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(existingMonster.menit===0?0:(Number(existingMonster.menit)||15));
           const previous=JSON.stringify([
             existingMonster.title,existingMonster.note,existingMonster.scheduledDate,
             existingMonster.scheduledTime,existingMonster.menit,existingMonster.done,

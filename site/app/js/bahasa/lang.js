@@ -1015,4 +1015,46 @@ qc_yes::Ya, Selesai::Yes, Finished
 qc_no::Belum Selesai::Not Yet
 qc_btn::Tandai selesai::Mark complete
 qc_wait::Menunggu konfirmasi::Awaiting confirmation
+qt_fab_lbl::Tugas cepat::Quick task
+qt_title::Tugas cepat::Quick task
+qt_close::Tutup::Close
+qt_placeholder::Contoh: Rapat besok jam 3 sore::Example: Meeting tomorrow 3pm
+qt_send::Simpan::Save
+qt_hint::Ketik bebas, atau @event / @daily / !mudah !sedang !sulit::Type naturally, or @event / @daily / !easy !medium !hard
+qt_cancel_tip::Ketik "batal" untuk membatalkan draf::Type "cancel" to clear the draft
+qt_need_date::Acara ini perlu tanggal.::This event needs a date.
+qt_need_time::Jam berapa maksudnya?::Which time did you mean?
+qt_confirm_date::Maksudmu {0} ({1})?::Did you mean {0} ({1})?
+qt_confirm_yes::Ya, pakai tanggal ini::Yes, use this date
+qt_pick_other::Pilih lain::Pick another
+qt_date_lbl::Tanggal::Date
+qt_time_lbl::Jam (opsional)::Time (optional)
+qt_time_skip::Tanpa jam::No time
+qt_type_monster::Monster::Monster
+qt_type_event::Acara::Event
+qt_type_daily::Daily::Daily
+qt_mention_lbl::Pilih tipe::Pick type
+qt_dif_easy::Mudah::Easy
+qt_dif_medium::Sedang::Medium
+qt_dif_hard::Sulit::Hard
+qt_no_dur::Belum dipilih::Not set
+qt_saved_monster::Monster disimpan: {0}::Monster saved: {0}
+qt_saved_event::Acara disimpan: {0}::Event saved: {0}
+qt_saved_daily::Daily ditambahkan: {0}::Daily added: {0}
+qt_cancelled::Draf dibatalkan.::Draft cancelled.
+qt_undo::Batalkan::Undo
+qt_undone::Berhasil dibatalkan.::Undone.
+qt_undo_blocked::Tidak bisa dibatalkan karena sudah berjalan atau selesai.::Cannot undo because it already started or finished.
+qt_empty::Tulis tugas dulu.::Type a task first.
+qt_err::Gagal menyimpan tugas cepat.::Could not save quick task.
+qt_draft_restored::Draf sebelumnya masih tersimpan.::Your previous draft is still here.
+qt_discard_draft::Buang draf::Discard draft
+qt_warn_type_conflict::Tipe ganda terdeteksi, dipakai yang pertama.::Multiple types detected, using the first one.
+qt_warn_time_range::Rentang jam terdeteksi, dipakai jam mulai.::Time range detected, using start time.
+qt_warn_multiple_dates::Beberapa tanggal terdeteksi, dipakai yang pertama.::Multiple dates detected, using the first one.
+qt_warn_ambig_dt::Angka rancu dibaca sebagai jam.::Ambiguous number read as time.
+qt_warn_daily_date::Tanggal diabaikan untuk Daily.::Date ignored for Daily.
+qt_warn_daily_rec::Perulangan harian tidak didukung untuk tipe ini.::Daily recurrence is not supported for this type.
+qt_recent_title::Baru saja dibuat::Just added
+qt_recent_empty::Belum ada tugas cepat.::No quick tasks yet.
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();
