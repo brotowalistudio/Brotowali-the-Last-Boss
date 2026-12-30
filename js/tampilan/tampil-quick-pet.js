@@ -1,0 +1,494 @@
+// @tugas: Tombol Pet mengambang dan panel UI input tugas cepat offline.
+(function (global) {
+  'use strict';
+
+  const WARN_KEYS = {
+    type_conflict: 'qt_warn_type_conflict',
+    time_range: 'qt_warn_time_range',
+    multiple_dates: 'qt_warn_multiple_dates',
+    ambiguous_date_time: 'qt_warn_ambig_dt',
+    daily_date_ignored: 'qt_warn_daily_date',
+    daily_recurrence_unsupported: 'qt_warn_daily_rec'
+  };
+
+  let fabEl = null;
+  let panelEl = null;
+  let initialized = false;
+  let openState = false;
+  let currentDraft = null;
+  let draftRestored = false;
+  let feedbackState = null; // { text, isError, undoToken, warnings }
+  let recentList = [];
+  let pickOtherDate = false;
+  let busy = false;
+
+  function t(key) {
+    if (typeof tx === 'function') return tx.apply(null, arguments);
+    return key;
+  }
+
+  function escapeHtml(val) {
+    if (typeof esc === 'function') return esc(val);
+    return String(val === undefined || val === null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function todayStr() {
+    if (typeof today === 'function') return today();
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function getPetIconMarkup() {
+    if (typeof Pet !== 'undefined' && Pet && typeof Pet.avatarMarkup === 'function') {
+      const m = Pet.avatarMarkup();
+      if (m) return m;
+    }
+    return '<svg class="qt-fab-fallback" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+
+  function isBlockedByOverlay() {
+    if (typeof document === 'undefined' || !document.body) return false;
+    if (document.body.classList && document.body.classList.contains('fsv')) return true;
+    const dlgIds = ['dlg', 'cdlg', 'phlb', 'busyDlg'];
+    for (let i = 0; i < dlgIds.length; i++) {
+      const el = document.getElementById(dlgIds[i]);
+      if (el && (el.open || el.classList.contains('open'))) return true;
+    }
+    const ovIds = ['pomo-ov', 'lang-ov'];
+    for (let i = 0; i < ovIds.length; i++) {
+      const el = document.getElementById(ovIds[i]);
+      if (el && !el.hidden) return true;
+    }
+    return false;
+  }
+
+  function safeCall(fn) {
+    try {
+      const res = fn();
+      return res && typeof res.then === 'function' ? res : Promise.resolve(res);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  function kindLabel(kind) {
+    if (kind === 'event') return t('qt_type_event');
+    if (kind === 'daily') return t('qt_type_daily');
+    return t('qt_type_monster');
+  }
+
+  function renderDraftHtml() {
+    if (!currentDraft || !currentDraft.parsed) return '';
+    const reason = currentDraft.reason;
+    const parsed = currentDraft.parsed;
+    const restoredNote = draftRestored
+      ? `<p class="qt-draft-note">${escapeHtml(t('qt_draft_restored'))}</p>`
+      : '';
+    let body = '';
+
+    if (reason === 'missing_date') {
+      const dVal = escapeHtml(parsed.date || todayStr());
+      const tmVal = escapeHtml(parsed.time || '');
+      body = `<p class="qt-draft-msg">${escapeHtml(t('qt_need_date'))}</p>
+        <div class="qt-draft-fields">
+          <label class="qt-lbl" for="qt-draft-date">${escapeHtml(t('qt_date_lbl'))}</label>
+          <input id="qt-draft-date" class="qt-input" type="date" value="${dVal}">
+          <label class="qt-lbl" for="qt-draft-time">${escapeHtml(t('qt_time_lbl'))}</label>
+          <input id="qt-draft-time" class="qt-input" type="time" value="${tmVal}">
+        </div>
+        <div class="qt-opts">
+          <button type="button" class="b p s" data-qt="confirm-date-fields">${escapeHtml(t('qt_send'))}</button>
+          <button type="button" class="b s" data-qt="discard-draft">${escapeHtml(t('qt_discard_draft'))}</button>
+        </div>`;
+    } else if (reason === 'ambiguous_time') {
+      const opts = Array.isArray(currentDraft.options) ? currentDraft.options : (Array.isArray(parsed.timeCandidates) ? parsed.timeCandidates : []);
+      const todayIso = todayStr();
+      const btns = opts.map((opt, idx) => {
+        const dt = opt && typeof opt === 'object' ? (opt.date || '') : '';
+        const tm = opt && typeof opt === 'object' ? (opt.time || '') : String(opt || '');
+        const label = dt && dt !== todayIso ? `${dt} ${tm}` : tm;
+        return `<button type="button" class="b s" data-qt="pick-time" data-idx="${idx}">${escapeHtml(label)}</button>`;
+      }).join('');
+      const canSkip = parsed.type === 'event' || parsed.type !== 'monster' || !parsed.date;
+      const skipBtn = canSkip
+        ? `<button type="button" class="b s" data-qt="skip-time">${escapeHtml(t('qt_time_skip'))}</button>`
+        : '';
+      body = `<p class="qt-draft-msg">${escapeHtml(t('qt_need_time'))}</p>
+        <div class="qt-opts">${btns}${skipBtn}
+          <button type="button" class="b s" data-qt="discard-draft">${escapeHtml(t('qt_discard_draft'))}</button>
+        </div>`;
+    } else if (reason === 'confirm_date') {
+      const opts = currentDraft.options && typeof currentDraft.options === 'object' ? currentDraft.options : {};
+      const dateStr = opts.date || parsed.date || '';
+      const rawTok = opts.dateTokenRaw || parsed.dateTokenRaw || '';
+      const otherHtml = pickOtherDate
+        ? `<div class="qt-draft-fields">
+            <label class="qt-lbl" for="qt-draft-date">${escapeHtml(t('qt_date_lbl'))}</label>
+            <input id="qt-draft-date" class="qt-input" type="date" value="${escapeHtml(dateStr || todayStr())}">
+            <button type="button" class="b p s" data-qt="confirm-other-date">${escapeHtml(t('qt_send'))}</button>
+          </div>`
+        : '';
+      body = `<p class="qt-draft-msg">${escapeHtml(t('qt_confirm_date', dateStr, rawTok))}</p>
+        ${otherHtml}
+        <div class="qt-opts">
+          <button type="button" class="b p s" data-qt="confirm-yes">${escapeHtml(t('qt_confirm_yes'))}</button>
+          <button type="button" class="b s" data-qt="pick-other">${escapeHtml(t('qt_pick_other'))}</button>
+          <button type="button" class="b s" data-qt="discard-draft">${escapeHtml(t('qt_discard_draft'))}</button>
+        </div>`;
+    } else {
+      return '';
+    }
+
+    return `<div class="qt-draft" role="region" aria-live="polite">${restoredNote}${body}</div>`;
+  }
+
+  function renderFeedbackHtml() {
+    if (!feedbackState || !feedbackState.text) return '';
+    const undoBtn = feedbackState.undoToken
+      ? `<button type="button" class="b s" data-qt="undo" data-token="${escapeHtml(feedbackState.undoToken)}">${escapeHtml(t('qt_undo'))}</button>`
+      : '';
+    const warns = Array.isArray(feedbackState.warnings) ? feedbackState.warnings : [];
+    const warnHtml = warns.length
+      ? `<ul class="qt-warns">${warns.map(w => `<li>${escapeHtml(t(WARN_KEYS[w] || w))}</li>`).join('')}</ul>`
+      : '';
+    return `<div class="qt-feedback${feedbackState.isError ? ' is-error' : ''}" role="status" aria-live="polite">
+      <div class="qt-feedback-row"><span>${escapeHtml(feedbackState.text)}</span>${undoBtn}</div>
+      ${warnHtml}
+    </div>`;
+  }
+
+  function renderRecentHtml() {
+    const items = Array.isArray(recentList) ? recentList : [];
+    const listBody = items.length
+      ? `<ul class="qt-recent-list">${items.map(it => {
+          const title = escapeHtml(it && it.title ? it.title : '');
+          const kind = escapeHtml(kindLabel(it && it.kind));
+          return `<li class="qt-recent-item"><span class="qt-recent-kind">${kind}</span><span class="qt-recent-title">${title}</span></li>`;
+        }).join('')}</ul>`
+      : `<p class="qt-recent-empty">${escapeHtml(t('qt_recent_empty'))}</p>`;
+    return `<div class="qt-recent">
+      <h3 class="qt-recent-head">${escapeHtml(t('qt_recent_title'))}</h3>
+      ${listBody}
+    </div>`;
+  }
+
+  function renderPanelBody() {
+    if (!panelEl) return;
+    const prevInput = panelEl.querySelector('#qt-input');
+    const savedVal = prevInput ? prevInput.value : '';
+    const title = escapeHtml(t('qt_title'));
+    const closeLbl = escapeHtml(t('qt_close'));
+    const placeholder = escapeHtml(t('qt_placeholder'));
+    const sendLbl = escapeHtml(t('qt_send'));
+    const hint = escapeHtml(t('qt_hint'));
+    const cancelTip = escapeHtml(t('qt_cancel_tip'));
+
+    panelEl.setAttribute('aria-label', t('qt_title'));
+    panelEl.innerHTML = `<div class="qt-head">
+        <h2 class="qt-title">${title}</h2>
+        <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+      </div>
+      <form class="qt-form" novalidate>
+        <input id="qt-input" class="qt-input" type="text" autocomplete="off" placeholder="${placeholder}" value="${escapeHtml(savedVal)}">
+        <button type="submit" class="b p qt-submit"${busy ? ' disabled' : ''}>${sendLbl}</button>
+      </form>
+      <p class="qt-hint">${hint}</p>
+      <p class="qt-hint">${cancelTip}</p>
+      ${renderFeedbackHtml()}
+      ${renderDraftHtml()}
+      ${renderRecentHtml()}`;
+  }
+
+  function updateFabContent() {
+    if (!fabEl) return;
+    const lbl = t('qt_fab_lbl');
+    fabEl.setAttribute('aria-label', lbl);
+    fabEl.setAttribute('aria-expanded', openState ? 'true' : 'false');
+    fabEl.innerHTML = getPetIconMarkup();
+  }
+
+  function refresh() {
+    if (!initialized) return;
+    updateFabContent();
+    renderPanelBody();
+  }
+
+  function loadData() {
+    if (typeof QuickTask === 'undefined' || !QuickTask) return Promise.resolve();
+    const pDraft = typeof QuickTask.getDraft === 'function'
+      ? safeCall(() => QuickTask.getDraft()).then(d => {
+          currentDraft = d && d.parsed ? d : null;
+          draftRestored = !!currentDraft;
+        }).catch(() => { currentDraft = null; draftRestored = false; })
+      : Promise.resolve();
+    const pRecent = typeof QuickTask.getRecent === 'function'
+      ? safeCall(() => QuickTask.getRecent()).then(list => {
+          recentList = Array.isArray(list) ? list : [];
+        }).catch(() => { recentList = []; })
+      : Promise.resolve();
+    return Promise.all([pDraft, pRecent]);
+  }
+
+  function loadRecentOnly() {
+    if (typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.getRecent !== 'function') {
+      return Promise.resolve();
+    }
+    return safeCall(() => QuickTask.getRecent())
+      .then(list => { recentList = Array.isArray(list) ? list : []; })
+      .catch(() => { recentList = []; });
+  }
+
+  function handleResult(res) {
+    if (!res || typeof res !== 'object') {
+      feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
+      renderPanelBody();
+      return;
+    }
+    if (res.status === 'cancelled') {
+      currentDraft = null;
+      draftRestored = false;
+      pickOtherDate = false;
+      feedbackState = { text: t('qt_cancelled'), isError: false, undoToken: '', warnings: [] };
+      renderPanelBody();
+      return;
+    }
+    if (res.status === 'needs_input') {
+      currentDraft = res.draft || { reason: res.reason, parsed: res.parsed, options: res.options || null };
+      draftRestored = false;
+      pickOtherDate = false;
+      feedbackState = null;
+      renderPanelBody();
+      return;
+    }
+    if (res.status === 'created') {
+      currentDraft = null;
+      draftRestored = false;
+      pickOtherDate = false;
+      const inputEl = panelEl ? panelEl.querySelector('#qt-input') : null;
+      if (inputEl) inputEl.value = '';
+      const savedKey = res.kind === 'event' ? 'qt_saved_event' : (res.kind === 'daily' ? 'qt_saved_daily' : 'qt_saved_monster');
+      const itemTitle = (res.item && (res.item.title || res.item.text)) || '';
+      feedbackState = {
+        text: t(savedKey, itemTitle),
+        isError: false,
+        undoToken: res.undoToken || '',
+        warnings: Array.isArray(res.warnings) ? res.warnings : []
+      };
+      if (typeof render === 'function') render();
+      loadRecentOnly().then(() => {
+        renderPanelBody();
+        const inp = panelEl ? panelEl.querySelector('#qt-input') : null;
+        if (inp && openState && typeof inp.focus === 'function') inp.focus();
+      });
+      return;
+    }
+    feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
+    renderPanelBody();
+  }
+
+  function handleSubmit(ev) {
+    ev.preventDefault();
+    if (busy || !panelEl) return;
+    const inputEl = panelEl.querySelector('#qt-input');
+    const raw = inputEl ? inputEl.value.trim() : '';
+    if (!raw) {
+      feedbackState = { text: t('qt_empty'), isError: true, undoToken: '', warnings: [] };
+      renderPanelBody();
+      return;
+    }
+    if (typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.submitInput !== 'function') {
+      feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
+      renderPanelBody();
+      return;
+    }
+    busy = true;
+    safeCall(() => QuickTask.submitInput(raw))
+      .then(res => {
+        busy = false;
+        handleResult(res);
+      })
+      .catch(() => {
+        busy = false;
+        feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
+        renderPanelBody();
+      });
+  }
+
+  function resolveDraftWith(patch) {
+    if (busy || typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.resolveDraft !== 'function') return;
+    busy = true;
+    safeCall(() => QuickTask.resolveDraft(patch))
+      .then(res => {
+        busy = false;
+        handleResult(res);
+      })
+      .catch(() => {
+        busy = false;
+        feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
+        renderPanelBody();
+      });
+  }
+
+  function handlePanelClick(ev) {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-qt]') : null;
+    if (!btn) return;
+    const act = btn.getAttribute('data-qt');
+    if (act === 'close') {
+      close();
+      return;
+    }
+    if (act === 'discard-draft') {
+      currentDraft = null;
+      draftRestored = false;
+      pickOtherDate = false;
+      if (typeof QuickTask !== 'undefined' && QuickTask && typeof QuickTask.clearDraft === 'function') {
+        safeCall(() => QuickTask.clearDraft()).catch(() => {});
+      }
+      feedbackState = { text: t('qt_cancelled'), isError: false, undoToken: '', warnings: [] };
+      renderPanelBody();
+      return;
+    }
+    if (act === 'confirm-date-fields') {
+      const dEl = panelEl.querySelector('#qt-draft-date');
+      const tmEl = panelEl.querySelector('#qt-draft-time');
+      const patch = { date: dEl ? dEl.value : '' };
+      if (tmEl && tmEl.value) patch.time = tmEl.value;
+      resolveDraftWith(patch);
+      return;
+    }
+    if (act === 'pick-time') {
+      const idx = Number(btn.getAttribute('data-idx'));
+      const opts = currentDraft && Array.isArray(currentDraft.options) ? currentDraft.options : [];
+      const opt = opts[idx];
+      const patch = opt && typeof opt === 'object' ? { time: opt.time || '' } : { time: String(opt || '') };
+      if (opt && typeof opt === 'object' && opt.date) patch.date = opt.date;
+      resolveDraftWith(patch);
+      return;
+    }
+    if (act === 'skip-time') {
+      resolveDraftWith({ time: '' });
+      return;
+    }
+    if (act === 'confirm-yes') {
+      const opts = currentDraft && currentDraft.options && typeof currentDraft.options === 'object' ? currentDraft.options : {};
+      resolveDraftWith({ confirmDate: true, date: opts.date || (currentDraft && currentDraft.parsed && currentDraft.parsed.date) || '' });
+      return;
+    }
+    if (act === 'pick-other') {
+      pickOtherDate = true;
+      renderPanelBody();
+      return;
+    }
+    if (act === 'confirm-other-date') {
+      const dEl = panelEl.querySelector('#qt-draft-date');
+      resolveDraftWith({ confirmDate: true, date: dEl ? dEl.value : '' });
+      return;
+    }
+    if (act === 'undo') {
+      const token = btn.getAttribute('data-token') || '';
+      if (typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.undoLast !== 'function') return;
+      safeCall(() => QuickTask.undoLast(token))
+        .then(res => {
+          if (res && res.status === 'undone') {
+            feedbackState = { text: t('qt_undone'), isError: false, undoToken: '', warnings: [] };
+            if (typeof render === 'function') render();
+          } else {
+            feedbackState = { text: t('qt_undo_blocked'), isError: true, undoToken: '', warnings: [] };
+          }
+          return loadRecentOnly().then(() => renderPanelBody());
+        })
+        .catch(() => {
+          feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
+          renderPanelBody();
+        });
+    }
+  }
+
+  function open() {
+    if (!initialized) init();
+    if (!panelEl || !fabEl) return;
+    openState = true;
+    panelEl.hidden = false;
+    fabEl.setAttribute('aria-expanded', 'true');
+    loadData().then(() => {
+      if (!openState) return;
+      renderPanelBody();
+      const inp = panelEl.querySelector('#qt-input');
+      if (inp && typeof inp.focus === 'function') inp.focus();
+    });
+  }
+
+  function close() {
+    if (!panelEl || !fabEl) return;
+    openState = false;
+    panelEl.hidden = true;
+    fabEl.setAttribute('aria-expanded', 'false');
+    if (typeof fabEl.focus === 'function') fabEl.focus();
+  }
+
+  function toggle() {
+    if (openState) close();
+    else open();
+  }
+
+  function isOpen() {
+    return !!openState;
+  }
+
+  function syncVisibility() {
+    if (!initialized || !fabEl || !panelEl) return;
+    const blocked = isBlockedByOverlay();
+    fabEl.hidden = blocked;
+    if (blocked && openState) {
+      openState = false;
+      panelEl.hidden = true;
+      fabEl.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function init() {
+    if (initialized) return;
+    if (typeof document === 'undefined' || !document.body) return;
+    fabEl = document.getElementById('qt-fab');
+    if (!fabEl) {
+      fabEl = document.createElement('button');
+      fabEl.id = 'qt-fab';
+      fabEl.type = 'button';
+      fabEl.className = 'qt-fab';
+      fabEl.setAttribute('aria-controls', 'qt-panel');
+      fabEl.setAttribute('aria-expanded', 'false');
+      document.body.appendChild(fabEl);
+    }
+    panelEl = document.getElementById('qt-panel');
+    if (!panelEl) {
+      panelEl = document.createElement('section');
+      panelEl.id = 'qt-panel';
+      panelEl.className = 'qt-panel';
+      panelEl.setAttribute('role', 'dialog');
+      panelEl.setAttribute('aria-modal', 'false');
+      panelEl.hidden = true;
+      document.body.appendChild(panelEl);
+    }
+    fabEl.addEventListener('click', toggle);
+    panelEl.addEventListener('submit', handleSubmit);
+    panelEl.addEventListener('click', handlePanelClick);
+    initialized = true;
+    refresh();
+    syncVisibility();
+  }
+
+  global.QuickPet = {
+    init,
+    open,
+    close,
+    toggle,
+    isOpen,
+    syncVisibility,
+    refresh
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

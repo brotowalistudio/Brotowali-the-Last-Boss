@@ -395,6 +395,7 @@
     resolveDraft,
     getDraft,
     clearDraft,
-    undoLast
+    undoLast,
+    getRecent
   };
 })(typeof window !== 'undefined' ? window : globalThis);
