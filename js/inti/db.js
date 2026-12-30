@@ -7,6 +7,7 @@ const BTLBDB = (() => {
   const LEGACY_STATE_KEY = 'main'; // Kompatibilitas baca data v1 sebelum kunci beralih ke 'app_state'
   const ownerKey = uid => 'account-state:' + encodeURIComponent(uid);
   const photoKey = (id, uid) => uid ? 'account-photo:' + encodeURIComponent(uid) + ':' + id : id;
+  const localMetaKey = (scope, key) => 'local-meta:' + encodeURIComponent(scope || 'guest') + ':' + encodeURIComponent(key);
 
   let db = null;
   let opening = null;
@@ -55,6 +56,32 @@ const BTLBDB = (() => {
       tx.onabort = () => reject(tx.error || new Error('Transaksi IndexedDB dibatalkan'));
     });
     return db ? run(db) : open().then(run);
+  }
+
+  // Membaca metadata lokal per scope dari store 'state' — input: scope, key — efek: hanya baca IndexedDB
+  function getLocalMeta(scope, key) {
+    if (typeof key !== 'string' || !key) {
+      return Promise.reject(new TypeError('Kunci meta lokal harus string non-kosong'));
+    }
+    return request('state', 'readonly', store => store.get(localMetaKey(scope, key)))
+      .then(result => (result === undefined ? null : result));
+  }
+
+  // Menyimpan metadata lokal per scope ke store 'state' — input: scope, key, value — efek: menulis atau menghapus entri IndexedDB
+  function setLocalMeta(scope, key, value) {
+    if (typeof key !== 'string' || !key) {
+      return Promise.reject(new TypeError('Kunci meta lokal harus string non-kosong'));
+    }
+    if (value === undefined) return deleteLocalMeta(scope, key);
+    return request('state', 'readwrite', store => store.put(cloneValue(value), localMetaKey(scope, key)));
+  }
+
+  // Menghapus metadata lokal per scope dari store 'state' — input: scope, key — efek: menghapus entri IndexedDB
+  function deleteLocalMeta(scope, key) {
+    if (typeof key !== 'string' || !key) {
+      return Promise.reject(new TypeError('Kunci meta lokal harus string non-kosong'));
+    }
+    return request('state', 'readwrite', store => store.delete(localMetaKey(scope, key)));
   }
 
   // Membaca state aktif dari 'app_state' (fallback ke 'main' jika baru upgrade dari v1 lama)
@@ -313,6 +340,9 @@ const BTLBDB = (() => {
     loadOwnerState,
     putOwnerState,
     deleteOwnerState,
-    atomicUpdate
+    atomicUpdate,
+    getLocalMeta,
+    setLocalMeta,
+    deleteLocalMeta
   };
 })();
