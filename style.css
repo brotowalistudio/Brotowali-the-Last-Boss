@@ -1136,6 +1136,7 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
   z-index: 15;
   width: min(380px, calc(100vw - 28px));
   max-height: min(72vh, 520px);
+  max-height: min(72dvh, calc(100dvh - 156px - env(safe-area-inset-bottom, 0px)), 520px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px;
@@ -1198,8 +1199,9 @@ dialog{border-color:var(--line-soft);border-radius:var(--r-xl);box-shadow:var(--
   font-size: .88rem;
 }
 .qt-feedback.is-error {
-  border-color: var(--ov-ink, #9B2C2C);
-  color: var(--ov-ink, #9B2C2C);
+  border-color: var(--ov-ink, #9B221E);
+  background: var(--ov-bg, #FDE2E1);
+  color: var(--ov-ink, #9B221E);
 }
 .qt-feedback-row {
   display: flex;

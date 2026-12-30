@@ -21,6 +21,43 @@
   let recentList = [];
   let pickOtherDate = false;
   let busy = false;
+  let lastScope = null;
+  let scopeEpoch = 0;
+  let overlayObserver = null;
+
+  function currentScope() {
+    return (typeof S !== 'undefined' && S && S.ownerUid) ? S.ownerUid : 'guest';
+  }
+
+  function syncScopeState() {
+    const scope = currentScope();
+    if (lastScope === null) {
+      lastScope = scope;
+      return false;
+    }
+    if (scope === lastScope) return false;
+    lastScope = scope;
+    scopeEpoch++;
+    currentDraft = null;
+    draftRestored = false;
+    feedbackState = null;
+    recentList = [];
+    pickOtherDate = false;
+    busy = false;
+    const inp = panelEl ? panelEl.querySelector('#qt-input') : null;
+    if (inp) inp.value = '';
+    if (openState) {
+      openState = false;
+      if (panelEl) panelEl.hidden = true;
+      if (fabEl) fabEl.setAttribute('aria-expanded', 'false');
+    }
+    return true;
+  }
+
+  function isStale(reqScope, reqEpoch) {
+    syncScopeState();
+    return reqEpoch !== scopeEpoch || currentScope() !== reqScope;
+  }
 
   function t(key) {
     if (typeof tx === 'function') return tx.apply(null, arguments);
@@ -214,22 +251,34 @@
 
   function refresh() {
     if (!initialized) return;
+    syncScopeState();
     updateFabContent();
     renderPanelBody();
   }
 
   function loadData() {
     if (typeof QuickTask === 'undefined' || !QuickTask) return Promise.resolve();
+    const reqScope = currentScope();
+    const reqEpoch = scopeEpoch;
     const pDraft = typeof QuickTask.getDraft === 'function'
       ? safeCall(() => QuickTask.getDraft()).then(d => {
+          if (isStale(reqScope, reqEpoch)) return;
           currentDraft = d && d.parsed ? d : null;
           draftRestored = !!currentDraft;
-        }).catch(() => { currentDraft = null; draftRestored = false; })
+        }).catch(() => {
+          if (isStale(reqScope, reqEpoch)) return;
+          currentDraft = null;
+          draftRestored = false;
+        })
       : Promise.resolve();
     const pRecent = typeof QuickTask.getRecent === 'function'
       ? safeCall(() => QuickTask.getRecent()).then(list => {
+          if (isStale(reqScope, reqEpoch)) return;
           recentList = Array.isArray(list) ? list : [];
-        }).catch(() => { recentList = []; })
+        }).catch(() => {
+          if (isStale(reqScope, reqEpoch)) return;
+          recentList = [];
+        })
       : Promise.resolve();
     return Promise.all([pDraft, pRecent]);
   }
@@ -238,9 +287,17 @@
     if (typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.getRecent !== 'function') {
       return Promise.resolve();
     }
+    const reqScope = currentScope();
+    const reqEpoch = scopeEpoch;
     return safeCall(() => QuickTask.getRecent())
-      .then(list => { recentList = Array.isArray(list) ? list : []; })
-      .catch(() => { recentList = []; });
+      .then(list => {
+        if (isStale(reqScope, reqEpoch)) return;
+        recentList = Array.isArray(list) ? list : [];
+      })
+      .catch(() => {
+        if (isStale(reqScope, reqEpoch)) return;
+        recentList = [];
+      });
   }
 
   function handleResult(res) {
@@ -279,8 +336,11 @@
         undoToken: res.undoToken || '',
         warnings: Array.isArray(res.warnings) ? res.warnings : []
       };
+      const reqScope = currentScope();
+      const reqEpoch = scopeEpoch;
       if (typeof render === 'function') render();
       loadRecentOnly().then(() => {
+        if (isStale(reqScope, reqEpoch)) return;
         renderPanelBody();
         const inp = panelEl ? panelEl.querySelector('#qt-input') : null;
         if (inp && openState && typeof inp.focus === 'function') inp.focus();
@@ -306,13 +366,17 @@
       renderPanelBody();
       return;
     }
+    const reqScope = currentScope();
+    const reqEpoch = scopeEpoch;
     busy = true;
     safeCall(() => QuickTask.submitInput(raw))
       .then(res => {
+        if (isStale(reqScope, reqEpoch)) return;
         busy = false;
         handleResult(res);
       })
       .catch(() => {
+        if (isStale(reqScope, reqEpoch)) return;
         busy = false;
         feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
         renderPanelBody();
@@ -321,13 +385,17 @@
 
   function resolveDraftWith(patch) {
     if (busy || typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.resolveDraft !== 'function') return;
+    const reqScope = currentScope();
+    const reqEpoch = scopeEpoch;
     busy = true;
     safeCall(() => QuickTask.resolveDraft(patch))
       .then(res => {
+        if (isStale(reqScope, reqEpoch)) return;
         busy = false;
         handleResult(res);
       })
       .catch(() => {
+        if (isStale(reqScope, reqEpoch)) return;
         busy = false;
         feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
         renderPanelBody();
@@ -392,17 +460,24 @@
     if (act === 'undo') {
       const token = btn.getAttribute('data-token') || '';
       if (typeof QuickTask === 'undefined' || !QuickTask || typeof QuickTask.undoLast !== 'function') return;
+      const reqScope = currentScope();
+      const reqEpoch = scopeEpoch;
       safeCall(() => QuickTask.undoLast(token))
         .then(res => {
+          if (isStale(reqScope, reqEpoch)) return;
           if (res && res.status === 'undone') {
             feedbackState = { text: t('qt_undone'), isError: false, undoToken: '', warnings: [] };
             if (typeof render === 'function') render();
           } else {
             feedbackState = { text: t('qt_undo_blocked'), isError: true, undoToken: '', warnings: [] };
           }
-          return loadRecentOnly().then(() => renderPanelBody());
+          return loadRecentOnly().then(() => {
+            if (isStale(reqScope, reqEpoch)) return;
+            renderPanelBody();
+          });
         })
         .catch(() => {
+          if (isStale(reqScope, reqEpoch)) return;
           feedbackState = { text: t('qt_err'), isError: true, undoToken: '', warnings: [] };
           renderPanelBody();
         });
@@ -412,11 +487,14 @@
   function open() {
     if (!initialized) init();
     if (!panelEl || !fabEl) return;
+    syncScopeState();
     openState = true;
     panelEl.hidden = false;
     fabEl.setAttribute('aria-expanded', 'true');
+    const reqScope = currentScope();
+    const reqEpoch = scopeEpoch;
     loadData().then(() => {
-      if (!openState) return;
+      if (isStale(reqScope, reqEpoch) || !openState) return;
       renderPanelBody();
       const inp = panelEl.querySelector('#qt-input');
       if (inp && typeof inp.focus === 'function') inp.focus();
@@ -442,12 +520,31 @@
 
   function syncVisibility() {
     if (!initialized || !fabEl || !panelEl) return;
+    if (syncScopeState()) renderPanelBody();
     const blocked = isBlockedByOverlay();
     fabEl.hidden = blocked;
     if (blocked && openState) {
       openState = false;
       panelEl.hidden = true;
       fabEl.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function observeOverlays() {
+    if (overlayObserver || typeof MutationObserver !== 'function') return;
+    overlayObserver = new MutationObserver(() => {
+      syncVisibility();
+    });
+    overlayObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    const dlgIds = ['dlg', 'cdlg', 'phlb', 'busyDlg'];
+    for (let i = 0; i < dlgIds.length; i++) {
+      const el = document.getElementById(dlgIds[i]);
+      if (el) overlayObserver.observe(el, { attributes: true, attributeFilter: ['open'] });
+    }
+    const ovIds = ['pomo-ov', 'lang-ov'];
+    for (let i = 0; i < ovIds.length; i++) {
+      const el = document.getElementById(ovIds[i]);
+      if (el) overlayObserver.observe(el, { attributes: true, attributeFilter: ['hidden'] });
     }
   }
 
@@ -477,7 +574,9 @@
     fabEl.addEventListener('click', toggle);
     panelEl.addEventListener('submit', handleSubmit);
     panelEl.addEventListener('click', handlePanelClick);
+    lastScope = currentScope();
     initialized = true;
+    observeOverlays();
     refresh();
     syncVisibility();
   }
