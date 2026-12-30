@@ -97,6 +97,7 @@ function render(opts){
     if(fs.k==='picon')$('#app .ic.sel')?.scrollIntoView?.({block:'nearest'});
     hydratePhotos();
     animateScreen('fs:'+fs.k);
+    if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
   if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}
@@ -122,7 +123,8 @@ function render(opts){
   if(tab==='home'&&!fs&&!navQ&&!showLang&&typeof openTutorialDeck==='function'){
     const dlgOpen=$('#dlg')?.open||$('#cdlg')?.open||$('#phlb')?.open;
     if(!dlgOpen)openTutorialDeck('home');
-  }}
+  }
+  if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();}
 const NAV=[['home','sun'],['quest','sword'],['perjalanan','compass'],['shop','bag'],['profil','idcard']]; // menu bawah; Pengaturan ada di ikon ⚙ header
 function fitBio(){const b=$('#bio'),x=$('#biox');if(!b||!x)return;x.hidden=bioOpen?false:!(b.scrollHeight>b.clientHeight+1)} // tombol Selengkapnya hanya muncul bila Bio terpotong 3 baris
 // Memformat jumlah detik menjadi string timer MM:SS; pemanggil memilih pembulatan untuk mode timer.
@@ -134,7 +136,8 @@ function fmtMMSS(sec){
 function vMonsterActionRow(m){
   const done=typeof m.done==='boolean'?m.done:m.status==='selesai';
   if(done){
-    const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(Number(m.menit!==undefined?m.menit:m.minutes)||15);
+    const rawSrc=m.menit!==undefined?m.menit:m.minutes;
+    const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(rawSrc===0||rawSrc===null?0:(Number(rawSrc)||15));
     return `<div class="mrow"><span class="mrow-t dn">${esc(m.title)}</span><div class="mrow-act"><small class="tg">${mnt}${tx('d_min')}</small></div></div>`;
   }
   const paused=m.statusSesi==='paused';
@@ -278,6 +281,7 @@ function tutupLayarFokus(){
   if(ov){ov.hidden=true;ov.innerHTML=''}
   document.body.classList.remove('pomo-lock');
   if($('#pet'))Pet.start();else Pet.stop();
+  if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
 }
 // Menyelesaikan sesi Monster secara alami atau dengan menit aktif manual, lalu menampilkan ringkasan koin.
 function selesaikanDanTampilkan(id,minutesOverride){
@@ -321,8 +325,9 @@ function tickPomoOverlay(){
     if(sisaMs<=0){selesaikanDanTampilkan(q.id);return}
     if(el)el.textContent=fmtMMSS(Math.ceil(sisaMs/1000));
     if(fg){
-      const total=(Number(q.menit!==undefined?q.menit:q.minutes)||15)*60;
-      const ratio=total>0?Math.max(0,Math.min(1,(sisaMs/1000)/total)):1;
+      const rawM=q.menit!==undefined?q.menit:q.minutes;
+      const total=(rawM===0||rawM===null?0:(Number(rawM)||15))*60;
+      const ratio=total>0?Math.max(0,Math.min(1,(sisaMs/1000)/total)):0;
       fg.style.strokeDashoffset=(326.73*(1-ratio)).toFixed(2);
     }
   }
@@ -353,11 +358,13 @@ function syncPomoSession(){
   if(isRun&&!isCountup&&sisa<=0){selesaikanDanTampilkan(q.id);return}
   const dif=q.kesulitan||q.difficulty||'easy';
   const difKey='df_s_'+( ['easy','medium','hard'].includes(dif)?dif:'easy' );
-  const total=isCountup?0:(Number(q.menit!==undefined?q.menit:q.minutes)||15)*60;
-  const ratio=(!isCountup&&total>0)?Math.max(0,Math.min(1,sisa/total)):1;
+  const rawM=q.menit!==undefined?q.menit:q.minutes;
+  const total=isCountup?0:(rawM===0||rawM===null?0:(Number(rawM)||15))*60;
+  const ratio=isCountup?1:(total>0?Math.max(0,Math.min(1,sisa/total)):0);
   const dashOffset=isCountup?'0':(326.73*(1-ratio)).toFixed(2);
   document.body.classList.add('pomo-lock');
   ov.hidden=false;
+  if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
   ov.innerHTML=`<div class="pomo-box">
     <div class="pomo-meta"><span class="t monster">${TP.monster}</span><span class="t">${tx(difKey)}</span>${isCountup?`<span class="t">${tx('pomo_countup')}</span>`:''}${!isRun?`<span class="t mini">${tx('pomo_paused_lbl')}</span>`:''}</div>
     <h2 class="pomo-title">${esc(q.title)}</h2>

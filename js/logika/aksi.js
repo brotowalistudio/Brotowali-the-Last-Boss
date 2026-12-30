@@ -711,7 +711,7 @@ document.addEventListener('click',e=>{
         }
       }
       if(typeof markLangChosen==='function')markLangChosen();
-      save();render();break;
+      save();render();if(typeof QuickPet!=='undefined'&&QuickPet.refresh)QuickPet.refresh();break;
     case 'petm':{
       S.prefs.petMode=d.k;
       const vr=$('#pf-petvar-row');if(vr)vr.hidden=d.k==='off';
@@ -726,6 +726,7 @@ document.addEventListener('click',e=>{
         btn.setAttribute('aria-pressed',String(active));
       });
       if(typeof Pet!=='undefined'&&Pet.setVariant)Pet.setVariant(v);
+      if(typeof QuickPet!=='undefined'&&QuickPet.refresh)QuickPet.refresh();
       save();render();break;
     }
     case 'petb':{
@@ -737,6 +738,7 @@ document.addEventListener('click',e=>{
         btn.setAttribute('aria-pressed',String(active));
       });
       if(typeof Pet!=='undefined'&&Pet.setBelt)Pet.setBelt(v);
+      if(typeof QuickPet!=='undefined'&&QuickPet.refresh)QuickPet.refresh();
       save();render();break;
     }
     case 'setfont':{
@@ -901,6 +903,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&fokusMonsterId)return;
+  if(e.key==='Escape'&&typeof QuickPet!=='undefined'&&QuickPet.isOpen()&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open&&!$('#busyDlg').open){e.preventDefault();QuickPet.close();return}
   if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
   if(e.key==='Escape'&&typeof navStack!=='undefined'&&navStack.length&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();navStack.pop();render()}
 });
