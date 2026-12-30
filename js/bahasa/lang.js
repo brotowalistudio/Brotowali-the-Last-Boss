@@ -1033,6 +1033,7 @@ qt_time_skip::Tanpa jam::No time
 qt_type_monster::Monster::Monster
 qt_type_event::Acara::Event
 qt_type_daily::Daily::Daily
+qt_mention_lbl::Pilih tipe::Pick type
 qt_dif_easy::Mudah::Easy
 qt_dif_medium::Sedang::Medium
 qt_dif_hard::Sulit::Hard

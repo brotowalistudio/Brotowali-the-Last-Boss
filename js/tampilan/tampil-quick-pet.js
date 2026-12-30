@@ -11,6 +11,12 @@
     daily_recurrence_unsupported: 'qt_warn_daily_rec'
   };
 
+  const MENTION_OPTIONS = [
+    { token: 'event', labelKey: 'qt_type_event' },
+    { token: 'daily', labelKey: 'qt_type_daily' },
+    { token: 'monster', labelKey: 'qt_type_monster' }
+  ];
+
   let fabEl = null;
   let panelEl = null;
   let initialized = false;
@@ -24,6 +30,12 @@
   let lastScope = null;
   let scopeEpoch = 0;
   let overlayObserver = null;
+  let mentionOpen = false;
+  let mentionQuery = '';
+  let mentionStart = -1;
+  let mentionEnd = -1;
+  let mentionActiveIdx = 0;
+  let mentionItems = [];
 
   function currentScope() {
     return (typeof S !== 'undefined' && S && S.ownerUid) ? S.ownerUid : 'guest';
@@ -46,6 +58,7 @@
     busy = false;
     const inp = panelEl ? panelEl.querySelector('#qt-input') : null;
     if (inp) inp.value = '';
+    resetMention();
     if (openState) {
       openState = false;
       if (panelEl) panelEl.hidden = true;
@@ -216,6 +229,85 @@
     </div>`;
   }
 
+  function renderMentionList() {
+    if (!panelEl) return;
+    const listEl = panelEl.querySelector('#qt-mention-list');
+    const inp = panelEl.querySelector('#qt-input');
+    if (!listEl) return;
+    if (!mentionOpen || !mentionItems.length) {
+      listEl.hidden = true;
+      listEl.innerHTML = '';
+      if (inp) inp.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    listEl.innerHTML = mentionItems.map((opt, idx) => {
+      const active = idx === mentionActiveIdx;
+      return `<button type="button" class="qt-mention-opt${active ? ' is-active' : ''}" role="option" aria-selected="${active ? 'true' : 'false'}" data-qt-mention="${idx}"><span class="qt-mention-tok">@${opt.token}</span><span class="qt-mention-lbl">${escapeHtml(t(opt.labelKey))}</span></button>`;
+    }).join('');
+    listEl.hidden = false;
+    if (inp) inp.setAttribute('aria-expanded', 'true');
+  }
+
+  function resetMention() {
+    mentionOpen = false;
+    mentionQuery = '';
+    mentionStart = -1;
+    mentionEnd = -1;
+    mentionActiveIdx = 0;
+    mentionItems = [];
+    renderMentionList();
+  }
+
+  function updateMentionFromInput(inputEl) {
+    if (!inputEl) {
+      resetMention();
+      return;
+    }
+    const val = String(inputEl.value || '');
+    const pos = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length;
+    const before = val.slice(0, pos);
+    const m = /(^|\s)@([a-zA-Z]*)$/.exec(before);
+    if (!m) {
+      resetMention();
+      return;
+    }
+    const query = m[2].toLowerCase();
+    const filtered = MENTION_OPTIONS.filter(o => o.token.indexOf(query) === 0);
+    if (!filtered.length) {
+      resetMention();
+      return;
+    }
+    const queryChanged = query !== mentionQuery || !mentionOpen;
+    mentionOpen = true;
+    mentionQuery = query;
+    mentionStart = pos - query.length - 1;
+    mentionEnd = pos;
+    mentionItems = filtered;
+    mentionActiveIdx = queryChanged ? 0 : Math.min(mentionActiveIdx, filtered.length - 1);
+    renderMentionList();
+  }
+
+  function applyMention(idx) {
+    if (!panelEl || !mentionOpen || !mentionItems[idx]) return false;
+    const inputEl = panelEl.querySelector('#qt-input');
+    if (!inputEl) return false;
+    const opt = mentionItems[idx];
+    const val = String(inputEl.value || '');
+    const replacement = '@' + opt.token + ' ';
+    const nextVal = val.slice(0, mentionStart) + replacement + val.slice(mentionEnd);
+    const nextPos = mentionStart + replacement.length;
+    inputEl.value = nextVal;
+    if (typeof inputEl.setSelectionRange === 'function') {
+      inputEl.setSelectionRange(nextPos, nextPos);
+    } else {
+      inputEl.selectionStart = nextPos;
+      inputEl.selectionEnd = nextPos;
+    }
+    resetMention();
+    if (typeof inputEl.focus === 'function') inputEl.focus();
+    return true;
+  }
+
   function renderPanelBody() {
     if (!panelEl) return;
     const prevInput = panelEl.querySelector('#qt-input');
@@ -226,6 +318,7 @@
     const sendLbl = escapeHtml(t('qt_send'));
     const hint = escapeHtml(t('qt_hint'));
     const cancelTip = escapeHtml(t('qt_cancel_tip'));
+    const mentionLbl = escapeHtml(t('qt_mention_lbl'));
 
     panelEl.setAttribute('aria-label', t('qt_title'));
     panelEl.innerHTML = `<div class="qt-head">
@@ -233,14 +326,16 @@
         <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
       </div>
       <form class="qt-form" novalidate>
-        <input id="qt-input" class="qt-input" type="text" autocomplete="off" placeholder="${placeholder}" value="${escapeHtml(savedVal)}">
+        <input id="qt-input" class="qt-input" type="text" autocomplete="off" aria-autocomplete="list" aria-controls="qt-mention-list" aria-expanded="${mentionOpen ? 'true' : 'false'}" placeholder="${placeholder}" value="${escapeHtml(savedVal)}">
         <button type="submit" class="b p qt-submit"${busy ? ' disabled' : ''}>${sendLbl}</button>
       </form>
+      <div id="qt-mention-list" class="qt-mention-list" role="listbox" aria-label="${mentionLbl}" hidden></div>
       <p class="qt-hint">${hint}</p>
       <p class="qt-hint">${cancelTip}</p>
       ${renderFeedbackHtml()}
       ${renderDraftHtml()}
       ${renderRecentHtml()}`;
+    renderMentionList();
   }
 
   function updateFabContent() {
@@ -312,6 +407,7 @@
       currentDraft = null;
       draftRestored = false;
       pickOtherDate = false;
+      resetMention();
       feedbackState = { text: t('qt_cancelled'), isError: false, undoToken: '', warnings: [] };
       renderPanelBody();
       return;
@@ -328,6 +424,7 @@
       currentDraft = null;
       draftRestored = false;
       pickOtherDate = false;
+      resetMention();
       const inputEl = panelEl ? panelEl.querySelector('#qt-input') : null;
       if (inputEl) inputEl.value = '';
       const savedKey = res.kind === 'event' ? 'qt_saved_event' : (res.kind === 'daily' ? 'qt_saved_daily' : 'qt_saved_monster');
@@ -507,9 +604,53 @@
     });
   }
 
+  function handlePanelInput(ev) {
+    if (ev.target && ev.target.id === 'qt-input') {
+      updateMentionFromInput(ev.target);
+    }
+  }
+
+  function handlePanelKeydown(ev) {
+    if (!ev.target || ev.target.id !== 'qt-input') return;
+    if (!mentionOpen || !mentionItems.length) return;
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      mentionActiveIdx = (mentionActiveIdx + 1) % mentionItems.length;
+      renderMentionList();
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      mentionActiveIdx = (mentionActiveIdx - 1 + mentionItems.length) % mentionItems.length;
+      renderMentionList();
+    } else if (ev.key === 'Enter' || ev.key === 'Tab') {
+      ev.preventDefault();
+      applyMention(mentionActiveIdx);
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      resetMention();
+    }
+  }
+
+  function handlePanelPointerDown(ev) {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-qt-mention]') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    applyMention(Number(btn.getAttribute('data-qt-mention')));
+  }
+
+  function handleDocKeydown(ev) {
+    if (ev.key !== 'Escape' || !openState) return;
+    ev.preventDefault();
+    if (mentionOpen) {
+      resetMention();
+      return;
+    }
+    close();
+  }
+
   function close() {
     if (!panelEl || !fabEl) return;
     openState = false;
+    resetMention();
     panelEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'false');
     if (typeof document !== 'undefined' && document.body && document.body.classList) {
@@ -587,6 +728,13 @@
     fabEl.addEventListener('click', toggle);
     panelEl.addEventListener('submit', handleSubmit);
     panelEl.addEventListener('click', handlePanelClick);
+    panelEl.addEventListener('input', handlePanelInput);
+    panelEl.addEventListener('keydown', handlePanelKeydown);
+    panelEl.addEventListener('pointerdown', handlePanelPointerDown);
+    panelEl.addEventListener('mousedown', handlePanelPointerDown);
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', handleDocKeydown);
+    }
     lastScope = currentScope();
     initialized = true;
     observeOverlays();

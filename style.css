@@ -1194,6 +1194,42 @@ body.qt-open { overflow: hidden; }
   font-size: .95rem;
 }
 .qt-submit { flex-shrink: 0; min-height: 42px; }
+.qt-mention-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  overflow: hidden;
+}
+.qt-mention-list[hidden] { display: none !important; }
+.qt-mention-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: .92rem;
+  text-align: left;
+  cursor: pointer;
+}
+.qt-mention-opt:last-child { border-bottom: 0; }
+.qt-mention-opt:hover, .qt-mention-opt.is-active {
+  background: color-mix(in srgb, var(--pri) 16%, var(--card));
+  color: var(--ink);
+}
+.qt-mention-opt:focus-visible { outline: 2px solid var(--pri); outline-offset: -2px; }
+.qt-mention-tok { font-weight: 700; color: var(--pri-ink); }
+.qt-mention-lbl { font-size: .84rem; color: var(--mut); }
 .qt-hint {
   margin: 6px 0 0;
   font-size: .8rem;
