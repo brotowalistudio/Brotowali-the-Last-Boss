@@ -92,7 +92,7 @@ function openEv(ev,preDate,occDate){
   const activeDate=occDate||b.date||today();
   fsShow({k:'event',id:ev?ev.id:null,isNew,occDate:activeDate,d:{
     title:b.title||'',date:activeDate,endDate:b.endDate||'',allDay:b.allDay!==false,
-    startTime:b.startTime||'09:00',endTime:b.endTime||'',
+    startTime:isNew?(b.startTime||'09:00'):(b.startTime||''),endTime:b.endTime||'',
     reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',note:b.note||'',
     recFreq:rec.freq||'none',recDays:Array.isArray(rec.daysOfWeek)?[...rec.daysOfWeek]:[],
     recDom:rec.dayOfMonth!=null?String(rec.dayOfMonth):'',recUntil:rec.until||'',seriesId:rec.seriesId||''
@@ -677,12 +677,13 @@ function vQuest(){
 function hitungInfoMonsterWadah(daftarMonster){
   const map=new Map();
   if(!Array.isArray(daftarMonster)||!daftarMonster.length)return map;
-  const payload=daftarMonster.map(m=>{const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(m.menit!==undefined?m.menit:(m.minutes||15));const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
+  const payload=daftarMonster.map(m=>{const rawMnt=Number(m.menit!==undefined?m.menit:m.minutes);const mnt=Number.isInteger(m.menitSelesai)&&m.menitSelesai>=0?m.menitSelesai:(Number.isFinite(rawMnt)&&rawMnt>0?rawMnt:0);const dif=m.kesulitan!==undefined?m.kesulitan:(m.difficulty||'easy');return{...m,minutes:mnt,menit:mnt,difficulty:dif,kesulitan:dif}});
   const hasEco=typeof Economy!=='undefined'&&Economy&&typeof Economy.tentukanPengali==='function';
   const hasil=hasEco?Economy.tentukanPengali(payload):payload;
   hasil.forEach((item,idx)=>{
     const asal=daftarMonster[idx]||item;
-    const mnt=Number.isInteger(asal.menitSelesai)&&asal.menitSelesai>=0?asal.menitSelesai:(Number(asal.menit!==undefined?asal.menit:asal.minutes)||15);
+    const rawMnt=Number(asal.menit!==undefined?asal.menit:asal.minutes);
+    const mnt=Number.isInteger(asal.menitSelesai)&&asal.menitSelesai>=0?asal.menitSelesai:(Number.isFinite(rawMnt)&&rawMnt>0?rawMnt:0);
     const dif=asal.kesulitan!==undefined?asal.kesulitan:(asal.difficulty||'easy');
     const multVal=Number.isFinite(item.pengali)?item.pengali:(Number.isFinite(item.multiplier)?item.multiplier:(dif==='hard'?2:(dif==='medium'?1.5:1)));
     const koinVal=Number.isFinite(asal.koinSelesai)?asal.koinSelesai:(Number.isFinite(item.koin)?item.koin:(typeof Economy!=='undefined'&&Economy&&typeof Economy.koinMonster==='function'?Economy.koinMonster(mnt,dif):Math.round(mnt*multVal)));
@@ -696,14 +697,15 @@ function vCard(q,ecoInfo){
   if(q.type==='monster'){
     const done=typeof q.done==='boolean'?q.done:q.status==='selesai';
     const paused=!done&&q.statusSesi==='paused';
-    const targetMinutes=Number(q.menit!==undefined?q.menit:q.minutes)||15;
+    const rawTarget=Number(q.menit!==undefined?q.menit:q.minutes);
+    const targetMinutes=Number.isFinite(rawTarget)&&rawTarget>0?rawTarget:0;
     const mnt=done&&Number.isInteger(q.menitSelesai)&&q.menitSelesai>=0?q.menitSelesai:targetMinutes;
     const info=done?((ecoInfo&&ecoInfo.get(q.id))||hitungInfoMonsterWadah([q]).get(q.id)||{pengali:1,koin:15}):null;
     const metaTxt=done
       ?`${mnt}${tx('d_min')} · +${info.koin}`
       :(paused
         ?`${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}`
-        :`${targetMinutes}${tx('d_min')}`);
+        :(targetMinutes>0?`${targetMinutes}${tx('d_min')}`:'—'));
     const actBtn=done
       ?`<span class="t selesai">${ST.selesai}</span>`
       :(paused

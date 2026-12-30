@@ -101,7 +101,7 @@ function buildCalendarEventPayload(task){
   const description=task.note?`${String(task.note).slice(0,500)}\n\n${baseDesc}`:baseDesc;
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
   if(!task.type&&task.date){
-    if(task.allDay){
+    if(task.allDay||!task.startTime){
       const endDate=task.endDate&&task.endDate>=task.date?task.endDate:task.date;
       return{summary,description,start:{date:task.date},end:{date:addCalendarDays(endDate,1)}};
     }

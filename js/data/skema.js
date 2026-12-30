@@ -376,8 +376,9 @@ function fix(raw){
     if(type==='monster'){
       const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
       const kesulitan=R.monsterDifficulties.includes(rawDif)?rawDif:'easy';
-      const rawMenit=Number(q.menit!==undefined?q.menit:q.minutes);
-      const menit=Number.isSafeInteger(rawMenit)&&rawMenit>0?rawMenit:R.monsterDefaultMinutes;
+      const rawMenitSrc=q.menit!==undefined?q.menit:q.minutes;
+      const rawMenit=Number(rawMenitSrc);
+      const menit=(rawMenitSrc===null||rawMenitSrc===0)?0:(Number.isSafeInteger(rawMenit)&&rawMenit>0?rawMenit:R.monsterDefaultMinutes);
       let statusSesi=['idle','running','paused'].includes(q.statusSesi)?q.statusSesi:'idle';
       const modeSesi=['countdown','countup'].includes(q.modeSesi)?q.modeSesi:'countdown';
       const sisaDetik=num(q.sisaDetik)&&q.sisaDetik>=0?Math.min(MAXN,q.sisaDetik):0;
