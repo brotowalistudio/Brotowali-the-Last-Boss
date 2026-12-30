@@ -705,7 +705,7 @@ function vCard(q,ecoInfo){
       ?`${mnt}${tx('d_min')} · +${info.koin}`
       :(paused
         ?`${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}`
-        :(targetMinutes>0?`${targetMinutes}${tx('d_min')}`:'—'));
+        :(targetMinutes>0?`${targetMinutes}${tx('d_min')}`:tx('qt_no_dur')));
     const actBtn=done
       ?`<span class="t selesai">${ST.selesai}</span>`
       :(paused
