@@ -1,9 +1,12 @@
-# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.1.6
+# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.2.0
 
-Satu sumber aturan pengembangan, arsitektur, deployment Cloudflare, prosedur APK, protokol hemat token, dan template prompt universal (berlaku untuk OpenCode, Cline, maupun tool AI coding lain).
+Satu sumber aturan pengembangan aplikasi, arsitektur, deployment Cloudflare, prosedur APK, produksi media (video Remotion & gambar HTML/SVG), protokol hemat token, dan template prompt universal (berlaku untuk OpenCode, Cline, Antigravity, maupun tool AI coding lain).
 
-> **Versi saat ini (stabil):** `APP_VERSION` = `1.1.6` (`versionCode` `12`, `CACHE_NAME` = `btlb-v1.1.6-pwa-1`, branch `BTLB-1.1.6`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
-> **Catatan hemat token untuk AI:** Untuk tugas bug/edit kode harian, cukup pakai **Bagian 1–3** dan lewati **Bagian 5–6** kecuali tugas menyangkut deploy, APK, rilis, atau file JS baru.
+> **Versi aplikasi saat ini (stabil):** `APP_VERSION` = `1.2.0` (`versionCode` `13`, `CACHE_NAME` = `btlb-v1.2.0-pwa-1`, branch `BTLB-1.2.0`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
+> **Catatan hemat token untuk AI:**
+> - **Edit bug/kode harian (`C:\BTLB-App`):** cukup baca **Bagian 1–3**, lewati **Bagian 5–7**.
+> - **Deploy web / build APK / rilis:** baca juga **Bagian 5–6**, lewati **Bagian 7**.
+> - **Produksi video & gambar (`C:\BTLB-Video` / `C:\BTLB-Gambar`):** cukup baca **Bagian 7** (+ **Template 5–7** di Bagian 8), lewati **Bagian 1–6** kecuali saat memverifikasi istilah, alur fitur, atau aset Pet SVG dari `C:\BTLB-App` secara *read-only*.
 
 ---
 
@@ -44,14 +47,14 @@ Jalankan dari root `C:\BTLB-App`:
 - **Maksimal 2 pencarian (`grep`/find)** per tugas; jangan membaca ulang file yang sama dalam satu sesi.
 - **Jangan lampirkan `repomix-output.xml` untuk edit kecil.** Pakai hanya saat: (1) merancang fitur lintas modul, (2) audit arsitektur, atau (3) memperbarui `RULES.md` di akhir rilis. Catatan: `repomix-output.xml` terkompresi (`⋮----`) sehingga **tidak memuat nomor baris maupun isi fungsi** — verifikasi baris tetap ke file asli.
 - **Cukup lampirkan 1 file aturan (`RULES.md` ini).** Jangan lampirkan file aturan duplikat.
-- **Larang AI menjalankan perintah berat / memindai folder hasil build:** dilarang menjalankan `repomix`, `tests.html` berulang, `build-apk.ps1`, `wrangler deploy`, atau memindai `www/`, `site/app/`, `android/`, `js/vendor/`. Jalankan sendiri di terminal.
+- **Larang AI menjalankan perintah berat / memindai folder hasil build:** dilarang menjalankan `repomix`, `tests.html` berulang, `build-apk.ps1`, `wrangler deploy`, render MP4 final, atau memindai `www/`, `site/app/`, `android/`, `js/vendor/`, `node_modules/`, `out/`. Jalankan sendiri di terminal.
 - **Edit minimal *in-place* (tanpa menyalin ulang isi file ke chat).** Laporan akhir maksimal 6–8 baris.
 - **Commit per batch kecil** (`git add <file spesifik>`, bukan `git add .`).
 - **Perbarui `repomix-output.xml` & `RULES.md` hanya di akhir fase/rilis** (kecualikan `js/vendor/**` di `repomix.config.json`).
 
 ---
 
-## 2. Aturan Utama Saat Mengubah Kode
+## 2. Aturan Utama Saat Mengubah Kode Aplikasi (`C:\BTLB-App`)
 
 1. **Edit Eksklusif di Root (`C:\BTLB-App`):** Jangan pernah edit `www/`, `site/app/`, atau `android/` langsung. Sinkronisasi hanya dilakukan saat build/deploy (Bagian 5–6).
 2. **Fokus Tugas:** Ubah hanya yang diminta. Jangan merapikan, memformat ulang, atau mengganti nama kode di luar cakupan.
@@ -61,7 +64,7 @@ Jalankan dari root `C:\BTLB-App`:
 6. **Aturan Ekonomi:** Jangan *hardcode* angka ekonomi di UI/logika; baca dari `Economy.RULES` / fungsi `Economy.*` (`js/ekonomi/economy.js`, wajib pure functions tanpa ketergantungan DOM).
 7. **Penyimpanan Data:** Jangan pakai `localStorage` untuk data baru. Lewatkan semua akses baca/tulis lewat `BTLBDB` dan simpan perubahan lewat `save()` / `saveSoon()` / `commit()`.
 8. **File & Pola Terlarang (tanpa instruksi eksplisit):**
-   - `js/inti/db.js` (versi IndexedDB tetap `1`).
+   - `js/inti/db.js` (versi IndexedDB tetap `1`; pengecualian yang disetujui untuk Tugas Cepat: helper `getLocalMeta`, `setLocalMeta`, `deleteLocalMeta` pada store `'state'` tanpa menaikkan `VERSION = 1`).
    - Pola event `data-a` di `js/logika/aksi.js`.
    - `js/vendor/supabase.min.js`.
 9. **File JS Baru:** Wajib didaftarkan ke `index.html` (sesuai urutan dependensi di Bagian 3) **dan** `SHELL_FILES` di `sw.js` (naikkan `CACHE_NAME`).
@@ -74,18 +77,18 @@ Jalankan dari root `C:\BTLB-App`:
 
 ---
 
-## 3. Arsitektur, Urutan Muat Script & Model Data (`v1.1.6`)
+## 3. Arsitektur, Urutan Muat Script & Model Data (`v1.2.0`)
 
-- **Visi & Prinsip:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), AI, dan cloud/sosial. `Economy` wajib pure functions tanpa DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
+- **Visi & Prinsip:** SPA produktivitas bergaya game (*offline-first*, Vanilla JS, tanpa build tool) siap lintas platform (Capacitor Android/iOS), AI, dan cloud/sosial. `Economy` wajib pure functions tanpa DOM. `BTLBDB` memakai store `state` (`app_state`, `snapshot-migrasi`, kunci lama `main`, `account-state:<uid>`, `local-meta:<scope>:<key>`) dan store `photos` (ID lama untuk tamu, namespace UID untuk akun).
 - **Aset Font & Transisi (`index.html` & `style.css`):** Google Fonts (`Lora`, `Nunito`, `Plus Jakarta Sans`, `Quicksand` via `S.prefs.font` / `body[data-font]`). Efek tekan `:active` `scale(0.96)`, animasi modal/overlay (`dlgEnter`, `ovEnter`, `#cdlg.tut[open]`), transisi layar/tab utama, dan `prefers-reduced-motion` aktif.
 
 ### Urutan Muat Script (`index.html` & `sw.js` wajib sinkron)
-`js/inti/db.js` → `capacitor.js` *(runtime Android)* → `js/inti/capacitor-plugins.js` → `js/pet/pet.js` → `js/ekonomi/economy.js` → `js/inti/konfig.js` → `js/bahasa/lang.js` → `js/ikon/ikon.js` → `js/data/skema.js` → `js/data/migrasi.js` → `js/data/penyimpanan.js` → `js/inti/weekly-ws.js` → `js/inti/akun.js` → `js/vendor/supabase.min.js` → `js/inti/supabase-config.js` → `js/inti/supabase-adapter.js` → `js/inti/kalender-sync.js` → `js/inti/notifikasi.js` → `js/logika/mesin.js` → `js/tampilan/tampil-inti.js` → `js/tampilan/tampil-quest.js` → `js/tampilan/tampil-relik.js` → `js/tampilan/tampil-shop.js` → `js/tampilan/tampil-profil.js` → `js/tampilan/tampil-setelan.js` → `js/tampilan/dialog.js` → `js/data/import/cadangan.js` → `js/logika/aksi.js` → `js/inti/boot.js`
+`js/inti/db.js` → `capacitor.js` *(runtime Android)* → `js/inti/capacitor-plugins.js` → `js/pet/pet.js` → `js/ekonomi/economy.js` → `js/inti/konfig.js` → `js/bahasa/lang.js` → `js/ikon/ikon.js` → `js/data/skema.js` → `js/data/migrasi.js` → `js/data/penyimpanan.js` → `js/inti/weekly-ws.js` → `js/inti/akun.js` → `js/vendor/supabase.min.js` → `js/inti/supabase-config.js` → `js/inti/supabase-adapter.js` → `js/inti/kalender-sync.js` → `js/inti/notifikasi.js` → `js/logika/mesin.js` → `js/nlp/quick-parser.js` → `js/logika/quick-task.js` → `js/tampilan/tampil-inti.js` → `js/tampilan/tampil-quest.js` → `js/tampilan/tampil-relik.js` → `js/tampilan/tampil-shop.js` → `js/tampilan/tampil-profil.js` → `js/tampilan/tampil-setelan.js` → `js/tampilan/dialog.js` → `js/tampilan/tampil-quick-pet.js` → `js/data/import/cadangan.js` → `js/logika/aksi.js` → `js/inti/boot.js`
 
 **Ketergantungan wajib:** `penyimpanan.js` setelah `skema.js` (`let S=fix(DEF())`); `dialog.js` setelah `skema.js` (`PAGE` & listener `<dialog>`); `tampil-setelan.js` setelah `lang.js` (`tx()`); `boot.js` selalu paling akhir.
 
 ### Konstanta & Peta File Inti
-- **Konfig, Skema & Data:** `js/inti/konfig.js` (`APP_VERSION = '1.1.6'`, `APP_VERSION_CODE = 12`, `VERSION_CHECK_URL`, `SCHEMA_VERSION = 2`, `KEY = 'labos.v1'`, `OLD_KEY = 'rasagame.v1'`, `LOCK_DAYS = 14`, `SPEC_FLAGS`) · `js/data/skema.js` (`LOG_MAX = 2500`, `PAGE = 25`, `STORY_MAX = 12000`, `BK_DAYS = 14`, `RLV = 3`, `INDUK_BOLEH`, `NOTE_MOODS`, `defaultRules()`, `normItems()`, `normQuest()`, `normYearStats()`, `normDeadline()`, `normRecurrence()`, `normExcludedDates()`, `normRemMin()`, `fix()`) · `js/data/migrasi.js` (`migrasiV1keV2`, `cekInvarianState`) · `js/data/penyimpanan.js` (`S`, `save`, `saveSoon`, foto) · `js/data/import/cadangan.js` (`imp`, `applyMerge`).
+- **Konfig, Skema & Data:** `js/inti/konfig.js` (`APP_VERSION = '1.2.0'`, `APP_VERSION_CODE = 13`, `VERSION_CHECK_URL`, `SCHEMA_VERSION = 2`, `KEY = 'labos.v1'`, `OLD_KEY = 'rasagame.v1'`, `LOCK_DAYS = 14`, `SPEC_FLAGS`) · `js/data/skema.js` (`LOG_MAX = 2500`, `PAGE = 25`, `STORY_MAX = 12000`, `BK_DAYS = 14`, `RLV = 3`, `INDUK_BOLEH`, `NOTE_MOODS`, `defaultRules()`, `normItems()`, `normQuest()`, `normYearStats()`, `normDeadline()`, `normRecurrence()`, `normExcludedDates()`, `normRemMin()`, `fix()`) · `js/data/migrasi.js` (`migrasiV1keV2`, `cekInvarianState`) · `js/data/penyimpanan.js` (`S`, `save`, `saveSoon`, foto) · `js/data/import/cadangan.js` (`imp`, `applyMerge`).
 - **Vendor:** `js/vendor/supabase.min.js` (`@supabase/supabase-js@2.120.0`, bundel lokal — jangan diubah/diindeks).
 - **Layar & Fitur Utama:**
   - `tampil-inti.js`: Beranda (`vHome`, `vMonsterActionRow`), overlay `#pomo-ov` & wake lock (`syncPomoSession`, `tickPomoOverlay`), pemilih bahasa `#lang-ov`.
@@ -95,6 +98,7 @@ Jalankan dari root `C:\BTLB-App`:
   - `tampil-profil.js`: Catatan bebas (`vNotesList`, `vFsNotes`), Profil (`vProfile`, editor ikon & baris).
   - `tampil-setelan.js`: `vAccountSettings`, `vContactSettings`, `vSettings`, `applyTheme`, `askNext`.
   - `dialog.js` / `aksi.js`: riwayat `<dialog>`, tutorial (`openTutorialDeck` — 21 deck, 36 slide; `maybeShowTutorial`), `shareBackupWithWeb`, `containerDeleteChoicesMarkup`.
+  - `js/nlp/quick-parser.js` / `js/logika/quick-task.js` / `js/tampilan/tampil-quick-pet.js`: Tugas Cepat offline (parser NLP ID/EN, orkestrasi draf/undo/riwayat via `local-meta:<scope>:<key>`, tombol Pet mengambang `#qt-fab` solid dengan ikon line-art chibi, panel layar penuh `#qt-panel` dengan `body.qt-open`, dan autocomplete `@event`/`@daily`/`@monster`).
 - **Peringatan Komentar Batas Bagian:** Baris paling akhir `ikon.js`, `mesin.js`, `tampil-inti.js`, `tampil-shop.js`, `tampil-profil.js`, dan `tampil-setelan.js` menyimpan komentar `/* ===== ... ===== */` yang merujuk ke **file berikutnya**, bukan file itu sendiri — jangan tertipu saat `grep`.
 
 ### Model Data Tersimpan (`S`, `SCHEMA_VERSION = 2`)
@@ -120,11 +124,12 @@ Jalankan dari root `C:\BTLB-App`:
 - **Weekly WS & Lifetime Premium (`weekly-ws.js`):** ≥5 Daily & semua selesai (Senin–Minggu); harga dasar USD 3, diskon 10% per `bestWeeklyWs` (maks 50% / $1.50). Quote via RPC Supabase; checkout via Edge Function `create-polar-checkout`.
 - **Google Calendar (`kalender-sync.js`):** khusus Premium, OAuth **server-side** via Edge Function `google-calendar` (tanpa simpan token klien; callback `btlb_gcal_callback` di `sessionStorage`), sinkronisasi dua arah idempoten (`syncCalendarIfReady`, `pullCalendarEvents`, `recordDeletedGcalId`), konversi Event ↔ Monster, edit/hapus seri, `shiftSchedule`.
 - **Notifikasi (`notifikasi.js`):** tersedia untuk semua pengguna (bukan khusus Premium) — Android `LocalNotifications` (suara kustom `panci_jatuh.wav`, channel `btlb-reminders-v2`), Web Notification API, toast in-app. Scaffold backend Web Push (`supabase/functions/send-web-push`, tabel `web_push_subscriptions`/`web_push_reminders`) ada, tetapi di klien saat ini `WEB_PUSH_ENABLED: false` (`konfig.js:13`), belum ada `PushManager` di `js/` maupun listener `push` di `sw.js`.
+- **Tugas Cepat (`quick-parser.js`, `quick-task.js`, `tampil-quick-pet.js`):** input tugas cepat offline ID/EN lewat `#qt-fab` (solid `var(--pri)`, ikon line-art chibi) dan `#qt-panel` layar penuh (`body.qt-open`); autocomplete `@event`/`@daily`/`@monster`; mendukung Monster tanpa durasi awal (`menit: 0`) serta Event tanpa jam; draf, undo, dan riwayat disimpan per scope via `getLocalMeta`/`setLocalMeta`/`deleteLocalMeta` (`local-meta:<scope>:<key>`).
 
 ---
 
 ## 5. Aturan Baku Deployment Cloudflare (Wrangler CLI Only)
-*(LEWATI bagian ini saat edit kode harian — baca HANYA saat deploy web / ubah `site/`.)*
+*(LEWATI bagian ini saat edit kode harian atau tugas video/gambar — baca HANYA saat deploy web / ubah `site/`.)*
 
 1. **Sinkronisasi `root` → `www/` → `site/app/`:**
    - Aset publik di `site/` (`index.html`, `style.css`, `terms.html`, `privacy.html`, `refund.html`); web app di `site/app/`.
@@ -163,7 +168,7 @@ Jalankan dari root `C:\BTLB-App`:
 ---
 
 ## 6. Prosedur Update Versi, Build APK & Ringkasan Rilis
-*(LEWATI bagian ini saat edit kode harian — baca HANYA saat rilis / build APK.)*
+*(LEWATI bagian ini saat edit kode harian atau tugas video/gambar — baca HANYA saat rilis / build APK.)*
 
 1. **Build otomatis:** Jalankan `powershell -NoProfile -ExecutionPolicy Bypass -File .\build-apk.ps1` dari root untuk **Release APK signed** (`assembleRelease` via `android\keystore.properties`), atau tambahkan `-DebugBuild` untuk APK debug (`assembleDebug`). Skrip otomatis membersihkan `www/`, menyalin aset web tanpa `.gitkeep`, dan menjalankan `npx.cmd cap sync android`.
 2. **Naikkan versi sebelum build:** `android/app/build.gradle` (`versionCode +1`, `versionName`), lalu samakan di `js/inti/konfig.js` (`APP_VERSION`, `APP_VERSION_CODE`), `sw.js` (`CACHE_NAME`), `package.json`, `version.json`, `tests.html`, dan `docs/RULES.md`.
@@ -187,13 +192,135 @@ Jalankan dari root `C:\BTLB-App`:
 - `v1.1.3` *(`versionCode` `9`, `CACHE_NAME` `btlb-v1.1.3-pwa-1`)*: Header Kalender HP 1 baris tanpa tombol Hari Ini, perampingan tinggi kartu Kalender HP, Monster aktif/dijeda tanpa jadwal tampil di Kalender hari ini, pembatasan preview Journal panjang di Beranda, serta bump versi `1.1.3`/`versionCode 9`.
 - `v1.1.4` *(`versionCode` `10`, `CACHE_NAME` `btlb-v1.1.4-pwa-1`)*: Perbaikan native `Unduh .md` (simpan ke `Documents/BTLB`) dan `Bagikan / Kirim` (via `CACHE` + `getUri` + Share Sheet native) untuk `chsdl` & `dlstory` di APK Android, serta bump versi `1.1.4`/`versionCode 10`.
 - `v1.1.5` *(`versionCode` `11`, `CACHE_NAME` `btlb-v1.1.5-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) bergaya light novel berbasis emosi lebih ringkas & tajam, urutan jurnal kronologis (terlama -> terbaru), Daily Quest ke bawah sebagai sinyal energi harian, pengecualian hadiah Shop dari ekspor Monthly Chronicle (riwayat Shop & Chapter Story utuh), penghapusan tombol salin, petunjuk alur Bagikan ke ChatGPT, serta bump versi `1.1.5`/`versionCode 11`.
-- `v1.1.6` *(stabil saat ini, `versionCode` `12`, `CACHE_NAME` `btlb-v1.1.6-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) ke format cerita mentah orang pertama, penambahan catatan batasan & saran `g_lim_tip` di bawah panduan Monthly Chronicle, serta bump versi `1.1.6`/`versionCode 12`.
+- `v1.1.6` *(`versionCode` `12`, `CACHE_NAME` `btlb-v1.1.6-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) ke format cerita mentah orang pertama, penambahan catatan batasan & saran `g_lim_tip` di bawah panduan Monthly Chronicle, serta bump versi `1.1.6`/`versionCode 12`.
+- `v1.2.0` *(stabil saat ini, `versionCode` `13`, `CACHE_NAME` `btlb-v1.2.0-pwa-1`, branch `BTLB-1.2.0`)*: Tugas Cepat offline NLP ID/EN (`quick-parser.js`, `quick-task.js`, `tampil-quick-pet.js`) dengan tombol `#qt-fab` solid berikon line-art chibi, panel layar penuh `#qt-panel` (`body.qt-open`), autocomplete `@event`/`@daily`/`@monster`, Monster `menit: 0`, Event tanpa jam, helper `local-meta` di `db.js` tanpa naikkan `VERSION = 1`, serta bump versi `1.2.0`/`versionCode 13`.
 
 ---
 
-## 7. Template Prompt Universal (OpenCode / Cline / Tool AI Apa Pun)
+## 7. Aturan Produksi Media: Video & Gambar (`C:\BTLB-Video` & `C:\BTLB-Gambar`)
+*(LEWATI bagian ini saat mengedit kode aplikasi `C:\BTLB-App`. Proyek video memakai React + TypeScript dengan `import`/`export`, sedangkan proyek gambar memakai HTML/CSS + inline SVG standalone — keduanya terpisah total dari arsitektur Vanilla JS di Bagian 2–3.)*
 
-> Ganti teks di `[...]`. Wajib jalankan **Tahap 0** (`git grep -n` + cuplikan baris) sebelum memakai Template 1 atau 2.
+### 7.1 Struktur Folder & Isolasi Repo
+- **`C:\BTLB-Video\promo`** *(aktif; pindahan dari `C:\btlb-promo-video`)*: proyek video promo vertikal 30 detik. Berisi komposisi `BtlbPromo` (`locale: 'id'`) dan `BtlbPromoEn` (`locale: 'en'`), kamus terpusat `src/copy.ts`, `src/Root.tsx`, `src/BtlbPromo.tsx`, `src/components/MotionPrimitives.tsx`, `HomeScreen.tsx`, `Scene1Intro.tsx` s/d `Scene7Outro.tsx`, serta `scripts/generate-temp-audio.py`.
+- **`C:\BTLB-Video\explain`** *(folder sudah dibuat; kode belum dibangun)*: target proyek video penjelas (explainer) 60 detik dengan komposisi `BtlbExplain`.
+- **`C:\BTLB-Gambar\x-header`** *(aktif; revisi tanpa pill/versi perlu disinkronkan jika belum dijalankan)*: banner profil X global `1500×500 px` (`index.html`, `btlb-x-header.png`, `preview-safezone.png` via `?safezone=1`, Pet SVG `light`/`idle` dari `C:\BTLB-App\js\pet\pet.js`). Aset gambar statis lain ke depan (mis. avatar atau visual posting X) ditempatkan di subfolder terpisah `C:\BTLB-Gambar\<nama-aset>\`.
+- **Aturan isolasi mutlak:**
+  - Dari sesi video maupun gambar, **`C:\BTLB-App` selalu READ-ONLY** (hanya dibaca untuk cek istilah, alur fitur, tombol, dan SVG Pet asli v1.2.0).
+  - Saat membangun atau mengedit `explain/`, **`C:\BTLB-Video\promo` selalu READ-ONLY** (salin file konfigurasi/komponen yang perlu; jangan menyalin `out/`, `src_id_backup/`, atau `node_modules/`).
+  - Saat membangun atau mengedit `C:\BTLB-Gambar\*`, **`C:\BTLB-App` dan seluruh `C:\BTLB-Video\*` selalu READ-ONLY**.
+  - Jangan pernah melakukan hardcode path lama `C:\btlb-promo-video` di kode maupun script.
+  - Sebelum `move`/`rmdir` folder proyek di Windows, tutup semua preview MP4/PNG di editor dan semua tab terminal yang aktif di dalam folder tersebut agar tidak kena `Access is denied`.
+
+### 7.2 Stack & Kontrak Teknis (Video vs Gambar)
+- **Video (`C:\BTLB-Video\*`):**
+  - Versi terverifikasi: Remotion `4.0.286`, `@remotion/cli` `4.0.286`, `@remotion/google-fonts` `4.0.286`, React `^18.3.1`, TypeScript `^5.7.2`, Node.js `v24.16.0`, FFmpeg `9.1`.
+  - Semua animasi wajib dikendalikan `useCurrentFrame()` (`spring`, `interpolate`, `Easing.bezier`). **Dilarang** memakai CSS `transition`, `@keyframes`, atau `blur()` berat (rawan glitch/lambat saat render frame-by-frame).
+  - Multi-bahasa (`src/copy.ts`): semua teks layar wajib bersumber dari kamus `COPY[locale]` (`'id' | 'en'`), termasuk teks animasi ketik di `Journal`, tooltip, badge, dan label tombol. Saat menambah `locale: 'en'`, wajib cek *line-wrap*, lebar tombol, dan posisi `TapRipple` / popup (contoh override terverifikasi di `promo`: `Scene2Hierarchy.tsx` EN `58px` vs ID `64px`; `Scene4DailyShop.tsx` EN `50px` vs ID `54px`, pil `✓ Redeemed` `minWidth: 186px` vs ID `168px`).
+- **Gambar / Banner Statis (`C:\BTLB-Gambar\*`):**
+  - Gunakan **1 file standalone `index.html`** (inline CSS + inline SVG) — **tanpa `npm install` dan tanpa Remotion**, lalu ekspor ke PNG melalui headless Chrome lokal (`C:\Program Files\Google\Chrome\Application\chrome.exe`).
+  - **Dilarang memakai generator gambar AI** untuk aset yang memuat teks presisi, kode warna eksak, atau Pet SVG BTLB (teks dan garis karakter rawan melenceng serta tidak dapat diedit ulang).
+  - Untuk aset media sosial yang memiliki area tertutup UI platform (seperti lingkaran avatar di header X), wajib sediakan mode cek `?safezone=1` yang diekspor terpisah ke `preview-safezone.png` — pastikan overlay panduan **tidak** ikut masuk ke PNG final.
+- **Kejujuran fitur & bahasa (video & gambar):** Jangan mengarang fitur yang belum ada di `C:\BTLB-App` v1.2.0 (mis. Web Push masih `false`, GCal Sync khusus Premium). Jika UI aplikasi di versi rilis belum memakai opsi bahasa yang ditampilkan video/gambar, cantumkan catatan singkat pada caption unggahan.
+
+### 7.3 Identitas Visual, Data Dummy, Larangan Copy & Anti-Slop Pill (Berlaku untuk Video & Gambar)
+- **Palet & tipografi:** Warm cream `#F6F0EA`, Sage Forest `#3F7A5C`, tinta hangat `#2F2622`, teks sekunder hangat redup (`#574D47`–`#635852`). Font: `Plus Jakarta Sans`, `Nunito` (`tabular-nums` untuk angka koin/timer/persen), dan `Lora`.
+- **Pet SVG asli:** Salin langsung dari sumber aktual (`C:\BTLB-App\js\pet\pet.js` atau komponen Pet terverifikasi di `promo/`). Jangan menggambar ulang Pet secara asal.
+  - *Light Mode:* off-white netral dengan syal & shading abu-taupe lembut.
+  - *Dark Mode:* charcoal / abu-slate gelap dengan *halo* abu-biru pucat pemisah dari kartu gelap.
+- **Data dummy konsisten (DILARANG memakai data pribadi dari screenshot):** contoh `Asar/Maghrib/Isya'`, `Sholat`, `Tamatkan The Brain`, saldo `2617`/`636` dilarang masuk video maupun gambar. Pakai set dummy konsisten: `Rilis Portofolio` / `Launch Portfolio`, `Tulis Copy Utama` / `Write Main Copy`, koin `120 → 165 (+45) → 105 (-60)`, `Daily Quest` `0/3 → 2/3`, `Focus Boss Utama` `0/6 (0%) → 2/6 (33%)`.
+- **Larangan bentuk *pill* berisi teks (ANTI-SLOP — WAJIB untuk video & gambar):**
+  - **Dilarang** membungkus kata, label, tagline, status, nama platform, atau fitur dalam bentuk *pill*/kapsul (`border-radius: 999px` dengan *background fill* atau *border* kapsul) maupun menambahkan titik status (`•`) di depannya (contoh yang dilarang: `• Web & Android · v1.1.6`, badge melayang `"AI Powered"`, `"Offline-First"`, `"New"`).
+  - **Pengganti baku untuk teks info/platform/caption:** tulis **teks polos langsung di atas kanvas** dengan hierarki tipografi biasa (`Plus Jakarta Sans` SemiBold, sentence/title case, tanpa uppercase tracking berlebihan, tanpa fill/border kapsul/dot). Boleh didahului 1 garis aksen horizontal solid pendek datar (mis. `width: 30px; height: 2.5px; background: #3F7A5C; border-radius: 1px;`).
+  - **Pengecualian tegas & terbatas (hanya komponen asli produk):** larangan ini berlaku untuk **elemen dekoratif, label, dan overlay di luar UI aplikasi**. Untuk **replika kontrol interaktif asli di dalam layar HP `C:\BTLB-App`** (pil koin `TopBar`, tombol `.shop-buy`, tombol `Selesai!`/`Done!`, `✓ Ditebus`/`✓ Redeemed`, chip interaktif dalam form/UI asli), bentuknya tetap mengikuti aplikasi agar visual tidak menyesatkan.
+- **Tanpa nomor versi pada aset evergreen:** header profil, banner media sosial, avatar, dan gambar promosi umum **dilarang** menampilkan nomor versi (`v1.1.6`, dll.) agar tidak perlu diganti ulang setiap pembaruan patch. Nomor versi hanya boleh tampil pada penutup video *explainer* atau materi catatan rilis yang memang mengikat versi tersebut.
+- **Larangan visual AI-slop lainnya (video & gambar):** dilarang neon glow, mesh/rainbow gradient, glassmorphism/blur berat, sparkle/bintang/petir/robot tanpa fungsi, emoji, confetti berlebihan, glitch, shake agresif, serta shadow blur SaaS berlebihan. Jika butuh kedalaman dan kepadatan motif (mis. halaman buku catatan RPG / *indie stationery* pada banner X), gunakan motif asli dunia BTLB (dot-grid halus, kartu `Daily`/`Journal` sederhana, lintasan quest putus-putus, token koin polos tanpa saldo palsu, tag `Focus`) dengan garis tipis tegas + bayangan solid offset (`2px 3px 0`).
+- **Copy wajib & larangan framing:**
+  - **Dilarang keras** memakai kata/framing `"bersalah"`, `"tanpa rasa bersalah"`, `"bebas bersalah"`, `"guilt-free"`, atau `"without guilt"` untuk `Shop` (cek `src/`, `index.html` gambar, dan `docs/vo-script.md` sebelum ekspor/render final).
+  - Framing `Shop`: istirahat terukur/berbatas — ID `"Istirahat pun ada takarannya."` / EN `"Even rest has its limits."`, dengan catatan opsional di **luar** kapsul `▸ Kenapa harga naik?` / `▸ Why do prices rise?`.
+  - Framing `LABOS`: ID `"Selesai dengan diri sendiri"` / EN `"Make peace with myself"`.
+
+### 7.4 Pembeda Gaya: Promo vs Explainer vs Gambar Statis
+
+| Aspek | `promo/` (`BtlbPromo`, `BtlbPromoEn`) | `explain/` (`BtlbExplain` — target) | `C:\BTLB-Gambar\*` (mis. `x-header`) |
+|---|---|---|---|
+| Ukuran / Durasi | `30 dtk` (`900 frame @ 30 fps`), `1080×1920` (9:16) | `60 dtk` (`1800 frame @ 30 fps`), `1080×1920` (9:16) | Statis sesuai platform (mis. `x-header`: `1500×500 px`, `< 5 MB`) |
+| Tujuan & Nada | Menarik perhatian, energik-terkendali, anti-PPT | Edukasi tenang, jernih, langkah demi langkah (tanpa hard-sell) | Identitas visual jelas, terbaca cepat di layar HP/thumbnail |
+| Gerak / Komposisi | Iris wipe, *camera zoom/pan/tilt*, tap ripple, flip Light↔Dark per beat (`15 frame @ 120 BPM`) | Transisi lembut, *hold* baca lebih lama, 1× transisi Light→Dark tenang | Komposisi *indie stationery* datar, bebas safe-zone avatar/UI platform |
+| Pipeline & Audio | Remotion + chiptune/RPG `120 BPM`, low-pass `20.0–24.8s`, buka terang `25.0s` | Remotion + BGM hangat/minimal + micro-SFX lembut + `docs/vo-script.md` opsional | HTML/CSS + inline SVG → PNG via Chrome headless (`?safezone=1` terpisah) |
+| Label & Versi | Tanpa pill dekoratif di luar UI HP; tombol CTA rounded-rect `"Coba Gratis · Web & Android"` / `"Try Free · Web & Android"` | Tanpa pill dekoratif; kalimat ringkas informatif + teks polos `Web & Android · Offline-first · v1.1.6` | Tanpa pill/dot dekoratif & **tanpa nomor versi**; teks polos + garis aksen sage |
+
+### 7.5 Checklist Anti-PPT, Regresi Visual, Gambar & Audio (Wajib Cek Sebelum Final)
+1. **Primitif gerak (`MotionPrimitives.tsx` — video):** `KineticHeadline` (stagger rapat `1–2 frame/kata`, tidak ada teks bertumpuk atau celah kosong saat swap), `TapRipple`, `RollingNumber`, `CameraRig` (`perspective` + bayangan dinamis; **`drift: 0 px`** saat baca teks padat di `LABOS`, `Journal`, dan `HomeScreen` agar bebas *shimmer* kompresi WA), dan `FlyingCoins` (lintasan Bezier mengitari wajah/mata Pet `> <`).
+2. **Satu sumber koin (video):** Hanya boleh ada **1** pil koin di `TopBar` (`120 → 165 → 105`). Dilarang memunculkan pil koin duplikat di `Shop`.
+3. **Transisi bersih tanpa elemen menggantung (video):** Masukkan semua garis konektor SVG, footer note, dan chip (`DAILY · Rutin`) ke wrapper *fade-out* yang sama dengan kartu induknya; pastikan tidak ada *ghost flash* layar lain.
+4. **Zona aman kamera & platform (video & gambar):** Saat `CameraRig` melakukan zoom di video, bezel atas `PhoneMockup` tidak boleh memotong headline. Pada gambar profil/banner, pastikan teks utama, platform, dan wajah Pet bebas dari area yang tertutup avatar/UI platform (mis. header X kiri bawah `x: 0–400 px, y: 240–500 px` dan margin `≥ 60 px`).
+5. **Logika state & matematika (video):** `Daily Quest` mulai dari `0/3` dan progress bar `0%` sebelum `TapRipple` mengetuk item; `TapRipple` muncul tepat *sebelum* tombol berubah (`✓ Ditebus` / `[✓]`); angka pecahan dan persen `Focus Boss Utama` wajib cocok secara matematis setiap frame (`0/6 → 0%`, `1/6 → 17%`, `2/6 → 33%`).
+6. **Zero layout shift (`CLS` — video):** Pesan ruang tinggi tetap (*reserved slot*) untuk elemen yang muncul belakangan (tombol `.md` di `Journal`, `Brotowali The Last Boss` & CTA di Outro agar `Offline-first · v1.1.6` tidak loncat turun). Chip mood dianimasikan dengan `opacity + translateY` (bukan `scaleY`/tinggi). Teks `-60` di `Shop` muncul bersih di atas tepi pil `✓ Ditebus`.
+7. **Audit anti-slop & keterbacaan HP (video & gambar):** Pastikan tidak ada *pill* teks dekoratif/dot status di luar UI HP, tidak ada nomor versi di aset evergreen, tidak ada kata terlarang (`bersalah` / `guilt`), dan teks kecil tetap terbaca setelah kompresi WhatsApp/X (uji langsung di layar HP).
+8. **Ekspor gambar & review video:** Untuk **gambar**, verifikasi dimensi piksel eksak (mis. `1500×500`), ukuran file di bawah batas platform (X `< 5 MB`), Google Fonts selesai termuat (`--virtual-time-budget=5000`), dan overlay `?safezone=1` tidak masuk ke PNG final. Untuk **video**, **jangan menilai gerak dari JPEG still saja** — selalu review draft MP4 setengah resolusi bersuara sebelum render full-res, sinkronkan micro-SFX ke frame aksi tanpa clipping (akhir bersih `30.00 dtk` / `60.00 dtk`), lalu uji di speaker HP + chat WA sendiri.
+
+### 7.6 Pembagian Tugas & Perintah Baku CLI (Windows)
+- **AI Agent:** Baca file aktual sebelum edit, susun kode/copy/motion/HTML-SVG/script audio, cek larangan *pill* dekoratif + kata terlarang (`bersalah` / `guilt`) + nomor versi pada aset evergreen, jalankan `npx tsc --noEmit` (untuk video) atau ekspor & cek dimensi PNG (untuk gambar), dan berhenti di checkpoint. **Jangan** merender MP4 final kecuali diminta eksplisit.
+- **User (CLI):** Backup `src/`, jalankan render draft/final video, post-pass FFmpeg, cek `ffprobe`, atau ekspor ulang PNG setelah ubah teks. Jalankan perintah **satu per satu** di CMD (jangan gabung `&&` jika memakai PowerShell 5.1) dan pastikan selalu berada **di dalam folder proyek** (bukan `C:\>` agar `npx tsc` tidak mengunduh paket usang `tsc@2.0.4`).
+
+#### A. Video (Remotion — `C:\BTLB-Video\*`)
+1. **Backup aman sebelum edit besar (contoh `promo`):**
+   ```cmd
+   cd /d C:\BTLB-Video\promo
+   xcopy src src_id_backup /E /I /Y
+   ```
+2. **Typecheck (wajib di dalam folder proyek):**
+   ```cmd
+   npx tsc --noEmit
+   ```
+3. **Render draft review gerak (`540×960`, pakai Chrome lokal):**
+   *Wajib sertakan `--browser-executable` — Remotion di Node `v24.16.0` gagal mengunduh Chrome Headless Shell (`No browser found for rendering frames!`).*
+   ```cmd
+   npx remotion render src/index.ts <CompositionId> out/<nama>-draft.mp4 --codec=h264 --pixel-format=yuv420p --scale=0.5 --crf=26 --browser-executable="C:\Program Files\Google\Chrome\Application\chrome.exe"
+   ```
+   *(Ganti `<CompositionId>` dengan `BtlbPromo`, `BtlbPromoEn`, atau `BtlbExplain`.)*
+4. **Render full-res (`1080×1920`, `30 fps`, CRF 18 — atau `--crf=20`–`22` bila file WA terlalu besar):**
+   ```cmd
+   npx remotion render src/index.ts <CompositionId> out/<nama>.mp4 --codec=h264 --pixel-format=yuv420p --crf=18 --browser-executable="C:\Program Files\Google\Chrome\Application\chrome.exe"
+   ```
+5. **Post-pass FFmpeg wajib (BT.709 TV-range + `yuv420p` + `faststart`):**
+   *Wajib karena `Config.setVideoImageFormat('jpeg')` menghasilkan `yuvj420p(pc, bt470bg)` yang dapat menggeser warna krem/gelap di WA, Reels, dan Shorts.*
+   ```cmd
+   ffmpeg -y -i out/<nama>.mp4 -vf "scale=in_color_matrix=auto:out_color_matrix=bt709:in_range=pc:out_range=tv,format=yuv420p" -c:v libx264 -crf 18 -preset slow -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a copy -movflags +faststart out/<nama>-final.mp4
+   ```
+6. **Cek metadata akhir:**
+   ```cmd
+   ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,pix_fmt,color_space,r_frame_rate -of default=noprint_wrappers=1 out/<nama>-final.mp4
+   ```
+
+#### B. Gambar / Banner Statis (HTML/SVG → PNG — `C:\BTLB-Gambar\*`)
+1. **Ekspor PNG final bersih (contoh `x-header`, `1500×500 px`):**
+   ```cmd
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --disable-gpu --force-device-scale-factor=1 --hide-scrollbars --window-size=1500,500 --virtual-time-budget=5000 --screenshot="C:\BTLB-Gambar\x-header\btlb-x-header.png" "file:///C:/BTLB-Gambar/x-header/index.html"
+   ```
+2. **Ekspor preview safe-zone (`?safezone=1` — jangan diunggah ke platform):**
+   ```cmd
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --disable-gpu --force-device-scale-factor=1 --hide-scrollbars --window-size=1500,500 --virtual-time-budget=5000 --screenshot="C:\BTLB-Gambar\x-header\preview-safezone.png" "file:///C:/BTLB-Gambar/x-header/index.html?safezone=1"
+   ```
+3. **Verifikasi dimensi & ukuran PNG (PowerShell):**
+   ```powershell
+   Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Image]::FromFile("C:\BTLB-Gambar\x-header\btlb-x-header.png"); "$($i.Width)x$($i.Height) px"; $i.Dispose(); (Get-Item "C:\BTLB-Gambar\x-header\btlb-x-header.png").Length
+   ```
+   *(Jika dimensi meleset akibat DPI Windows, sesuaikan parameter dan ekspor ulang sampai eksak.)*
+
+#### C. Jika Folder Lama Terkunci (`Folder Access Denied` saat Hapus)
+Tutup editor/terminal dulu, buka CMD **Run as administrator**, lalu:
+```cmd
+takeown /f "C:\<nama-folder>" /r /d y
+icacls "C:\<nama-folder>" /grant "%username%":(OI)(CI)F /t /c /q
+rmdir /s /q "C:\<nama-folder>"
+```
+
+---
+
+## 8. Template Prompt Universal (OpenCode / Cline / Tool AI Apa Pun)
+
+> Ganti teks di `[...]`. Untuk tugas `C:\BTLB-App`, wajib jalankan **Tahap 0** (`git grep -n` + cuplikan baris) sebelum memakai Template 1 atau 2.
 
 ### Template 0 — Racik Prompt Akurat (Dari Hasil Cek Baris)
 ```text
@@ -210,21 +337,21 @@ Buatkan 1 prompt eksekusi siap-kopas format Template 2 di RULES.md:
 
 ### Template 1 — Audit / Diagnosa Bug Read-Only
 ```text
-Proyek BTLB v1.1.5 (root C:\BTLB-App). MODE AUDIT (JANGAN edit file).
+Proyek BTLB v1.2.0 (root C:\BTLB-App). MODE AUDIT (JANGAN edit file).
 Gejala: [jelaskan singkat].
 Petunjuk awal (hasil Tahap 0): [file:baris / nama fungsi].
-Aturan: maks 2 pencarian, baca HANYA rentang baris ±40 sekitar target (abaikan Bagian 5-6 RULES.md, www/, site/app/, android/, js/vendor/, dan jangan baca penuh file >200 baris). Jangan jalankan perintah CLI/tes.
+Aturan: maks 2 pencarian, baca HANYA rentang baris ±40 sekitar target (abaikan Bagian 5-7 RULES.md, www/, site/app/, android/, js/vendor/, dan jangan baca penuh file >200 baris). Jangan jalankan perintah CLI/tes.
 Output maks 8 baris: (1) file:baris penyebab, (2) akar masalah, (3) rencana edit minimal + daftar file.
 ```
 
-### Template 2 — Edit Kecil / Sub-Tugas (Default Harian)
+### Template 2 — Edit Kecil / Sub-Tugas (Default Harian `C:\BTLB-App`)
 ```text
-Proyek BTLB v1.1.5 (root C:\BTLB-App).
+Proyek BTLB v1.2.0 (root C:\BTLB-App).
 Tugas (HANYA ini): [1 tugas kecil spesifik].
 Target tepat: [file:baris_awal-baris_akhir / nama fungsi] (1-3 file).
 Konteks/hasil audit: [ringkas bila ada].
 Aturan wajib:
-- Baca hanya rentang baris target (±30 baris bila perlu). Lewati Bagian 5-6 RULES.md; dilarang baca penuh file >200 baris atau memindai www/, site/app/, android/, js/vendor/.
+- Baca hanya rentang baris target (±30 baris bila perlu). Lewati Bagian 5-7 RULES.md; dilarang baca penuh file >200 baris atau memindai www/, site/app/, android/, js/vendor/.
 - Edit minimal in-place HANYA di root; jangan sentuh db.js, pola data-a, atau js/vendor/ kecuali diminta.
 - Tanpa import/export; teks UI via tx() ke LANG.id & LANG.en; angka ekonomi dari Economy.RULES; simpan via save()/saveSoon()/commit().
 - Patuhi aturan standar komentar pada Bagian 2 poin 10.
@@ -232,11 +359,11 @@ Aturan wajib:
 Laporan akhir maks 6 baris: daftar file, fungsi/baris diubah, hasil node --check, dan catatan risiko (bila ada).
 ```
 
-### Template 3 — Rencana Fitur Baru (Lintas Modul)
+### Template 3 — Rencana Fitur Baru (Lintas Modul `C:\BTLB-App`)
 ```text
-Proyek BTLB v1.1.5 (root C:\BTLB-App). MODE RENCANA (JANGAN edit file).
+Proyek BTLB v1.2.0 (root C:\BTLB-App). MODE RENCANA (JANGAN edit file).
 Ide fitur: [jelaskan singkat].
-Konteks: RULES.md [+ repomix-output.xml jika lintas modul]. Abaikan Bagian 5-6 RULES.md, www/, site/app/, android/, js/vendor/. Jangan jalankan CLI/tes.
+Konteks: RULES.md [+ repomix-output.xml jika lintas modul]. Abaikan Bagian 5-7 RULES.md, www/, site/app/, android/, js/vendor/. Jangan jalankan CLI/tes.
 Output ringkas:
 1. Pecah jadi batch kecil (1-3 file per batch: skema → logika → tampilan → bahasa/event).
 2. Daftar file & nama fungsi yang ditambah/diubah per batch.
@@ -248,7 +375,46 @@ Output ringkas:
 ```text
 Proyek BTLB (root C:\BTLB-App).
 Baru selesai rilis/fase [X] (ringkasan perubahan: [daftar singkat]).
-Baca `RULES.md` dan `repomix-output.xml` terbaru (abaikan js/vendor/, www/, site/app/, android/).
-Edit minimal in-place pada `RULES.md` agar versi, urutan muat script, model data, integrasi, prosedur deploy/APK, status rilis, dan riwayat (1 baris per versi) tetap sinkron dan ringkas.
+Baca `RULES.md` dan `repomix-output.xml` terbaru (abaikan js/vendor/, www/, site/app/, android/, node_modules/, out/).
+Edit minimal in-place pada `RULES.md` agar versi, urutan muat script, model data, integrasi, prosedur deploy/APK, status media (video/gambar), dan riwayat (1 baris per versi) tetap sinkron dan ringkas.
 Jangan jalankan CLI/build/deploy atau tempel ulang isi RULES ke chat. Laporan akhir maks 6 baris berisi bagian yang diperbarui.
+```
+
+### Template 5 — Tugas / Patch Video Remotion (`C:\BTLB-Video`)
+```text
+Proyek Video BTLB ([C:\BTLB-Video\promo atau C:\BTLB-Video\explain]). Komposisi target: [BtlbPromo / BtlbPromoEn / BtlbExplain].
+Tugas (HANYA ini): [1 perbaikan/fitur spesifik].
+Aturan wajib (baca Bagian 7 RULES.md; abaikan Bagian 1-6 kecuali read-only cek istilah/SVG di C:\BTLB-App):
+- JANGAN sentuh C:\BTLB-App (READ-ONLY), C:\BTLB-Gambar\* (READ-ONLY), atau folder promo/ bila sedang mengerjakan explain/.
+- Baca file target aktual sebelum mengedit; jangan tebak nama frame atau properti komponen.
+- Semua animasi via useCurrentFrame() (tanpa CSS transition/@keyframes/blur() berat). Semua teks dari src/copy.ts.
+- Pertahankan warna Pet asli (Light off-white / Dark charcoal + halo abu-biru), data dummy bersih, 1 pil koin di TopBar, matematika koin/persen sinkron, zero layout shift, dan larangan kata "bersalah"/"guilt-free"/"without guilt".
+- Dilarang memakai bentuk pill/kapsul berisi teks atau titik status (•) untuk label/tag/overlay di luar UI aplikasi (gunakan teks polos + garis aksen datar bila perlu; komponen asli di dalam mockup HP tetap mengikuti aplikasi).
+- JANGAN render MP4 final (saya render sendiri via CLI). Jalankan hanya `npx tsc --noEmit` dari dalam folder proyek.
+Laporan akhir maks 8 baris: file diubah, ringkasan perubahan/frame, hasil cek kata terlarang & pill (bila ubah teks/UI luar), dan status `tsc`.
+```
+
+### Template 6 — Audit Draft Video MP4 (Anti-Yesman & Anti-Slop)
+```text
+MODE AUDIT DRAFT VIDEO (JANGAN edit kode). Nilai file draft MP4 ini secara objektif untuk BTLB v1.2.0 sesuai Bagian 7.3–7.5 RULES.md.
+Periksa:
+1. Transisi & anti-PPT (garis SVG/catatan tertinggal, ghost flash, jeda diam, zona aman bezel vs headline).
+2. Logika UI & layout (1 pil koin, tap sebelum state berubah, 0/3 -> 2/3 & pecahan=persen, zero layout shift, posisi -60 di atas ✓ Ditebus, warna Pet Light/Dark).
+3. Teks, anti-pill & tipografi (wrapping EN/ID, tabrakan headline, shimmer drift pada teks padat, tidak ada pill/dot dekoratif di luar UI HP, framing Shop tanpa "bersalah"/"guilt-free").
+4. Audio (kontras dinamika LABOS/Journal vs Flip/Outro, keterbacaan micro-SFX di speaker HP, akhir bersih 30s/60s).
+Output: Verdict (PASS / HOLD / FAIL) + tabel temuan (ID, Temuan, Timestamp, Severity S1–S4, Perbaikan singkat) + batas pemeriksaan yang belum terverifikasi.
+```
+
+### Template 7 — Buat / Revisi / Audit Gambar & Banner Statis (`C:\BTLB-Gambar`)
+```text
+Proyek Gambar BTLB (`C:\BTLB-Gambar\[nama-aset]`). Mode: [BUAT / REVISI / AUDIT]. Target dimensi: [mis. 1500×500 px].
+Tugas (HANYA ini): [deskripsikan 1 aset / revisi / audit spesifik].
+Aturan wajib (baca Bagian 7 RULES.md; abaikan Bagian 1-6 kecuali read-only cek Pet SVG/istilah di C:\BTLB-App):
+- JANGAN sentuh C:\BTLB-App maupun C:\BTLB-Video\* (READ-ONLY).
+- Pakai 1 file standalone `index.html` (inline CSS + inline SVG, tanpa npm install/Remotion); salin Pet SVG asli dari `C:\BTLB-App\js\pet\pet.js` (jangan digambar ulang asal).
+- Dilarang memakai bentuk pill/kapsul berisi teks (`border-radius: 999px` dengan fill/border) atau titik status (•) di luar UI aplikasi — gunakan teks polos (+ garis aksen sage horizontal pendek bila perlu). Dilarang mencantumkan nomor versi (`v1.1.6`, dll.) pada aset profil/evergreen.
+- Dilarang glow neon, mesh/rainbow gradient, glassmorphism/blur, sparkle/robot/emoji, data pribadi screenshot, atau kata "bersalah"/"guilt-free"/"without guilt". Motif tambahan wajib berasal dari dunia BTLB (gaya indie stationery datar: dot-grid halus, kartu Daily/Journal abstrak, jalur quest, koin polos).
+- Jaga safe-zone platform (sediakan `?safezone=1` untuk `preview-safezone.png`, pastikan tidak bocor ke PNG final).
+- Ekspor & verifikasi PNG via Chrome headless lokal (`C:\Program Files\Google\Chrome\Application\chrome.exe`, `--force-device-scale-factor=1 --virtual-time-budget=5000`), cek dimensi piksel eksak & ukuran file (< batas platform, mis. X < 5 MB). [Jika MODE AUDIT: jangan edit file — laporkan tabel temuan + severity S0–S4 + batas pemeriksaan.]
+Laporan akhir maks 8 baris: file dibuat/diubah, dimensi & ukuran PNG terverifikasi, konfirmasi bebas pill/versi/kata terlarang, serta konfirmasi repo lain tidak tersentuh.
 ```
