@@ -730,7 +730,7 @@ async function pullCalendarEvents(){
           }else if((Number.isFinite(remoteUpdatedAt)&&remoteUpdatedAt<=localUpdatedAt)||(!Number.isFinite(remoteUpdatedAt)&&localUpdatedAt>0)){
             continue;
           }
-          const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(Number(existingMonster.menit)||15);
+          const nextMenit=(!allDay&&durationMinutes>0)?durationMinutes:(existingMonster.menit===0?0:(Number(existingMonster.menit)||15));
           const previous=JSON.stringify([
             existingMonster.title,existingMonster.note,existingMonster.scheduledDate,
             existingMonster.scheduledTime,existingMonster.menit,existingMonster.done,

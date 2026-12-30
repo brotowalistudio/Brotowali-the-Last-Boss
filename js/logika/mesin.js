@@ -751,7 +751,8 @@ function toggleDailyYesterday(q,it,checked){
 function payMonster(q,minutesOverride){
   if(!q||q.type!=='monster'||q.done!==true||q.paid)return;
   prosesKoinMenunggu();
-  const rawMinutes=minutesOverride===undefined?Number(q.menit!==undefined?q.menit:q.minutes)||15:Number(minutesOverride);
+  const rawSrc=q.menit!==undefined?q.menit:q.minutes;
+  const rawMinutes=minutesOverride===undefined?((rawSrc===0||rawSrc===null)?0:(Number(rawSrc)||15)):Number(minutesOverride);
   const mnt=Number.isFinite(rawMinutes)?Math.max(0,Math.floor(rawMinutes)):0;
   const rawDif=q.kesulitan!==undefined?q.kesulitan:q.difficulty;
   const dif=['easy','medium','hard'].includes(rawDif)?rawDif:'easy';
