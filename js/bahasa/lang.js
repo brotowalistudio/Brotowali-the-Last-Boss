@@ -1072,4 +1072,35 @@ qt_warn_daily_date::Tanggal diabaikan untuk Daily.::Date ignored for Daily.
 qt_warn_daily_rec::Perulangan harian tidak didukung untuk tipe ini.::Daily recurrence is not supported for this type.
 qt_recent_title::Baru saja dibuat::Just added
 qt_recent_empty::Belum ada tugas cepat.::No quick tasks yet.
+rc_title::Recovery Camp::Recovery Camp
+rc_sub::Ambil jeda sebentar atau istirahat penuh tanpa merusak streak.::Take a short break or a full rest day without breaking your streak.
+rc_ev_important::Tandai sebagai Event penting::Mark as important Event
+rc_open_btn::Recovery Camp::Recovery Camp
+rc_sb_head::Short Break::Short Break
+rc_sb_desc::Bungkam pengingat sementara tanpa menjeda timer Monster.::Temporarily mute reminders without pausing Monster timers.
+rc_sb_1h::1j::1h
+rc_sb_2h::2j::2h
+rc_sb_4h::4j::4h
+rc_sb_active::Short Break aktif · sisa {0}::Short Break active · {0} left
+rc_sb_end::Akhiri Break::End Break
+rc_sb_blocked::Short Break nonaktif selama Rest Day berjalan.::Short Break is disabled while Rest Day is active.
+rc_rd_head::Full-Day Rest (Rest Day)::Full-Day Rest (Rest Day)
+rc_rd_desc::Bekukan hari ini dari penalti streak & statistik. Refleksi singkat wajib diisi.::Freeze today from streak penalties and stats. A short reflection is required.
+rc_rd_note_lbl::Refleksi singkat (wajib)::Short reflection (required)
+rc_rd_note_ph::Apa yang membuatmu butuh istirahat hari ini?::What makes you need rest today?
+rc_rd_note_req::Tulis refleksi singkat dulu sebelum mengaktifkan Rest Day.::Write a short reflection before activating Rest Day.
+rc_rd_midnight_note::Catatan: Rest Day berakhir otomatis pukul 00:00 waktu lokal.::Note: Rest Day ends automatically at 00:00 local time.
+rc_rd_activate::Aktifkan Rest Day::Activate Rest Day
+rc_rd_active::Rest Day aktif hari ini::Rest Day is active today
+rc_rd_cancel::Batalkan Rest Day::Cancel Rest Day
+rc_rd_cancel_confirm::Batalkan Rest Day hari ini? Pengingat yang sudah lewat tetap dibungkam.::Cancel today's Rest Day? Past reminders remain silenced.
+rc_rd_cancel_yes::Ya, batalkan::Yes, cancel
+rc_rd_cancel_no::Tetap istirahat::Keep resting
+rc_allow_imp::Tetap bunyikan Event penting::Keep important Events ringing
+rc_banner_rd::Recovery Camp · Rest Day aktif::Recovery Camp · Rest Day active
+rc_banner_sb::Recovery Camp · sisa {0}::Recovery Camp · {0} left
+rc_j_rest_tag::Rest Day::Rest Day
+rc_j_rest_cnt::{0} Rest Day::{0} Rest Day
+rc_j_rest_hist::Riwayat Rest Day::Rest Day History
+rc_j_canceled::Dibatalkan::Canceled
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

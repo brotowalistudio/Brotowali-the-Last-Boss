@@ -98,6 +98,7 @@ function render(opts){
     hydratePhotos();
     animateScreen('fs:'+fs.k);
     if(typeof QuickPet!=='undefined'&&typeof QuickPet.syncVisibility==='function')QuickPet.syncVisibility();
+    if(typeof renderRecoveryBanner==='function')renderRecoveryBanner();
     return} // layar penuh menggantikan isi halaman; menu dan header disembunyikan lewat body.fsv
   document.body.classList.remove('fsv');
   if(tab!=='quest'||typeof qTab==='undefined'||qTab!=='calendar'){if(typeof exitCalFs==='function')exitCalFs();else{if(typeof calExpanded!=='undefined')calExpanded=false;document.body.classList.remove('cal-fs')}}

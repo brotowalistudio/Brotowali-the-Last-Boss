@@ -21,7 +21,10 @@
   let panelEl = null;
   let initialized = false;
   let openState = false;
-  let panelView = 'room'; // 'room' | 'menu' | 'task'
+  let panelView = 'room'; // 'room' | 'menu' | 'task' | 'recovery'
+  let rcNoteError = '';
+  let rcConfirmCancel = false;
+  let rcBannerTimer = 0;
   let currentDraft = null;
   let draftRestored = false;
   let feedbackState = null; // { text, isError, undoToken, warnings }
@@ -426,11 +429,78 @@
             <button type="button" class="b p qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
+            <button type="button" class="b s qt-rc-btn" data-qt="open-recovery" aria-label="${escapeHtml(t('rc_title'))}" title="${escapeHtml(t('rc_title'))}">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l9-14 9 14H3z"/><path d="M12 14v6"/><path d="M9.5 6l2.5-3 2.5 3"/></svg>
+            </button>
           </div>
         </div>`;
       if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') {
         Pet.bind(panelEl);
       }
+      return;
+    }
+
+    if (panelView === 'recovery') {
+      const rec = (typeof S !== 'undefined' && S && S.recovery) ? S.recovery : {};
+      const tDay = todayStr();
+      const rdEntry = rec.restDays && rec.restDays[tDay] ? rec.restDays[tDay] : null;
+      const rdActive = Boolean(rdEntry && rdEntry.canceledAt == null);
+      const nowMs = Date.now();
+      const sb = rec.shortBreak && Number(rec.shortBreak.endsAt) > nowMs ? rec.shortBreak : null;
+      const allowImp = Boolean(rec.allowImportantEvents);
+      const remStr = sb ? formatRemainingShortBreak(Number(sb.endsAt) - nowMs) : '';
+      const preNote = rdEntry && rdEntry.note ? escapeHtml(rdEntry.note) : '';
+      const isLate = new Date().getHours() >= 20;
+      const sbSection = sb
+        ? `<p>${escapeHtml(t('rc_sb_active', remStr))}</p>
+           <button type="button" class="b s" data-qt="rc-sb-end">${escapeHtml(t('rc_sb_end'))}</button>`
+        : rdActive
+          ? `<p class="rc-warn">${escapeHtml(t('rc_sb_blocked'))}</p>`
+          : `<div class="rc-presets">
+               <button type="button" class="b s" data-qt="rc-sb-start" data-ms="3600000">${escapeHtml(t('rc_sb_1h'))}</button>
+               <button type="button" class="b s" data-qt="rc-sb-start" data-ms="7200000">${escapeHtml(t('rc_sb_2h'))}</button>
+               <button type="button" class="b s" data-qt="rc-sb-start" data-ms="14400000">${escapeHtml(t('rc_sb_4h'))}</button>
+             </div>`;
+      const rdSection = rdActive
+        ? `<p><b>${escapeHtml(t('rc_rd_active'))}</b></p>
+           <p class="note" style="color:var(--ink)">${escapeHtml(rdEntry.note || '')}</p>
+           ${rcConfirmCancel
+             ? `<p class="rc-warn">${escapeHtml(t('rc_rd_cancel_confirm'))}</p>
+                <div class="rc-confirm">
+                  <button type="button" class="b s p" data-qt="rc-rd-cancel-yes">${escapeHtml(t('rc_rd_cancel_yes'))}</button>
+                  <button type="button" class="b s" data-qt="rc-rd-cancel-no">${escapeHtml(t('rc_rd_cancel_no'))}</button>
+                </div>`
+             : `<button type="button" class="b s" data-qt="rc-rd-cancel">${escapeHtml(t('rc_rd_cancel'))}</button>`}`
+        : `<label class="qt-lbl" for="rc-note">${escapeHtml(t('rc_rd_note_lbl'))}</label>
+           <textarea id="rc-note" class="rc-note-input" maxlength="500" placeholder="${escapeHtml(t('rc_rd_note_ph'))}">${preNote}</textarea>
+           ${rcNoteError ? `<div class="rc-err">${escapeHtml(rcNoteError)}</div>` : ''}
+           ${isLate ? `<div class="rc-warn">${escapeHtml(t('rc_rd_midnight_note'))}</div>` : ''}
+           <button type="button" class="b p s" data-qt="rc-rd-activate">${escapeHtml(t('rc_rd_activate'))}</button>`;
+      panelEl.setAttribute('aria-label', t('rc_title'));
+      panelEl.innerHTML = `<div class="qt-head">
+          <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
+          <h2 class="qt-title">${escapeHtml(t('rc_title'))}</h2>
+          <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+        </div>
+        <div class="rc-panel">
+          <p class="note" style="margin:0">${escapeHtml(t('rc_sub'))}</p>
+          <div class="rc-card">
+            <h3>${escapeHtml(t('rc_sb_head'))}</h3>
+            <p>${escapeHtml(t('rc_sb_desc'))}</p>
+            ${sbSection}
+          </div>
+          <div class="rc-card">
+            <h3>${escapeHtml(t('rc_rd_head'))}</h3>
+            <p>${escapeHtml(t('rc_rd_desc'))}</p>
+            ${rdSection}
+          </div>
+          <div class="rc-card">
+            <label class="rc-toggle">
+              <span>${escapeHtml(t('rc_allow_imp'))}</span>
+              <input type="checkbox" id="rc-allow-imp" data-qt="rc-allow-imp"${allowImp ? ' checked' : ''}>
+            </label>
+          </div>
+        </div>`;
       return;
     }
 
@@ -653,6 +723,64 @@
     const act = btn.getAttribute('data-qt');
     if (act === 'close') {
       close();
+      return;
+    }
+    if (act === 'open-recovery') {
+      rcNoteError = '';
+      rcConfirmCancel = false;
+      panelView = 'recovery';
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-sb-start') {
+      const ms = Number(btn.getAttribute('data-ms'));
+      if (typeof startShortBreak === 'function') startShortBreak(ms);
+      renderRecoveryBanner();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-sb-end') {
+      if (typeof endShortBreak === 'function') endShortBreak();
+      renderRecoveryBanner();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-activate') {
+      const noteEl = panelEl.querySelector('#rc-note');
+      const noteVal = noteEl ? noteEl.value.trim() : '';
+      if (!noteVal) {
+        rcNoteError = t('rc_rd_note_req');
+        renderPanelBody();
+        return;
+      }
+      rcNoteError = '';
+      rcConfirmCancel = false;
+      if (typeof activateRestDay === 'function') activateRestDay(noteVal);
+      renderRecoveryBanner();
+      if (typeof render === 'function') render();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-cancel') {
+      rcConfirmCancel = true;
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-cancel-no') {
+      rcConfirmCancel = false;
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-cancel-yes') {
+      rcConfirmCancel = false;
+      if (typeof cancelRestDay === 'function') cancelRestDay();
+      renderRecoveryBanner();
+      if (typeof render === 'function') render();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-allow-imp') {
+      if (typeof setAllowImportantEvents === 'function') setAllowImportantEvents(Boolean(btn.checked));
       return;
     }
     if (act === 'open-menu') {
@@ -925,6 +1053,89 @@
     syncVisibility();
   }
 
+  function formatRemainingShortBreak(ms) {
+    const totalMin = Math.max(1, Math.ceil(ms / 60000));
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? (h + 'j ' + m + 'm') : (m + 'm');
+  }
+
+  function renderRecoveryBanner() {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('recovery-banner');
+    if (!el) return;
+    if (typeof flushExpiredShortBreak === 'function') flushExpiredShortBreak(Date.now());
+    const rec = (typeof S !== 'undefined' && S && S.recovery) ? S.recovery : null;
+    const tDay = todayStr();
+    const rdActive = Boolean(rec && rec.restDays && rec.restDays[tDay] && rec.restDays[tDay].canceledAt == null);
+    const nowMs = Date.now();
+    const sb = rec && rec.shortBreak && Number(rec.shortBreak.endsAt) > nowMs ? rec.shortBreak : null;
+
+    if (rcBannerTimer) {
+      clearInterval(rcBannerTimer);
+      rcBannerTimer = 0;
+    }
+
+    if (!rdActive && !sb) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+
+    el.hidden = false;
+    if (rdActive) {
+      el.innerHTML = `<div class="rc-banner" role="status">
+        <span class="rc-banner-lbl">${escapeHtml(t('rc_banner_rd'))}</span>
+        <div class="rc-banner-acts">
+          <button type="button" class="b s" data-rc-banner="open">${escapeHtml(t('rc_open_btn'))}</button>
+        </div>
+      </div>`;
+    } else if (sb) {
+      const rem = formatRemainingShortBreak(Number(sb.endsAt) - nowMs);
+      el.innerHTML = `<div class="rc-banner" role="status">
+        <span class="rc-banner-lbl">${escapeHtml(t('rc_banner_sb', rem))}</span>
+        <div class="rc-banner-acts">
+          <button type="button" class="b s" data-rc-banner="open">${escapeHtml(t('rc_open_btn'))}</button>
+          <button type="button" class="b s" data-rc-banner="end-sb">${escapeHtml(t('rc_sb_end'))}</button>
+        </div>
+      </div>`;
+      rcBannerTimer = setInterval(() => {
+        renderRecoveryBanner();
+      }, 60000);
+    }
+
+    if (!el._rcBound) {
+      el._rcBound = true;
+      el.addEventListener('click', ev => {
+        const b = ev.target && ev.target.closest ? ev.target.closest('[data-rc-banner]') : null;
+        if (!b) return;
+        const a = b.getAttribute('data-rc-banner');
+        if (a === 'open') openRecoveryCamp();
+        else if (a === 'end-sb') {
+          if (typeof endShortBreak === 'function') endShortBreak();
+          renderRecoveryBanner();
+          if (openState && panelView === 'recovery') renderPanelBody();
+        }
+      });
+    }
+  }
+
+  function openRecoveryCamp() {
+    rcNoteError = '';
+    rcConfirmCancel = false;
+    if (!initialized) init();
+    panelView = 'recovery';
+    openState = true;
+    if (panelEl) panelEl.hidden = false;
+    if (fabEl) fabEl.setAttribute('aria-expanded', 'true');
+    if (typeof document !== 'undefined' && document.body && document.body.classList) {
+      document.body.classList.add('qt-open');
+    }
+    renderPanelBody();
+  }
+
+  global.renderRecoveryBanner = renderRecoveryBanner;
+  global.openRecoveryCamp = openRecoveryCamp;
   global.QuickPet = {
     init,
     open,
