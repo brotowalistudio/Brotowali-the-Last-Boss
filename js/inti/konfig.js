@@ -15,5 +15,6 @@ const SPEC_FLAGS = Object.freeze({
   GCAL_ACCESS_MODE: 'paid_separate',
   PAYMENT_PROVIDER: 'polar_usd',
   WIN_STREAK_DISCOUNT_TARGET: 'gcal_addon',
-  TARGET_PLATFORM: 'web_and_apk'
+  TARGET_PLATFORM: 'web_and_apk',
+  petChat: false
 });

@@ -343,7 +343,7 @@
         </div>
         <div class="qt-room">
           <p class="qt-mood" aria-live="polite">${moodLbl}</p>
-          <div class="qt-room-pet">${petHtml}</div>
+          <div class="qt-room-pet" data-qt="poke-pet">${petHtml}</div>
           ${custHtml}
           <div class="qt-room-actions">
             <button type="button" class="b s qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
@@ -362,6 +362,7 @@
       const taskLbl = escapeHtml(t('qt_menu_task'));
       const chatLbl = escapeHtml(t('qt_menu_chat'));
       const soonLbl = escapeHtml(t('qt_soon'));
+      const chatEnabled = typeof SPEC_FLAGS !== 'undefined' && SPEC_FLAGS && SPEC_FLAGS.petChat === true;
       panelEl.setAttribute('aria-label', t('qt_menu_title'));
       panelEl.innerHTML = `<div class="qt-head">
           <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
@@ -370,9 +371,9 @@
         </div>
         <div class="qt-menu" role="menu">
           <button type="button" class="b p qt-menu-btn" data-qt="open-task" role="menuitem">${taskLbl}</button>
-          <button type="button" class="b s qt-menu-btn" disabled aria-disabled="true" role="menuitem">
+          <button type="button" class="b s qt-menu-btn"${chatEnabled ? '' : ' disabled aria-disabled="true"'} role="menuitem">
             <span>${chatLbl}</span>
-            <span class="qt-soon-badge">${soonLbl}</span>
+            ${chatEnabled ? '' : `<span class="qt-soon-badge">${soonLbl}</span>`}
           </button>
         </div>`;
       return;
@@ -579,7 +580,15 @@
     }
     if (act === 'open-menu') {
       panelView = 'menu';
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') Pet.bind();
       renderPanelBody();
+      return;
+    }
+    if (act === 'poke-pet') {
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.poke === 'function') {
+        Pet.poke();
+        renderPanelBody();
+      }
       return;
     }
     if (act === 'open-task') {
@@ -773,6 +782,7 @@
       document.body.classList.remove('qt-open');
     }
     fabEl.hidden = isBlockedByOverlay();
+    if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') Pet.bind();
     if (!fabEl.hidden && typeof fabEl.focus === 'function') fabEl.focus();
   }
 
