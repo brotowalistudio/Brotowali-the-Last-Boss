@@ -1,6 +1,6 @@
 // @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-const APP_VERSION = '1.2.0';
-const APP_VERSION_CODE = 13;
+const APP_VERSION = '1.2.2';
+const APP_VERSION_CODE = 15;
 const VERSION_CHECK_URL = (typeof window !== 'undefined' && typeof window.Capacitor?.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
   ? 'https://brotowali-the-last-boss.btlbt.workers.dev/app/version.json'
   : './version.json';
@@ -15,5 +15,6 @@ const SPEC_FLAGS = Object.freeze({
   GCAL_ACCESS_MODE: 'paid_separate',
   PAYMENT_PROVIDER: 'polar_usd',
   WIN_STREAK_DISCOUNT_TARGET: 'gcal_addon',
-  TARGET_PLATFORM: 'web_and_apk'
+  TARGET_PLATFORM: 'web_and_apk',
+  petChat: false
 });

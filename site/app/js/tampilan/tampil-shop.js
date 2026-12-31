@@ -48,11 +48,13 @@ let jdCache=null;
 function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr ganti)
   const key=rev+'|'+yr+'-'+mo;if(jdCache&&jdCache.key===key)return jdCache.val;
   const[a,b]=mRange(yr,mo), n=new Date(yr,mo+1,0).getDate(), days=[];
-  let D=0,T=0,full=0;
+  let D=0,T=0,full=0,restCount=0;
   for(let i=1;i<=n;i++){
     const k=yr+'-'+pad(mo+1)+'-'+pad(i), r=S.dayLog[k];
-    if(r){D+=r.d;T+=r.t;if(r.d===r.t)full++}
-    days.push({i,r});
+    const isRest=typeof isActiveRestDay==='function'&&isActiveRestDay(k,S.recovery);
+    if(isRest){restCount++}
+    else if(r){D+=r.d;T+=r.t;if(r.d===r.t)full++}
+    days.push({i,k,r,isRest});
   }
   const isQDone=q=>q.done===true||q.doneAt>0||q.status==='selesai';
   const done=S.quests.filter(q=>isQDone(q)&&q.doneAt>=a&&q.doneAt<b);
@@ -60,7 +62,7 @@ function jd(){ // ringkasan data 1 bulan (cached sampai S berubah atau mo/yr gan
   const cl=S.coinLog.filter(l=>l.t>=a&&l.t<b), bl=S.buyLog.filter(l=>l.t>=a&&l.t<b);
   const cin=cl.filter(l=>l.n>0).reduce((s,l)=>s+l.n,0), cout=cl.filter(l=>l.n<0).reduce((s,l)=>s-l.n,0);
   const notes=S.notes.filter(x=>x.t>=a&&x.t<b);
-  const val={days,D,T,pc:T?Math.round(D/T*100):0,full,bos,mini,monster,cl,bl,cin,cout,notes};
+  const val={days,D,T,pc:T?Math.round(D/T*100):0,full,restCount,bos,mini,monster,cl,bl,cin,cout,notes};
   jdCache={key,val};return val;
 }
 const rBox=q=>`<div class="c nest"><small>${tx(q.type==='bos'?'r_bt':'r_mt')}</small>${q.reflection?`<p class="note" style="color:var(--ink)">“${esc(q.reflection)}”</p>`:`<p class="note">${tx('j_nonote')}</p>`}<button type="button" class="b s" data-a="refq" data-q="${q.id}">${tx(q.reflection?'j_editn':'j_write')}</button></div>`;
@@ -448,17 +450,22 @@ function vJourney(){
   const bar=`<aside class="j-menu"><button type="button" class="b picker-btn j-toggle" data-a="jtm" aria-haspopup="dialog"><span class="picker-btn-l">${ico(curTab[2])}<span>${tx(curTab[1])}</span></span><svg class="picker-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="jg" id="j-tablist" role="tablist">${JOURNEY_TABS.map(([k,t,ic])=>`<button type="button" role="tab" class="jc ${jTab===k?'on':''}" data-a="jt" data-k="${k}" aria-selected="${jTab===k}">${ico(ic)}<span>${tx(t)}</span></button>`).join('')}</div></aside>`;
   let body='';
   if(jTab==='daily'){
-    const selD=cbDay&&j.days[cbDay-1]||j.days.find(x=>x.i===new Date().getDate()&&mo===new Date().getMonth()&&yr===cur)||[...j.days].reverse().find(x=>x.r)||j.days[0];
-    const bars=j.days.map(x=>{const p=x.r?Math.round(x.r.d/x.r.t*100):0, h=x.r?Math.max(10,p):12, lb=tx('j_day',x.i,x.r?`${x.r.d}/${x.r.t} (${p}%)`:tx('j_nodata'));
-      return `<button type="button" class="cb${selD&&selD.i===x.i?' sel':''}" data-a="cb" data-i="${x.i}" aria-label="${esc(lb)}" aria-pressed="${!!(selD&&selD.i===x.i)}"><i class="${x.r?'':'nb'}" style="height:${h}%"></i></button>`}).join('');
-    const dCap=selD?tx('j_day',selD.i,selD.r?`${selD.r.d}/${selD.r.t} (${Math.round(selD.r.d/selD.r.t*100)}%)`:tx('j_nodata')):'';
+    const selD=cbDay&&j.days[cbDay-1]||j.days.find(x=>x.i===new Date().getDate()&&mo===new Date().getMonth()&&yr===cur)||[...j.days].reverse().find(x=>x.r||x.isRest)||j.days[0];
+    const barDesc=x=>x.isRest?tx('rc_j_rest_tag'):(x.r&&x.r.t>0?`${x.r.d}/${x.r.t} (${Math.round(x.r.d/x.r.t*100)}%)`:tx('j_nodata'));
+    const bars=j.days.map(x=>{const p=!x.isRest&&x.r&&x.r.t>0?Math.round(x.r.d/x.r.t*100):0, h=x.isRest?26:(x.r&&x.r.t>0?Math.max(10,p):12), lb=tx('j_day',x.i,barDesc(x));
+      return `<button type="button" class="cb${selD&&selD.i===x.i?' sel':''}" data-a="cb" data-i="${x.i}" aria-label="${esc(lb)}" aria-pressed="${!!(selD&&selD.i===x.i)}"><i class="${x.isRest?'rest':(x.r&&x.r.t>0?'':'nb')}" style="height:${h}%"></i></button>`}).join('');
+    const dCap=selD?tx('j_day',selD.i,barDesc(selD)):'';
+    const monthPrefix=yr+'-'+pad(mo+1)+'-';
+    const rdEntries=Object.entries((S.recovery&&S.recovery.restDays)||{}).filter(([k])=>k.startsWith(monthPrefix)).sort((a,b)=>b[0].localeCompare(a[0]));
+    const rdHist=rdEntries.length?`<div class="c" style="margin-top:10px"><b>${tx('rc_j_rest_hist')}</b>${rdEntries.map(([k,v])=>`<div class="rc-hist-item"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><small><b>${esc(k)}</b></small>${v&&v.canceledAt!=null?`<span class="rc-rest-badge">${tx('rc_j_canceled')}</span>`:`<span class="rc-rest-badge">${tx('rc_j_rest_tag')}</span>`}</div><p class="note" style="margin:4px 0 0;color:var(--ink)">${esc(v&&v.note?v.note:'')}</p></div>`).join('')}</div>`:'';
     body=`<div class="c"><small>${tx('j_pct')}</small><div class="big">${j.T?j.pc+'%':'—'}</div>
-      <p class="note" style="margin-bottom:8px">${j.T?tx('j_sum',j.D,j.T,j.days.filter(x=>x.r).length):tx('j_norec')}</p>
+      <p class="note" style="margin-bottom:8px">${j.T?tx('j_sum',j.D,j.T,j.days.filter(x=>!x.isRest&&x.r&&x.r.t>0).length):tx('j_norec')}${j.restCount>0?' · <span class="rc-rest-badge">'+tx('rc_j_rest_cnt',j.restCount)+'</span>':''}</p>
       <div class="chart" style="height:108px;margin-top:6px">${bars}</div><div class="ax"><small>1</small><small>${j.days.length}</small></div>
       <p class="note" style="margin:6px 0 0"><b id="cbd">${esc(dCap)}</b> · <small>${tx('j_tap')}</small></p>
-      <div class="j-chart-foot"><small>${tx('j_s1')}</small><b>${j.full}</b></div></div>
+      <div class="j-chart-foot"><small>${tx('j_s1')}</small><b>${j.full}</b></div>
+      <div class="acts" style="margin-top:8px"><button type="button" class="b s" onclick="if(typeof openRecoveryCamp==='function')openRecoveryCamp()">${tx('rc_open_btn')}</button></div></div>
       <div class="j-stats-grid"><div><b>${j.bos.length}</b><small>${tx('j_s2')}</small></div><div><b>${j.mini.length}</b><small>${tx('j_s3')}</small></div>
-      <div><b>${j.monster.length}</b><small>${tx('j_s7')}</small></div><div><b>+${j.cin}</b><small>${tx('j_s4')}</small></div><div><b>-${j.cout}</b><small>${tx('j_s5')}</small></div><div><b>${j.bl.length}</b><small>${tx('j_s6')}</small></div></div>`;
+      <div><b>${j.monster.length}</b><small>${tx('j_s7')}</small></div><div><b>+${j.cin}</b><small>${tx('j_s4')}</small></div><div><b>-${j.cout}</b><small>${tx('j_s5')}</small></div><div><b>${j.bl.length}</b><small>${tx('j_s6')}</small></div></div>${rdHist}`;
   }else if(jTab==='bos'){
     body=j.bos.length?j.bos.map(q=>{const kids=S.quests.filter(x=>x.parentId===q.id), tt=tautanInfo(q);
       return `<div class="c">${tt?`<span class="lbm" title="${esc(tt.label)}">${tt.icon} ${esc(tt.label)}</span> `:''}<b>${esc(q.title)}</b><small style="display:block">${fmt(q.doneAt)}</small>

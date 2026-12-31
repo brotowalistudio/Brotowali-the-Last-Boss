@@ -1017,6 +1017,21 @@ qc_btn::Tandai selesai::Mark complete
 qc_wait::Menunggu konfirmasi::Awaiting confirmation
 qt_fab_lbl::Tugas cepat::Quick task
 qt_title::Tugas cepat::Quick task
+qt_room_title::Ruang Pet::Pet Room
+qt_back::Kembali::Back
+qt_msg_btn::Menu pesan::Message menu
+qt_menu_title::Pilih aksi::Choose an action
+qt_menu_task::Buat Tugas Cepat::Quick Task
+qt_menu_chat::Mengobrol::Chat
+qt_soon::Segera hadir::Coming soon
+qt_mood_pet::Senang dielus::Happy to be petted
+qt_mood_focus::Lagi fokus menemanimu::Focusing with you
+qt_mood_proud::Bangga atas progresmu::Proud of your progress
+qt_mood_care::Waktunya istirahat sebentar::Time for a short rest
+qt_mood_sleep::Sedang mengantuk::Feeling sleepy
+qt_mood_calm::Tenang dan siap menemani::Calm and ready
+qt_var_lbl::Varian::Variant
+qt_belt_lbl::Sabuk::Belt
 qt_close::Tutup::Close
 qt_placeholder::Contoh: Rapat besok jam 3 sore::Example: Meeting tomorrow 3pm
 qt_send::Simpan::Save
@@ -1057,4 +1072,37 @@ qt_warn_daily_date::Tanggal diabaikan untuk Daily.::Date ignored for Daily.
 qt_warn_daily_rec::Perulangan harian tidak didukung untuk tipe ini.::Daily recurrence is not supported for this type.
 qt_recent_title::Baru saja dibuat::Just added
 qt_recent_empty::Belum ada tugas cepat.::No quick tasks yet.
+rc_title::Recovery Camp::Recovery Camp
+rc_sub::Istirahat penuh sehari tanpa merusak streak.::Take a full rest day without breaking your streak.
+rc_ev_important::Tandai sebagai Event penting::Mark as important Event
+rc_open_btn::Recovery Camp::Recovery Camp
+rc_rd_head::Full-Day Rest (Rest Day)::Full-Day Rest (Rest Day)
+rc_rd_desc::Bekukan hari ini dari penalti streak & statistik. Refleksi singkat wajib diisi.::Freeze today from streak penalties and stats. A short reflection is required.
+rc_rd_note_lbl::Refleksi singkat (wajib)::Short reflection (required)
+rc_rd_note_ph::Apa yang membuatmu butuh istirahat hari ini?::What makes you need rest today?
+rc_rd_note_req::Tulis refleksi singkat dulu sebelum mengaktifkan Rest Day.::Write a short reflection before activating Rest Day.
+rc_rd_reason_lbl::Alasan istirahat::Reason for rest
+rc_rd_reason_health::Kondisi kurang baik::Not feeling well
+rc_rd_reason_ext::Ada urusan eksternal::External matter
+rc_rd_note_lbl_opt::Catatan tambahan (opsional)::Additional note (optional)
+rc_rd_note_ph_opt::Tambahkan detail jika perlu…::Add details if needed…
+rc_rd_cancel_lbl::Alasan membatalkan Rest Day (wajib)::Reason for canceling Rest Day (required)
+rc_rd_cancel_ph::Mengapa Rest Day dihentikan?::Why is Rest Day being stopped?
+rc_rd_cancel_req::Isi alasan pembatalan dulu sebelum menghentikan Rest Day.::Write a cancellation reason before stopping Rest Day.
+rc_rd_j_head::[Rest Day] {0} {1} — {2}::[Rest Day] {0} {1} — {2}
+rc_rd_j_stopped::Dihentikan {0} — Alasan: {1}::Stopped {0} — Reason: {1}
+rc_rd_midnight_note::Catatan: Rest Day berakhir otomatis pukul 00:00 waktu lokal.::Note: Rest Day ends automatically at 00:00 local time.
+rc_rd_activate::Aktifkan Rest Day::Activate Rest Day
+rc_rd_active::Rest Day aktif hari ini::Rest Day is active today
+rc_rd_cancel::Batalkan Rest Day::Cancel Rest Day
+rc_rd_cancel_confirm::Batalkan Rest Day hari ini? Pengingat yang sudah lewat tetap dibungkam.::Cancel today's Rest Day? Past reminders remain silenced.
+rc_rd_cancel_yes::Ya, batalkan::Yes, cancel
+rc_rd_cancel_no::Tetap istirahat::Keep resting
+rc_allow_imp::Tetap bunyikan Event penting::Keep important Events ringing
+rc_banner_rd::Recovery Camp · Rest Day aktif::Recovery Camp · Rest Day active
+rc_banner_sb::Recovery Camp · sisa {0}::Recovery Camp · {0} left
+rc_j_rest_tag::Rest Day::Rest Day
+rc_j_rest_cnt::{0} Rest Day::{0} Rest Day
+rc_j_rest_hist::Riwayat Rest Day::Rest Day History
+rc_j_canceled::Dibatalkan::Canceled
 `.trim().split('\n').forEach(r=>{const[k,a,b]=r.split('::');L.id[k]=a;L.en[k]=b??a});return L})();

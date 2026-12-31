@@ -21,6 +21,10 @@
   let panelEl = null;
   let initialized = false;
   let openState = false;
+  let panelView = 'room'; // 'room' | 'menu' | 'task' | 'recovery'
+  let rcNoteError = '';
+  let rcConfirmCancel = false;
+  let rcBannerTimer = 0;
   let currentDraft = null;
   let draftRestored = false;
   let feedbackState = null; // { text, isError, undoToken, warnings }
@@ -308,12 +312,214 @@
     return true;
   }
 
+  function getRoomBackdropMarkup() {
+    return `<svg class="qt-room-bg" viewBox="0 0 360 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <rect width="360" height="640" fill="var(--qt-sky)"/>
+      <g stroke="none">
+        <path d="M26 108a18 18 0 0 1 34-8 22 22 0 0 1 40 6 15 15 0 0 1 3 29H31a14 14 0 0 1-5-27z" fill="var(--qt-cloud)"/>
+        <path d="M31 128h70a8 8 0 0 1-2 7H33a8 8 0 0 1-2-7z" fill="var(--qt-ink)" opacity="0.08"/>
+        <path d="M208 158a10 10 0 0 1 18-5 13 13 0 0 1 22 3 9 9 0 0 1 2 17h-40a8 8 0 0 1-2-15z" fill="var(--qt-cloud)" opacity="0.9"/>
+      </g>
+      <g>
+        <circle cx="288" cy="100" r="22" fill="var(--qt-orb)"/>
+        <path d="M277 92a14 14 0 0 1 13-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
+      </g>
+      <path d="M0 304 Q88 268 184 296 T360 282 L360 640 L0 640 Z" fill="var(--qt-hill-far)" stroke="var(--qt-ink)" stroke-opacity="0.16" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M0 350 Q114 318 232 348 T360 332 L360 640 L0 640 Z" fill="var(--qt-hill-near)" stroke="var(--qt-ink)" stroke-opacity="0.22" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M0 364 Q114 334 232 362 T360 348 L360 400 L0 400 Z" fill="var(--qt-ink)" opacity="0.06"/>
+      <g opacity="0.9">
+        <rect x="314" y="348" width="7" height="26" rx="2.5" fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.45" stroke-width="1.4"/>
+        <path d="M300 346a13 13 0 0 1 7-19 14 14 0 0 1 22 2 12 12 0 0 1 5 20z" fill="var(--qt-tree-b)" stroke="var(--qt-ink)" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(18,-42) scale(0.96)">
+        <rect x="241" y="365" width="13" height="25" rx="2.5" fill="var(--qt-house-roof)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.9" stroke-linejoin="round"/>
+        <rect x="175" y="392" width="90" height="54" rx="8" fill="var(--qt-house-wall)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M177 433 h86 v7 a6 6 0 0 1 -6 6 h-74 a6 6 0 0 1 -6 -6 z" fill="var(--qt-ink)" opacity="0.12"/>
+        <path d="M180 404h80M180 416h12M254 422h8M180 428h12" stroke="var(--qt-ink)" stroke-width="1.1" stroke-linecap="round" opacity="0.18"/>
+        <path d="M165 397 Q220 350 275 397 Q273 402 267 401 H173 Q167 402 165 397 Z" fill="var(--qt-house-roof)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M184 388q7 5 14 0M206 382q7 5 14 0M228 386q7 5 14 0M198 372q7 5 14 0M220 374q7 5 14 0" fill="none" stroke="var(--qt-ink)" stroke-width="1.5" stroke-linecap="round" opacity="0.34"/>
+        <path d="M195 446 V422 a12 12 0 0 1 24 0 V446 Z" fill="var(--qt-house-door)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="213" cy="434" r="2.1" fill="var(--qt-house-win)"/>
+        <rect x="229" y="408" width="22" height="20" rx="4" fill="var(--qt-house-win)" stroke="var(--qt-ink)" stroke-opacity="0.58" stroke-width="1.7"/>
+        <path d="M240 408v20M229 418h22" stroke="var(--qt-ink)" stroke-opacity="0.48" stroke-width="1.4"/>
+        <path d="M232 415l5-5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+        <rect x="226" y="427" width="28" height="4.5" rx="2" fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.55" stroke-width="1.5"/>
+      </g>
+      <g>
+        <rect x="49" y="346" width="14" height="48" rx="4" fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.58" stroke-width="1.9"/>
+        <path d="M54 358v24M59 366v14" stroke="var(--qt-ink)" stroke-width="1.3" stroke-linecap="round" opacity="0.28"/>
+        <path d="M20 344a16 16 0 0 1 11-24 18 18 0 0 1 21-15 18 18 0 0 1 22 14 15 15 0 0 1 11 25c-15 9-49 9-65 0z" fill="var(--qt-tree-a)" stroke="var(--qt-ink)" stroke-opacity="0.58" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M24 342c15 7 41 7 56-1-3 7-12 11-28 11s-25-3-28-10z" fill="var(--qt-ink)" opacity="0.2"/>
+        <ellipse cx="42" cy="316" rx="8" ry="4.5" fill="#fff" opacity="0.38"/>
+        <ellipse cx="64" cy="324" rx="5" ry="3" fill="#fff" opacity="0.28"/>
+      </g>
+      <g fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.52" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="388" width="178" height="5" rx="2"/>
+        <rect x="10" y="400" width="178" height="5" rx="2"/>
+        <rect x="18" y="378" width="7" height="32" rx="2.5" transform="rotate(-1.5 21 394)"/>
+        <rect x="52" y="380" width="7" height="30" rx="2.5" transform="rotate(1 55 395)"/>
+        <rect x="86" y="376" width="7" height="34" rx="2.5" transform="rotate(-1 89 393)"/>
+        <rect x="120" y="379" width="7" height="31" rx="2.5" transform="rotate(1.5 123 394)"/>
+        <rect x="154" y="377" width="7" height="33" rx="2.5" transform="rotate(-0.8 157 394)"/>
+        <rect x="180" y="380" width="7" height="30" rx="2.5" transform="rotate(1 183 395)"/>
+        <circle cx="21.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="55.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="89.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="123.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="157.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <rect x="298" y="390" width="54" height="5" rx="2"/>
+        <rect x="298" y="402" width="54" height="5" rx="2"/>
+        <rect x="304" y="381" width="7" height="30" rx="2.5" transform="rotate(-1 307 396)"/>
+        <rect x="336" y="382" width="7" height="29" rx="2.5" transform="rotate(1.2 339 396)"/>
+      </g>
+      <g fill="var(--qt-bush)" stroke="var(--qt-ink)" stroke-opacity="0.48" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M12 406a12 12 0 0 1 18-12 13 13 0 0 1 22 4 10 10 0 0 1 8 10z"/>
+        <path d="M304 408a11 11 0 0 1 17-11 14 14 0 0 1 24 3 10 10 0 0 1 9 10z"/>
+      </g>
+      <path d="M0 404 Q44 391 90 404 Q138 396 188 408 Q248 394 312 406 Q338 401 360 405 L360 426 Q296 416 238 424 Q170 416 102 426 Q48 416 0 424 Z" fill="var(--qt-grass)" stroke="var(--qt-ink)" stroke-opacity="0.42" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M36 404q-2-5 1-8M39 404q2-4 4-6M138 405q-1-5 2-8M141 405q2-4 5-6M288 403q-2-5 1-8M291 403q2-4 5-6" fill="none" stroke="var(--qt-ink)" stroke-opacity="0.42" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M0 420 Q60 414 128 422 Q204 426 276 416 Q322 414 360 420 L360 640 L0 640 Z" fill="var(--qt-ground)"/>
+      <g fill="var(--qt-ink)" opacity="0.14">
+        <ellipse cx="42" cy="434" rx="2.6" ry="1.1"/>
+        <ellipse cx="48" cy="439" rx="1.8" ry="0.9"/>
+        <ellipse cx="98" cy="446" rx="2.2" ry="1"/>
+        <ellipse cx="308" cy="434" rx="3" ry="1.2"/>
+        <ellipse cx="294" cy="444" rx="2" ry="0.9"/>
+        <ellipse cx="326" cy="456" rx="2.2" ry="1"/>
+      </g>
+      <g fill="var(--qt-house-wall)" stroke="var(--qt-ink)" stroke-opacity="0.24" stroke-width="1.1" opacity="0.86">
+        <ellipse cx="218" cy="422" rx="12" ry="3.4"/>
+        <ellipse cx="212" cy="434" rx="14.5" ry="4"/>
+        <ellipse cx="202" cy="448" rx="16.5" ry="4.5"/>
+      </g>
+    </svg>`;
+  }
+
   function renderPanelBody() {
     if (!panelEl) return;
+    const closeLbl = escapeHtml(t('qt_close'));
+    const backLbl = escapeHtml(t('qt_back'));
+    if (panelEl.classList) {
+      const isRoom = panelView === 'room';
+      const isDark = (typeof lum === 'function' && typeof S !== 'undefined' && S && S.theme && S.theme.bg)
+        ? lum(S.theme.bg) < 0.22
+        : false;
+      panelEl.classList.toggle('qt-mode-room', isRoom);
+      panelEl.classList.toggle('qt-room--dark', isRoom && isDark);
+      panelEl.classList.toggle('qt-room--light', isRoom && !isDark);
+    }
+
+    if (panelView === 'room') {
+      const roomTitle = escapeHtml(t('qt_room_title'));
+      const msgLbl = escapeHtml(t('qt_msg_btn'));
+      const petHtml = (typeof Pet !== 'undefined' && Pet && typeof Pet.markup === 'function')
+        ? Pet.markup()
+        : getPetIconMarkup();
+      panelEl.setAttribute('aria-label', t('qt_room_title'));
+      panelEl.innerHTML = `<div class="qt-head">
+          <h2 class="qt-title">${roomTitle}</h2>
+          <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+        </div>
+        <div class="qt-room">
+          <div class="qt-room-pet" data-qt="poke-pet">
+            <div class="qt-room-shadow" aria-hidden="true"></div>
+            ${petHtml}
+          </div>
+          <div class="qt-room-actions">
+            <button type="button" class="b p qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button type="button" class="b qt-rc-btn" data-qt="open-recovery" aria-label="${escapeHtml(t('rc_title'))}" title="${escapeHtml(t('rc_title'))}">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19.5h17"/><path d="M5 19.5 12 6.5l7 13"/><path d="M10 4.5l4 4m0-4-4 4" opacity=".85"/><path d="M9.5 19.5v-3.5a2.5 2.5 0 0 1 5 0v3.5"/></svg>
+            </button>
+          </div>
+        </div>`;
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') {
+        Pet.bind(panelEl);
+      }
+      return;
+    }
+
+    if (panelView === 'recovery') {
+      const rec = (typeof S !== 'undefined' && S && S.recovery) ? S.recovery : {};
+      const tDay = todayStr();
+      const rdEntry = rec.restDays && rec.restDays[tDay] ? rec.restDays[tDay] : null;
+      const rdActive = Boolean(rdEntry && rdEntry.canceledAt == null);
+      const allowImp = Boolean(rec.allowImportantEvents);
+      const preNote = rdEntry && rdEntry.note ? escapeHtml(rdEntry.note) : '';
+      const isLate = new Date().getHours() >= 20;
+      const rdSection = rdActive
+        ? `<p><b>${escapeHtml(t('rc_rd_active'))}</b></p>
+           ${rdEntry.reason ? `<p class="note" style="color:var(--ink)">${escapeHtml(rdEntry.reason)}</p>` : ''}
+           ${rdEntry.note ? `<p class="note" style="color:var(--ink)">${escapeHtml(rdEntry.note)}</p>` : ''}
+           ${rcConfirmCancel
+             ? `<p class="rc-warn">${escapeHtml(t('rc_rd_cancel_confirm'))}</p>
+                <label class="qt-lbl" for="rc-cancel-reason">${escapeHtml(t('rc_rd_cancel_lbl'))}</label>
+                <textarea id="rc-cancel-reason" class="rc-note-input" maxlength="500" placeholder="${escapeHtml(t('rc_rd_cancel_ph'))}"></textarea>
+                ${rcNoteError ? `<div class="rc-err">${escapeHtml(rcNoteError)}</div>` : ''}
+                <div class="rc-confirm">
+                  <button type="button" class="b s p" data-qt="rc-rd-cancel-yes">${escapeHtml(t('rc_rd_cancel_yes'))}</button>
+                  <button type="button" class="b s" data-qt="rc-rd-cancel-no">${escapeHtml(t('rc_rd_cancel_no'))}</button>
+                </div>`
+             : `<button type="button" class="b s" data-qt="rc-rd-cancel">${escapeHtml(t('rc_rd_cancel'))}</button>`}`
+        : `<label class="qt-lbl" for="rc-reason">${escapeHtml(t('rc_rd_reason_lbl'))}</label>
+           <select id="rc-reason" class="rc-note-input">
+             <option value="${escapeHtml(t('rc_rd_reason_health'))}">${escapeHtml(t('rc_rd_reason_health'))}</option>
+             <option value="${escapeHtml(t('rc_rd_reason_ext'))}">${escapeHtml(t('rc_rd_reason_ext'))}</option>
+           </select>
+           <label class="qt-lbl" for="rc-note">${escapeHtml(t('rc_rd_note_lbl_opt'))}</label>
+           <textarea id="rc-note" class="rc-note-input" maxlength="500" placeholder="${escapeHtml(t('rc_rd_note_ph_opt'))}">${preNote}</textarea>
+           ${rcNoteError ? `<div class="rc-err">${escapeHtml(rcNoteError)}</div>` : ''}
+           ${isLate ? `<div class="rc-warn">${escapeHtml(t('rc_rd_midnight_note'))}</div>` : ''}
+           <button type="button" class="b p s" data-qt="rc-rd-activate">${escapeHtml(t('rc_rd_activate'))}</button>`;
+      panelEl.setAttribute('aria-label', t('rc_title'));
+      panelEl.innerHTML = `<div class="qt-head">
+          <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
+          <h2 class="qt-title">${escapeHtml(t('rc_title'))}</h2>
+          <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+        </div>
+        <div class="rc-panel">
+          <p class="note" style="margin:0">${escapeHtml(t('rc_sub'))}</p>
+          <div class="rc-card">
+            <h3>${escapeHtml(t('rc_rd_head'))}</h3>
+            <p>${escapeHtml(t('rc_rd_desc'))}</p>
+            ${rdSection}
+          </div>
+          <div class="rc-card">
+            <label class="rc-toggle">
+              <span>${escapeHtml(t('rc_allow_imp'))}</span>
+              <input type="checkbox" id="rc-allow-imp" data-qt="rc-allow-imp"${allowImp ? ' checked' : ''}>
+            </label>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (panelView === 'menu') {
+      const menuTitle = escapeHtml(t('qt_menu_title'));
+      const taskLbl = escapeHtml(t('qt_menu_task'));
+      const chatLbl = escapeHtml(t('qt_menu_chat'));
+      const soonLbl = escapeHtml(t('qt_soon'));
+      const chatEnabled = typeof SPEC_FLAGS !== 'undefined' && SPEC_FLAGS && SPEC_FLAGS.petChat === true;
+      panelEl.setAttribute('aria-label', t('qt_menu_title'));
+      panelEl.innerHTML = `<div class="qt-head">
+          <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
+          <h2 class="qt-title">${menuTitle}</h2>
+          <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+        </div>
+        <div class="qt-menu" role="menu">
+          <button type="button" class="b p qt-menu-btn" data-qt="open-task" role="menuitem">${taskLbl}</button>
+          <button type="button" class="b s qt-menu-btn"${chatEnabled ? '' : ' disabled aria-disabled="true"'} role="menuitem">
+            <span>${chatLbl}</span>
+            ${chatEnabled ? '' : `<span class="qt-soon-badge">${soonLbl}</span>`}
+          </button>
+        </div>`;
+      return;
+    }
+
     const prevInput = panelEl.querySelector('#qt-input');
     const savedVal = prevInput ? prevInput.value : '';
     const title = escapeHtml(t('qt_title'));
-    const closeLbl = escapeHtml(t('qt_close'));
     const placeholder = escapeHtml(t('qt_placeholder'));
     const sendLbl = escapeHtml(t('qt_send'));
     const hint = escapeHtml(t('qt_hint'));
@@ -322,6 +528,7 @@
 
     panelEl.setAttribute('aria-label', t('qt_title'));
     panelEl.innerHTML = `<div class="qt-head">
+        <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
         <h2 class="qt-title">${title}</h2>
         <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
       </div>
@@ -509,6 +716,84 @@
       close();
       return;
     }
+    if (act === 'open-recovery') {
+      rcNoteError = '';
+      rcConfirmCancel = false;
+      panelView = 'recovery';
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-activate') {
+      const reasonEl = panelEl.querySelector('#rc-reason');
+      const reasonVal = reasonEl ? reasonEl.value.trim() : t('rc_rd_reason_health');
+      const noteEl = panelEl.querySelector('#rc-note');
+      const noteVal = noteEl ? noteEl.value.trim() : '';
+      rcNoteError = '';
+      rcConfirmCancel = false;
+      if (typeof activateRestDay === 'function') activateRestDay(noteVal, todayStr(), Date.now(), reasonVal);
+      renderRecoveryBanner();
+      if (typeof render === 'function') render();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-cancel') {
+      rcNoteError = '';
+      rcConfirmCancel = true;
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-cancel-no') {
+      rcNoteError = '';
+      rcConfirmCancel = false;
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-rd-cancel-yes') {
+      const cancelEl = panelEl.querySelector('#rc-cancel-reason');
+      const cancelVal = cancelEl ? cancelEl.value.trim() : '';
+      if (!cancelVal) {
+        rcNoteError = t('rc_rd_cancel_req');
+        renderPanelBody();
+        return;
+      }
+      rcNoteError = '';
+      rcConfirmCancel = false;
+      if (typeof cancelRestDay === 'function') cancelRestDay(todayStr(), Date.now(), cancelVal);
+      renderRecoveryBanner();
+      if (typeof render === 'function') render();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'rc-allow-imp') {
+      if (typeof setAllowImportantEvents === 'function') setAllowImportantEvents(Boolean(btn.checked));
+      return;
+    }
+    if (act === 'open-menu') {
+      panelView = 'menu';
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') Pet.bind();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'poke-pet') {
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.poke === 'function') {
+        Pet.poke();
+        renderPanelBody();
+      }
+      return;
+    }
+    if (act === 'open-task') {
+      panelView = 'task';
+      renderPanelBody();
+      const inp = panelEl.querySelector('#qt-input');
+      if (inp && typeof inp.focus === 'function') inp.focus();
+      return;
+    }
+    if (act === 'back') {
+      panelView = 'room';
+      resetMention();
+      renderPanelBody();
+      return;
+    }
     if (act === 'discard-draft') {
       currentDraft = null;
       draftRestored = false;
@@ -588,19 +873,23 @@
     if (!panelEl || !fabEl) return;
     syncScopeState();
     openState = true;
+    panelView = 'room';
     panelEl.hidden = false;
     fabEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'true');
     if (typeof document !== 'undefined' && document.body && document.body.classList) {
       document.body.classList.add('qt-open');
     }
+    renderPanelBody();
     const reqScope = currentScope();
     const reqEpoch = scopeEpoch;
     loadData().then(() => {
       if (isStale(reqScope, reqEpoch) || !openState) return;
       renderPanelBody();
-      const inp = panelEl.querySelector('#qt-input');
-      if (inp && typeof inp.focus === 'function') inp.focus();
+      if (panelView === 'task') {
+        const inp = panelEl.querySelector('#qt-input');
+        if (inp && typeof inp.focus === 'function') inp.focus();
+      }
     });
   }
 
@@ -644,12 +933,18 @@
       resetMention();
       return;
     }
+    if (panelView !== 'room') {
+      panelView = 'room';
+      renderPanelBody();
+      return;
+    }
     close();
   }
 
   function close() {
     if (!panelEl || !fabEl) return;
     openState = false;
+    panelView = 'room';
     resetMention();
     panelEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'false');
@@ -657,6 +952,7 @@
       document.body.classList.remove('qt-open');
     }
     fabEl.hidden = isBlockedByOverlay();
+    if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') Pet.bind();
     if (!fabEl.hidden && typeof fabEl.focus === 'function') fabEl.focus();
   }
 
@@ -673,7 +969,8 @@
     if (!initialized || !fabEl || !panelEl) return;
     if (syncScopeState()) renderPanelBody();
     const blocked = isBlockedByOverlay();
-    if (blocked && openState) {
+    const keepRecoveryOverFs = openState && panelView === 'recovery';
+    if (blocked && openState && !keepRecoveryOverFs) {
       openState = false;
       panelEl.hidden = true;
       fabEl.setAttribute('aria-expanded', 'false');
@@ -742,6 +1039,60 @@
     syncVisibility();
   }
 
+  function renderRecoveryBanner() {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('recovery-banner');
+    if (!el) return;
+    const rec = (typeof S !== 'undefined' && S && S.recovery) ? S.recovery : null;
+    const tDay = todayStr();
+    const rdActive = Boolean(rec && rec.restDays && rec.restDays[tDay] && rec.restDays[tDay].canceledAt == null);
+
+    if (rcBannerTimer) {
+      clearInterval(rcBannerTimer);
+      rcBannerTimer = 0;
+    }
+
+    if (!rdActive) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+
+    el.hidden = false;
+    el.innerHTML = `<div class="rc-banner" role="status">
+      <span class="rc-banner-lbl">${escapeHtml(t('rc_banner_rd'))}</span>
+      <div class="rc-banner-acts">
+        <button type="button" class="b s" data-rc-banner="open">${escapeHtml(t('rc_open_btn'))}</button>
+      </div>
+    </div>`;
+
+    if (!el._rcBound) {
+      el._rcBound = true;
+      el.addEventListener('click', ev => {
+        const b = ev.target && ev.target.closest ? ev.target.closest('[data-rc-banner]') : null;
+        if (!b) return;
+        const a = b.getAttribute('data-rc-banner');
+        if (a === 'open') openRecoveryCamp();
+      });
+    }
+  }
+
+  function openRecoveryCamp() {
+    rcNoteError = '';
+    rcConfirmCancel = false;
+    if (!initialized) init();
+    panelView = 'recovery';
+    openState = true;
+    if (panelEl) panelEl.hidden = false;
+    if (fabEl) fabEl.setAttribute('aria-expanded', 'true');
+    if (typeof document !== 'undefined' && document.body && document.body.classList) {
+      document.body.classList.add('qt-open');
+    }
+    renderPanelBody();
+  }
+
+  global.renderRecoveryBanner = renderRecoveryBanner;
+  global.openRecoveryCamp = openRecoveryCamp;
   global.QuickPet = {
     init,
     open,

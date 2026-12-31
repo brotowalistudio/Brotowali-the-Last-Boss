@@ -12,22 +12,27 @@ const WeeklyWS=(()=>{
     if(!date)return null;
     date.setDate(date.getDate()-((date.getDay()+6)%7));
     return dateKey(date)}
+  function isActiveRest(recovery,key){
+    const entry=recovery&&recovery.restDays&&recovery.restDays[key];
+    return Boolean(entry&&entry.canceledAt==null)}
   // Menghitung status valid satu minggu dari hitungan Daily dan jumlah yang selesai pada setiap tanggal.
-  function isValidWeek(dayLog,start){
+  function isValidWeek(dayLog,start,recovery=null){
     const startDate=dayDate(start);
     if(!startDate)return false;
     let total=0,done=0;
     for(let offset=0;offset<7;offset++){
       const date=new Date(startDate.getTime());
       date.setDate(date.getDate()+offset);
-      const entry=dayLog&&dayLog[dateKey(date)];
+      const key=dateKey(date);
+      if(isActiveRest(recovery,key))continue;
+      const entry=dayLog&&dayLog[key];
       if(!entry)continue;
       if(!Number.isInteger(entry.t)||!Number.isInteger(entry.d)||entry.t<0||entry.d<0||entry.d>entry.t)return false;
       total+=entry.t;done+=entry.d;
     }
     return total>=MIN_DAILIES&&done===total}
   // Mengevaluasi semua minggu yang sudah berakhir, memperbarui streak beruntun dan mempertahankan rekor tertinggi.
-  function evaluate(dayLog,account,now=new Date()){
+  function evaluate(dayLog,account,now=new Date(),recovery=null){
     const nowDate=now instanceof Date?new Date(now.getTime()):new Date(now);
     if(!Number.isFinite(nowDate.getTime()))throw new TypeError('Waktu evaluasi WS tidak valid.');
     const thisMonday=weekStart(dateKey(nowDate));
@@ -48,7 +53,7 @@ const WeeklyWS=(()=>{
     let changed=false;
     for(;dateKey(start)<=lastClosedWeek;start.setDate(start.getDate()+7)){
       const key=dateKey(start);
-      current=isValidWeek(dayLog,key)?current+1:0;
+      current=isValidWeek(dayLog,key,recovery)?current+1:0;
       best=Math.max(best,current);
       through=key;
       changed=true;
