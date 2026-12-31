@@ -848,6 +848,21 @@ document.addEventListener('change',e=>{
   const el=e.target, d=el.dataset;
   if(el.classList?.contains('phfile')){onPhotoFile(el);return}
   if(d.a==='evallday'&&fs?.k==='event'){fsRead();fs.d.allDay=el.checked;render();return}
+  if(d.a==='evimp'&&fs?.k==='event'){
+    fsRead();
+    fs.d.important=Boolean(el.checked);
+    const evId=fs.id;
+    if(evId&&Array.isArray(S.events)){
+      const existing=S.events.find(x=>x.id===evId);
+      if(existing){
+        existing.important=Boolean(el.checked);
+        if(typeof save==='function')save();
+        if(typeof scheduleItemReminder==='function')scheduleItemReminder(existing);
+        else if(typeof reconcileReminders==='function')reconcileReminders();
+      }
+    }
+    return;
+  }
   if((el.id==='ev_rem'||el.id==='fx_rem')&&el.value!==''&&typeof requestReminderPermission==='function'){
     requestReminderPermission().then(perm=>{
       if(perm!=='granted')toast(tx('rem_denied'));
@@ -907,3 +922,97 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&fs&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();fsClose();return} // Esc menutup layar penuh (kecuali saat ada dialog di atasnya)
   if(e.key==='Escape'&&typeof navStack!=='undefined'&&navStack.length&&!$('#dlg').open&&!$('#cdlg').open&&!$('#phlb').open){e.preventDefault();navStack.pop();render()}
 });
+
+/* ===== 15. AKSI RECOVERY CAMP ===== */
+function ensureRecoveryState(){
+  if(!S.recovery||typeof S.recovery!=='object'){
+    S.recovery={shortBreak:null,allowImportantEvents:false,updatedAt:0,restDays:{}};
+  }
+  if(!S.recovery.restDays||typeof S.recovery.restDays!=='object')S.recovery.restDays={};
+  return S.recovery;
+}
+function startOfLocalDayMs(dateStr){
+  if(typeof dateStr!=='string')return 0;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if(!m)return 0;
+  return new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),0,0,0,0).getTime();
+}
+function startShortBreak(durationMs,nowMs=Date.now()){
+  const dur=Number(durationMs);
+  if(!Number.isFinite(dur)||dur<=0)return{ok:false,reason:'invalid_duration'};
+  const rec=ensureRecoveryState();
+  if(typeof isActiveRestDay==='function'&&isActiveRestDay(today(),rec))return{ok:false,reason:'rest_day_active'};
+  rec.shortBreak={startedAt:nowMs,endsAt:nowMs+dur,durationMs:dur,updatedAt:nowMs};
+  rec.updatedAt=nowMs;
+  if(typeof save==='function')save();
+  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
+  return{ok:true,shortBreak:rec.shortBreak};
+}
+function endShortBreak(nowMs=Date.now()){
+  const rec=ensureRecoveryState();
+  const sb=rec.shortBreak;
+  if(!sb)return{ok:false};
+  if(typeof silentSkipRemindersInRange==='function'){
+    silentSkipRemindersInRange(Number(sb.startedAt),Math.min(nowMs,Number(sb.endsAt)),rec,nowMs);
+  }
+  rec.shortBreak=null;
+  rec.updatedAt=nowMs;
+  if(typeof save==='function')save();
+  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
+  return{ok:true};
+}
+function activateRestDay(note,dateStr=today(),nowMs=Date.now()){
+  const cleanNote=String(note||'').trim().slice(0,500);
+  if(!cleanNote)return{ok:false,reason:'note_required'};
+  const rec=ensureRecoveryState();
+  const existing=rec.restDays[dateStr];
+  if(existing&&typeof existing==='object'){
+    existing.note=cleanNote;
+    existing.canceledAt=null;
+    existing.updatedAt=nowMs;
+  }else{
+    rec.restDays[dateStr]={note:cleanNote,createdAt:nowMs,updatedAt:nowMs,canceledAt:null};
+  }
+  rec.shortBreak=null;
+  rec.updatedAt=nowMs;
+  (S.quests||[]).forEach(q=>{
+    if(!q||q.type!=='monster'||q.statusSesi!=='running')return;
+    if(typeof jedaMonster==='function'){jedaMonster(q.id);return}
+    q.pausedAt=nowMs;
+    q.statusSesi='paused';
+  });
+  if(typeof isiUlangJejakTahunan==='function'){
+    const updated=isiUlangJejakTahunan(S);
+    if(updated&&updated.yearlyStats)S.yearlyStats=updated.yearlyStats;
+  }
+  if(typeof save==='function')save();
+  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
+  return{ok:true,entry:rec.restDays[dateStr]};
+}
+function cancelRestDay(dateStr=today(),nowMs=Date.now()){
+  const rec=ensureRecoveryState();
+  const entry=rec.restDays[dateStr];
+  if(!entry||entry.canceledAt!=null)return{ok:false};
+  if(dateStr===today()&&typeof silentSkipRemindersInRange==='function'){
+    silentSkipRemindersInRange(startOfLocalDayMs(dateStr),nowMs,rec,nowMs);
+  }
+  entry.canceledAt=nowMs;
+  entry.updatedAt=nowMs;
+  rec.updatedAt=nowMs;
+  if(typeof isiUlangJejakTahunan==='function'){
+    const updated=isiUlangJejakTahunan(S);
+    if(updated&&updated.yearlyStats)S.yearlyStats=updated.yearlyStats;
+  }
+  if(dateStr===today()&&typeof syncTodayLog==='function')syncTodayLog();
+  if(typeof save==='function')save();
+  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
+  return{ok:true,entry};
+}
+function setAllowImportantEvents(enabled,nowMs=Date.now()){
+  const rec=ensureRecoveryState();
+  rec.allowImportantEvents=Boolean(enabled);
+  rec.updatedAt=nowMs;
+  if(typeof save==='function')save();
+  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
+  return{ok:true,allowImportantEvents:rec.allowImportantEvents};
+}

@@ -219,12 +219,54 @@
     return showWebNotification('BTLB',typeof tx==='function'?tx('acc_push_test_body'):'Notifikasi aktif.','btlb-test');
   }
 
+  function shouldMuteReminder(item,fireAtMs,rec=(typeof S!=='undefined'&&S?S.recovery:null)){
+    if(typeof isRecoveryMuteActiveAt!=='function'||!isRecoveryMuteActiveAt(fireAtMs,rec))return false;
+    const isEvent=Boolean(item&&!item.type&&typeof S!=='undefined'&&S&&Array.isArray(S.events)&&S.events.includes(item));
+    if(isEvent&&rec&&rec.allowImportantEvents===true&&Boolean(item.important)===true)return false;
+    return true;
+  }
+  function isReminderAlreadyNotified(item,fireAtMs){
+    const isRecEvent=!item.type&&Boolean(item.recurrence&&item.recurrence.freq&&item.recurrence.freq!=='none');
+    return isRecEvent?(Number(item.notifiedAt)>=fireAtMs):(Number(item.notifiedAt)>0);
+  }
+  // Menandai pengingat yang jatuh di dalam [startMs, endMs] dan <= nowMs sebagai sudah ditangani tanpa toast/notifikasi.
+  function silentSkipRemindersInRange(startMs,endMs,recOverride=null,nowMs=Date.now()){
+    if(typeof S==='undefined'||!S)return 0;
+    const rec=recOverride||S.recovery;
+    let skipped=0;
+    const process=item=>{
+      const info=computeReminderTrigger(item);
+      if(!info||!Number.isFinite(info.fireAtMs))return;
+      if(info.fireAtMs<startMs||info.fireAtMs>endMs||info.fireAtMs>nowMs)return;
+      if(isReminderAlreadyNotified(item,info.fireAtMs))return;
+      if(!shouldMuteReminder(item,info.fireAtMs,rec))return;
+      item.notifiedAt=nowMs;
+      skipped++;
+    };
+    (S.events||[]).forEach(process);
+    (S.quests||[]).forEach(process);
+    if(skipped>0&&typeof save==='function')save();
+    return skipped;
+  }
+  // Menutup Short Break yang sudah melewati endsAt sambil silent-skip pengingat selama jeda berlangsung.
+  function flushExpiredShortBreak(nowMs=Date.now()){
+    if(typeof S==='undefined'||!S||!S.recovery||!S.recovery.shortBreak)return false;
+    const sb=S.recovery.shortBreak;
+    if(!(Number(sb.endsAt)<=nowMs))return false;
+    silentSkipRemindersInRange(Number(sb.startedAt),Number(sb.endsAt),S.recovery,nowMs);
+    S.recovery.shortBreak=null;
+    S.recovery.updatedAt=nowMs;
+    if(typeof save==='function')save();
+    reconcileReminders(nowMs);
+    return true;
+  }
   // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat.
   async function scheduleItemReminder(item){
     if(!item||!item.id)return false;
     await cancelItemReminder(item.id);
     const info=computeReminderTrigger(item);
     if(!info||info.fireAtMs<=Date.now())return false;
+    if(shouldMuteReminder(item,info.fireAtMs))return false;
     const ln=typeof getLocalNotificationsPlugin==='function'?getLocalNotificationsPlugin():null;
     if(ln&&typeof ln.schedule==='function'){
       try{
@@ -257,14 +299,17 @@
   // Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
   function checkDueReminders(nowMs=Date.now()){
     if(typeof S==='undefined'||!S)return 0;
+    flushExpiredShortBreak(nowMs);
     let triggered=0;
     const process=item=>{
       const info=computeReminderTrigger(item);
       if(!info)return;
-      const isRecEvent=!item.type&&Boolean(item.recurrence&&item.recurrence.freq&&item.recurrence.freq!=='none');
-      const alreadyNotified=isRecEvent?(Number(item.notifiedAt)>=info.fireAtMs):(Number(item.notifiedAt)>0);
-      if(alreadyNotified)return;
+      if(isReminderAlreadyNotified(item,info.fireAtMs))return;
       if(nowMs<info.fireAtMs)return;
+      if(shouldMuteReminder(item,info.fireAtMs)){
+        item.notifiedAt=nowMs;
+        return;
+      }
       if(nowMs-info.fireAtMs>12*60*60*1000){
         item.notifiedAt=nowMs;
         return;
@@ -293,6 +338,7 @@
       if(!item||!item.id)continue;
       const info=computeReminderTrigger(item);
       if(!info||!Number.isFinite(info.fireAtMs))continue;
+      if(shouldMuteReminder(item,info.fireAtMs))continue;
       if(info.fireAtMs>nowMs&&info.fireAtMs<=maxAt){
         targets.push({id:notifIdFor(item.id),item,info});
       }
@@ -691,6 +737,9 @@
   global.cancelItemReminder=cancelItemReminder;
   global.reconcileReminders=reconcileReminders;
   global.checkDueReminders=checkDueReminders;
+  global.shouldMuteReminder=shouldMuteReminder;
+  global.silentSkipRemindersInRange=silentSkipRemindersInRange;
+  global.flushExpiredShortBreak=flushExpiredShortBreak;
   global.buildIcs=buildIcs;
   global.downloadIcs=downloadIcs;
   global.showWebNotification=showWebNotification;
