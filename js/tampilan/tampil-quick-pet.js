@@ -309,10 +309,102 @@
     return true;
   }
 
+  function getRoomBackdropMarkup() {
+    return `<svg class="qt-room-bg" viewBox="0 0 360 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <rect width="360" height="640" fill="var(--qt-sky)"/>
+      <g stroke="none">
+        <path d="M26 108a18 18 0 0 1 34-8 22 22 0 0 1 40 6 15 15 0 0 1 3 29H31a14 14 0 0 1-5-27z" fill="var(--qt-cloud)"/>
+        <path d="M31 128h70a8 8 0 0 1-2 7H33a8 8 0 0 1-2-7z" fill="var(--qt-ink)" opacity="0.08"/>
+        <path d="M208 158a10 10 0 0 1 18-5 13 13 0 0 1 22 3 9 9 0 0 1 2 17h-40a8 8 0 0 1-2-15z" fill="var(--qt-cloud)" opacity="0.9"/>
+      </g>
+      <g>
+        <circle cx="288" cy="100" r="22" fill="var(--qt-orb)"/>
+        <path d="M277 92a14 14 0 0 1 13-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.5"/>
+      </g>
+      <path d="M0 304 Q88 268 184 296 T360 282 L360 640 L0 640 Z" fill="var(--qt-hill-far)" stroke="var(--qt-ink)" stroke-opacity="0.16" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M0 350 Q114 318 232 348 T360 332 L360 640 L0 640 Z" fill="var(--qt-hill-near)" stroke="var(--qt-ink)" stroke-opacity="0.22" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M0 364 Q114 334 232 362 T360 348 L360 400 L0 400 Z" fill="var(--qt-ink)" opacity="0.06"/>
+      <g opacity="0.9">
+        <rect x="314" y="348" width="7" height="26" rx="2.5" fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.45" stroke-width="1.4"/>
+        <path d="M300 346a13 13 0 0 1 7-19 14 14 0 0 1 22 2 12 12 0 0 1 5 20z" fill="var(--qt-tree-b)" stroke="var(--qt-ink)" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(18,-42) scale(0.96)">
+        <rect x="241" y="365" width="13" height="25" rx="2.5" fill="var(--qt-house-roof)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.9" stroke-linejoin="round"/>
+        <rect x="175" y="392" width="90" height="54" rx="8" fill="var(--qt-house-wall)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M177 433 h86 v7 a6 6 0 0 1 -6 6 h-74 a6 6 0 0 1 -6 -6 z" fill="var(--qt-ink)" opacity="0.12"/>
+        <path d="M180 404h80M180 416h12M254 422h8M180 428h12" stroke="var(--qt-ink)" stroke-width="1.1" stroke-linecap="round" opacity="0.18"/>
+        <path d="M165 397 Q220 350 275 397 Q273 402 267 401 H173 Q167 402 165 397 Z" fill="var(--qt-house-roof)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M184 388q7 5 14 0M206 382q7 5 14 0M228 386q7 5 14 0M198 372q7 5 14 0M220 374q7 5 14 0" fill="none" stroke="var(--qt-ink)" stroke-width="1.5" stroke-linecap="round" opacity="0.34"/>
+        <path d="M195 446 V422 a12 12 0 0 1 24 0 V446 Z" fill="var(--qt-house-door)" stroke="var(--qt-ink)" stroke-opacity="0.62" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="213" cy="434" r="2.1" fill="var(--qt-house-win)"/>
+        <rect x="229" y="408" width="22" height="20" rx="4" fill="var(--qt-house-win)" stroke="var(--qt-ink)" stroke-opacity="0.58" stroke-width="1.7"/>
+        <path d="M240 408v20M229 418h22" stroke="var(--qt-ink)" stroke-opacity="0.48" stroke-width="1.4"/>
+        <path d="M232 415l5-5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+        <rect x="226" y="427" width="28" height="4.5" rx="2" fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.55" stroke-width="1.5"/>
+      </g>
+      <g>
+        <rect x="49" y="346" width="14" height="48" rx="4" fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.58" stroke-width="1.9"/>
+        <path d="M54 358v24M59 366v14" stroke="var(--qt-ink)" stroke-width="1.3" stroke-linecap="round" opacity="0.28"/>
+        <path d="M20 344a16 16 0 0 1 11-24 18 18 0 0 1 21-15 18 18 0 0 1 22 14 15 15 0 0 1 11 25c-15 9-49 9-65 0z" fill="var(--qt-tree-a)" stroke="var(--qt-ink)" stroke-opacity="0.58" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M24 342c15 7 41 7 56-1-3 7-12 11-28 11s-25-3-28-10z" fill="var(--qt-ink)" opacity="0.2"/>
+        <ellipse cx="42" cy="316" rx="8" ry="4.5" fill="#fff" opacity="0.38"/>
+        <ellipse cx="64" cy="324" rx="5" ry="3" fill="#fff" opacity="0.28"/>
+      </g>
+      <g fill="var(--qt-trunk)" stroke="var(--qt-ink)" stroke-opacity="0.52" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="388" width="178" height="5" rx="2"/>
+        <rect x="10" y="400" width="178" height="5" rx="2"/>
+        <rect x="18" y="378" width="7" height="32" rx="2.5" transform="rotate(-1.5 21 394)"/>
+        <rect x="52" y="380" width="7" height="30" rx="2.5" transform="rotate(1 55 395)"/>
+        <rect x="86" y="376" width="7" height="34" rx="2.5" transform="rotate(-1 89 393)"/>
+        <rect x="120" y="379" width="7" height="31" rx="2.5" transform="rotate(1.5 123 394)"/>
+        <rect x="154" y="377" width="7" height="33" rx="2.5" transform="rotate(-0.8 157 394)"/>
+        <rect x="180" y="380" width="7" height="30" rx="2.5" transform="rotate(1 183 395)"/>
+        <circle cx="21.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="55.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="89.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="123.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <circle cx="157.5" cy="390.5" r="0.9" fill="var(--qt-ink)"/>
+        <rect x="298" y="390" width="54" height="5" rx="2"/>
+        <rect x="298" y="402" width="54" height="5" rx="2"/>
+        <rect x="304" y="381" width="7" height="30" rx="2.5" transform="rotate(-1 307 396)"/>
+        <rect x="336" y="382" width="7" height="29" rx="2.5" transform="rotate(1.2 339 396)"/>
+      </g>
+      <g fill="var(--qt-bush)" stroke="var(--qt-ink)" stroke-opacity="0.48" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M12 406a12 12 0 0 1 18-12 13 13 0 0 1 22 4 10 10 0 0 1 8 10z"/>
+        <path d="M304 408a11 11 0 0 1 17-11 14 14 0 0 1 24 3 10 10 0 0 1 9 10z"/>
+      </g>
+      <path d="M0 404 Q44 391 90 404 Q138 396 188 408 Q248 394 312 406 Q338 401 360 405 L360 426 Q296 416 238 424 Q170 416 102 426 Q48 416 0 424 Z" fill="var(--qt-grass)" stroke="var(--qt-ink)" stroke-opacity="0.42" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M36 404q-2-5 1-8M39 404q2-4 4-6M138 405q-1-5 2-8M141 405q2-4 5-6M288 403q-2-5 1-8M291 403q2-4 5-6" fill="none" stroke="var(--qt-ink)" stroke-opacity="0.42" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M0 420 Q60 414 128 422 Q204 426 276 416 Q322 414 360 420 L360 640 L0 640 Z" fill="var(--qt-ground)"/>
+      <g fill="var(--qt-ink)" opacity="0.14">
+        <ellipse cx="42" cy="434" rx="2.6" ry="1.1"/>
+        <ellipse cx="48" cy="439" rx="1.8" ry="0.9"/>
+        <ellipse cx="98" cy="446" rx="2.2" ry="1"/>
+        <ellipse cx="308" cy="434" rx="3" ry="1.2"/>
+        <ellipse cx="294" cy="444" rx="2" ry="0.9"/>
+        <ellipse cx="326" cy="456" rx="2.2" ry="1"/>
+      </g>
+      <g fill="var(--qt-house-wall)" stroke="var(--qt-ink)" stroke-opacity="0.24" stroke-width="1.1" opacity="0.86">
+        <ellipse cx="218" cy="422" rx="12" ry="3.4"/>
+        <ellipse cx="212" cy="434" rx="14.5" ry="4"/>
+        <ellipse cx="202" cy="448" rx="16.5" ry="4.5"/>
+      </g>
+    </svg>`;
+  }
+
   function renderPanelBody() {
     if (!panelEl) return;
     const closeLbl = escapeHtml(t('qt_close'));
     const backLbl = escapeHtml(t('qt_back'));
+    if (panelEl.classList) {
+      const isRoom = panelView === 'room';
+      const isDark = (typeof lum === 'function' && typeof S !== 'undefined' && S && S.theme && S.theme.bg)
+        ? lum(S.theme.bg) < 0.22
+        : false;
+      panelEl.classList.toggle('qt-mode-room', isRoom);
+      panelEl.classList.toggle('qt-room--dark', isRoom && isDark);
+      panelEl.classList.toggle('qt-room--light', isRoom && !isDark);
+    }
 
     if (panelView === 'room') {
       const roomTitle = escapeHtml(t('qt_room_title'));
@@ -320,34 +412,19 @@
       const petHtml = (typeof Pet !== 'undefined' && Pet && typeof Pet.markup === 'function')
         ? Pet.markup()
         : getPetIconMarkup();
-      const moodKey = (typeof Pet !== 'undefined' && Pet && typeof Pet.mood === 'function')
-        ? Pet.mood(Date.now())
-        : 'calm';
-      const moodLbl = escapeHtml(t('qt_mood_' + moodKey));
-      const curVar = (typeof S !== 'undefined' && S && S.prefs && S.prefs.petVariant) ? S.prefs.petVariant : 'light';
-      const curBelt = (typeof S !== 'undefined' && S && S.prefs && S.prefs.petBelt) ? S.prefs.petBelt : 'default';
-      const varMap = (typeof PET_VAR_CLR !== 'undefined' && PET_VAR_CLR) ? PET_VAR_CLR : null;
-      const beltMap = (typeof PET_BELT_CLR !== 'undefined' && PET_BELT_CLR) ? PET_BELT_CLR : null;
-      const varDots = varMap ? Object.keys(varMap).map(k => `<button type="button" class="qt-dot-btn${curVar === k ? ' on' : ''}" data-qt="set-variant" data-val="${escapeHtml(k)}" aria-label="${escapeHtml(t('qt_var_lbl'))} ${escapeHtml(k)}" aria-pressed="${curVar === k ? 'true' : 'false'}" style="background:${escapeHtml(varMap[k])}"></button>`).join('') : '';
-      const beltDots = beltMap ? Object.keys(beltMap).map(k => `<button type="button" class="qt-dot-btn${curBelt === k ? ' on' : ''}" data-qt="set-belt" data-val="${escapeHtml(k)}" aria-label="${escapeHtml(t('qt_belt_lbl'))} ${escapeHtml(k)}" aria-pressed="${curBelt === k ? 'true' : 'false'}" style="background:${escapeHtml(beltMap[k])}"></button>`).join('') : '';
-      const custHtml = (varDots || beltDots)
-        ? `<div class="qt-cust">
-            ${varDots ? `<div class="qt-cust-row"><span class="qt-cust-lbl">${escapeHtml(t('qt_var_lbl'))}</span><div class="qt-dots">${varDots}</div></div>` : ''}
-            ${beltDots ? `<div class="qt-cust-row"><span class="qt-cust-lbl">${escapeHtml(t('qt_belt_lbl'))}</span><div class="qt-dots">${beltDots}</div></div>` : ''}
-          </div>`
-        : '';
       panelEl.setAttribute('aria-label', t('qt_room_title'));
       panelEl.innerHTML = `<div class="qt-head">
           <h2 class="qt-title">${roomTitle}</h2>
           <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
         </div>
         <div class="qt-room">
-          <p class="qt-mood" aria-live="polite">${moodLbl}</p>
-          <div class="qt-room-pet" data-qt="poke-pet">${petHtml}</div>
-          ${custHtml}
+          <div class="qt-room-pet" data-qt="poke-pet">
+            <div class="qt-room-shadow" aria-hidden="true"></div>
+            ${petHtml}
+          </div>
           <div class="qt-room-actions">
-            <button type="button" class="b s qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <button type="button" class="b p qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
           </div>
         </div>`;
@@ -601,26 +678,6 @@
     if (act === 'back') {
       panelView = 'room';
       resetMention();
-      renderPanelBody();
-      return;
-    }
-    if (act === 'set-variant') {
-      const val = btn.getAttribute('data-val');
-      if (val && typeof S !== 'undefined' && S && S.prefs) S.prefs.petVariant = val;
-      if (typeof Pet !== 'undefined' && Pet && typeof Pet.setVariant === 'function') Pet.setVariant(val);
-      if (typeof save === 'function') save();
-      else if (typeof saveSoon === 'function') saveSoon();
-      updateFabContent();
-      renderPanelBody();
-      return;
-    }
-    if (act === 'set-belt') {
-      const val = btn.getAttribute('data-val');
-      if (val && typeof S !== 'undefined' && S && S.prefs) S.prefs.petBelt = val;
-      if (typeof Pet !== 'undefined' && Pet && typeof Pet.setBelt === 'function') Pet.setBelt(val);
-      if (typeof save === 'function') save();
-      else if (typeof saveSoon === 'function') saveSoon();
-      updateFabContent();
       renderPanelBody();
       return;
     }

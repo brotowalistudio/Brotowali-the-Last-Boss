@@ -1176,81 +1176,122 @@ body.qt-open { overflow: hidden; }
   color: var(--ink);
 }
 .qt-close, .qt-back { flex-shrink: 0; }
-.qt-room {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex: 1;
-  min-height: 220px;
-}
-.qt-mood {
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  font-size: .85rem;
-  color: var(--ink);
-}
-.qt-cust {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 280px;
-}
-.qt-cust-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.qt-cust-lbl {
-  font-size: .82rem;
-  color: var(--ink);
-  flex-shrink: 0;
-}
-.qt-dots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.qt-dot-btn {
-  width: 24px;
-  height: 24px;
+.qt-panel.qt-mode-room {
   padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  cursor: pointer;
+  overflow: hidden;
 }
-.qt-dot-btn.on {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--bg) inset;
+.qt-panel.qt-mode-room .qt-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  margin: 0;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 8px;
+  background: transparent;
+}
+.qt-panel.qt-mode-room.qt-room--light .qt-title { color: #4B433C; }
+.qt-panel.qt-mode-room.qt-room--dark .qt-title { color: #F3EEE8; }
+.qt-panel.qt-mode-room .qt-close {
+  border: 1.5px solid #9A8E82;
+  background: #F3E9DC;
+  color: #4B433C;
+  box-shadow: 0 2px 0 rgba(143, 132, 120, 0.25);
+}
+.qt-panel.qt-mode-room.qt-room--dark .qt-close {
+  border: 1.5px solid #6E655D;
+  background: #3A332D;
+  color: #F3EEE8;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.30);
+}
+.qt-room {
+  --qt-ink: #8F8478;
+  --qt-sky: #E7F0EA;
+  --qt-shadow: rgba(82, 68, 54, 0.26);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--qt-sky);
+  background-image: url('./assets/room-bg-light.webp');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+.qt-panel.qt-mode-room.qt-room--dark .qt-room {
+  --qt-ink: #5E5751;
+  --qt-sky: #262C36;
+  --qt-shadow: rgba(20, 14, 10, 0.38);
+  background-color: var(--qt-sky);
+  background-image: url('./assets/room-bg-dark.webp');
 }
 .qt-room-pet {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 280px;
+  position: absolute;
+  left: 50%;
+  bottom: 21%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: inline-block;
+  cursor: pointer;
+}
+.qt-room-pet > .pet,
+.qt-room-pet > .pet-sprite,
+.qt-room-pet > svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  filter: none;
+}
+.qt-panel.qt-mode-room.qt-room--dark .qt-room-pet > .pet,
+.qt-panel.qt-mode-room.qt-room--dark .qt-room-pet > .pet-sprite,
+.qt-panel.qt-mode-room.qt-room--dark .qt-room-pet > svg {
+  filter: brightness(0.84) saturate(0.92);
+}
+.qt-room-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 8.5%;
+  transform: translateX(-50%);
+  z-index: 0;
+  width: 152px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--qt-shadow) 0%, var(--qt-shadow) 58%, transparent 100%);
+  pointer-events: none;
 }
 .qt-room-actions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
 }
 .qt-msg-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   padding: 0;
   border-radius: 50%;
+  border: 2px solid #4A7459;
+  background: var(--pri);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(74, 116, 89, 0.28);
+}
+.qt-panel.qt-mode-room.qt-room--dark .qt-msg-btn {
+  border-color: #3B5A49;
+  box-shadow: 0 3px 0 rgba(20, 34, 26, 0.36);
+}
+.qt-msg-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
 }
 .qt-menu {
   display: flex;
