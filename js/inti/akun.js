@@ -359,7 +359,6 @@ function mergeAccountStates(cloudState,guestState,options={}){
     }
   });
   result.recovery={
-    shortBreak:pickRec.shortBreak||null,
     allowImportantEvents:Boolean(pickRec.allowImportantEvents),
     updatedAt:Math.max(gRecAt,cRecAt),
     restDays:mergedRestDays

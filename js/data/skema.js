@@ -77,7 +77,7 @@ const DEF=(lang)=>{
     dailyYesterday:null,
     dayLog:{},
     yearlyStats:{},
-    recovery:{shortBreak:null,allowImportantEvents:false,updatedAt:0,restDays:{}},
+    recovery:{allowImportantEvents:false,updatedAt:0,restDays:{}},
     ownerUid:null,
     localUpdatedAt:null,
     gcalEvents:[],
@@ -744,12 +744,6 @@ function fix(raw){
     syncedAt:num(ec.syncedAt)&&ec.syncedAt>=0?Math.round(ec.syncedAt):0
   };
   const recRaw=isO(o.recovery)?o.recovery:{};
-  const sbRaw=isO(recRaw.shortBreak)?recRaw.shortBreak:null;
-  const sbStart=sbRaw&&num(sbRaw.startedAt)&&sbRaw.startedAt>=0?Math.round(sbRaw.startedAt):NaN;
-  const sbEnd=sbRaw&&num(sbRaw.endsAt)&&sbRaw.endsAt>=0?Math.round(sbRaw.endsAt):NaN;
-  const sbDur=sbRaw&&num(sbRaw.durationMs)&&sbRaw.durationMs>0?Math.round(sbRaw.durationMs):(Number.isFinite(sbStart)&&Number.isFinite(sbEnd)?Math.max(0,sbEnd-sbStart):0);
-  const sbUpd=sbRaw&&num(sbRaw.updatedAt)&&sbRaw.updatedAt>=0?Math.round(sbRaw.updatedAt):0;
-  const normShortBreak=(Number.isFinite(sbStart)&&Number.isFinite(sbEnd)&&sbEnd>sbStart)?{startedAt:sbStart,endsAt:sbEnd,durationMs:sbDur,updatedAt:sbUpd}:null;
   const normRestDays={};
   if(isO(recRaw.restDays)){
     for(const[k,v]of Object.entries(recRaw.restDays)){
@@ -757,11 +751,16 @@ function fix(raw){
       const cAt=num(v.createdAt)&&v.createdAt>=0?Math.round(v.createdAt):0;
       const uAt=num(v.updatedAt)&&v.updatedAt>=0?Math.round(v.updatedAt):cAt;
       const xAt=v.canceledAt!==null&&v.canceledAt!==undefined&&num(v.canceledAt)&&v.canceledAt>=0?Math.round(v.canceledAt):null;
-      normRestDays[k]={note:sl(v.note,500),createdAt:cAt,updatedAt:uAt,canceledAt:xAt};
+      normRestDays[k]={
+        note:sl(v.note,500),
+        reason:typeof v.reason==='string'?sl(v.reason,100):'',
+        noteId:typeof v.noteId==='string'?sl(v.noteId,64):'',
+        cancelReason:typeof v.cancelReason==='string'?sl(v.cancelReason,500):'',
+        createdAt:cAt,updatedAt:uAt,canceledAt:xAt
+      };
     }
   }
   o.recovery={
-    shortBreak:normShortBreak,
     allowImportantEvents:Boolean(recRaw.allowImportantEvents),
     updatedAt:num(recRaw.updatedAt)&&recRaw.updatedAt>=0?Math.round(recRaw.updatedAt):0,
     restDays:normRestDays

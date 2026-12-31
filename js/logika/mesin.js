@@ -605,7 +605,7 @@ function syncYestLog(snap){
     if(d>0||S.dayLog[k])S.dayLog[k]={t:L.length,d};
   }else delete S.dayLog[k];
 }
-// Helper Recovery Camp: memeriksa Rest Day aktif, rentang hari istirahat, Short Break, dan status mute.
+// Helper Recovery Camp: memeriksa Rest Day aktif, rentang hari istirahat, dan status mute.
 function isActiveRestDay(dateStr,rec=(typeof S!=='undefined'&&S?S.recovery:null)){
   if(typeof dateStr!=='string'||!rec||!rec.restDays)return false;
   const entry=rec.restDays[dateStr];
@@ -628,15 +628,9 @@ function countActiveRestDaysBetween(restDays,fromDate,toDate){
   }
   return count;
 }
-function isShortBreakActive(nowMs=Date.now(),rec=(typeof S!=='undefined'&&S?S.recovery:null)){
-  return Boolean(rec&&rec.shortBreak&&Number(rec.shortBreak.endsAt)>nowMs);
-}
 function isRecoveryMuteActiveAt(fireAtMs,rec=(typeof S!=='undefined'&&S?S.recovery:null)){
   if(!rec||!Number.isFinite(Number(fireAtMs)))return false;
-  const ms=Number(fireAtMs);
-  const sb=rec.shortBreak;
-  if(sb&&Number.isFinite(Number(sb.startedAt))&&Number.isFinite(Number(sb.endsAt))&&ms>=Number(sb.startedAt)&&ms<=Number(sb.endsAt))return true;
-  const d=new Date(ms);
+  const d=new Date(Number(fireAtMs));
   const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   return isActiveRestDay(key,rec);
 }

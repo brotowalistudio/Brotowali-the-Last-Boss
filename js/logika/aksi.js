@@ -926,7 +926,7 @@ document.addEventListener('keydown',e=>{
 /* ===== 15. AKSI RECOVERY CAMP ===== */
 function ensureRecoveryState(){
   if(!S.recovery||typeof S.recovery!=='object'){
-    S.recovery={shortBreak:null,allowImportantEvents:false,updatedAt:0,restDays:{}};
+    S.recovery={allowImportantEvents:false,updatedAt:0,restDays:{}};
   }
   if(!S.recovery.restDays||typeof S.recovery.restDays!=='object')S.recovery.restDays={};
   return S.recovery;
@@ -937,43 +937,46 @@ function startOfLocalDayMs(dateStr){
   if(!m)return 0;
   return new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),0,0,0,0).getTime();
 }
-function startShortBreak(durationMs,nowMs=Date.now()){
-  const dur=Number(durationMs);
-  if(!Number.isFinite(dur)||dur<=0)return{ok:false,reason:'invalid_duration'};
-  const rec=ensureRecoveryState();
-  if(typeof isActiveRestDay==='function'&&isActiveRestDay(today(),rec))return{ok:false,reason:'rest_day_active'};
-  rec.shortBreak={startedAt:nowMs,endsAt:nowMs+dur,durationMs:dur,updatedAt:nowMs};
-  rec.updatedAt=nowMs;
-  if(typeof save==='function')save();
-  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
-  return{ok:true,shortBreak:rec.shortBreak};
+// Menambahkan catatan jurnal otomatis saat Rest Day diaktifkan dan mengembalikan ID catatan baru.
+function tambahCatatanRestDay(dateStr,reason,note,nowMs=Date.now()){
+  if(!Array.isArray(S.notes))S.notes=[];
+  const d=new Date(nowMs);
+  const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
+  const head=typeof tx==='function'?tx('rc_rd_j_head',dateStr,`${hh}:${mm}`,reason):`[Rest Day] ${dateStr} ${hh}:${mm} — ${reason}`;
+  const text=note?`${head}\n${note}`:head;
+  const id=typeof uid==='function'?uid():`rd-${nowMs}-${Math.random().toString(36).slice(2,7)}`;
+  S.notes.push({id,at:nowMs,text,tags:[],updatedAt:nowMs});
+  return id;
 }
-function endShortBreak(nowMs=Date.now()){
-  const rec=ensureRecoveryState();
-  const sb=rec.shortBreak;
-  if(!sb)return{ok:false};
-  if(typeof silentSkipRemindersInRange==='function'){
-    silentSkipRemindersInRange(Number(sb.startedAt),Math.min(nowMs,Number(sb.endsAt)),rec,nowMs);
-  }
-  rec.shortBreak=null;
-  rec.updatedAt=nowMs;
-  if(typeof save==='function')save();
-  if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
-  return{ok:true};
+// Menambahkan baris pembatalan di akhir catatan jurnal Rest Day tanpa menghapus isi sebelumnya.
+function tutupCatatanRestDay(noteId,cancelReason,nowMs=Date.now()){
+  if(!noteId||!Array.isArray(S.notes))return false;
+  const target=S.notes.find(n=>n&&n.id===noteId);
+  if(!target)return false;
+  const d=new Date(nowMs);
+  const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
+  const line=typeof tx==='function'?tx('rc_rd_j_stopped',`${hh}:${mm}`,cancelReason):`Dihentikan ${hh}:${mm} — Alasan: ${cancelReason}`;
+  target.text=target.text?`${target.text}\n${line}`:line;
+  target.updatedAt=nowMs;
+  return true;
 }
-function activateRestDay(note,dateStr=today(),nowMs=Date.now()){
+function activateRestDay(note,dateStr=today(),nowMs=Date.now(),reason=''){
+  const cleanReason=String(reason||'').trim().slice(0,100);
   const cleanNote=String(note||'').trim().slice(0,500);
-  if(!cleanNote)return{ok:false,reason:'note_required'};
+  if(!cleanReason&&!cleanNote)return{ok:false,reason:'note_required'};
   const rec=ensureRecoveryState();
+  const noteId=tambahCatatanRestDay(dateStr,cleanReason||cleanNote,cleanReason?cleanNote:'',nowMs);
   const existing=rec.restDays[dateStr];
   if(existing&&typeof existing==='object'){
+    existing.reason=cleanReason;
     existing.note=cleanNote;
+    existing.noteId=noteId;
+    existing.cancelReason='';
     existing.canceledAt=null;
     existing.updatedAt=nowMs;
   }else{
-    rec.restDays[dateStr]={note:cleanNote,createdAt:nowMs,updatedAt:nowMs,canceledAt:null};
+    rec.restDays[dateStr]={reason:cleanReason,note:cleanNote,noteId,cancelReason:'',createdAt:nowMs,updatedAt:nowMs,canceledAt:null};
   }
-  rec.shortBreak=null;
   rec.updatedAt=nowMs;
   (S.quests||[]).forEach(q=>{
     if(!q||q.type!=='monster'||q.statusSesi!=='running')return;
@@ -989,7 +992,9 @@ function activateRestDay(note,dateStr=today(),nowMs=Date.now()){
   if(typeof reconcileReminders==='function')reconcileReminders(nowMs);
   return{ok:true,entry:rec.restDays[dateStr]};
 }
-function cancelRestDay(dateStr=today(),nowMs=Date.now()){
+function cancelRestDay(dateStr=today(),nowMs=Date.now(),cancelReason=''){
+  const cleanCancel=String(cancelReason||'').trim().slice(0,500);
+  if(!cleanCancel)return{ok:false,reason:'cancel_reason_required'};
   const rec=ensureRecoveryState();
   const entry=rec.restDays[dateStr];
   if(!entry||entry.canceledAt!=null)return{ok:false};
@@ -997,8 +1002,10 @@ function cancelRestDay(dateStr=today(),nowMs=Date.now()){
     silentSkipRemindersInRange(startOfLocalDayMs(dateStr),nowMs,rec,nowMs);
   }
   entry.canceledAt=nowMs;
+  entry.cancelReason=cleanCancel;
   entry.updatedAt=nowMs;
   rec.updatedAt=nowMs;
+  tutupCatatanRestDay(entry.noteId,cleanCancel,nowMs);
   if(typeof isiUlangJejakTahunan==='function'){
     const updated=isiUlangJejakTahunan(S);
     if(updated&&updated.yearlyStats)S.yearlyStats=updated.yearlyStats;
