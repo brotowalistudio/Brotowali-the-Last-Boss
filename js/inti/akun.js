@@ -348,6 +348,22 @@ function mergeAccountStates(cloudState,guestState,options={}){
     result.lastDaily=newerState.lastDaily;
     result.dailyYesterday=newerState.dailyYesterday;
   }
+  const gRec=guest.recovery||{}, cRec=cloud.recovery||{};
+  const gRecAt=Number(gRec.updatedAt)||0, cRecAt=Number(cRec.updatedAt)||0;
+  const pickRec=gRecAt>cRecAt?gRec:(cRecAt>gRecAt?cRec:(newerState.recovery||cRec));
+  const mergedRestDays={...(gRec.restDays||{}),...(cRec.restDays||{})};
+  Object.keys(gRec.restDays||{}).forEach(day=>{
+    const local=gRec.restDays[day], remote=cRec.restDays&&cRec.restDays[day];
+    if(local&&remote){
+      mergedRestDays[day]=(Number(local.updatedAt)||0)>(Number(remote.updatedAt)||0)?local:remote;
+    }
+  });
+  result.recovery={
+    shortBreak:pickRec.shortBreak||null,
+    allowImportantEvents:Boolean(pickRec.allowImportantEvents),
+    updatedAt:Math.max(gRecAt,cRecAt),
+    restDays:mergedRestDays
+  };
   return fix(result)}
 // Menyimpan snapshot akun aktif sebelum perpindahan dan menunggu seluruh antrean IndexedDB selesai.
 async function flushAccountState(){
@@ -761,7 +777,7 @@ async function logoutAccount(){
 // Mengevaluasi minggu yang sudah berakhir dan menyimpan streak serta rekor pada profil akun aktif.
 function evaluateAccountWeeklyWs(now=new Date()){
   if(!S||!S.account)return false;
-  const result=WeeklyWS.evaluate(S.dayLog,S.account,now);
+  const result=WeeklyWS.evaluate(S.dayLog,S.account,now,S.recovery);
   const changed=result.changed||result.currentWeeklyWs!==S.account.currentWeeklyWs||
     result.bestWeeklyWs!==S.account.bestWeeklyWs||
     result.weeklyWsEvaluatedThrough!==S.account.weeklyWsEvaluatedThrough;
