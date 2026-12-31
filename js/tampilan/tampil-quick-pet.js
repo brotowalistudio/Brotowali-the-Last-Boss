@@ -320,13 +320,31 @@
       const petHtml = (typeof Pet !== 'undefined' && Pet && typeof Pet.markup === 'function')
         ? Pet.markup()
         : getPetIconMarkup();
+      const moodKey = (typeof Pet !== 'undefined' && Pet && typeof Pet.mood === 'function')
+        ? Pet.mood(Date.now())
+        : 'calm';
+      const moodLbl = escapeHtml(t('qt_mood_' + moodKey));
+      const curVar = (typeof S !== 'undefined' && S && S.prefs && S.prefs.petVariant) ? S.prefs.petVariant : 'light';
+      const curBelt = (typeof S !== 'undefined' && S && S.prefs && S.prefs.petBelt) ? S.prefs.petBelt : 'default';
+      const varMap = (typeof PET_VAR_CLR !== 'undefined' && PET_VAR_CLR) ? PET_VAR_CLR : null;
+      const beltMap = (typeof PET_BELT_CLR !== 'undefined' && PET_BELT_CLR) ? PET_BELT_CLR : null;
+      const varDots = varMap ? Object.keys(varMap).map(k => `<button type="button" class="qt-dot-btn${curVar === k ? ' on' : ''}" data-qt="set-variant" data-val="${escapeHtml(k)}" aria-label="${escapeHtml(t('qt_var_lbl'))} ${escapeHtml(k)}" aria-pressed="${curVar === k ? 'true' : 'false'}" style="background:${escapeHtml(varMap[k])}"></button>`).join('') : '';
+      const beltDots = beltMap ? Object.keys(beltMap).map(k => `<button type="button" class="qt-dot-btn${curBelt === k ? ' on' : ''}" data-qt="set-belt" data-val="${escapeHtml(k)}" aria-label="${escapeHtml(t('qt_belt_lbl'))} ${escapeHtml(k)}" aria-pressed="${curBelt === k ? 'true' : 'false'}" style="background:${escapeHtml(beltMap[k])}"></button>`).join('') : '';
+      const custHtml = (varDots || beltDots)
+        ? `<div class="qt-cust">
+            ${varDots ? `<div class="qt-cust-row"><span class="qt-cust-lbl">${escapeHtml(t('qt_var_lbl'))}</span><div class="qt-dots">${varDots}</div></div>` : ''}
+            ${beltDots ? `<div class="qt-cust-row"><span class="qt-cust-lbl">${escapeHtml(t('qt_belt_lbl'))}</span><div class="qt-dots">${beltDots}</div></div>` : ''}
+          </div>`
+        : '';
       panelEl.setAttribute('aria-label', t('qt_room_title'));
       panelEl.innerHTML = `<div class="qt-head">
           <h2 class="qt-title">${roomTitle}</h2>
           <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
         </div>
         <div class="qt-room">
+          <p class="qt-mood" aria-live="polite">${moodLbl}</p>
           <div class="qt-room-pet">${petHtml}</div>
+          ${custHtml}
           <div class="qt-room-actions">
             <button type="button" class="b s qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -574,6 +592,26 @@
     if (act === 'back') {
       panelView = 'room';
       resetMention();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'set-variant') {
+      const val = btn.getAttribute('data-val');
+      if (val && typeof S !== 'undefined' && S && S.prefs) S.prefs.petVariant = val;
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.setVariant === 'function') Pet.setVariant(val);
+      if (typeof save === 'function') save();
+      else if (typeof saveSoon === 'function') saveSoon();
+      updateFabContent();
+      renderPanelBody();
+      return;
+    }
+    if (act === 'set-belt') {
+      const val = btn.getAttribute('data-val');
+      if (val && typeof S !== 'undefined' && S && S.prefs) S.prefs.petBelt = val;
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.setBelt === 'function') Pet.setBelt(val);
+      if (typeof save === 'function') save();
+      else if (typeof saveSoon === 'function') saveSoon();
+      updateFabContent();
       renderPanelBody();
       return;
     }

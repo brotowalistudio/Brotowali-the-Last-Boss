@@ -1181,9 +1181,54 @@ body.qt-open { overflow: hidden; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 16px;
   flex: 1;
   min-height: 220px;
+}
+.qt-mood {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: .85rem;
+  color: var(--ink);
+}
+.qt-cust {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 280px;
+}
+.qt-cust-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.qt-cust-lbl {
+  font-size: .82rem;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.qt-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.qt-dot-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.qt-dot-btn.on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg) inset;
 }
 .qt-room-pet {
   display: flex;

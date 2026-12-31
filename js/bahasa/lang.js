@@ -1024,6 +1024,14 @@ qt_menu_title::Pilih aksi::Choose an action
 qt_menu_task::Buat Tugas Cepat::Quick Task
 qt_menu_chat::Mengobrol::Chat
 qt_soon::Segera hadir::Coming soon
+qt_mood_pet::Senang dielus::Happy to be petted
+qt_mood_focus::Lagi fokus menemanimu::Focusing with you
+qt_mood_proud::Bangga atas progresmu::Proud of your progress
+qt_mood_care::Waktunya istirahat sebentar::Time for a short rest
+qt_mood_sleep::Sedang mengantuk::Feeling sleepy
+qt_mood_calm::Tenang dan siap menemani::Calm and ready
+qt_var_lbl::Varian::Variant
+qt_belt_lbl::Sabuk::Belt
 qt_close::Tutup::Close
 qt_placeholder::Contoh: Rapat besok jam 3 sore::Example: Meeting tomorrow 3pm
 qt_send::Simpan::Save
