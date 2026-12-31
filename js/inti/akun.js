@@ -826,6 +826,7 @@ async function checkForCloudUpdate({force=false,cooldownMs=CLOUD_CHECK_COOLDOWN_
       writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
       save(false,{skipCloudSync:true,preserveTimestamp:true});
       await flushAccountState();
+      if(typeof dailyReset==='function')dailyReset();
       accountSyncDirty=false;
       accountSyncError='';
       lastCloudCheckAt=Date.now();
