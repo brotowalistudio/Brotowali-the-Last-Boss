@@ -1175,7 +1175,56 @@ body.qt-open { overflow: hidden; }
   font-weight: 700;
   color: var(--ink);
 }
-.qt-close { flex-shrink: 0; }
+.qt-close, .qt-back { flex-shrink: 0; }
+.qt-room {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex: 1;
+  min-height: 220px;
+}
+.qt-room-pet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 280px;
+}
+.qt-room-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.qt-msg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+}
+.qt-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.qt-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+}
+.qt-soon-badge {
+  font-size: .75rem;
+  opacity: .8;
+}
 .qt-form {
   display: flex;
   align-items: stretch;

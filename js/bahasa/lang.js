@@ -1017,6 +1017,13 @@ qc_btn::Tandai selesai::Mark complete
 qc_wait::Menunggu konfirmasi::Awaiting confirmation
 qt_fab_lbl::Tugas cepat::Quick task
 qt_title::Tugas cepat::Quick task
+qt_room_title::Ruang Pet::Pet Room
+qt_back::Kembali::Back
+qt_msg_btn::Menu pesan::Message menu
+qt_menu_title::Pilih aksi::Choose an action
+qt_menu_task::Buat Tugas Cepat::Quick Task
+qt_menu_chat::Mengobrol::Chat
+qt_soon::Segera hadir::Coming soon
 qt_close::Tutup::Close
 qt_placeholder::Contoh: Rapat besok jam 3 sore::Example: Meeting tomorrow 3pm
 qt_send::Simpan::Save

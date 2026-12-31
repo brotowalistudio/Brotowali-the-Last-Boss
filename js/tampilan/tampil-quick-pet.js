@@ -21,6 +21,7 @@
   let panelEl = null;
   let initialized = false;
   let openState = false;
+  let panelView = 'room'; // 'room' | 'menu' | 'task'
   let currentDraft = null;
   let draftRestored = false;
   let feedbackState = null; // { text, isError, undoToken, warnings }
@@ -310,10 +311,58 @@
 
   function renderPanelBody() {
     if (!panelEl) return;
+    const closeLbl = escapeHtml(t('qt_close'));
+    const backLbl = escapeHtml(t('qt_back'));
+
+    if (panelView === 'room') {
+      const roomTitle = escapeHtml(t('qt_room_title'));
+      const msgLbl = escapeHtml(t('qt_msg_btn'));
+      const petHtml = (typeof Pet !== 'undefined' && Pet && typeof Pet.markup === 'function')
+        ? Pet.markup()
+        : getPetIconMarkup();
+      panelEl.setAttribute('aria-label', t('qt_room_title'));
+      panelEl.innerHTML = `<div class="qt-head">
+          <h2 class="qt-title">${roomTitle}</h2>
+          <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+        </div>
+        <div class="qt-room">
+          <div class="qt-room-pet">${petHtml}</div>
+          <div class="qt-room-actions">
+            <button type="button" class="b s qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </button>
+          </div>
+        </div>`;
+      if (typeof Pet !== 'undefined' && Pet && typeof Pet.bind === 'function') {
+        Pet.bind(panelEl);
+      }
+      return;
+    }
+
+    if (panelView === 'menu') {
+      const menuTitle = escapeHtml(t('qt_menu_title'));
+      const taskLbl = escapeHtml(t('qt_menu_task'));
+      const chatLbl = escapeHtml(t('qt_menu_chat'));
+      const soonLbl = escapeHtml(t('qt_soon'));
+      panelEl.setAttribute('aria-label', t('qt_menu_title'));
+      panelEl.innerHTML = `<div class="qt-head">
+          <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
+          <h2 class="qt-title">${menuTitle}</h2>
+          <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
+        </div>
+        <div class="qt-menu" role="menu">
+          <button type="button" class="b p qt-menu-btn" data-qt="open-task" role="menuitem">${taskLbl}</button>
+          <button type="button" class="b s qt-menu-btn" disabled aria-disabled="true" role="menuitem">
+            <span>${chatLbl}</span>
+            <span class="qt-soon-badge">${soonLbl}</span>
+          </button>
+        </div>`;
+      return;
+    }
+
     const prevInput = panelEl.querySelector('#qt-input');
     const savedVal = prevInput ? prevInput.value : '';
     const title = escapeHtml(t('qt_title'));
-    const closeLbl = escapeHtml(t('qt_close'));
     const placeholder = escapeHtml(t('qt_placeholder'));
     const sendLbl = escapeHtml(t('qt_send'));
     const hint = escapeHtml(t('qt_hint'));
@@ -322,6 +371,7 @@
 
     panelEl.setAttribute('aria-label', t('qt_title'));
     panelEl.innerHTML = `<div class="qt-head">
+        <button type="button" class="b s qt-back" data-qt="back" aria-label="${backLbl}">${backLbl}</button>
         <h2 class="qt-title">${title}</h2>
         <button type="button" class="b s qt-close" data-qt="close" aria-label="${closeLbl}">${closeLbl}</button>
       </div>
@@ -509,6 +559,24 @@
       close();
       return;
     }
+    if (act === 'open-menu') {
+      panelView = 'menu';
+      renderPanelBody();
+      return;
+    }
+    if (act === 'open-task') {
+      panelView = 'task';
+      renderPanelBody();
+      const inp = panelEl.querySelector('#qt-input');
+      if (inp && typeof inp.focus === 'function') inp.focus();
+      return;
+    }
+    if (act === 'back') {
+      panelView = 'room';
+      resetMention();
+      renderPanelBody();
+      return;
+    }
     if (act === 'discard-draft') {
       currentDraft = null;
       draftRestored = false;
@@ -588,19 +656,23 @@
     if (!panelEl || !fabEl) return;
     syncScopeState();
     openState = true;
+    panelView = 'room';
     panelEl.hidden = false;
     fabEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'true');
     if (typeof document !== 'undefined' && document.body && document.body.classList) {
       document.body.classList.add('qt-open');
     }
+    renderPanelBody();
     const reqScope = currentScope();
     const reqEpoch = scopeEpoch;
     loadData().then(() => {
       if (isStale(reqScope, reqEpoch) || !openState) return;
       renderPanelBody();
-      const inp = panelEl.querySelector('#qt-input');
-      if (inp && typeof inp.focus === 'function') inp.focus();
+      if (panelView === 'task') {
+        const inp = panelEl.querySelector('#qt-input');
+        if (inp && typeof inp.focus === 'function') inp.focus();
+      }
     });
   }
 
@@ -644,12 +716,18 @@
       resetMention();
       return;
     }
+    if (panelView !== 'room') {
+      panelView = 'room';
+      renderPanelBody();
+      return;
+    }
     close();
   }
 
   function close() {
     if (!panelEl || !fabEl) return;
     openState = false;
+    panelView = 'room';
     resetMention();
     panelEl.hidden = true;
     fabEl.setAttribute('aria-expanded', 'false');
