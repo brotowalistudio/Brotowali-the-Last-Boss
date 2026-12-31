@@ -58,7 +58,6 @@ h1{font-size:clamp(1rem,4.8vw,1.4rem);margin:0;white-space:nowrap}
 .rc-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem;color:var(--ink);cursor:pointer}
 .rc-toggle input{width:18px;height:18px;accent-color:var(--pri)}
 .rc-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.qt-rc-btn{width:46px;height:46px;border-radius:999px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cb i.rest{background:var(--pri);opacity:.32}
 .rc-rest-badge{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:var(--card)}
 .rc-hist-item{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
@@ -1292,27 +1291,58 @@ body.qt-open { overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 14px;
 }
-.qt-msg-btn {
+.qt-msg-btn,
+.qt-rc-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
+  min-width: 56px;
+  min-height: 56px;
   padding: 0;
   border-radius: 50%;
+}
+.qt-msg-btn svg,
+.qt-rc-btn svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+  flex-shrink: 0;
+}
+.qt-msg-btn {
   border: 2px solid #4A7459;
   background: var(--pri);
   color: #fff;
   box-shadow: 0 3px 0 rgba(74, 116, 89, 0.28);
 }
+.qt-rc-btn {
+  border: 2px solid #96573E;
+  background: #B86F52;
+  color: #FFFDF9;
+  box-shadow: 0 3px 0 rgba(150, 87, 62, 0.30);
+}
 .qt-panel.qt-mode-room.qt-room--dark .qt-msg-btn {
   border-color: #3B5A49;
   box-shadow: 0 3px 0 rgba(20, 34, 26, 0.36);
 }
-.qt-msg-btn:active {
+.qt-panel.qt-mode-room.qt-room--dark .qt-rc-btn {
+  border-color: #7D4B38;
+  background: #9E5E45;
+  color: #FBF4EE;
+  box-shadow: 0 3px 0 rgba(28, 16, 12, 0.38);
+}
+.qt-msg-btn:active,
+.qt-rc-btn:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+.qt-msg-btn:focus-visible,
+.qt-rc-btn:focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 2px;
 }
 .qt-menu {
   display: flex;

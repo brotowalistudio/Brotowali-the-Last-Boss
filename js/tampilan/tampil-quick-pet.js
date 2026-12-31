@@ -429,8 +429,8 @@
             <button type="button" class="b p qt-msg-btn" data-qt="open-menu" aria-label="${msgLbl}" title="${msgLbl}">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
-            <button type="button" class="b s qt-rc-btn" data-qt="open-recovery" aria-label="${escapeHtml(t('rc_title'))}" title="${escapeHtml(t('rc_title'))}">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l9-14 9 14H3z"/><path d="M12 14v6"/><path d="M9.5 6l2.5-3 2.5 3"/></svg>
+            <button type="button" class="b qt-rc-btn" data-qt="open-recovery" aria-label="${escapeHtml(t('rc_title'))}" title="${escapeHtml(t('rc_title'))}">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19.5h17"/><path d="M5 19.5 12 6.5l7 13"/><path d="M10 4.5l4 4m0-4-4 4" opacity=".85"/><path d="M9.5 19.5v-3.5a2.5 2.5 0 0 1 5 0v3.5"/></svg>
             </button>
           </div>
         </div>`;
