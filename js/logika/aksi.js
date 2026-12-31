@@ -945,7 +945,7 @@ function tambahCatatanRestDay(dateStr,reason,note,nowMs=Date.now()){
   const head=typeof tx==='function'?tx('rc_rd_j_head',dateStr,`${hh}:${mm}`,reason):`[Rest Day] ${dateStr} ${hh}:${mm} — ${reason}`;
   const text=note?`${head}\n${note}`:head;
   const id=typeof uid==='function'?uid():`rd-${nowMs}-${Math.random().toString(36).slice(2,7)}`;
-  S.notes.push({id,at:nowMs,text,tags:[],updatedAt:nowMs});
+  S.notes.unshift({id,t:nowMs,tags:[],linkedQuestId:'',text,updatedAt:nowMs});
   return id;
 }
 // Menambahkan baris pembatalan di akhir catatan jurnal Rest Day tanpa menghapus isi sebelumnya.

@@ -969,7 +969,8 @@
     if (!initialized || !fabEl || !panelEl) return;
     if (syncScopeState()) renderPanelBody();
     const blocked = isBlockedByOverlay();
-    if (blocked && openState) {
+    const keepRecoveryOverFs = openState && panelView === 'recovery';
+    if (blocked && openState && !keepRecoveryOverFs) {
       openState = false;
       panelEl.hidden = true;
       fabEl.setAttribute('aria-expanded', 'false');
