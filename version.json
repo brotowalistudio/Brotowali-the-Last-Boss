@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0",
-  "versionCode": 13,
-  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.2.0",
+  "version": "1.2.1",
+  "versionCode": 14,
+  "downloadUrl": "https://github.com/brotowalistudio/Brotowali-the-Last-Boss/releases/tag/v1.2.1",
   "notesId": "Penambahan fitur Tugas Cepat offline (parser NLP ID/EN) melalui tombol Pet mengambang dan panel layar penuh, dukungan autocomplete @event/@daily/@monster, Monster tanpa durasi awal (menit: 0), serta Event tanpa jam.",
   "notesEn": "Added offline Quick Task (ID/EN NLP parser) via a floating Pet button and full-screen panel, @event/@daily/@monster autocomplete, Monsters without an initial duration (minutes: 0), and date-only Events."
 }
