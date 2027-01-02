@@ -1,6 +1,6 @@
 // @tugas: Versi aplikasi, versi skema data, dan konfigurasi runtime global
-const APP_VERSION = '1.2.2';
-const APP_VERSION_CODE = 15;
+const APP_VERSION = '1.2.3';
+const APP_VERSION_CODE = 16;
 const VERSION_CHECK_URL = (typeof window !== 'undefined' && typeof window.Capacitor?.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
   ? 'https://brotowali-the-last-boss.btlbt.workers.dev/app/version.json'
   : './version.json';
