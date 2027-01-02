@@ -228,7 +228,7 @@ const Economy = (() => {
   }
 
   // Menghitung pembaruan hari beruntun (streak) secara murni berdasarkan selisih hari kalender UTC
-  function hariBeruntun(streak, hariIni) {
+  function hariBeruntun(streak, hariIni, restDaysCount = 0) {
     const { missPenalty, minLevel } = RULES.streak;
     const nAwal = streak && typeof streak === 'object' ? Number(streak.n) : NaN;
 
@@ -259,7 +259,13 @@ const Economy = (() => {
       return { last: hariIni, n: nSekarang + 1 };
     }
 
-    const hariTerlewat = selisihHari - 1;
+    const restValid = Math.max(0, Math.min(selisihHari - 1, Number(restDaysCount) || 0));
+    const effectiveGap = selisihHari - restValid;
+    if (effectiveGap === 1) {
+      return { last: hariIni, n: nSekarang + 1 };
+    }
+
+    const hariTerlewat = effectiveGap - 1;
     const nilaiBaru = Math.max(minLevel, nSekarang - (hariTerlewat * missPenalty));
     return { last: hariIni, n: nilaiBaru };
   }

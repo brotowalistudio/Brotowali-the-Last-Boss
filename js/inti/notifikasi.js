@@ -248,18 +248,6 @@
     if(skipped>0&&typeof save==='function')save();
     return skipped;
   }
-  // Menutup Short Break yang sudah melewati endsAt sambil silent-skip pengingat selama jeda berlangsung.
-  function flushExpiredShortBreak(nowMs=Date.now()){
-    if(typeof S==='undefined'||!S||!S.recovery||!S.recovery.shortBreak)return false;
-    const sb=S.recovery.shortBreak;
-    if(!(Number(sb.endsAt)<=nowMs))return false;
-    silentSkipRemindersInRange(Number(sb.startedAt),Number(sb.endsAt),S.recovery,nowMs);
-    S.recovery.shortBreak=null;
-    S.recovery.updatedAt=nowMs;
-    if(typeof save==='function')save();
-    reconcileReminders(nowMs);
-    return true;
-  }
   // Menjadwalkan notifikasi sistem untuk Event, Monster terjadwal, atau Quest bertenggat.
   async function scheduleItemReminder(item){
     if(!item||!item.id)return false;
@@ -299,7 +287,6 @@
   // Memeriksa pengingat yang telah jatuh tempo dan memicu notifikasi OS + toast dalam aplikasi tanpa duplikasi.
   function checkDueReminders(nowMs=Date.now()){
     if(typeof S==='undefined'||!S)return 0;
-    flushExpiredShortBreak(nowMs);
     let triggered=0;
     const process=item=>{
       const info=computeReminderTrigger(item);
@@ -739,7 +726,6 @@
   global.checkDueReminders=checkDueReminders;
   global.shouldMuteReminder=shouldMuteReminder;
   global.silentSkipRemindersInRange=silentSkipRemindersInRange;
-  global.flushExpiredShortBreak=flushExpiredShortBreak;
   global.buildIcs=buildIcs;
   global.downloadIcs=downloadIcs;
   global.showWebNotification=showWebNotification;

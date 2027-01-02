@@ -445,34 +445,30 @@
       const tDay = todayStr();
       const rdEntry = rec.restDays && rec.restDays[tDay] ? rec.restDays[tDay] : null;
       const rdActive = Boolean(rdEntry && rdEntry.canceledAt == null);
-      const nowMs = Date.now();
-      const sb = rec.shortBreak && Number(rec.shortBreak.endsAt) > nowMs ? rec.shortBreak : null;
       const allowImp = Boolean(rec.allowImportantEvents);
-      const remStr = sb ? formatRemainingShortBreak(Number(sb.endsAt) - nowMs) : '';
       const preNote = rdEntry && rdEntry.note ? escapeHtml(rdEntry.note) : '';
       const isLate = new Date().getHours() >= 20;
-      const sbSection = sb
-        ? `<p>${escapeHtml(t('rc_sb_active', remStr))}</p>
-           <button type="button" class="b s" data-qt="rc-sb-end">${escapeHtml(t('rc_sb_end'))}</button>`
-        : rdActive
-          ? `<p class="rc-warn">${escapeHtml(t('rc_sb_blocked'))}</p>`
-          : `<div class="rc-presets">
-               <button type="button" class="b s" data-qt="rc-sb-start" data-ms="3600000">${escapeHtml(t('rc_sb_1h'))}</button>
-               <button type="button" class="b s" data-qt="rc-sb-start" data-ms="7200000">${escapeHtml(t('rc_sb_2h'))}</button>
-               <button type="button" class="b s" data-qt="rc-sb-start" data-ms="14400000">${escapeHtml(t('rc_sb_4h'))}</button>
-             </div>`;
       const rdSection = rdActive
         ? `<p><b>${escapeHtml(t('rc_rd_active'))}</b></p>
-           <p class="note" style="color:var(--ink)">${escapeHtml(rdEntry.note || '')}</p>
+           ${rdEntry.reason ? `<p class="note" style="color:var(--ink)">${escapeHtml(rdEntry.reason)}</p>` : ''}
+           ${rdEntry.note ? `<p class="note" style="color:var(--ink)">${escapeHtml(rdEntry.note)}</p>` : ''}
            ${rcConfirmCancel
              ? `<p class="rc-warn">${escapeHtml(t('rc_rd_cancel_confirm'))}</p>
+                <label class="qt-lbl" for="rc-cancel-reason">${escapeHtml(t('rc_rd_cancel_lbl'))}</label>
+                <textarea id="rc-cancel-reason" class="rc-note-input" maxlength="500" placeholder="${escapeHtml(t('rc_rd_cancel_ph'))}"></textarea>
+                ${rcNoteError ? `<div class="rc-err">${escapeHtml(rcNoteError)}</div>` : ''}
                 <div class="rc-confirm">
                   <button type="button" class="b s p" data-qt="rc-rd-cancel-yes">${escapeHtml(t('rc_rd_cancel_yes'))}</button>
                   <button type="button" class="b s" data-qt="rc-rd-cancel-no">${escapeHtml(t('rc_rd_cancel_no'))}</button>
                 </div>`
              : `<button type="button" class="b s" data-qt="rc-rd-cancel">${escapeHtml(t('rc_rd_cancel'))}</button>`}`
-        : `<label class="qt-lbl" for="rc-note">${escapeHtml(t('rc_rd_note_lbl'))}</label>
-           <textarea id="rc-note" class="rc-note-input" maxlength="500" placeholder="${escapeHtml(t('rc_rd_note_ph'))}">${preNote}</textarea>
+        : `<label class="qt-lbl" for="rc-reason">${escapeHtml(t('rc_rd_reason_lbl'))}</label>
+           <select id="rc-reason" class="rc-note-input">
+             <option value="${escapeHtml(t('rc_rd_reason_health'))}">${escapeHtml(t('rc_rd_reason_health'))}</option>
+             <option value="${escapeHtml(t('rc_rd_reason_ext'))}">${escapeHtml(t('rc_rd_reason_ext'))}</option>
+           </select>
+           <label class="qt-lbl" for="rc-note">${escapeHtml(t('rc_rd_note_lbl_opt'))}</label>
+           <textarea id="rc-note" class="rc-note-input" maxlength="500" placeholder="${escapeHtml(t('rc_rd_note_ph_opt'))}">${preNote}</textarea>
            ${rcNoteError ? `<div class="rc-err">${escapeHtml(rcNoteError)}</div>` : ''}
            ${isLate ? `<div class="rc-warn">${escapeHtml(t('rc_rd_midnight_note'))}</div>` : ''}
            <button type="button" class="b p s" data-qt="rc-rd-activate">${escapeHtml(t('rc_rd_activate'))}</button>`;
@@ -484,11 +480,6 @@
         </div>
         <div class="rc-panel">
           <p class="note" style="margin:0">${escapeHtml(t('rc_sub'))}</p>
-          <div class="rc-card">
-            <h3>${escapeHtml(t('rc_sb_head'))}</h3>
-            <p>${escapeHtml(t('rc_sb_desc'))}</p>
-            ${sbSection}
-          </div>
           <div class="rc-card">
             <h3>${escapeHtml(t('rc_rd_head'))}</h3>
             <p>${escapeHtml(t('rc_rd_desc'))}</p>
@@ -732,48 +723,42 @@
       renderPanelBody();
       return;
     }
-    if (act === 'rc-sb-start') {
-      const ms = Number(btn.getAttribute('data-ms'));
-      if (typeof startShortBreak === 'function') startShortBreak(ms);
-      renderRecoveryBanner();
-      renderPanelBody();
-      return;
-    }
-    if (act === 'rc-sb-end') {
-      if (typeof endShortBreak === 'function') endShortBreak();
-      renderRecoveryBanner();
-      renderPanelBody();
-      return;
-    }
     if (act === 'rc-rd-activate') {
+      const reasonEl = panelEl.querySelector('#rc-reason');
+      const reasonVal = reasonEl ? reasonEl.value.trim() : t('rc_rd_reason_health');
       const noteEl = panelEl.querySelector('#rc-note');
       const noteVal = noteEl ? noteEl.value.trim() : '';
-      if (!noteVal) {
-        rcNoteError = t('rc_rd_note_req');
-        renderPanelBody();
-        return;
-      }
       rcNoteError = '';
       rcConfirmCancel = false;
-      if (typeof activateRestDay === 'function') activateRestDay(noteVal);
+      if (typeof activateRestDay === 'function') activateRestDay(noteVal, todayStr(), Date.now(), reasonVal);
       renderRecoveryBanner();
       if (typeof render === 'function') render();
       renderPanelBody();
       return;
     }
     if (act === 'rc-rd-cancel') {
+      rcNoteError = '';
       rcConfirmCancel = true;
       renderPanelBody();
       return;
     }
     if (act === 'rc-rd-cancel-no') {
+      rcNoteError = '';
       rcConfirmCancel = false;
       renderPanelBody();
       return;
     }
     if (act === 'rc-rd-cancel-yes') {
+      const cancelEl = panelEl.querySelector('#rc-cancel-reason');
+      const cancelVal = cancelEl ? cancelEl.value.trim() : '';
+      if (!cancelVal) {
+        rcNoteError = t('rc_rd_cancel_req');
+        renderPanelBody();
+        return;
+      }
+      rcNoteError = '';
       rcConfirmCancel = false;
-      if (typeof cancelRestDay === 'function') cancelRestDay();
+      if (typeof cancelRestDay === 'function') cancelRestDay(todayStr(), Date.now(), cancelVal);
       renderRecoveryBanner();
       if (typeof render === 'function') render();
       renderPanelBody();
@@ -984,7 +969,8 @@
     if (!initialized || !fabEl || !panelEl) return;
     if (syncScopeState()) renderPanelBody();
     const blocked = isBlockedByOverlay();
-    if (blocked && openState) {
+    const keepRecoveryOverFs = openState && panelView === 'recovery';
+    if (blocked && openState && !keepRecoveryOverFs) {
       openState = false;
       panelEl.hidden = true;
       fabEl.setAttribute('aria-expanded', 'false');
@@ -1053,56 +1039,32 @@
     syncVisibility();
   }
 
-  function formatRemainingShortBreak(ms) {
-    const totalMin = Math.max(1, Math.ceil(ms / 60000));
-    const h = Math.floor(totalMin / 60);
-    const m = totalMin % 60;
-    return h > 0 ? (h + 'j ' + m + 'm') : (m + 'm');
-  }
-
   function renderRecoveryBanner() {
     if (typeof document === 'undefined') return;
     const el = document.getElementById('recovery-banner');
     if (!el) return;
-    if (typeof flushExpiredShortBreak === 'function') flushExpiredShortBreak(Date.now());
     const rec = (typeof S !== 'undefined' && S && S.recovery) ? S.recovery : null;
     const tDay = todayStr();
     const rdActive = Boolean(rec && rec.restDays && rec.restDays[tDay] && rec.restDays[tDay].canceledAt == null);
-    const nowMs = Date.now();
-    const sb = rec && rec.shortBreak && Number(rec.shortBreak.endsAt) > nowMs ? rec.shortBreak : null;
 
     if (rcBannerTimer) {
       clearInterval(rcBannerTimer);
       rcBannerTimer = 0;
     }
 
-    if (!rdActive && !sb) {
+    if (!rdActive) {
       el.hidden = true;
       el.innerHTML = '';
       return;
     }
 
     el.hidden = false;
-    if (rdActive) {
-      el.innerHTML = `<div class="rc-banner" role="status">
-        <span class="rc-banner-lbl">${escapeHtml(t('rc_banner_rd'))}</span>
-        <div class="rc-banner-acts">
-          <button type="button" class="b s" data-rc-banner="open">${escapeHtml(t('rc_open_btn'))}</button>
-        </div>
-      </div>`;
-    } else if (sb) {
-      const rem = formatRemainingShortBreak(Number(sb.endsAt) - nowMs);
-      el.innerHTML = `<div class="rc-banner" role="status">
-        <span class="rc-banner-lbl">${escapeHtml(t('rc_banner_sb', rem))}</span>
-        <div class="rc-banner-acts">
-          <button type="button" class="b s" data-rc-banner="open">${escapeHtml(t('rc_open_btn'))}</button>
-          <button type="button" class="b s" data-rc-banner="end-sb">${escapeHtml(t('rc_sb_end'))}</button>
-        </div>
-      </div>`;
-      rcBannerTimer = setInterval(() => {
-        renderRecoveryBanner();
-      }, 60000);
-    }
+    el.innerHTML = `<div class="rc-banner" role="status">
+      <span class="rc-banner-lbl">${escapeHtml(t('rc_banner_rd'))}</span>
+      <div class="rc-banner-acts">
+        <button type="button" class="b s" data-rc-banner="open">${escapeHtml(t('rc_open_btn'))}</button>
+      </div>
+    </div>`;
 
     if (!el._rcBound) {
       el._rcBound = true;
@@ -1111,11 +1073,6 @@
         if (!b) return;
         const a = b.getAttribute('data-rc-banner');
         if (a === 'open') openRecoveryCamp();
-        else if (a === 'end-sb') {
-          if (typeof endShortBreak === 'function') endShortBreak();
-          renderRecoveryBanner();
-          if (openState && panelView === 'recovery') renderPanelBody();
-        }
       });
     }
   }

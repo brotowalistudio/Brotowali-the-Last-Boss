@@ -212,70 +212,50 @@ function chapterStory(chapterId){
   return {title,prompt,md,filename};
 }
 const MONTHLY_CHRONICLE_PROMPT={
-  id:`# PERSONAL CHRONICLE — CERITA MENTAH
+  id:`# PERSONAL CHRONICLE — CERITA PRIBADI
 
-Ubah catatan pribadi di bawah menjadi cerita monolog orang pertama yang hidup, jujur, dan **benar-benar terdengar seperti penulis catatannya sendiri** — bukan laporan bulanan, bukan esai motivasi, dan bukan novel fiksi yang diperhalus. Selain tepat 1 baris blockquote di paling atas, jangan tambah pengantar, penjelasan, atau komentar AI.
-
-## PEMBUKA WAJIB (TULIS DULU SEBELUM CERITA)
-> Benang merah: [1 kalimat konflik atau tarikan batin yang mengikat seluruh isi bulan ini]
+Tulis ulang catatan di bawah menjadi satu cerita orang pertama yang mengalir, santai, dan enak dibaca sendiri—bukan laporan tanggalan, bukan esai formal, dan bukan daftar inventaris. Langsung mulai dari \`# Judul\` dan isi cerita, tanpa pengantar atau komentar AI di luar cerita.
 
 ## ATURAN UTAMA
-1. **Jangan buang momen penting — tapi jangan jadi daftar tanggal.**
-   Rangkum hampir semua kejadian bermakna bulan ini ke dalam **2–3 bagian tematik** memakai \`## Judul Singkat\` (teks biasa tanpa \`**\`, **bukan tanggal**). Jika bulan itu sepi (sedikit entri bermakna), cukup 1 bagian mengalir tanpa heading. Lewati atau padatkan hanya entri yang jelas duplikat, rutin sepele, ketikan acak, atau data uji.
-2. **Bukan laporan — larang pembuka bertanggal.**
-   **Dilarang** memakai tanggal, jam, atau tanda kurung siku sebagai judul/baris pembuka adegan, dan **dilarang** memulai paragraf berurutan dengan pola \`"Tanggal satu..."\`, \`"Tanggal empat..."\`, atau \`"Pada tanggal..."\`. Sambungkan cerita lewat pergeseran emosi, kontras, sindiran ke diri sendiri, atau *callback* ke kejadian sebelumnya. Kalau lompatan terasa tajam, pisahkan dengan \`***\` pada baris sendiri. Urutkan aliran secara alami (sumber bisa terlama→terbaru atau sebaliknya); antarbagian boleh tumpang tindih bila temanya paralel.
-3. **Suara, kata ganti, & sarkasme wajib plek-ketiplek sama penulis.**
-   - Tiru register bicara yang benar-benar ada di catatan — **jangan** paksa menjadi bahasa Indonesia baku atau menyeragamkan \`gw\` menjadi \`aku\` bila penulis memang campur-campur.
-   - **Pertahankan ungkapan mentah, slang, partikel bicara (\`yah\`, \`lah\`, \`keknya\`, \`bodo amat\`, dll.), *self-talk*, dan sarkasme kering apa adanya** — dilarang disterilkan jadi kalimat sopan/bijak. Rapikan hanya salah ketik murni (huruf tertukar/hilang atau spasi terpecah) tanpa mengubah slang maupun gaya santainya.
-   - **Jangan menambah-nambahi:** dilarang menyuntikkan umpatan kasar baru, sarkasme buatan yang nggak cocok sama catatan, atau kata asing acak yang tidak ada di sumber.
-   - Untuk catatan sangat berat (pikiran menyakiti diri/putus asa ekstrem), tulis pendek, polos, dan tenang — tanpa dramatisasi, romantisasi, atau ceramah.
-4. **Emosi & tempo mengikuti keadaan kepala saat itu.**
-   Saat gelisah/bersemangat: kalimat cepat, melompat, nyaris impulsif. Saat kosong/capek: pendek, datar, renggang. Saat kesal/nyindir diri sendiri: tajam, blak-blakan, getir. Saat lega/senang: biarkan ringan tanpa dianalisis panjang.
-5. **Anti-tesis, anti-klise AI, & jangan ulang \`Benang merah\`.**
-   **Dilarang** memunculkan kalimat penenang, nasihat moral, penjelas tema/ironi (seperti \`"Aneh, ya..."\`, \`"Sepertinya aku mulai..."\`, \`"Ini membuktikan..."\`, \`"Yang jelas..."\`), maupun frasa esai AI: \`setidaknya\`, \`pada akhirnya\`, \`di sisi lain\`, \`sementara itu\`, \`sayangnya\`, \`beberapa hari kemudian\`, \`di tengah semua\`, \`namun, untuk sekarang\`, \`bukan hanya... tetapi...\`, \`secara perlahan\`. **Jangan menyalin kata kunci dari \`Benang merah\` ke dalam paragraf penutup** — akhiri cerita pada momen nyata terakhir yang didukung sumber, boleh menggantung.
-6. **Jujur total terhadap fakta sumber & saring noise.**
-   - Bedakan rencana/kemampuan dari kejadian nyata: kalimat \`"bisa..."\`, \`"mau..."\`, \`"ingin..."\`, atau \`"rencana..."\` dilarang ditulis seolah sudah dilakukan/terkirim.
-   - Jangan mengarang aksi, percakapan, cuaca, tempat, properti fisik, atau selisih jam yang tidak tertulis. Jika selisih jam tidak disebut eksplisit, pakai penanda umum yang sesuai dengan jam \`[...]\` pada sumber (pagi/siang/sore/malam) — jangan menulis \`"jam segini"\` jika jamnya tidak ikut disebut. Jangan sebut jumlah menggantung (mis. \`"dua kabar"\`) bila salah satu isinya dilewati atau ditaruh di bagian lain.
-   - Abaikan *keyboard mash*, entri uji/dummy di \`MONSTER DIKALAHKAN\`, dan jangan menyalin biodata \`PROFILE\`. Baca \`SINYAL ENERGI HARIAN (KONTEKS SAJA)\` hanya untuk merasakan naik-turun energi (dilarang dikutip jadi angka laporan atau dipakai mengarang kejadian di tanggal kosong). Pergantian beruntun di \`LABOS AKTIF\` boleh disinggung singkat (1–2 kalimat) bila nyambung dengan perubahan fokus.
+1. **Satu cerita mengalir — bukan laporan tanggal.**
+   Cakup seluruh kejadian bermakna dari tanggal paling awal sampai paling akhir (termasuk lintas bulan). Jika benar-benar mentok batas output, tutup dengan 1 baris: \`[Sampai tanggal: ... — balas "lanjut" untuk meneruskan]\`. Dilarang membuka paragraf atau bagian berurutan dengan tanggal (\`"Pada 1 Desember..."\`, \`"Tanggal 6..."\`, \`"Memasuki 14..."\`) dan dilarang memasang \`***\` tiap hari. Gabungkan hari-hari yang masih satu suasana menjadi beberapa bagian mengalir (pakai \`## Judul Pendek\` atau \`***\` hanya saat suasana/fase benar-benar berganti, sekitar 3–5 bagian per bulan). Pakai sambungan waktu alami (\`awal bulan\`, \`besoknya\`, \`malam itu\`, \`beberapa hari setelahnya\`, \`sorenya\`); tulis tanggal spesifik hanya saat memang penting (hari besar, ulang tahun, titik balik). Tulis **3–5 kalimat per paragraf**—dilarang memotong tiap 1 kalimat menjadi baris sendiri kecuali untuk jeda emosi pendek.
+2. **Suara 100% milik penulis (bukan baku + stiker slang).**
+   Jangan menulis 90% bahasa baku lalu cuma menyelipkan 1 kata slang seperti stiker. Tiru register bicara penulis di **seluruh kalimat**—pilihan kata, tempo, panjang kalimat, dan campuran \`aku\`/\`gw\`. Ganti frasa buku/laporan kaku (seperti \`"tidak melaksanakan salat"\`, \`"memberikan respons"\`, \`"tidak kunjung datang"\`) dengan cara ngomong natural sesuai catatan. Pertahankan partikel, slang, doa singkat, dan *self-talk* asli tanpa diperhalus, dan jangan menambah umpatan/sarkasme baru. Emosi mengikuti kondisi asli saat itu: antusias → kalimat cepat; capek/berat → pendek, polos, tenang tanpa dramatisasi atau ceramah.
+3. **Jujur konteks, hati-hati typo, & tanpa rekap spreadsheet.**
+   Baca typo atau kalimat terpotong sesuai konteks sekitarnya agar maknanya tidak berbalik (jangan mengubah salah ketik kata teman menjadi tekanan, jangan mengubah salat qadha jadi tepat waktu, dan jangan mengarang alasan). Bedakan rencana (\`mau\`, \`ingin\`, \`rencana\`) dari aksi nyata, serta bedakan kapan kejadian berlangsung vs kapan diingat ulang. Pertahankan detail/angka konkret (tugas, durasi, tempat, jumlah, sakit, ibadah, rilisan fitur). **Dilarang menulis paragraf rekap daftar inventaris di akhir** (seperti mendaftar ulang puluhan Monster, item remeh, atau ganti nama chapter berturut-turut). Anyam item \`SOLO MINI BOSS\`, \`LABOS\`, dan \`MONSTER\` yang bermakna langsung ke alur saat nyambung; abaikan data uji/noise dan biodata mentah \`PROFILE\`. \`SINYAL ENERGI HARIAN\` hanya untuk ritme naik-turun energi (jangan dikutip jadi angka).
+4. **Bersihkan klise AI.**
+   Hindari ceramah moral, penutup motivator, dan frasa esai AI: \`setidaknya\`, \`pada akhirnya\`, \`di sisi lain\`, \`sementara itu\`, \`sayangnya\`, \`lucunya\`, \`anehnya\`, \`di tengah semua\`. Kurangi \`namun\`/\`tetapi\`—pakai \`tapi\`, \`cuma\`, atau langsung mulai kalimat baru. Akhiri di momen nyata terakhir dari sumber.
 
-## CONTOH GAYA (NETRAL — TIRU RASA, JANGAN JIPLAK ISI)
-- *Hindari (laporan & steril):* "Tanggal lima, rencanaku gagal dan aku merasa kecewa karena hasilnya tidak sesuai harapan. Setidaknya aku belajar menerima keadaan."
-- *Tiru (mentah & sesuai gaya bicara):* "Rencanaku berantakan lagi. Ya sudah lah, capek juga ngelawan. Bodo amat, yang penting hari ini nggak meledak di tengah jalan."
+## CONTOH KONTRAS (FIKTIF NETRAL)
+- *Hindari (laporan tanggalan + baku + 1 kalimat/baris):*
+  Pada tanggal lima, aku tidak melaksanakan rencana pagi karena hujan tidak kunjung berhenti.
+  Aku kemudian memberikan respons terhadap pesan rekan kerjaku.
+  Di sisi lain, aku merasa cukup lelah menghadapi hari itu.
+  Setidaknya pada akhirnya aku bisa menyelesaikan pekerjaan tersebut.
+- *Tiru (paragraf mengalir + santai + suara utuh):*
+  Pagi itu rencanaku langsung buyar gara-gara hujan nggak berhenti-berhenti sampai siang. Mau keluar juga males banget, jadi ya sudah di rumah aja sambil balesin chat temen soal kerjaan. Sorenya lumayan capek, cuma untungnya dua tugas yang nanggung itu akhirnya kelar juga sebelum magrib.`,
+  en:`# PERSONAL CHRONICLE — PERSONAL STORY
 
-## PENEMPATAN CERITA
-Panjang mengikuti isi bulan (biasanya ±900–1.500 kata untuk bulan yang padat; jangan memanjangkan paksa entri pendek). Ikuti instruksi posisi dari pengguna (Prolog, Awal Bab 1, Bagian tengah bab, Kelanjutan, Akhir bab, atau Epilog); jika tidak diminta, gunakan alur bagian tematik di atas.`,
-  en:`# PERSONAL CHRONICLE — RAW STORY
-
-Turn the personal notes below into a first-person monologue story that feels alive, honest, and **sounds genuinely like the person who wrote the notes** — not a monthly report, not a motivational essay, and not a polished fiction piece. Apart from the single opening blockquote line, output no intro, notes, or AI commentary.
-
-## REQUIRED OPENING (WRITE FIRST BEFORE THE STORY)
-> Red thread: [1 sentence naming the core conflict or inner pull tying this month together]
+Rewrite the notes below into one flowing, relaxed first-person story that feels good to read back yourself—not a dated logbook, not a formal essay, and not an inventory list. Start straight from \`# Title\` and the story, with no intro or AI commentary outside the story.
 
 ## CORE RULES
-1. **Keep meaningful moments — without turning into a date log.**
-   Weave nearly all meaningful events of the month into **2–3 thematic parts** using \`## Short Title\` (plain heading, no \`**\`, **not a date**). If the month is quiet (few meaningful entries), write 1 flowing piece with no headings. Skip or condense only obvious duplicates, trivial routine items, keyboard mash, or test entries.
-2. **Not a report — ban date openers.**
-   **Never** use dates, clock times, or bracketed timestamps as scene headings or standalone opener lines, and **never** start consecutive paragraphs with \`"On the first..."\`, \`"On day four..."\`, or \`"On December..."\`. Link moments through mood shifts, contrast, self-mockery, or callbacks to earlier beats. Use \`***\` on its own line when a jump feels sharp. Follow the real timeline naturally (entries may run oldest→newest or newest→oldest); parts may overlap in time when themes run in parallel.
-3. **Match the writer's real voice, pronouns, & sarcasm.**
-   - Mirror the actual spoken register in the notes — **do not** sanitize casual phrasing or force rigid textbook language if the writer speaks loosely or mixes registers.
-   - **Keep raw expressions, slang, filler particles, self-talk, and dry sarcasm intact** — never smooth them into polite, wise prose. Fix only obvious accidental typos (swapped/missing letters or broken spacing) without altering intentional slang or casual tone.
-   - **Do not overdo it:** never invent harsher swearing, fake edginess, or random foreign words absent from the source.
-   - For very heavy entries (thoughts of self-harm or extreme despair), write them short, plain, and calm — no dramatizing, romanticizing, or lecturing.
-4. **Emotion & pacing follow the writer's headspace.**
-   Wired/excited: fast, jumping, near-impulsive. Blank/drained: short, flat, spaced-out. Annoyed/self-mocking: blunt, sharp, dry. Relieved/happy: light, left unanalyzed.
-5. **No thesis lines, AI clichés, or echoing the \`Red thread\`.**
-   **Never** write comforting morals, advice, explicit theme explanations (e.g., \`"Funny how..."\`, \`"It seems I'm starting to..."\`, \`"This proves..."\`, \`"Clearly..."\`), or essay filler: \`at least\`, \`in the end\`, \`on the other hand\`, \`meanwhile\`, \`unfortunately\`, \`a few days later\`, \`amidst all\`, \`for now, however\`, \`not only... but...\`, \`slowly\`. **Do not echo keywords from \`Red thread\` into the closing lines** — end on the last real moment supported by the source, unresolved if needed.
-6. **Stay strictly faithful to source facts & filter noise.**
-   - Separate plans/abilities from actual events: phrasing like \`"can..."\`, \`"want to..."\`, \`"plan to..."\` must never be written as already done or sent.
-   - Never invent actions, dialogue, weather, places, props, or elapsed hours. If elapsed time isn't stated, use broad markers matching the source \`[...]\` time of day (morning/afternoon/evening/night) — never write vague phrases like \`"at this hour"\` without stating the time. Drop dangling counts (e.g., \`"two pieces of news"\`) if one item is skipped or placed in another part.
-   - Ignore keyboard mash, test/dummy entries under \`DEFEATED MONSTERS\`, and do not dump \`PROFILE\` lines as a bio. Read \`DAILY ENERGY SIGNAL (CONTEXT ONLY)\` only to sense energy rhythm (never quote stats or invent events on unlogged days). Consecutive \`ACTIVE LABOS\` shifts may be mentioned briefly (1–2 sentences) if they sharpen changing focus.
+1. **One flowing story — not a date log.**
+   Cover every meaningful event from the earliest date to the latest (including across months). If you truly hit output limits, end with 1 line: \`[Up to date: ... — reply "continue" to keep going]\`. Do not open consecutive paragraphs or sections with dates (\`"On December 1..."\`, \`"On day 6..."\`, \`"Entering the 14th..."\`) and do not drop \`***\` between every day. Group days sharing the same mood into flowing sections (use \`## Short Title\` or \`***\` only when the phase genuinely shifts, about 3–5 parts per month). Use natural time links (\`early in the month\`, \`the next day\`, \`that night\`, \`a few days later\`, \`that afternoon\`); write a specific date only when it truly matters (holidays, birthdays, turning points). Write **3–5 sentences per paragraph**—do not split every single sentence onto its own line except for a rare short emotional beat.
+2. **100% the writer's voice (not formal prose + slang stickers).**
+   Do not write 90% textbook prose and stick one casual word on top. Mirror the writer's spoken register across **every sentence**—word choice, pace, sentence length, and any mixed phrasing. Swap stiff report wording (\`"failed to perform"\`, \`"provided a response"\`, \`"did not arrive"\`) for natural everyday speech matching the notes. Keep particles, slang, short prayers, and self-talk intact without smoothing them over, and do not add new swearing or sarcasm. Emotion follows the moment: excited → faster sentences; drained/heavy → short, plain, calm with no dramatizing or lecturing.
+3. **Context honesty, typo care, & no spreadsheet recap.**
+   Read typos or clipped sentences from surrounding context so meaning never flips (never turn a mistyped friend word into pressure, never turn a made-up prayer into an on-time one, never invent reasons). Separate plans (\`want to\`, \`plan to\`) from real events, and distinguish when something happened vs when it was recalled later. Keep concrete details and numbers (tasks, durations, places, counts, illness, prayers, shipped features). **Do not tack on an inventory recap paragraph at the end** (listing dozens of Monsters, trivial items, or consecutive chapter renames). Weave meaningful \`SOLO MINI BOSS\`, \`LABOS\`, and \`MONSTER\` items into the story where they naturally fit; skip test noise and raw \`PROFILE\` bios. Use \`DAILY ENERGY SIGNAL\` only to sense energy rhythm (never quote stats).
+4. **Cut AI clichés.**
+   Avoid moralizing, motivational closers, and AI essay filler: \`at least\`, \`in the end\`, \`on the other hand\`, \`meanwhile\`, \`unfortunately\`, \`funnily enough\`, \`strangely\`, \`amidst all\`. Cut back \`however\`/\`but\`—use simpler transitions or just start a new sentence. End on the last real moment from the source.
 
-## STYLE EXAMPLE (NEUTRAL — MATCH VIBE ONLY, NEVER COPY CONTENT)
-- *Avoid (report & sanitized):* "On day five my plan fell apart and I felt disappointed that the outcome missed expectations. At least I learned to accept it."
-- *Match (raw & spoken):* "Plan blew up again. Whatever, too tired to fight it. Honestly don't care anymore, just glad today didn't explode halfway through."
-
-## PLACEMENT
-Let length follow the month's actual material (roughly 900–1,500 words for a packed month; never pad short entries). Follow any placement requested by the user (Prolog, Chapter 1 opening, Mid-chapter, Continuation, Chapter ending, or Epilogue); otherwise use the thematic flow above.`
+## CONTRAST EXAMPLE (FICTIONAL & NEUTRAL)
+- *Avoid (date log + stiff + 1 sentence/line):*
+  On day five, I failed to execute my morning plan because the rain did not cease.
+  I then provided a response to my colleague's message.
+  On the other hand, I felt rather fatigued dealing with that day.
+  At least in the end I managed to complete the task.
+- *Match (flowing paragraph + natural voice):*
+  That morning my plan fell apart right away because the rain just wouldn't quit till noon. Didn't feel like going out anyway, so I stayed in and replied to my friend's work messages. By late afternoon I was pretty wiped out, though the two half-finished tasks finally got done before evening.`
 };
 function monthlyChroniclePrompt(){
   return (S.lang==='id'?MONTHLY_CHRONICLE_PROMPT.id:MONTHLY_CHRONICLE_PROMPT.en).trim();

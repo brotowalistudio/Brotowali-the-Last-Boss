@@ -16,7 +16,7 @@ function vNotesList(){
   const term=nSearch.trim().toLowerCase(), list=S.notes.filter(x=>{
     const matchTag=nTagFs.size===0||[...nTagFs].some(k=>k==='unlabeled'?(!Array.isArray(x.tags)||x.tags.length===0):(Array.isArray(x.tags)&&x.tags.includes(k)));
     return matchTag&&(!term||x.text.toLowerCase().includes(term));
-  });
+  }).sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0));
   if(!list.length)return '<p class="empty">'+tx(term||nTagFs.size>0?'n_nores':'n_empty')+'</p>';
   return list.slice(0,nLim).map(x=>{
     const prev=notePreview(x.text);

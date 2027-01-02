@@ -205,6 +205,38 @@ function applyTombstonesToList(list,bucket,tombMap){
     return false;
   });
 }
+// Menghitung saldo hasil merge dari delta entri ledger unik saat dua state memiliki jangkar ID bersama — input: cloud, guest
+function mergeCoinsByLedger(cloud,guest){
+  const maxCoins=typeof MAXN==='number'?MAXN:999999999;
+  const logCap=typeof LOG_MAX==='number'?LOG_MAX:2500;
+  const cloudCoins=Math.max(0,Number(cloud?.coins)||0);
+  const guestCoins=Math.max(0,Number(guest?.coins)||0);
+  const validLedger=list=>Array.isArray(list)?list.filter(e=>e&&typeof e==='object'&&typeof e.id==='string'&&e.id.trim()!==''&&Number.isFinite(Number(e.koin))):[];
+  const cloudLedger=validLedger(cloud?.ledger);
+  const guestLedger=validLedger(guest?.ledger);
+  const cloudIds=new Set(cloudLedger.map(e=>String(e.id)));
+  const hasCommon=guestLedger.some(e=>cloudIds.has(String(e.id)));
+  if(!hasCommon)return Math.min(maxCoins,Math.max(cloudCoins,guestCoins));
+  const cloudFull=cloudLedger.length>=logCap;
+  let oldestCloudT=null;
+  if(cloudFull){
+    for(const e of cloudLedger){
+      const t=Number(e.t)||0;
+      if(t>0&&(oldestCloudT===null||t<oldestCloudT))oldestCloudT=t;
+    }
+  }
+  const seenGuestIds=new Set();
+  let deltaGuest=0;
+  for(const e of guestLedger){
+    const id=String(e.id);
+    if(cloudIds.has(id)||seenGuestIds.has(id))continue;
+    seenGuestIds.add(id);
+    if(!cloudFull||(oldestCloudT!==null&&(Number(e.t)||0)>oldestCloudT)){
+      deltaGuest+=Math.round(Number(e.koin)||0);
+    }
+  }
+  return Math.min(maxCoins,Math.max(0,Math.round(cloudCoins+deltaGuest)));
+}
 // Menggabungkan state tamu ke state cloud tanpa menjumlahkan saldo yang mungkin merupakan salinan akun yang sama.
 function mergeAccountStates(cloudState,guestState,options={}){
   const cloud=fix(cloudState),guest=fix(guestState),result={...guest,...cloud};
@@ -290,6 +322,7 @@ function mergeAccountStates(cloudState,guestState,options={}){
   });
   ['notes','relik','chapters','events','shop'].forEach(key=>mergeList(key,mergeByUpdatedAt));
   ['menunggu','ledger','coinLog','buyLog','labosArchive'].forEach(key=>mergeList(key));
+  ['ledger','coinLog','buyLog'].forEach(key=>{if(Array.isArray(result[key]))result[key].sort((a,b)=>(Number(b&&b.t)||0)-(Number(a&&a.t)||0))});
   TOMBSTONE_BUCKETS.forEach(bucket=>{result[bucket]=applyTombstonesToList(result[bucket],bucket,result.deletedItems[bucket])});
   const cloudRulesAt=Number(cloud.rules?.changedAt)||0,guestRulesAt=Number(guest.rules?.changedAt)||0;
   if(guestRulesAt>cloudRulesAt){
@@ -301,7 +334,7 @@ function mergeAccountStates(cloudState,guestState,options={}){
       pendingGmConfig:guest.economy.pendingGmConfig
     };
   }
-  result.coins=Math.max(cloud.coins||0,guest.coins||0);
+  result.coins=mergeCoinsByLedger(cloud,guest);
   result.dayLog={...(guest.dayLog||{}),...(cloud.dayLog||{})};
   Object.keys(guest.dayLog||{}).forEach(day=>{
     const a=cloud.dayLog&&cloud.dayLog[day],b=guest.dayLog[day];
@@ -359,7 +392,6 @@ function mergeAccountStates(cloudState,guestState,options={}){
     }
   });
   result.recovery={
-    shortBreak:pickRec.shortBreak||null,
     allowImportantEvents:Boolean(pickRec.allowImportantEvents),
     updatedAt:Math.max(gRecAt,cRecAt),
     restDays:mergedRestDays
@@ -443,6 +475,7 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
       accountSyncDirty=true;
     }
   }
+  if(typeof dailyReset==='function')dailyReset();
   await flushAccountState();
   if(typeof render==='function')render();
   return{needsResolution:false,state:S,keptLocal:keepLocal,mergedWithLocal}}
@@ -707,6 +740,7 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
               const cloudTs=Date.parse(loaded?.stateUpdatedAt||error.remoteUpdatedAt||'');
               if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
+              if(typeof dailyReset==='function')dailyReset();
               save(false,{skipCloudSync:true,preserveTimestamp:true});
               await flushAccountState();
               accountSyncDirty=false;
@@ -826,6 +860,7 @@ async function checkForCloudUpdate({force=false,cooldownMs=CLOUD_CHECK_COOLDOWN_
       writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
       save(false,{skipCloudSync:true,preserveTimestamp:true});
       await flushAccountState();
+      if(typeof dailyReset==='function')dailyReset();
       accountSyncDirty=false;
       accountSyncError='';
       lastCloudCheckAt=Date.now();

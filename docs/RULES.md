@@ -1,8 +1,8 @@
-# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.2.0
+# RULES — BTLB / LABOS (Brotowali The Last Boss) v1.2.3
 
 Satu sumber aturan pengembangan aplikasi, arsitektur, deployment Cloudflare, prosedur APK, produksi media (video Remotion & gambar HTML/SVG), protokol hemat token, dan template prompt universal (berlaku untuk OpenCode, Cline, Antigravity, maupun tool AI coding lain).
 
-> **Versi aplikasi saat ini (stabil):** `APP_VERSION` = `1.2.0` (`versionCode` `13`, `CACHE_NAME` = `btlb-v1.2.0-pwa-1`, branch `BTLB-1.2.0`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
+> **Versi aplikasi saat ini (stabil):** `APP_VERSION` = `1.2.3` (`versionCode` `16`, `CACHE_NAME` = `btlb-v1.2.3-pwa-1`, branch `BTLB-1.2.3`) · `SCHEMA_VERSION` = `2` (struktur state IndexedDB) · Versi IndexedDB `BTLB_Database` = **`1` (JANGAN dinaikkan)**. Ketiganya tidak boleh saling menggantikan.
 > **Catatan hemat token untuk AI:**
 > - **Edit bug/kode harian (`C:\BTLB-App`):** cukup baca **Bagian 1–3**, lewati **Bagian 5–7**.
 > - **Deploy web / build APK / rilis:** baca juga **Bagian 5–6**, lewati **Bagian 7**.
@@ -193,7 +193,10 @@ Jalankan dari root `C:\BTLB-App`:
 - `v1.1.4` *(`versionCode` `10`, `CACHE_NAME` `btlb-v1.1.4-pwa-1`)*: Perbaikan native `Unduh .md` (simpan ke `Documents/BTLB`) dan `Bagikan / Kirim` (via `CACHE` + `getUri` + Share Sheet native) untuk `chsdl` & `dlstory` di APK Android, serta bump versi `1.1.4`/`versionCode 10`.
 - `v1.1.5` *(`versionCode` `11`, `CACHE_NAME` `btlb-v1.1.5-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) bergaya light novel berbasis emosi lebih ringkas & tajam, urutan jurnal kronologis (terlama -> terbaru), Daily Quest ke bawah sebagai sinyal energi harian, pengecualian hadiah Shop dari ekspor Monthly Chronicle (riwayat Shop & Chapter Story utuh), penghapusan tombol salin, petunjuk alur Bagikan ke ChatGPT, serta bump versi `1.1.5`/`versionCode 11`.
 - `v1.1.6` *(`versionCode` `12`, `CACHE_NAME` `btlb-v1.1.6-pwa-1`)*: Pembaruan prompt AI Monthly Chronicle (ID & EN) ke format cerita mentah orang pertama, penambahan catatan batasan & saran `g_lim_tip` di bawah panduan Monthly Chronicle, serta bump versi `1.1.6`/`versionCode 12`.
-- `v1.2.0` *(stabil saat ini, `versionCode` `13`, `CACHE_NAME` `btlb-v1.2.0-pwa-1`, branch `BTLB-1.2.0`)*: Tugas Cepat offline NLP ID/EN (`quick-parser.js`, `quick-task.js`, `tampil-quick-pet.js`) dengan tombol `#qt-fab` solid berikon line-art chibi, panel layar penuh `#qt-panel` (`body.qt-open`), autocomplete `@event`/`@daily`/`@monster`, Monster `menit: 0`, Event tanpa jam, helper `local-meta` di `db.js` tanpa naikkan `VERSION = 1`, serta bump versi `1.2.0`/`versionCode 13`.
+- `v1.2.3` *(stabil saat ini, `versionCode` `16`, `CACHE_NAME` `btlb-v1.2.3-pwa-1`, branch `BTLB-1.2.3`)*: `dailyReset()` sebelum flush cloud, listener `focus`, dan `pendingBackgroundRender` di `akun.js` & `boot.js`; `mergeCoinsByLedger()` & pengurutan log menurun berdasarkan `t` di `akun.js`; penyaringan/urutan daftar Quest (`Monster aktif -> Daily -> root ancestor -> Bos -> Solo Mini -> Solo Elite -> Solo Monster`), state `m_running`, dan regex `getDeadlineInfo()` di `tampil-quest.js` & `lang.js`; pembaruan `MONTHLY_CHRONICLE_PROMPT` di `tampil-shop.js`.
+- `v1.2.2` *(`versionCode` `15`, `CACHE_NAME` `btlb-v1.2.2-pwa-1`, branch `BTLB-1.2.2`)*: Perbaikan reset Daily Quest saat resume/cloud sync, penghapusan Short Break dari Recovery Camp, integrasi Rest Day ke Journal (pilihan alasan, catatan opsional, alasan batal wajib, catatan baru per aktivasi), perbaikan banner Recovery Camp di atas layar penuh, serta pengurutan daftar Journal berdasarkan `t` terbaru.
+- `v1.2.1` *(`versionCode` `14`, `CACHE_NAME` `btlb-v1.2.1-pwa-1`, branch `BTLB-1.2.1`)*: Recovery Camp (Rest Day, Short Break, refleksi & banner) serta latar Ruang Pet Light/Dark (`assets/room-bg-light.webp`, `assets/room-bg-dark.webp`).
+- `v1.2.0` *(`versionCode` `13`, `CACHE_NAME` `btlb-v1.2.0-pwa-1`, branch `BTLB-1.2.0`)*: Tugas Cepat offline NLP ID/EN (`quick-parser.js`, `quick-task.js`, `tampil-quick-pet.js`) dengan tombol `#qt-fab` solid berikon line-art chibi, panel layar penuh `#qt-panel` (`body.qt-open`), autocomplete `@event`/`@daily`/`@monster`, Monster `menit: 0`, Event tanpa jam, helper `local-meta` di `db.js` tanpa naikkan `VERSION = 1`, serta bump versi `1.2.0`/`versionCode 13`.
 
 ---
 

@@ -578,6 +578,7 @@ s_kurs_updated::Kurs diperbarui ke {0}:1.::Rate updated to {0}:1.
 gm_kurs2_warn::Kurs {0}:1 = {0} menit Focus untuk 1 menit istirahat.::Rate {0}:1 = {0} Focus minutes for 1 minute of rest.
 m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
+m_running::Sedang berjalan::Running
 m_paused_rem::Sisa {0}::Left {0}
 m_pick_title::Mulai Focus::Start Focus
 m_pick_min::Durasi Focus::Focus duration
@@ -1073,22 +1074,24 @@ qt_warn_daily_rec::Perulangan harian tidak didukung untuk tipe ini.::Daily recur
 qt_recent_title::Baru saja dibuat::Just added
 qt_recent_empty::Belum ada tugas cepat.::No quick tasks yet.
 rc_title::Recovery Camp::Recovery Camp
-rc_sub::Ambil jeda sebentar atau istirahat penuh tanpa merusak streak.::Take a short break or a full rest day without breaking your streak.
+rc_sub::Istirahat penuh sehari tanpa merusak streak.::Take a full rest day without breaking your streak.
 rc_ev_important::Tandai sebagai Event penting::Mark as important Event
 rc_open_btn::Recovery Camp::Recovery Camp
-rc_sb_head::Short Break::Short Break
-rc_sb_desc::Bungkam pengingat sementara tanpa menjeda timer Monster.::Temporarily mute reminders without pausing Monster timers.
-rc_sb_1h::1j::1h
-rc_sb_2h::2j::2h
-rc_sb_4h::4j::4h
-rc_sb_active::Short Break aktif · sisa {0}::Short Break active · {0} left
-rc_sb_end::Akhiri Break::End Break
-rc_sb_blocked::Short Break nonaktif selama Rest Day berjalan.::Short Break is disabled while Rest Day is active.
 rc_rd_head::Full-Day Rest (Rest Day)::Full-Day Rest (Rest Day)
 rc_rd_desc::Bekukan hari ini dari penalti streak & statistik. Refleksi singkat wajib diisi.::Freeze today from streak penalties and stats. A short reflection is required.
 rc_rd_note_lbl::Refleksi singkat (wajib)::Short reflection (required)
 rc_rd_note_ph::Apa yang membuatmu butuh istirahat hari ini?::What makes you need rest today?
 rc_rd_note_req::Tulis refleksi singkat dulu sebelum mengaktifkan Rest Day.::Write a short reflection before activating Rest Day.
+rc_rd_reason_lbl::Alasan istirahat::Reason for rest
+rc_rd_reason_health::Kondisi kurang baik::Not feeling well
+rc_rd_reason_ext::Ada urusan eksternal::External matter
+rc_rd_note_lbl_opt::Catatan tambahan (opsional)::Additional note (optional)
+rc_rd_note_ph_opt::Tambahkan detail jika perlu…::Add details if needed…
+rc_rd_cancel_lbl::Alasan membatalkan Rest Day (wajib)::Reason for canceling Rest Day (required)
+rc_rd_cancel_ph::Mengapa Rest Day dihentikan?::Why is Rest Day being stopped?
+rc_rd_cancel_req::Isi alasan pembatalan dulu sebelum menghentikan Rest Day.::Write a cancellation reason before stopping Rest Day.
+rc_rd_j_head::[Rest Day] {0} {1} — {2}::[Rest Day] {0} {1} — {2}
+rc_rd_j_stopped::Dihentikan {0} — Alasan: {1}::Stopped {0} — Reason: {1}
 rc_rd_midnight_note::Catatan: Rest Day berakhir otomatis pukul 00:00 waktu lokal.::Note: Rest Day ends automatically at 00:00 local time.
 rc_rd_activate::Aktifkan Rest Day::Activate Rest Day
 rc_rd_active::Rest Day aktif hari ini::Rest Day is active today

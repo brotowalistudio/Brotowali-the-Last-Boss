@@ -268,7 +268,7 @@ function isiUlangJejakTahunan(state){
 
   if(isO(state.dayLog)){
     for(const[tgl,val]of Object.entries(state.dayLog)){
-      if(!dk(tgl)||!isO(val)||!(Number(val.d)>0))continue;
+      if(!dk(tgl)||!isO(val)||!(Number(val.d)>0)||isActiveRestDay(tgl,state.recovery))continue;
       const yr=tgl.slice(0,4);
       if(bolehIsiTahun(yr))rekamEntriTahunan(hasil,'daily',null,tgl);
     }
@@ -605,11 +605,41 @@ function syncYestLog(snap){
     if(d>0||S.dayLog[k])S.dayLog[k]={t:L.length,d};
   }else delete S.dayLog[k];
 }
+// Helper Recovery Camp: memeriksa Rest Day aktif, rentang hari istirahat, dan status mute.
+function isActiveRestDay(dateStr,rec=(typeof S!=='undefined'&&S?S.recovery:null)){
+  if(typeof dateStr!=='string'||!rec||!rec.restDays)return false;
+  const entry=rec.restDays[dateStr];
+  return Boolean(entry&&entry.canceledAt==null);
+}
+function countActiveRestDaysBetween(restDays,fromDate,toDate){
+  if(!restDays||typeof restDays!=='object'||typeof fromDate!=='string'||typeof toDate!=='string')return 0;
+  const re=/^(\d{4})-(\d{2})-(\d{2})$/;
+  const mf=re.exec(fromDate), mt=re.exec(toDate);
+  if(!mf||!mt)return 0;
+  const startUtc=Date.UTC(Number(mf[1]),Number(mf[2])-1,Number(mf[3]));
+  const endUtc=Date.UTC(Number(mt[1]),Number(mt[2])-1,Number(mt[3]));
+  if(!(endUtc>startUtc))return 0;
+  let count=0;
+  for(let cur=startUtc+86400000;cur<endUtc;cur+=86400000){
+    const d=new Date(cur);
+    const key=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+    const entry=restDays[key];
+    if(entry&&entry.canceledAt==null)count++;
+  }
+  return count;
+}
+function isRecoveryMuteActiveAt(fireAtMs,rec=(typeof S!=='undefined'&&S?S.recovery:null)){
+  if(!rec||!Number.isFinite(Number(fireAtMs)))return false;
+  const d=new Date(Number(fireAtMs));
+  const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return isActiveRestDay(key,rec);
+}
 // Menghitung rasio bonus streak saat ini menggunakan Economy.rasioStreak dan Economy.hariBeruntun
 function sNow(){
   const s=ECO().streak, t=today();
   if(!s||!s.last)return 0;
-  const nHari=s.last===t?Math.max(0,(Number(s.n)||1)-1):Math.max(0,Economy.hariBeruntun(s,t).n-1);
+  const rest=countActiveRestDaysBetween(S.recovery?.restDays,s.last,t);
+  const nHari=s.last===t?Math.max(0,(Number(s.n)||1)-1):Math.max(0,Economy.hariBeruntun(s,t,rest).n-1);
   return Economy.rasioStreak(nHari);
 }
 // Memeriksa apakah hari ini sudah ada minimal 1 Monster tuntas
@@ -641,7 +671,9 @@ function payDaily(it){
   if(full){
     it.pri=true;
     it.coins=RD.priorityCoin;
-    ECO().streak=Economy.hariBeruntun(ECO().streak,today());
+    const t=today();
+    const rest=countActiveRestDaysBetween(S.recovery?.restDays,ECO().streak?.last,t);
+    ECO().streak=Economy.hariBeruntun(ECO().streak,t,rest);
   }else{
     it.coins=RD.nonPriorityCoin;
   }
@@ -693,9 +725,10 @@ function payDailyYesterday(snap,it){
   let bonusStreak=0;
   if(full){
     const s=ECO().streak;
-    const prevStreak=s&&s.last===yDate?Math.max(0,(Number(s.n)||1)-1):Math.max(0,Economy.hariBeruntun(s,yDate).n-1);
+    const rest=countActiveRestDaysBetween(S.recovery?.restDays,s?.last,yDate);
+    const prevStreak=s&&s.last===yDate?Math.max(0,(Number(s.n)||1)-1):Math.max(0,Economy.hariBeruntun(s,yDate,rest).n-1);
     if(!s||!s.last||s.last<yDate){
-      ECO().streak=Economy.hariBeruntun(s,yDate);
+      ECO().streak=Economy.hariBeruntun(s,yDate,rest);
     }
     const monsterKemarin=ECO().actDay===yDate||S.quests.some(q=>q.type==='monster'&&q.paidDay===yDate);
     if(monsterKemarin&&!cur.sb){

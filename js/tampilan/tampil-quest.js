@@ -465,6 +465,7 @@ function openMonsterStartModal(q){
 function isQuestListItemVisible(item){
   if(!item||item.type!=='monster')return true;
   if(item.status==='selesai'||item.done===true)return true;
+  if(item.statusSesi==='running'||item.statusSesi==='paused')return true;
   const todayStr=today();
   if(!item.parentId){
     return !item.scheduledDate||item.scheduledDate===todayStr;
@@ -474,9 +475,37 @@ function isQuestListItemVisible(item){
   return true;
 }
 
-// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter dan pencarian
+// Mengekstrak tanggal YYYY-MM-DD dan kunci urut deadline — input: objek quest
+function getDeadlineInfo(q){
+  const raw=typeof q?.deadline==='string'?q.deadline.trim():'';
+  if(!/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d)?$/.test(raw))return null;
+  return{date:raw.slice(0,10),sortKey:raw};
+}
+
+// Mengecek apakah item adalah Monster aktif berjalan/terjeda — input: objek quest
+function isActiveMonster(q){
+  return Boolean(q&&q.type==='monster'&&q.status!=='selesai'&&q.done!==true&&(q.statusSesi==='running'||q.statusSesi==='paused'));
+}
+
+// Menghitung peringkat prioritas daftar quest (0..3) — input: objek quest, todayStr
+function questPriorityRank(q,todayStr){
+  const dl=getDeadlineInfo(q);
+  if(dl&&dl.date<=todayStr)return 0;
+  if(isActiveMonster(q)||(q.type!=='monster'&&q.status==='berjalan'))return 1;
+  if(dl&&dl.date>todayStr)return 2;
+  return 3;
+}
+
+// Mengambil induk paling atas yang masih ada di byId — input: objek quest, Map byId
+function getRootAncestor(q,byId){
+  const anc=leluhur(q).filter(a=>a&&byId.has(a.id));
+  return anc.length?anc[anc.length-1]:null;
+}
+
+// Merender daftar quest tingkat atas saja pada tab Quest utama sesuai filter, pencarian, dan urutan prioritas
 function vQList(){
-  const term=qSearch.trim().toLowerCase(), byId=new Map(S.quests.map(q=>[q.id,q])), hits=new Set();
+  const term=qSearch.trim().toLowerCase(), todayStr=today(), byId=new Map(S.quests.map(q=>[q.id,q])), idxMap=new Map(S.quests.map((q,i)=>[q.id,i])), hits=new Set();
+  const hasExistingParent=q=>!!(q.parentId&&byId.has(q.parentId));
   if(term){
     S.quests.forEach(q=>{
       if(((q.title||'')+' '+(q.note||'')).toLowerCase().includes(term)){
@@ -485,11 +514,45 @@ function vQList(){
       }
     });
   }
-  const list=S.quests.filter(q=>!(q.parentId&&byId.has(q.parentId))
+  const list=S.quests.filter(q=>(!hasExistingParent(q)||isActiveMonster(q))
     &&isQuestListItemVisible(q)
     &&(filter==='all'||q.type===filter)
     &&(!term||hits.has(q.id)));
+  const cmpPriority=(a,b)=>{
+    const ra=questPriorityRank(a,todayStr), rb=questPriorityRank(b,todayStr);
+    if(ra!==rb)return ra-rb;
+    if(ra===0||ra===2){
+      const da=getDeadlineInfo(a), db=getDeadlineInfo(b);
+      if(da&&db&&da.sortKey!==db.sortKey)return da.sortKey<db.sortKey?-1:1;
+    }
+    return (idxMap.get(a.id)??0)-(idxMap.get(b.id)??0);
+  };
   const pend=list.filter(q=>q.status!=='selesai'), fini=list.filter(q=>q.status==='selesai');
+  if(filter==='all'){
+    const promotedRootIds=new Set();
+    pend.forEach(m=>{
+      if(isActiveMonster(m)&&hasExistingParent(m)){
+        const root=getRootAncestor(m,byId);
+        if(root)promotedRootIds.add(root.id);
+      }
+    });
+    const groupRank=q=>{
+      if(isActiveMonster(q))return 0;
+      if(q.type==='daily')return 1;
+      if(promotedRootIds.has(q.id))return 2;
+      if(q.type==='bos')return 3;
+      if(q.type==='mini')return 4;
+      if(q.type==='elite')return 5;
+      return 6;
+    };
+    pend.sort((a,b)=>{
+      const ga=groupRank(a), gb=groupRank(b);
+      if(ga!==gb)return ga-gb;
+      return cmpPriority(a,b);
+    });
+  }else{
+    pend.sort(cmpPriority);
+  }
   const cards=L=>L.map(q=>vCard(q,null)).join('');
   if(!list.length)return `<p class="empty">${tx(term?'q_nores':'q_empty')}</p>`;
   const more=pend.length>questLim?`<button type="button" class="b s" data-a="qmore" style="width:100%;margin:6px 0 0">${tx('show_more',pend.length-questLim)}</button>`:'';
@@ -700,6 +763,7 @@ function hitungInfoMonsterWadah(daftarMonster){
 function vCard(q,ecoInfo){
   if(q.type==='monster'){
     const done=typeof q.done==='boolean'?q.done:q.status==='selesai';
+    const running=!done&&q.statusSesi==='running';
     const paused=!done&&q.statusSesi==='paused';
     const rawTarget=Number(q.menit!==undefined?q.menit:q.minutes);
     const targetMinutes=Number.isFinite(rawTarget)&&rawTarget>0?rawTarget:0;
@@ -707,14 +771,17 @@ function vCard(q,ecoInfo){
     const info=done?((ecoInfo&&ecoInfo.get(q.id))||hitungInfoMonsterWadah([q]).get(q.id)||{pengali:1,koin:15}):null;
     const metaTxt=done
       ?`${mnt}${tx('d_min')} · +${info.koin}`
-      :(paused
-        ?`${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}`
-        :(targetMinutes>0?`${targetMinutes}${tx('d_min')}`:tx('qt_no_dur')));
+      :(running
+        ?tx('m_running')
+        :(paused
+          ?`${tx(q.modeSesi==='countup'?'m_paused_elapsed':'m_paused_rem',fmtMMSS(q.sisaDetik||0))}`
+          :(targetMinutes>0?`${targetMinutes}${tx('d_min')}`:tx('qt_no_dur'))));
     const actBtn=done
       ?`<span class="t selesai">${ST.selesai}</span>`
-      :(paused
+      :((running||paused)
         ?`<button type="button" class="b s p" data-a="mresume" data-q="${q.id}" style="min-height:40px;padding:0 16px">${tx('m_resume')}</button>`
         :`<button type="button" class="b s p" data-a="mstart" data-q="${q.id}" style="min-height:40px;padding:0 16px">${tx('m_start')}</button>`);
+    const rootLbl=(!ecoInfo&&q.parentId)?(()=>{const anc=leluhur(q);const root=anc.length?anc[anc.length-1]:null;return root&&root.title?`<small class="note" style="display:block;margin:4px 0 0;font-size:.78rem">${esc(root.title)}</small>`:''})():'';
     return `<article class="c mcard">
       <div class="mcard-top">
         <span class="t monster" style="flex:none;margin-top:2px">${TP.monster}</span>
@@ -724,6 +791,7 @@ function vCard(q,ecoInfo){
           <button type="button" class="b s mcard-ic" data-a="delq" data-q="${q.id}" aria-label="${esc(tx('del'))}" title="${esc(tx('del'))}">✕</button>
         </div>
       </div>
+      ${rootLbl}
       ${q.note?`<p class="note" style="margin:6px 0 0;font-size:.875rem">${esc(q.note)}</p>`:''}
       <div class="mcard-bot">
         <div class="mcard-meta">${metaTxt}</div>

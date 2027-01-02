@@ -77,6 +77,7 @@ const DEF=(lang)=>{
     dailyYesterday:null,
     dayLog:{},
     yearlyStats:{},
+    recovery:{allowImportantEvents:false,updatedAt:0,restDays:{}},
     ownerUid:null,
     localUpdatedAt:null,
     gcalEvents:[],
@@ -619,6 +620,7 @@ function fix(raw){
       startTime:allDay?'':startTime,
       endTime,
       allDay,
+      important:Boolean(ev.important),
       note:sl(ev.note,500),
       reminderMinutes:normRemMin(ev.reminderMinutes),
       recurrence:rec,
@@ -740,6 +742,28 @@ function fix(raw){
     ownedSkins:[...new Set(arr(ec.ownedSkins).filter(x=>typeof x==='string').map(x=>x.trim().slice(0,64)).filter(Boolean))].slice(0,200),
     gcalSync:Boolean(ec.gcalSync),
     syncedAt:num(ec.syncedAt)&&ec.syncedAt>=0?Math.round(ec.syncedAt):0
+  };
+  const recRaw=isO(o.recovery)?o.recovery:{};
+  const normRestDays={};
+  if(isO(recRaw.restDays)){
+    for(const[k,v]of Object.entries(recRaw.restDays)){
+      if(!dk(k)||!isO(v))continue;
+      const cAt=num(v.createdAt)&&v.createdAt>=0?Math.round(v.createdAt):0;
+      const uAt=num(v.updatedAt)&&v.updatedAt>=0?Math.round(v.updatedAt):cAt;
+      const xAt=v.canceledAt!==null&&v.canceledAt!==undefined&&num(v.canceledAt)&&v.canceledAt>=0?Math.round(v.canceledAt):null;
+      normRestDays[k]={
+        note:sl(v.note,500),
+        reason:typeof v.reason==='string'?sl(v.reason,100):'',
+        noteId:typeof v.noteId==='string'?sl(v.noteId,64):'',
+        cancelReason:typeof v.cancelReason==='string'?sl(v.cancelReason,500):'',
+        createdAt:cAt,updatedAt:uAt,canceledAt:xAt
+      };
+    }
+  }
+  o.recovery={
+    allowImportantEvents:Boolean(recRaw.allowImportantEvents),
+    updatedAt:num(recRaw.updatedAt)&&recRaw.updatedAt>=0?Math.round(recRaw.updatedAt):0,
+    restDays:normRestDays
   };
   return o}
 

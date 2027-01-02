@@ -35,6 +35,8 @@ function fsRead(){
     d.allDay=$('#ev_allday')?$('#ev_allday').checked:d.allDay;
     if(!d.allDay){d.startTime=String(v.get('startTime')??d.startTime);d.endTime=String(v.get('endTime')??d.endTime)}
     d.reminderMinutes=String(v.get('reminderMinutes')??d.reminderMinutes);
+    if(v.has('important'))d.important=true;
+    else if(typeof document!=='undefined'&&document.getElementById('ev_imp'))d.important=document.getElementById('ev_imp').checked;
     d.note=String(v.get('note')??d.note);
     if(v.has('recDom'))d.recDom=String(v.get('recDom')??d.recDom);
     if(v.has('recUntil'))d.recUntil=String(v.get('recUntil')??d.recUntil);return}
@@ -93,7 +95,7 @@ function openEv(ev,preDate,occDate){
   fsShow({k:'event',id:ev?ev.id:null,isNew,occDate:activeDate,d:{
     title:b.title||'',date:activeDate,endDate:b.endDate||'',allDay:b.allDay!==false,
     startTime:isNew?(b.startTime||'09:00'):(b.startTime||''),endTime:b.endTime||'',
-    reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',note:b.note||'',
+    reminderMinutes:b.reminderMinutes!=null?String(b.reminderMinutes):'',important:Boolean(b.important),note:b.note||'',
     recFreq:rec.freq||'none',recDays:Array.isArray(rec.daysOfWeek)?[...rec.daysOfWeek]:[],
     recDom:rec.dayOfMonth!=null?String(rec.dayOfMonth):'',recUntil:rec.until||'',seriesId:rec.seriesId||''
   }});
@@ -121,6 +123,7 @@ function vFsEvent(){
     <div><label for="ev_et">${tx('ev_etime')}</label><input type="time" id="ev_et" name="endTime" value="${esc(d.endTime)}"></div>
   </div>`}
   <label for="ev_rem">${tx('ev_rem')}</label><select id="ev_rem" name="reminderMinutes">${remOpts.map(([v,k])=>`<option value="${v}" ${d.reminderMinutes===v?'selected':''}>${tx(k)}</option>`).join('')}</select>
+  <label class="ck" style="padding:8px 0"><input type="checkbox" id="ev_imp" name="important" data-a="evimp" ${d.important?'checked':''}><span>${(()=>{const v=tx('rc_ev_important');return v&&v!=='rc_ev_important'?v:(S.lang==='en'?'Mark as important Event':'Tandai sebagai Event penting')})()}</span></label>
   ${recBlock}
   <label for="ev_n">${tx('ev_note')}</label><textarea id="ev_n" name="note" rows="3" maxlength="500">${esc(d.note)}</textarea>
   <div class="fsa fsa-acts">${!isNew&&id?`<button type="button" class="b b-danger-ghost" style="margin-right:auto" data-a="delev" data-i="${esc(id)}" data-d="${esc(fs.occDate||d.date)}">${tx('del')}</button>`:''}<button type="button" class="b" data-a="fsx">${tx('cancel')}</button><button class="b p">${tx('save')}</button></div></form>`;
@@ -251,7 +254,7 @@ function fsSubmit(e){
     if(existingEv&&typeof isEventRecurringSeries==='function'&&isEventRecurringSeries(existingEv)){
       window._pendingRecEdit={
         kind:'event',id:existingEv.id,occDate:fs.occDate||date,
-        data:{title:title.slice(0,120),date,occDate:fs.occDate||date,endDate:endDate&&endDate>=date?endDate:'',allDay:!!d.allDay,startTime:d.allDay?'':(d.startTime||''),endTime:d.allDay?'':(d.endTime||''),note:(d.note||'').trim().slice(0,500),reminderMinutes:rem,recurrence:rec}
+        data:{title:title.slice(0,120),date,occDate:fs.occDate||date,endDate:endDate&&endDate>=date?endDate:'',allDay:!!d.allDay,startTime:d.allDay?'':(d.startTime||''),endTime:d.allDay?'':(d.endTime||''),note:(d.note||'').trim().slice(0,500),reminderMinutes:rem,important:Boolean(d.important),recurrence:rec}
       };
       $('#dlg').innerHTML=`<h2>${tx('rec_edit_title')}</h2><p class="cm">${tx('rec_edit_msg')}</p><div class="acts"><button type="button" class="b" data-a="recedit-cancel">${tx('cancel')}</button><button type="button" class="b" data-a="recedit-one">${tx('rec_only_this')}</button><button type="button" class="b p" data-a="recedit-all">${tx('rec_all_series')}</button></div>`;
       showD();return null;
@@ -266,6 +269,7 @@ function fsSubmit(e){
       endTime:d.allDay?'':(d.endTime||''),
       note:(d.note||'').trim().slice(0,500),
       reminderMinutes:rem,
+      important:Boolean(d.important),
       recurrence:rec,
       excludedDates:existingEv&&Array.isArray(existingEv.excludedDates)?[...existingEv.excludedDates]:[],
       gcalEventId:null,
