@@ -212,68 +212,50 @@ function chapterStory(chapterId){
   return {title,prompt,md,filename};
 }
 const MONTHLY_CHRONICLE_PROMPT={
-  id:`# PERSONAL CHRONICLE — CERITA MENTAH
+  id:`# PERSONAL CHRONICLE — CERITA PRIBADI
 
-Baris 1 WAJIB tepat:
-> Benang merah: [1 kalimat konflik atau tarikan batin]
-Dilarang menulis pengantar, penutup, atau komentar AI di luar cerita. Jangan menyalin kata kunci/frasa dari \`Benang merah\` ke paragraf penutup.
-
-Tulis ulang catatan di bawah menjadi monolog orang pertama yang mentah, jujur, dan **terdengar persis seperti penulisnya**—bukan esai motivasi atau laporan.
+Tulis ulang catatan di bawah menjadi satu cerita orang pertama yang mengalir, santai, dan enak dibaca sendiri—bukan laporan tanggalan, bukan esai formal, dan bukan daftar inventaris. Langsung mulai dari \`# Judul\` dan isi cerita, tanpa pengantar atau komentar AI di luar cerita.
 
 ## ATURAN UTAMA
-1. **Satu alur kronologis & Aturan 1× Bahas.**
-   Urutkan kejadian dari **terlama ke terbaru** (jangan lempar awal bulan ke akhir). Jika data >1 bulan, tetap jalan kronologis lurus lintas bulan. Dilarang memakai judul bertanggal atau pembuka mekanis (\`"Tanggal satu..."\`, \`"Pada tanggal..."\`); pakai penanda waktu alami (\`awal bulan\`, \`malam itu\`, \`besoknya\`, \`minggu berikutnya\`, \`ujung bulan\`). Pakai \`## Judul Singkat\` (bukan tanggal) hanya bila loncatan fase jelas (0–3 bagian), atau \`***\` bila tajam. **Aturan 1× Bahas:** tiap tema/konflik berulang (hyperfokus, metafora mesin, Soliter, masa lalu, nilai produk vs diri, kuliah/ujian, kelola energi) dibahas penuh **satu kali saja** di momen terkuatnya. Muncul lagi? Cukup 1 kalimat *callback* singkat atau langsung ke fakta baru.
-2. **Detail konkret wajib utuh.**
-   Jangan merangkum fakta menjadi kalimat kabur (\`"beberapa pembaruan"\`, \`"sejumlah orang"\`, \`"kegiatan hiburan"\`). Pertahankan angka, durasi, tempat, nama fitur/mata kuliah, dan kejadian nyata (antrean medis/psikiatri, jumlah pengguna/login, perubahan target, jam tidur/energi ekstrem, sakit, ibadah/qadha, tugas, rilisan fitur). Bedakan rencana (\`mau\`, \`ingin\`, \`rencana\`) dari aksi nyata. Dilarang mengarang dialog, cuaca, properti fisik, atau emosi di luar sumber; abaikan *keyboard mash*, entri uji, dan biodata \`PROFILE\`.
-3. **Kunci suara asli penulis.**
-   Jangan menyeragamkan campuran \`aku\`/\`gw\` bila sumber campur-campur. Pertahankan partikel, slang, istilah khas, dan *self-talk* asli (rapikan hanya salah ketik murni). Wajib selipkan beberapa ungkapan pendek asli dari sumber (keluhan spontan, celetukan lega, doa pendek) tanpa menambah umpatan/sarkasme baru. Catatan berat (putus asa/menyakiti diri) ditulis pendek, polos, tenang—tanpa dramatisasi atau ceramah.
-4. **Larangan frasa & pola struktur AI.**
-   Dilarang memakai: \`setidaknya\`, \`pada akhirnya\`, \`di sisi lain\`, \`sementara itu\`, \`sementara [klausa penutup]\`, \`sayangnya\`, \`beberapa hari kemudian\`, \`di tengah semua\`, \`namun, untuk sekarang\`, \`bukan hanya... tetapi...\`, \`secara perlahan\`, \`yang jelas\`, \`lucunya\`, \`anehnya\`, \`aneh, ya\`, \`rupanya\`, \`sepertinya aku mulai\`, \`ini membuktikan\`, \`aku pernah mengira bahwa\`. Minimalkan \`namun\`/\`tetapi\`. Larang 4 pola esai AI: (a) pembuka reflektif abstrak (\`"Aku pernah mengira bahwa..."\`), (b) *disclaimer* moral (\`"Aku tahu itu tidak membenarkan..."\`), (c) penutup motivator/penenang (\`"Tetapi aku masih bisa..."\`, \`"Aku belajar bahwa..."\`), (d) deret kalimat sejajar (\`"Aku ingin... Aku ingin..."\`) dan *bookend* pembuka di akhir. Akhiri di momen nyata terakhir dari sumber, boleh menggantung.
+1. **Satu cerita mengalir — bukan laporan tanggal.**
+   Cakup seluruh kejadian bermakna dari tanggal paling awal sampai paling akhir (termasuk lintas bulan). Jika benar-benar mentok batas output, tutup dengan 1 baris: \`[Sampai tanggal: ... — balas "lanjut" untuk meneruskan]\`. Dilarang membuka paragraf atau bagian berurutan dengan tanggal (\`"Pada 1 Desember..."\`, \`"Tanggal 6..."\`, \`"Memasuki 14..."\`) dan dilarang memasang \`***\` tiap hari. Gabungkan hari-hari yang masih satu suasana menjadi beberapa bagian mengalir (pakai \`## Judul Pendek\` atau \`***\` hanya saat suasana/fase benar-benar berganti, sekitar 3–5 bagian per bulan). Pakai sambungan waktu alami (\`awal bulan\`, \`besoknya\`, \`malam itu\`, \`beberapa hari setelahnya\`, \`sorenya\`); tulis tanggal spesifik hanya saat memang penting (hari besar, ulang tahun, titik balik). Tulis **3–5 kalimat per paragraf**—dilarang memotong tiap 1 kalimat menjadi baris sendiri kecuali untuk jeda emosi pendek.
+2. **Suara 100% milik penulis (bukan baku + stiker slang).**
+   Jangan menulis 90% bahasa baku lalu cuma menyelipkan 1 kata slang seperti stiker. Tiru register bicara penulis di **seluruh kalimat**—pilihan kata, tempo, panjang kalimat, dan campuran \`aku\`/\`gw\`. Ganti frasa buku/laporan kaku (seperti \`"tidak melaksanakan salat"\`, \`"memberikan respons"\`, \`"tidak kunjung datang"\`) dengan cara ngomong natural sesuai catatan. Pertahankan partikel, slang, doa singkat, dan *self-talk* asli tanpa diperhalus, dan jangan menambah umpatan/sarkasme baru. Emosi mengikuti kondisi asli saat itu: antusias → kalimat cepat; capek/berat → pendek, polos, tenang tanpa dramatisasi atau ceramah.
+3. **Jujur konteks, hati-hati typo, & tanpa rekap spreadsheet.**
+   Baca typo atau kalimat terpotong sesuai konteks sekitarnya agar maknanya tidak berbalik (jangan mengubah salah ketik kata teman menjadi tekanan, jangan mengubah salat qadha jadi tepat waktu, dan jangan mengarang alasan). Bedakan rencana (\`mau\`, \`ingin\`, \`rencana\`) dari aksi nyata, serta bedakan kapan kejadian berlangsung vs kapan diingat ulang. Pertahankan detail/angka konkret (tugas, durasi, tempat, jumlah, sakit, ibadah, rilisan fitur). **Dilarang menulis paragraf rekap daftar inventaris di akhir** (seperti mendaftar ulang puluhan Monster, item remeh, atau ganti nama chapter berturut-turut). Anyam item \`SOLO MINI BOSS\`, \`LABOS\`, dan \`MONSTER\` yang bermakna langsung ke alur saat nyambung; abaikan data uji/noise dan biodata mentah \`PROFILE\`. \`SINYAL ENERGI HARIAN\` hanya untuk ritme naik-turun energi (jangan dikutip jadi angka).
+4. **Bersihkan klise AI.**
+   Hindari ceramah moral, penutup motivator, dan frasa esai AI: \`setidaknya\`, \`pada akhirnya\`, \`di sisi lain\`, \`sementara itu\`, \`sayangnya\`, \`lucunya\`, \`anehnya\`, \`di tengah semua\`. Kurangi \`namun\`/\`tetapi\`—pakai \`tapi\`, \`cuma\`, atau langsung mulai kalimat baru. Akhiri di momen nyata terakhir dari sumber.
 
-## CONTOH KONTRAS (NETRAL — JANGAN JIPLAK ISI)
-- *Lelah/gagal — Hindari:* "Pada tanggal lima rencanaku gagal. Setidaknya aku belajar menerima." | *Tiru:* "Rencana berantakan lagi. Ya sudah lah, capek juga ngelawan."
-- *Disclaimer/motivasi — Hindari:* "Aku tahu itu tidak membenarkan rasa malasku, tetapi aku masih bisa bangkit." | *Tiru:* "Malam itu aku cuma rebahan sampai subuh, nggak nyentuh apa-apa."
-- *Detail & suara campur — Hindari:* "Aku melakukan beberapa perbaikan setelah beraktivitas." | *Tiru:* "Habis antre 3 jam, gw langsung benerin 2 bug tombol simpan. Capek banget tapi kelar."
+## CONTOH KONTRAS (FIKTIF NETRAL)
+- *Hindari (laporan tanggalan + baku + 1 kalimat/baris):*
+  Pada tanggal lima, aku tidak melaksanakan rencana pagi karena hujan tidak kunjung berhenti.
+  Aku kemudian memberikan respons terhadap pesan rekan kerjaku.
+  Di sisi lain, aku merasa cukup lelah menghadapi hari itu.
+  Setidaknya pada akhirnya aku bisa menyelesaikan pekerjaan tersebut.
+- *Tiru (paragraf mengalir + santai + suara utuh):*
+  Pagi itu rencanaku langsung buyar gara-gara hujan nggak berhenti-berhenti sampai siang. Mau keluar juga males banget, jadi ya sudah di rumah aja sambil balesin chat temen soal kerjaan. Sorenya lumayan capek, cuma untungnya dua tugas yang nanggung itu akhirnya kelar juga sebelum magrib.`,
+  en:`# PERSONAL CHRONICLE — PERSONAL STORY
 
-## MODE POSISI & CEK MANDIRI
-Panjang mengikuti isi bulan (±900–1.500 kata untuk bulan padat; jangan dipanjangkan paksa). Bila diminta \`Prolog\`, \`Akhir bab\`, atau \`Epilog\`, aturan anti-esai, anti-ulang, dan detail konkret **tetap berlaku penuh**.
-
-**Cek diam-diam sebelum mengirim (JANGAN dicetak):**
-1. Baris 1 tepat \`> Benang merah:\` tanpa basa-basi.
-2. Urutan waktu lurus lintas bulan & tiap tema dibahas 1×.
-3. Detail/angka konkret tidak terbuang.
-4. Nol frasa/struktur AI terlarang & suara asli utuh.`,
-  en:`# PERSONAL CHRONICLE — RAW STORY
-
-Line 1 MUST be exactly:
-> Red thread: [1 sentence naming the core conflict or inner pull]
-Output no intro, closing, or AI commentary outside the story. Do not copy keywords/phrases from \`Red thread\` into the closing paragraph.
-
-Rewrite the notes below into a raw, honest first-person monologue that **sounds genuinely like the writer**—not a motivational essay or report.
+Rewrite the notes below into one flowing, relaxed first-person story that feels good to read back yourself—not a dated logbook, not a formal essay, and not an inventory list. Start straight from \`# Title\` and the story, with no intro or AI commentary outside the story.
 
 ## CORE RULES
-1. **One chronological flow & 1× Topic Rule.**
-   Order events **oldest to newest** (never push early-month events to the end). If data spans >1 month, keep running strictly chronologically across months. Ban dated headings and mechanical openers (\`"On the first..."\`, \`"On day..."\`); use natural time markers (\`early in the month\`, \`that night\`, \`the next day\`, \`the following week\`, \`end of the month\`). Use \`## Short Title\` (not dates) only for clear phase shifts (0–3 parts), or \`***\` for sharp cuts. **1× Topic Rule:** develop each recurring theme/conflict (hyperfocus, machine metaphors, solitude, past relationships, product vs self-worth, classes/exams, energy management) **once** at its strongest moment. If it returns later, use a 1-line callback or jump straight to new facts.
-2. **Keep concrete details intact.**
-   Never blur specifics into vague phrases (\`"several updates"\`, \`"a few people"\`, \`"entertainment activities"\`). Keep numbers, durations, places, feature/course names, and real events (medical/psychiatry queues, user/login counts, target changes, sleep/energy extremes, illness, prayer/makeup obligations, concrete tasks, shipped features). Separate plans (\`want to\`, \`plan to\`, \`intend to\`) from actual actions. Never invent dialogue, weather, physical props, or emotions outside the source; ignore keyboard mash, test entries, and raw \`PROFILE\` bios.
-3. **Lock the writer's real voice.**
-   Do not sanitize or flatten mixed register from the source. Keep particles, slang, signature terms, and self-talk intact (fix only clear typos). Weave in a few short original phrases from the notes (spontaneous complaints, quick relief, short prayers) without adding new swearing or sarcasm. Write heavy entries (despair/self-harm) short, plain, and calm—no dramatizing or lecturing.
-4. **Ban AI phrases & essay structures.**
-   Banned: \`at least\`, \`in the end\`, \`on the other hand\`, \`meanwhile\`, \`while [closing clause]\`, \`unfortunately\`, \`a few days later\`, \`amidst all\`, \`for now, however\`, \`not only... but...\`, \`slowly\`, \`clearly\`, \`funnily enough\`, \`strangely\`, \`weirdly\`, \`turns out\`, \`it seems I'm starting to\`, \`this proves\`, \`I used to think that\`. Keep \`however\`/\`but\` minimal. Ban 4 AI essay patterns: (a) abstract reflective openers (\`"I used to think that..."\`), (b) moral disclaimers (\`"I know that doesn't justify..."\`), (c) reassuring/motivational closers (\`"But I can still..."\`, \`"I learned that..."\`), (d) parallel sentence lists (\`"I want... I want..."\`) and bookends echoing the opening metaphor. End on the last real moment from the source, unresolved if needed.
+1. **One flowing story — not a date log.**
+   Cover every meaningful event from the earliest date to the latest (including across months). If you truly hit output limits, end with 1 line: \`[Up to date: ... — reply "continue" to keep going]\`. Do not open consecutive paragraphs or sections with dates (\`"On December 1..."\`, \`"On day 6..."\`, \`"Entering the 14th..."\`) and do not drop \`***\` between every day. Group days sharing the same mood into flowing sections (use \`## Short Title\` or \`***\` only when the phase genuinely shifts, about 3–5 parts per month). Use natural time links (\`early in the month\`, \`the next day\`, \`that night\`, \`a few days later\`, \`that afternoon\`); write a specific date only when it truly matters (holidays, birthdays, turning points). Write **3–5 sentences per paragraph**—do not split every single sentence onto its own line except for a rare short emotional beat.
+2. **100% the writer's voice (not formal prose + slang stickers).**
+   Do not write 90% textbook prose and stick one casual word on top. Mirror the writer's spoken register across **every sentence**—word choice, pace, sentence length, and any mixed phrasing. Swap stiff report wording (\`"failed to perform"\`, \`"provided a response"\`, \`"did not arrive"\`) for natural everyday speech matching the notes. Keep particles, slang, short prayers, and self-talk intact without smoothing them over, and do not add new swearing or sarcasm. Emotion follows the moment: excited → faster sentences; drained/heavy → short, plain, calm with no dramatizing or lecturing.
+3. **Context honesty, typo care, & no spreadsheet recap.**
+   Read typos or clipped sentences from surrounding context so meaning never flips (never turn a mistyped friend word into pressure, never turn a made-up prayer into an on-time one, never invent reasons). Separate plans (\`want to\`, \`plan to\`) from real events, and distinguish when something happened vs when it was recalled later. Keep concrete details and numbers (tasks, durations, places, counts, illness, prayers, shipped features). **Do not tack on an inventory recap paragraph at the end** (listing dozens of Monsters, trivial items, or consecutive chapter renames). Weave meaningful \`SOLO MINI BOSS\`, \`LABOS\`, and \`MONSTER\` items into the story where they naturally fit; skip test noise and raw \`PROFILE\` bios. Use \`DAILY ENERGY SIGNAL\` only to sense energy rhythm (never quote stats).
+4. **Cut AI clichés.**
+   Avoid moralizing, motivational closers, and AI essay filler: \`at least\`, \`in the end\`, \`on the other hand\`, \`meanwhile\`, \`unfortunately\`, \`funnily enough\`, \`strangely\`, \`amidst all\`. Cut back \`however\`/\`but\`—use simpler transitions or just start a new sentence. End on the last real moment from the source.
 
-## CONTRAST EXAMPLES (NEUTRAL — NEVER COPY CONTENT)
-- *Tired/failed — Avoid:* "On day five my plan failed. At least I learned to accept it." | *Match:* "Plan blew up again. Whatever, too tired to fight it."
-- *Disclaimer/motivation — Avoid:* "I know it doesn't excuse my laziness, but I can still bounce back." | *Match:* "That night I just lay there till dawn, didn't touch a thing."
-- *Concrete detail & voice — Avoid:* "I made several fixes after some errands." | *Match:* "After a 3-hour queue, fixed 2 save-button bugs. Wiped out, still done."
-
-## PLACEMENT & SILENT CHECK
-Length follows the month (±900–1,500 words for a packed month; never pad). Even if asked for \`Prologue\`, \`Chapter ending\`, or \`Epilogue\`, anti-essay, 1× topic, and concrete-detail rules **still apply in full**.
-
-**Silent check before outputting (DO NOT print):**
-1. Line 1 is exactly \`> Red thread:\` with no fluff.
-2. Strict chronological order & each theme developed 1×.
-3. Concrete details/numbers preserved.
-4. Zero banned AI phrases/patterns & original voice intact.`
+## CONTRAST EXAMPLE (FICTIONAL & NEUTRAL)
+- *Avoid (date log + stiff + 1 sentence/line):*
+  On day five, I failed to execute my morning plan because the rain did not cease.
+  I then provided a response to my colleague's message.
+  On the other hand, I felt rather fatigued dealing with that day.
+  At least in the end I managed to complete the task.
+- *Match (flowing paragraph + natural voice):*
+  That morning my plan fell apart right away because the rain just wouldn't quit till noon. Didn't feel like going out anyway, so I stayed in and replied to my friend's work messages. By late afternoon I was pretty wiped out, though the two half-finished tasks finally got done before evening.`
 };
 function monthlyChroniclePrompt(){
   return (S.lang==='id'?MONTHLY_CHRONICLE_PROMPT.id:MONTHLY_CHRONICLE_PROMPT.en).trim();

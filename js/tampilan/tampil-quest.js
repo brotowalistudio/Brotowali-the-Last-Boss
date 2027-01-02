@@ -478,7 +478,7 @@ function isQuestListItemVisible(item){
 // Mengekstrak tanggal YYYY-MM-DD dan kunci urut deadline — input: objek quest
 function getDeadlineInfo(q){
   const raw=typeof q?.deadline==='string'?q.deadline.trim():'';
-  if(!/^\d{4}-\d{2}-\d{2}(?:T[01]\d|T2[0-3]:[0-5]\d)?/.test(raw))return null;
+  if(!/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d)?$/.test(raw))return null;
   return{date:raw.slice(0,10),sortKey:raw};
 }
 
