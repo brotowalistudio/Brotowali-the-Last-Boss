@@ -75,7 +75,7 @@ boot().catch(e => {
 });
 // Menjalankan reset harian sebelum sinkronisasi dan dialog jeda saat aplikasi kembali aktif.
 function handleAppResumeReset() {
-  if (storageReady && !appOutdated && typeof dailyReset === 'function' && dailyReset()) render({ background: true });
+  if (storageReady && !appOutdated && ((typeof dailyReset === 'function' && dailyReset()) || (typeof pendingBackgroundRender !== 'undefined' && pendingBackgroundRender))) render({ background: true });
   if (typeof QuickPet !== 'undefined' && typeof QuickPet.syncVisibility === 'function') QuickPet.syncVisibility();
 }
 document.addEventListener('visibilitychange', () => {
@@ -87,8 +87,9 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('focus', () => {
-  if (storageReady && !document.hidden && typeof AccountManager !== 'undefined' && typeof AccountManager.checkForCloudUpdate === 'function') {
-    AccountManager.checkForCloudUpdate().catch(() => {});
+  if (storageReady && !document.hidden) {
+    handleAppResumeReset();
+    if (typeof AccountManager !== 'undefined' && typeof AccountManager.checkForCloudUpdate === 'function') AccountManager.checkForCloudUpdate().catch(() => {});
   }
 });
 window.addEventListener('resume', () => {
@@ -100,4 +101,4 @@ window.addEventListener('resume', () => {
     if (typeof maybePromptStalePause === 'function') maybePromptStalePause();
   }
 });
-setInterval(() => { if (storageReady && !appOutdated && dailyReset()) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam
+setInterval(() => { if (storageReady && !appOutdated && (dailyReset() || (typeof pendingBackgroundRender !== 'undefined' && pendingBackgroundRender))) render({ background: true }) }, 60000); // cek pergantian hari jika tab dibiarkan terbuka lewat tengah malam

@@ -442,6 +442,7 @@ async function switchAccount(user,{cloudState=null,cloudUpdatedAt=null,strategy=
       accountSyncDirty=true;
     }
   }
+  if(typeof dailyReset==='function')dailyReset();
   await flushAccountState();
   if(typeof render==='function')render();
   return{needsResolution:false,state:S,keptLocal:keepLocal,mergedWithLocal}}
@@ -706,6 +707,7 @@ function syncAccountNow({background=false,_conflictRetried=false}={}){
               const cloudTs=Date.parse(loaded?.stateUpdatedAt||error.remoteUpdatedAt||'');
               if(Number.isFinite(cloudTs))S.localUpdatedAt=cloudTs;
               writeSyncMeta(activeUid,{cloudUpdatedAt:loaded?.stateUpdatedAt||error.remoteUpdatedAt||null,syncedLocalAt:Number(S.localUpdatedAt)||0,syncedMonsterSessions:snapshotMonsterSessions(S)});
+              if(typeof dailyReset==='function')dailyReset();
               save(false,{skipCloudSync:true,preserveTimestamp:true});
               await flushAccountState();
               accountSyncDirty=false;
