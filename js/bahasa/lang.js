@@ -578,6 +578,7 @@ s_kurs_updated::Kurs diperbarui ke {0}:1.::Rate updated to {0}:1.
 gm_kurs2_warn::Kurs {0}:1 = {0} menit Focus untuk 1 menit istirahat.::Rate {0}:1 = {0} Focus minutes for 1 minute of rest.
 m_start::Mulai::Start
 m_resume::Lanjutkan::Resume
+m_running::Sedang berjalan::Running
 m_paused_rem::Sisa {0}::Left {0}
 m_pick_title::Mulai Focus::Start Focus
 m_pick_min::Durasi Focus::Focus duration
